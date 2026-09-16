@@ -1,0 +1,4 @@
+tools/
+.godot/
+godot_project/.godot/
+*.tmp
