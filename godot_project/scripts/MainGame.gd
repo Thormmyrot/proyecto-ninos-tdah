@@ -112,6 +112,7 @@ func load_level(level_idx: int) -> void:
 
 	# Limpiar actores previos si existen
 	for child in actors_container.get_children():
+		actors_container.remove_child(child)
 		child.queue_free()
 
 	hud.update_level_badge(cfg["name"])
