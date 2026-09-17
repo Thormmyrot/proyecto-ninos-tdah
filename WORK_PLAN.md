@@ -1,0 +1,411 @@
+# WORK PLAN — NEUROAVENTURA
+
+**Estado del plan:** checkpoint estratégico del 17-09-2026
+
+**Fuente de verdad operativa:** este archivo para ejecución; `PROJECT_CONTEXT.md` para decisiones estables; código y Git prevalecen ante contradicciones.
+
+**Commit base auditado:** `1428971 feat(pwa): consolidar vertical slice profesional`
+
+## 1. Cómo usar este plan
+
+Cada tarea tiene una única clase de responsabilidad:
+
+- **A — Delegable a Antigravity:** investigación acotada, implementación, refactorización, corrección o creación de pruebas.
+- **B — Coordinación/verificación rutinaria apta para Luna:** comprobar raíz, estado, diff, ejecutar pruebas, inspeccionar artefactos y decidir si una tarea cumple criterios ya definidos.
+- **C — Gate que requiere revisión posterior de Sol:** decisión arquitectónica, aceptación de calidad o autorización para ampliar alcance.
+- **D — Validación que requiere hardware físico:** no bloquea el desarrollo previo; sí bloquea la liberación para campo cuando se indique.
+
+Reglas de ejecución:
+
+1. No iniciar las estaciones 2–4 hasta aprobar `C-VS`.
+2. Antigravity trabaja una tarea `A-*` por intervención mediante la conversación persistente del proyecto.
+3. Luna verifica personalmente el diff y la evidencia de cada tarea con su tarea `B-*` asociada. `SUCCESS` no es evidencia.
+4. No mezclar refactorización estructural con cambios visuales o de reglas en un mismo diff.
+5. No cambiar de motor, framework de UI o modelo de persistencia sin un gate `C-*`.
+6. No introducir PII, servicios externos, telemetría remota ni dependencias de runtime por conveniencia.
+
+## 2. Estado real auditado
+
+### 2.1 Repositorio y entregables
+
+- Rama local `master`; el checkpoint comenzó limpio en `1428971`.
+- Núcleo productivo actual: `app_estudiante/` (HTML/CSS/JavaScript + Canvas 2D).
+- `godot_project/` se conserva como experimento histórico; no es la línea de producción aprobada.
+- PWA instalable y autocontenida: manifiesto landscape, Service Worker y build estático sin CDN.
+- No existe todavía proyecto Android/Capacitor, APK, configuración Gradle ni pruebas de emulador.
+- No existe README; `AGENTS.md` y la bitácora histórica todavía describen Godot como línea principal y contradicen la decisión vigente.
+- `app.js` y `whale_canvas_engine.js` son monolitos de aproximadamente 1.400 y 3.250 líneas respectivamente. El producto funciona, pero esa estructura no es adecuada para añadir tres juegos sin una extracción incremental.
+
+### 2.2 Vertical slice existente
+
+Flujo implementado y ejecutable:
+
+`splash → perfil anónimo → onboarding → mapa → Ballenas nivel 1 → resultado → mapa`
+
+También existen cinco configuraciones de dificultad, diario, pausa, audio, calibración, progresión local, telemetría de ensayos e IndexedDB con fallback a `localStorage`.
+
+Estado de calidad: **funcional y visualmente prometedora, pero no aprobada para expansión**.
+
+Fortalezas verificadas:
+
+- Dirección artística luminosa y coherente, claramente superior al intento Godot.
+- Mapa, onboarding y gameplay forman un flujo completo.
+- Feedback visual y sonoro, PWA offline, perfiles anónimos y persistencia básica.
+- El renderer Canvas preserva el mejor trabajo previo y no ha mostrado una limitación que justifique migrarlo.
+
+Defectos que impiden aprobarla:
+
+1. El HUD de juego está sobrecargado y expone `Calibrar`, selector de nivel y otros controles de adulto al niño.
+2. La evidencia E2E actual es un smoke test: reduce `targetGoal` a 1 modificando el objeto global y finaliza con teclado; no demuestra captura táctil real, comisiones, omisiones ni un nivel completo con configuración normal.
+3. Solo se prueban 1280×800 y 1024×768 en landscape; faltan 1920×1200, 2560×1600, 2460×1080, densidades múltiples, safe areas y geometría anti-solapamiento.
+4. El canvas usa `window.innerWidth/innerHeight`, mientras el shell limita el viewport a 1920×1080. A resoluciones mayores puede existir desacople entre coordenadas visuales, canvas y área útil.
+5. El onset se registra al cruzar un umbral durante `update`, antes de que el frame sea presentado. Es válido como timestamp observado por la aplicación, pero no como “milisegundo exacto de visibilidad” física.
+6. No hay pruebas directas del motor Canvas, hit-testing, ciclo de vida de actores, audio, reanudación, cinco niveles ni IndexedDB real.
+7. Los fondos y mockups preexistentes no tienen procedencia/licencia demostrada.
+8. Exportación de datos, aviso de fallos de persistencia y política de retención están planificados, no implementados.
+9. No existe aún shell Capacitor ni evidencia en Android 12/13/16.
+10. La bitácora, `AGENTS.md` y algunos textos del contexto sobrestiman el estado (“calibrado”, timing exacto, hardware como bloqueo inmediato).
+
+### 2.3 Evidencia automatizada reproducida en este checkpoint
+
+- `npm test`: **16/16** pruebas aprobadas.
+- `npm run build`: **aprobado**, 24 archivos, 6.96 MB, cero dependencias runtime externas.
+- `npm run test:e2e`: **aprobado** con Chrome real; baseline de escritorio 58.5 FPS estimados, media 17.08 ms y p95 16.8 ms.
+- Capturas inspeccionadas: onboarding, mapa, gameplay, resultado, 1024×768 y barrera portrait.
+- La evidencia confirma ejecución y ausencia de fallos básicos; no satisface por sí sola los gates profesionales de las secciones 5 y 6.
+
+### 2.4 Trabajo atribuido a Antigravity/Luna y evaluación independiente
+
+El checkpoint `1428971` incorporó PWA/offline, anonimización, telemetría, persistencia, pruebas, responsive inicial y nuevos sprites de ballena. El código, los diffs, las pruebas y las capturas fueron revisados directamente en este checkpoint; no se aceptó el reporte de éxito como sustituto. El trabajo es aprovechable, pero dejó las brechas estructurales y de QA enumeradas arriba. Todo cambio producido durante el periodo Luna queda sujeto a los gates `C-ARCH`, `C-VS` y `C-ANDROID` antes de decisiones arquitectónicas mayores o expansión masiva.
+
+## 3. Arquitectura aprobada
+
+### 3.1 Decisión
+
+Se mantiene **web-first + Canvas 2D + Capacitor Android**.
+
+Razones:
+
+- Es la única base que ya entrega el flujo y la calidad visual objetivo.
+- El producto es 2D, offline y de interacción táctil; no requiere física, 3D ni herramientas de escena que compensen una migración.
+- La plataforma web permite pruebas DOM, Canvas y E2E rápidas, además de reutilizar íntegramente el prototipo exitoso.
+- Capacitor aporta un contenedor Android mantenido sin reescribir la experiencia.
+- La migración a Godot/Unity recrearía navegación, accesibilidad, UI, persistencia y arte sin resolver por sí sola calibración, UX ni validez metodológica.
+
+La decisión es **condicional a evidencia**: se reevalúa solo si Android real incumple rendimiento/latencia de forma no corregible o si aparece una exigencia institucional explícita.
+
+### 3.2 Forma objetivo
+
+```text
+app_estudiante/
+├── shell/                 navegación, vistas, diálogos, accesibilidad
+├── platform/              ciclo de vida, orientación, insets y adaptador Capacitor/web
+├── domain/                sesión, progresión, reglas y contratos de juego
+├── data/                  telemetría, repositorio, exportación y migraciones
+├── audio/                 motor y política de audio
+├── games/
+│   └── whales/            modelo, configuración, renderer Canvas e input
+└── assets/
+
+android/                   proyecto generado y versionado por Capacitor
+tests/
+├── unit/
+├── integration/
+├── e2e/
+└── visual/
+```
+
+La migración será incremental y preservará comportamiento. No se aprueba introducir React, Phaser, Flutter, Unity o un segundo renderer. Se usarán módulos ES nativos y contratos explícitos; cualquier propuesta de TypeScript o bundler necesita `C-ARCH` y una justificación basada en riesgo medido.
+
+### 3.3 Baseline Android
+
+- Capacitor **8.x** fijado a una versión exacta y revisado antes de actualizar.
+- Producto: **`minSdkVersion = 31` (Android 12)**.
+- Toolchain Capacitor 8 actual: **`compileSdkVersion = 36` y `targetSdkVersion = 36`**.
+- Android 13/API 33 es parte obligatoria de la matriz.
+- Android 16/API 36 también se prueba porque es el target y puede ignorar restricciones de orientación en pantallas grandes. La app seguirá ofreciendo solo experiencia landscape mediante layout adaptativo y barrera portrait, sin depender de un único lock del sistema.
+- `webDir = "dist"`; el build web debe preceder a `cap sync`.
+- El código de juego no llama APIs nativas directamente; usa adaptadores de plataforma pequeños y reemplazables.
+- Distribución offline: los assets empaquetados por Capacitor son primarios. El Service Worker PWA no debe crear estados obsoletos o divergentes dentro del contenedor nativo.
+
+Referencias verificadas el 17-09-2026:
+
+- [Capacitor Android v8](https://capacitorjs.com/docs/android)
+- [Capacitor 8: requisitos y variables Android](https://capacitorjs.com/docs/updating/8-0)
+- [Matriz target SDK de Capacitor](https://capacitorjs.com/docs/android/setting-target-sdk)
+- [Requisito target API de Google Play](https://developer.android.com/google/play/requirements/target-sdk)
+
+## 4. Dependencias entre sistemas
+
+```text
+Documentación autoritativa
+  → modularización y seams de prueba
+    → UX infantil + responsive + timing verificable
+      → E2E profesional de la vertical slice
+        → Capacitor + emuladores Android
+          → C-VS (Sol)
+            → contrato común de minijuegos
+              → juego 2 → juego 3 → juego 4
+                → C-RELEASE
+                  → validaciones físicas D-*
+```
+
+Persistencia/exportación, audio/lifecycle y licencias avanzan en paralelo después de definir los contratos, pero deben cerrar antes de `C-VS`.
+
+## 5. Criterios verificables de aceptación de la vertical slice
+
+La slice es **apta para extender contenido** únicamente cuando todos los gates `VS-*` estén en verde y Sol apruebe `C-VS`. La falta de una tablet física no bloquea este estado; las pruebas `D-*` son gates posteriores de hardware/campo.
+
+### VS-01 — Flujo y gameplay representativo
+
+- El flujo completo se ejecuta desde un estado limpio sin tocar variables privadas/globales desde la prueba.
+- Un E2E usa eventos pointer/touch sobre coordenadas reales del canvas para completar un nivel representativo.
+- Existen escenarios automatizados de HIT, COMMISSION, OMISSION, ANTICIPATION, EMPTY_TAP, pausa/reanudación, reinicio, salida y retorno.
+- Una ejecución separada completa el nivel 1 con configuración de producción; un modo QA público y explícito puede acelerar regresiones sin alterar reglas en caliente.
+- Los cinco niveles cargan, terminan y persisten progreso sin excepciones, aunque su calibración pedagógica continúe marcada como pendiente.
+
+### VS-02 — UX infantil y dirección visual
+
+- Ninguna pantalla infantil expone calibración, exportación, milisegundos, omisiones, comisiones ni jerga clínica.
+- Los controles de supervisor requieren una ruta separada y protegida contra activación accidental.
+- El HUD mantiene consigna, progreso, pausa y audio con jerarquía clara; revisión visual confirma que la tarea cognitiva sigue siendo el foco.
+- Estados normal, pressed, disabled, focus y error están definidos para controles relevantes.
+- No hay texto cortado, elementos solapados, fondos descubiertos ni activos pixelados en la matriz VS-03.
+
+### VS-03 — Responsive, densidad, safe areas y touch
+
+Matriz mínima landscape:
+
+| Resolución CSS/píxeles | Relación | Uso |
+|---|---:|---|
+| 1024×768 | 4:3 | tablet compacta |
+| 1280×800 | 16:10 | tablet base |
+| 1366×768 | 16:9 | viewport corto |
+| 1600×900 | 16:9 | intermedio |
+| 1920×1200 | 16:10 | tablet alta resolución |
+| 2560×1600 | 16:10 | tablet alta densidad |
+| 2460×1080 | 20.5:9 | TECNO KJ6 landscape |
+
+- Probar DPR 1 y 2 en toda la matriz; DPR 1.5 y 3 al menos en 1280×800 y 2460×1080.
+- Las aserciones automáticas verifican bounding boxes, overflow, intersecciones prohibidas, visibilidad, escala del canvas y correspondencia de coordenadas pointer→canvas.
+- Todo objetivo táctil interactivo mide al menos 48×48 CSS px y conserva separación suficiente.
+- Se simulan insets 0, 24 y 48 CSS px en los cuatro bordes relevantes; ningún control queda bajo cutout o barra del sistema.
+- Portrait muestra la barrera y no deja gameplay activo detrás.
+
+### VS-04 — Timing y telemetría
+
+- La documentación y el esquema llaman al dato **onset observado por la aplicación**, no visibilidad física exacta.
+- Clock y RNG son inyectables en tests; pruebas deterministas cubren onset, hit-testing, omisión, distractores y orden de eventos.
+- El timestamp de onset corresponde al primer frame dibujable/presentado por el pipeline de la app y nunca a `spawnTime`.
+- Los eventos conservan schema version, sesión anónima, nivel, estímulo, outcome, timestamps y configuración efectiva.
+- Una prueba de integración compara eventos del motor con agregados de telemetría y persistencia.
+- Cualquier calibración de latencia física permanece pendiente `D-LATENCY`.
+
+### VS-05 — Persistencia, privacidad y exportación
+
+- IndexedDB real se prueba en navegador; fallback y cuota agotada muestran fallo controlado al supervisor.
+- Reinicio, actualización y cambio de perfil no mezclan datos.
+- Exportación local JSON y CSV es determinista, documentada, sin PII y reimportable/validable contra schema.
+- Existe política documentada de retención, borrado local y recuperación de error.
+- No se envía información por red.
+
+### VS-06 — Audio, accesibilidad y ciclo de vida
+
+- Audio comienza solo tras gesto, respeta mute y recupera correctamente tras background/foreground.
+- `visibilitychange`, pausa de app y botón Back de Android no dejan timers, audio o rAF huérfanos.
+- `prefers-reduced-motion`, foco visible, contraste y navegación por switch/teclado tienen pruebas aplicables.
+- La consigna tiene alternativa textual; el juego nunca depende únicamente de color o sonido.
+
+### VS-07 — Offline, actualización y errores
+
+- Cold start y segundo inicio funcionan sin red en PWA y en APK.
+- Una actualización de versión no mezcla shell nuevo con assets obsoletos.
+- Recursos ausentes y persistencia fallida generan fallback útil sin pantalla en blanco.
+- El contenedor Capacitor no depende del Service Worker para sus assets empaquetados.
+
+### VS-08 — Rendimiento y estabilidad sin hardware físico
+
+- Chrome/Edge: promedio ≥55 FPS y p95 de frametime ≤25 ms durante 2 minutos de gameplay, sin errores de consola.
+- Emulador Android API 31/33/36: promedio ≥50 FPS y p95 ≤33 ms durante 5 minutos; sin ANR ni cierre.
+- Sesión automatizada de 20 minutos no muestra crecimiento de memoria >20% después del warm-up ni actores/timers/rAF acumulados tras cinco reinicios.
+- Build web ≤10 MB salvo justificación; imágenes tienen dimensiones y formatos acordes al uso.
+- Las cifras quedan en JSON con fecha, entorno, resolución, DPR y versión del commit.
+
+### VS-09 — Android/Capacitor
+
+- `npm run build`, `npx cap sync android` y build debug Gradle reproducibles.
+- Manifiesto efectivo: min API 31, target API 36, orientación preferida landscape, sin permisos innecesarios.
+- Smoke tests en emuladores API 31, **API 33** y API 36.
+- Insets edge-to-edge, system bars, back, pause/resume, audio y almacenamiento funcionan en cada API.
+- APK debug instala y abre offline. Firma de release no es requisito de `C-VS`.
+
+### VS-10 — Assets, mantenimiento y revisión
+
+- Cada asset distribuible tiene autor, origen, fecha, licencia/permiso y estado en un inventario versionado.
+- No queda ningún fondo/mockup con procedencia desconocida en el build candidato.
+- `app.js` y el motor Ballenas tienen responsabilidades separadas y pruebas focales; ningún nuevo minijuego depende de sus variables globales.
+- `npm test`, build, E2E, matriz visual, Android smoke y `git diff --check` pasan.
+- Reviewer de Antigravity no reporta defectos altos; Codex/Luna verifica los hallazgos; Sol aprueba `C-VS`.
+
+## 6. Backlog priorizado
+
+Estados: `TODO`, `READY`, `BLOCKED`, `DONE`. Solo la dependencia indicada puede bloquear una tarea.
+
+### P0 — Alinear fuente de verdad y hacer testeable la base
+
+| ID | Clase | Estado | Tarea y salida verificable | Depende de |
+|---|---|---|---|---|
+| B-001 | B | READY | Actualizar `AGENTS.md` para declarar `app_estudiante/` como núcleo productivo, comandos npm actuales y Godot como histórico. Añadir a la bitácora un aviso de decisión supersedida sin borrar historia. | — |
+| B-002 | B | READY | Crear inventario de evidencias con commit, fecha, entorno y qué demuestra/no demuestra cada captura o JSON. | — |
+| A-101 | A | BLOCKED | Extraer navegación, supervisor, diario y juego de `app.js` a módulos ES manteniendo comportamiento y globals solo como adaptadores transitorios documentados. | B-001 |
+| A-102 | A | BLOCKED | Separar modelo/update/input/render del motor Ballenas e inyectar clock, RNG y scheduler rAF; añadir contrato `GameModule`. Sin rediseño visual. | A-101 |
+| A-103 | A | BLOCKED | Añadir tests deterministas de Ballenas: spawn/onset/hitbox/HIT/COMMISSION/OMISSION/EMPTY_TAP, pausa, cleanup y cinco configuraciones. | A-102 |
+| B-103 | B | TODO | Revisar diff estructural, ejecutar pruebas y confirmar equivalencia visual con capturas antes/después. | A-103 |
+| C-ARCH | C | TODO | Sol decide si la modularización es suficiente para escalar y si se mantiene JavaScript ES modules sin framework adicional. | B-103 |
+
+### P1 — Elevar la vertical slice a calidad profesional
+
+| ID | Clase | Estado | Tarea y salida verificable | Depende de |
+|---|---|---|---|---|
+| A-111 | A | BLOCKED | Separar interfaz infantil y consola de supervisor; retirar calibración/selector clínico del HUD del niño y prevenir acceso accidental. | A-101 |
+| A-112 | A | BLOCKED | Rediseñar HUD de Ballenas con menor carga cognitiva, jerarquía estable y estados de control completos. | A-111 |
+| A-113 | A | BLOCKED | Unificar viewport/canvas/safe-area, eliminar desacople 1920×1080 y soportar la matriz VS-03 sin diseño específico para TECNO. | A-102 |
+| A-114 | A | BLOCKED | Ampliar E2E y regresión visual: matriz completa, DPR, insets, geometría, touch targets y canvas mapping. | A-113 |
+| A-115 | A | BLOCKED | Sustituir el atajo E2E global/teclado por API de QA explícita y captura pointer real; cubrir resultados correctos e incorrectos. | A-103 |
+| A-116 | A | BLOCKED | Corregir semántica/documentación de onset y conectar motor→telemetría→persistencia con prueba de integración. | A-103 |
+| A-117 | A | BLOCKED | Implementar exportación local JSON/CSV, schema, aviso de fallo y política de retención/borrado sin PII. | A-101 |
+| A-118 | A | BLOCKED | Implementar lifecycle robusto para audio, timers, rAF, visibility y reanudación; añadir pruebas. | A-102 |
+| A-119 | A | READY | Inventariar licencias; sustituir fondos/mockups sin evidencia por recursos propios o compatibles y registrar procedencia. | — |
+| A-120 | A | BLOCKED | Robustecer actualización offline y fallos de recursos; diferenciar estrategia PWA de assets empaquetados en Capacitor. | A-101 |
+| B-121 | B | TODO | Ejecutar suite completa, inspeccionar todas las capturas y registrar defectos por severidad; devolver correcciones concretas a Antigravity. | A-112..A-120 |
+| C-UX | C | TODO | Sol revisa dirección visual, carga cognitiva, protección infantil y fidelidad metodológica antes del gate integral. | B-121 |
+
+### P2 — Capacitor y Android temprano
+
+| ID | Clase | Estado | Tarea y salida verificable | Depende de |
+|---|---|---|---|---|
+| A-201 | A | BLOCKED | Incorporar Capacitor 8 fijado, config con `webDir=dist`, proyecto `android/` y scripts reproducibles; documentar toolchain. | A-101 |
+| A-202 | A | BLOCKED | Configurar minSdk 31, compile/target 36, identificador, landscape preferido, System Bars/insets y cero permisos innecesarios. | A-201 |
+| A-203 | A | BLOCKED | Crear adaptador de plataforma para back, pause/resume, orientación e información de insets sin contaminar juegos. | A-201, A-118 |
+| A-204 | A | BLOCKED | Automatizar build debug, instalación y smoke tests en emuladores API 31, API 33 y API 36. | A-202, A-203 |
+| A-205 | A | BLOCKED | Añadir captura de frametime, memoria, errores WebView y sesiones prolongadas por resolución/API. | A-204 |
+| B-206 | B | TODO | Verificar Gradle/manifest efectivos, APK, resultados de emulador y ausencia de secretos/artefactos indebidos. | A-205 |
+| C-ANDROID | C | TODO | Sol revisa límites web/native, lifecycle, persistencia y resultados API 31/33/36; decide si existe evidencia para mantener Capacitor. | B-206 |
+
+### P3 — Gate de extensión
+
+| ID | Clase | Estado | Tarea y salida verificable | Depende de |
+|---|---|---|---|---|
+| B-301 | B | TODO | Construir matriz de cumplimiento VS-01..VS-10 con enlaces a tests, capturas, informes y commits; ningún “pasa” sin evidencia. | C-ARCH, C-UX, C-ANDROID |
+| A-302 | A | TODO | Corregir todos los defectos críticos/altos y regresiones detectados por tester/reviewer/Codex. | B-301 |
+| B-303 | B | TODO | Repetir pruebas desde checkout limpio, revisar diff final y confirmar que no se expandió contenido prematuramente. | A-302 |
+| C-VS | C | TODO | **Gate Sol:** aprobar o rechazar la vertical slice para extensión. Requiere VS-01..VS-10 en verde; no requiere todavía una tablet física. | B-303 |
+
+### P4 — Extensión incremental del producto (solo después de C-VS)
+
+| ID | Clase | Estado | Tarea y salida verificable | Depende de |
+|---|---|---|---|---|
+| A-401 | A | BLOCKED | Extraer de documentos reglas, estímulos, métricas y dudas de Minijuego 2; producir especificación sin inventar requisitos. | C-VS |
+| C-G2-DESIGN | C | BLOCKED | Sol aprueba contrato cognitivo/UX del Minijuego 2 antes de código. | A-401 |
+| A-402 | A | BLOCKED | Implementar Minijuego 2 sobre `GameModule`, con unitarias, integración, E2E y evidencia visual. | C-G2-DESIGN |
+| B-402 | B | BLOCKED | QA/regresión independiente de Minijuego 2 y shell compartido. | A-402 |
+| C-G2 | C | BLOCKED | Sol acepta Minijuego 2 y autoriza el siguiente. | B-402 |
+| A-403 | A | BLOCKED | Investigar/especificar Minijuego 3 desde fuentes del repositorio. | C-G2 |
+| C-G3-DESIGN | C | BLOCKED | Sol aprueba contrato Stop-Signal, dificultad y telemetría. | A-403 |
+| A-404 | A | BLOCKED | Implementar Minijuego 3 con pruebas y evidencia. | C-G3-DESIGN |
+| B-404 | B | BLOCKED | QA/regresión independiente de Minijuego 3. | A-404 |
+| C-G3 | C | BLOCKED | Sol acepta Minijuego 3 y autoriza el siguiente. | B-404 |
+| A-405 | A | BLOCKED | Investigar/especificar Minijuego 4 y resolver sus reglas pendientes con evidencia documental. | C-G3 |
+| C-G4-DESIGN | C | BLOCKED | Sol aprueba contrato de memoria de trabajo, progresión y telemetría. | A-405 |
+| A-406 | A | BLOCKED | Implementar Minijuego 4 con pruebas y evidencia. | C-G4-DESIGN |
+| B-406 | B | BLOCKED | QA/regresión independiente de Minijuego 4. | A-406 |
+| C-G4 | C | BLOCKED | Sol acepta Minijuego 4 y el circuito completo. | B-406 |
+| A-407 | A | BLOCKED | Integrar progresión total, resultados, recompensas, exportación de las cuatro estaciones y migraciones de datos. | C-G4 |
+| B-407 | B | BLOCKED | Regresión integral de perfiles, sesiones, offline, actualización y Android. | A-407 |
+
+### P5 — Preparación de campo y liberación
+
+| ID | Clase | Estado | Tarea y salida verificable | Depende de |
+|---|---|---|---|---|
+| A-501 | A | BLOCKED | Preparar variante release, iconos/splash finales, versionado, backup/export y checklist de instalación; no incluir claves reales en Git. | B-407 |
+| B-502 | B | BLOCKED | Auditoría de privacidad, licencias, dependencias, tamaño, logs, permisos y reproducibilidad del build. | A-501 |
+| C-RELEASE | C | BLOCKED | Sol revisa release candidate antes de hardware/campo. | B-502 |
+| D-TECNO | D | BLOCKED | En TECNO SPARK 20 Pro KJ6, Android 13, 2460×1080 landscape: instalación, cold start offline, touch, cutouts/insets, audio, back, background/resume, 20 minutos, FPS/memoria/temperatura. | C-RELEASE |
+| D-TABLET | D | BLOCKED | En al menos una tablet Android 12+ representativa: ergonomía, distancia de uso, touch targets, audio, legibilidad, safe areas, rendimiento y sesión prolongada. | C-RELEASE |
+| D-LATENCY | D | BLOCKED | Medir latencia física end-to-end con método externo reproducible; cuantificar offset/jitter y decidir si afecta interpretación de TR. | C-RELEASE |
+| D-PILOT | D | BLOCKED | Sesión supervisada de usabilidad con protocolo aprobado y sin datos identificables en fixtures/capturas; registrar incidencias, no inferir eficacia clínica. | D-TECNO, D-TABLET |
+| C-FIELD | C | BLOCKED | Sol evalúa evidencia D-* y autoriza o rechaza uso de campo. | D-PILOT, D-LATENCY |
+
+## 7. Estrategia de pruebas requerida
+
+### Unitarias
+
+- Dominio de sesión/progresión y migraciones.
+- Cálculo de telemetría y agregados.
+- Modelo Ballenas con fake clock/RNG/scheduler.
+- Conversión pointer→canvas para escalas y DPR.
+- Repositorio, deduplicación, cuota/error y exportación.
+- Adaptadores de lifecycle/orientación con mocks.
+
+### Integración
+
+- Motor → evento → repositorio → exportación.
+- Perfil → sesión → nivel → resultado → progreso.
+- Pausa/background → reanudación sin saltos de tiempo ni audio duplicado.
+- Actualización del schema y datos persistidos anteriores.
+
+### E2E/visual
+
+- Flujo feliz y rutas de error.
+- Touch real sobre target/distractor/agua.
+- Matriz VS-03, DPR e insets con aserciones geométricas y capturas.
+- Offline cold/warm, actualización de cache y recurso faltante.
+- Supervisor inaccesible desde interacción infantil normal.
+
+### Android
+
+- API 31, 33 y 36 en emulador.
+- Landscape, rotación, cutout, system bars, back, background/foreground y proceso recreado.
+- APK offline, storage, audio y performance.
+- Android 13 debe aparecer explícitamente en el informe, no quedar implícito en una versión superior.
+
+## 8. Protocolo de entrega Antigravity → Luna/Codex
+
+Cada tarea `A-*` debe devolver:
+
+1. objetivo y límites;
+2. archivos cambiados;
+3. decisiones y supuestos;
+4. comandos ejecutados y salida resumida;
+5. evidencia generada;
+6. riesgos o pendientes;
+7. `git status --short` y `git diff --check`.
+
+Para cada tarea `B-*`, Luna/Codex debe:
+
+1. confirmar raíz y estado previo;
+2. leer el diff completo, no solo el resumen;
+3. abrir el código crítico y los artefactos visuales;
+4. repetir pruebas pertinentes;
+5. comparar contra el criterio de aceptación de la tarea;
+6. devolver correcciones concretas en la misma conversación `agy -c` si falla;
+7. crear checkpoint local coherente solo cuando el estado sea recuperable y no esté roto.
+
+## 9. Gates reservados para Sol
+
+- `C-ARCH`: arquitectura modular y decisión de no añadir framework.
+- `C-UX`: calidad visual/UX infantil y rigor metodológico.
+- `C-ANDROID`: evidencia del contenedor y límites web/native.
+- `C-VS`: autorización para extender contenido.
+- `C-G2-DESIGN`, `C-G3-DESIGN`, `C-G4-DESIGN`: reglas cognitivas antes de cada juego.
+- `C-G2`, `C-G3`, `C-G4`: aceptación incremental de cada estación.
+- `C-RELEASE`: release candidate técnico.
+- `C-FIELD`: autorización tras hardware/piloto.
+
+Si Sol no está disponible, Luna y Antigravity pueden avanzar tareas `A` y `B` cuya dependencia esté satisfecha, pero no pueden autoaprobar un gate `C` ni sustituirlo por `SUCCESS`.
+
+## 10. Validaciones pendientes exclusivamente de hardware
+
+Solo las tareas `D-TECNO`, `D-TABLET`, `D-LATENCY` y `D-PILOT` requieren hardware físico. Ninguna impide modularizar, mejorar UX, crear Capacitor, ejecutar emuladores, completar E2E o preparar el release candidate.
+
+El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo, no el dispositivo de diseño. La tablet física posterior es un gate final de ergonomía y rendimiento, no una excusa para detener el desarrollo.

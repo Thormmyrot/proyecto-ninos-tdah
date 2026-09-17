@@ -1,6 +1,6 @@
 # CONTEXTO DEL PROYECTO: NEUROAVENTURA — GUARDIANES DE LA ISLA DE LA PLATA
 **Documento Maestro de Arquitectura, Requisitos y Hoja de Ruta Tecnológica**
-*Versión: 2.0.0 (Fase 3 & 4: Vertical Slice Profesional PWA / Capacitor)*
+*Versión: 2.1.0 (Checkpoint estratégico de Vertical Slice PWA / Capacitor)*
 *Fecha: Septiembre 2026*
 *Entorno de Intervención: Escuela Jacobo Rousseau (Santa Elena, Ecuador)*
 *Investigadora Doctoral: Lic. Diana Beatriz Gutiérrez Jácome | Tutora: Dra. Rosalynn Campos*
@@ -41,7 +41,7 @@ Basado en el marco teórico de autorregulación de **Russell Barkley (1997, 2012
 
 ### 1.4 Desacoplamiento Estricto: Niño (Lúdico) vs Docente (Clínico)
 - **Interfaz del Niño:** 100% lúdica, gratificante, con estética diurna marina (Galápagos/Ecuador), estrellas doradas, racha de calma y álbum de fotos Polaroid. **Cero exposición de cifras de milisegundos, omisiones o estadísticas que provoquen ansiedad de evaluación**.
-- **Interfaz del Docente / Investigador:** Registro en segundo plano de telemetría pura, panel de calibración de parámetros y exportación estructurada para análisis inferencial en **Jamovi** y cualitativo en **NVivo**.
+- **Interfaz del Docente / Investigador (objetivo):** Registro en segundo plano de telemetría pura, panel separado de calibración de parámetros y exportación estructurada para análisis inferencial en **Jamovi** y cualitativo en **NVivo**. La exportación y la separación completa del panel todavía están pendientes.
 
 ---
 
@@ -64,7 +64,15 @@ Basado en el marco teórico de autorregulación de **Russell Barkley (1997, 2012
 2. **Conservar el renderer Canvas 2D actual** durante la vertical slice para aprovechar la cinemática, los efectos y la interacción ya implementados, corrigiendo sus defectos medibles antes de extenderlos.
 3. **Congelar `godot_project/`** como experimento histórico de referencia y base de código experimental preservada en el repositorio.
 
-### 3.2 Criterios de Reversibilidad (¿Cuándo se revertiría a Godot 4?)
+### 3.2 Baseline de Plataforma Android (17-09-2026)
+1. La decisión web-first + Capacitor se mantiene después de la revisión estratégica. Se usará **Capacitor 8.x**, actualmente activo, fijando una versión exacta al incorporarlo.
+2. El mínimo del producto será **Android 12 / API 31**, aunque Capacitor 8 soporte técnicamente desde API 24. La matriz debe cubrir explícitamente **Android 13 / API 33** y el target vigente **Android 16 / API 36**.
+3. Según la documentación vigente de Capacitor 8, el proyecto Android debe usar `compileSdkVersion = 36` y `targetSdkVersion = 36`; `minSdkVersion` se elevará a 31 por política del producto.
+4. El diseño será responsive para teléfonos y tablets Android compatibles en landscape. El TECNO SPARK 20 Pro KJ6 (Android 13, 2460×1080 en landscape) será un dispositivo de validación, no la referencia exclusiva de diseño.
+5. La ausencia de una tablet física no bloquea desarrollo, E2E, emulación ni aprobación técnica de la vertical slice para extensión. La tablet física y la medición de latencia end-to-end son gates finales de hardware/campo.
+6. Android 16 puede ignorar restricciones de orientación en pantallas grandes; por ello la aplicación mantendrá layout adaptativo y barrera portrait además de solicitar landscape al sistema.
+
+### 3.3 Criterios de Reversibilidad (¿Cuándo se revertiría a Godot 4?)
 Esta decisión tecnológica es reversible y se reevaluará bajo tres condiciones empíricas de falsación:
 1. **Falsación por Latencia:** Si en mediciones con hardware de alta velocidad en la tablet física escolar, la WebView de Android añade más de 65 ms de retraso residual no compensable frente a un ejecutable nativo C++.
 2. **Falsación por Rendimiento:** Si el consumo de GPU/CPU en las tablets de la Escuela Jacobo Rousseau no sostiene 55–60 FPS estables o sufre cierres por falta de memoria (*OOM*).
@@ -80,7 +88,7 @@ Esta decisión tecnológica es reversible y se reevaluará bajo tres condiciones
   2. Selección de carné visual de explorador con identificador anónimo (sin PII, sin contraseñas).
   3. Onboarding narrativo con el Capitán Pelícano (voz y consigna pedagógica clara).
   4. Mapa de la Isla de la Plata con circuito cerrado (Estación 1 Ballenas activa, 2 a 4 con candado pedagógico).
-  5. Gameplay Minijuego 1 (Avistamiento de Ballenas) en sus 5 niveles CPT calibrados.
+  5. Gameplay Minijuego 1 (Avistamiento de Ballenas) con 5 niveles configurados; la calibración empírica sigue pendiente.
   6. Barrera amable de orientación portrait que exige girar la tablet a landscape.
   7. Pantalla de celebración infantil (estrellas, polaroids, sellos dorados; sin números clínicos).
   8. Módulo desacoplado de telemetría y persistencia local (IndexedDB + fallback a localStorage).
@@ -108,8 +116,8 @@ app_estudiante/
 
 ## 5. GATES DE CALIDAD Y CRITERIOS DE ACEPTACIÓN
 
-1. **Gate 1 — Rendimiento y Estabilidad (objetivo pendiente de hardware):** buscar 60 FPS estables en orientación horizontal y medir *frame times* en la tablet física objetivo. Las pruebas de escritorio no sustituyen esta validación.
-2. **Gate 2 — Exactitud Psicométrica del TR:** Registro de onset en el milisegundo exacto de visibilidad del estímulo, eliminación del clamp artificial `Math.max(120, ...)` y cálculo transparente de la latencia motora.
+1. **Gate 1 — Rendimiento y Estabilidad:** validar primero en navegador y emuladores Android sobre la matriz responsive; después medir *frame times*, memoria y estabilidad en hardware físico. La validación física no bloquea las mejoras y pruebas realizables sin tablet.
+2. **Gate 2 — Timing de TR Honesto:** Registrar el onset observado por la aplicación en el primer frame elegible/presentado por su pipeline, eliminar clamps artificiales y calcular transparentemente la latencia. El software no debe afirmar visibilidad física exacta; el offset del display/digitalizador requiere `D-LATENCY`.
 3. **Gate 3 — Autonomía Offline Verificada:** La PWA carga y opera sin conexión a internet ni dependencias externas de CDN (fuentes e iconos autocontenidos).
 4. **Gate 4 — Protección Psicológica Infantil:** Prohibición absoluta de exhibir métricas clínicas (milisegundos, omisiones, comisiones) al niño en pantalla.
 5. **Gate 5 — Ergonomía Táctil:** Objetivos táctiles $\ge 48$ px de CSS, zonas seguras (`safe-area-inset`) respetadas y respuesta inmediata a toques en agua vacía.
@@ -157,12 +165,13 @@ app_estudiante/
 - `npm run build`: **aprobado**, 24 archivos y 6.96 MB, sin dependencias runtime externas.
 - `npm run test:e2e`: **aprobado con Chrome real fuera del sandbox**. Recorre mediante eventos táctiles splash ➔ perfil ➔ narrativa ➔ mapa ➔ juego ➔ resultado ➔ mapa; valida 1280×800, 1024×768, barrera 768×1024 y recarga offline mediante Service Worker.
 - Evidencia visual: nueve capturas auténticas en `artifacts/vertical-slice/`. La prueba usa staging y conserva el último conjunto válido si Chrome no puede iniciarse.
-- Baseline de escritorio durante gameplay: **60.0 FPS estimados**, media **16.67 ms** y p95 **16.7 ms** en Chrome headless. Este dato no autoriza aún el gate de rendimiento en tablet física.
+- Baseline reproducido en este checkpoint durante gameplay: **58.5 FPS estimados**, media **17.08 ms** y p95 **16.8 ms** en Chrome headless. Este dato no autoriza aún el gate de rendimiento en Android o hardware físico.
 
 ## 9. ROADMAP Y GATES SIGUIENTES
 
-1. **Validación en tablet física:** latencia táctil, safe areas, audio, memoria, temperatura y sesiones prolongadas. Es el siguiente gate bloqueante antes de declarar lista la vertical slice para campo.
-2. **Auditoría de licencias de fondos preexistentes:** sustituir cualquier recurso sin procedencia demostrable antes de distribución externa.
-3. **Separación docente/niño:** sacar calibración y exportación de datos del HUD infantil y diseñar acceso supervisor controlado.
-4. **Persistencia de investigación:** diseñar exportación verificable, aviso visible de fallos de almacenamiento y política de retención; evaluar SQLite solo junto con el empaquetado móvil.
-5. **Extensión incremental:** construir y validar las estaciones 2, 3 y 4 una por una reutilizando navegación, perfiles, persistencia, audio y QA. No desbloquear producción masiva de contenidos sin aprobar primero el gate físico de la vertical slice.
+El backlog ejecutable, las dependencias, los criterios binarios y la clasificación A/B/C/D viven en `WORK_PLAN.md`.
+
+1. **Hardening de la vertical slice:** modularizar, separar supervisor/niño, ampliar E2E táctil y matriz responsive, completar persistencia/exportación y resolver licencias.
+2. **Capacitor temprano:** construir y probar el shell en emuladores API 31, API 33 y API 36 antes de extender contenido.
+3. **Gate de Sol:** no iniciar producción de las estaciones 2–4 hasta aprobar `C-VS` con evidencia VS-01..VS-10.
+4. **Hardware posterior:** TECNO Android 13, tablet representativa y medición de latencia son gates de release/campo, no bloqueos para el trabajo actual.
