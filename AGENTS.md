@@ -27,21 +27,36 @@ History uses concise Spanish Conventional Commit-style subjects, such as `feat(g
 
 ## Orquestación Codex + Antigravity
 
-- Codex actúa como arquitecto principal, orquestador y revisor independiente.
-- Gemini 3.8 Flash High mediante Antigravity CLI es el trabajador principal para implementación, refactorización, investigación dentro del proyecto, debugging rutinario y tareas mecánicas.
-- Para delegar trabajo a Antigravity utiliza preferentemente: `agy -c -p "<TAREA>" --model gemini-3.8-flash-high --output-format json`.
-- Codex debe dividir objetivos grandes en tareas verificables antes de delegarlas.
-- Codex no debe implementar directamente trabajo rutinario si Antigravity puede hacerlo razonablemente.
-- Después de cada trabajo de Antigravity, Codex debe revisar de forma independiente los cambios mediante `git diff` y el código afectado.
-- No aceptar una tarea como terminada únicamente porque Antigravity reporte `SUCCESS`.
-- Ejecutar las pruebas, compilaciones o validaciones pertinentes después de cada implementación.
-- Si encuentra problemas, formular instrucciones concretas de corrección y volver a delegarlas a Antigravity.
-- Puede realizar varios ciclos implementación → revisión → corrección.
-- Si Gemini Flash falla repetidamente o el problema requiere razonamiento avanzado, Codex puede intervenir directamente.
-- Nunca utilizar `--dangerously-skip-permissions`.
-- No acceder ni trabajar en proyectos hermanos.
-- No crear repositorios remotos, no hacer push y no configurar servicios Git remotos.
-- No ejecutar operaciones Git destructivas como `git clean`, `git reset --hard` o force push.
-- Mantenerse dentro del Project/workspace actual.
-- Antes de modificar el proyecto, comprobar `git status`.
-- El usuario debe poder dar objetivos de alto nivel; Codex debe encargarse de planificar, delegar, revisar y corregir con la menor intervención humana posible.
+- **Roles principales:** Codex actúa como arquitecto principal, orquestador y auditor final. Antigravity mantiene una conversación principal persistente por proyecto.
+- **Comando normal de delegación:** La orden normal para interactuar con Antigravity CLI es:
+  `agy -c -p "<TAREA>" --model gemini-3.8-flash-high --output-format json`
+  - El flag `-c` conserva el contexto histórico y las decisiones previas dentro de la conversación del proyecto.
+  - Antigravity resuelve según el workspace actual; Codex debe verificar siempre la raíz correcta del proyecto antes de llamar a `agy`.
+- **Uso de agentes especializados (subagentes):**
+  - **No usar `--agent`** con `developer`, `tester`, `reviewer` o `researcher` como mecanismo normal.
+  - La conversación principal debe invocar esos perfiles como subagentes cuando corresponda según las necesidades de la tarea.
+- **Responsabilidades de los perfiles:**
+  - `researcher`: investiga *codebase*, arquitectura, documentación y restricciones previas.
+  - `developer`: implementa, refactoriza, corrige código y hace trabajo mecánico de ingeniería.
+  - `tester`: realiza pruebas independientes, compilación, validación, reproducción de errores y detección de regresiones.
+  - `reviewer`: hace segunda revisión independiente, inspecciona *diffs* y busca defectos, riesgos y problemas de arquitectura (sin sustituir a Codex).
+- **Flujo de trabajo y criterios de delegación:**
+  - Codex no debe implementar directamente trabajo rutinario si Antigravity puede resolverlo razonablemente.
+  - Codex debe dividir objetivos grandes en tareas verificables antes de delegarlas.
+  - **Tareas pequeñas:** no usar agentes innecesarios para evitar sobrecostes.
+  - **Tareas complejas:** seguir preferentemente el ciclo **investigación → implementación → pruebas → revisión**, usando solo las etapas necesarias.
+  - Aplicar siempre la **mínima modificación necesaria** en cada intervención.
+- **Auditoría, supervisión y corrección por Codex:**
+  - Codex audita mediante `git status`, `git diff`, lectura del código afectado y tests o compilaciones pertinentes.
+  - **`SUCCESS` nunca basta:** no dar por concluida una tarea únicamente porque Antigravity o los subagentes reporten éxito.
+  - Cuando haya errores o desviaciones, enviar instrucciones concretas de corrección a la misma conversación con `-c`.
+  - Puede realizar varios ciclos de implementación, revisión y corrección.
+  - Tras varios intentos razonables, Codex puede intervenir directamente o cambiar de estrategia.
+- **Seguridad y restricciones del entorno:**
+  - Verificar siempre el proyecto correcto antes de `agy`.
+  - No acceder a proyectos hermanos salvo instrucción explícita; mantenerse estrictamente dentro del Project/workspace actual.
+  - Antes de modificar el proyecto, comprobar siempre `git status`.
+  - Nunca usar `--dangerously-skip-permissions`.
+  - No ejecutar `git clean`, `git reset --hard`, force push ni operaciones Git destructivas.
+  - No crear remotos, no hacer push y no configurar servicios Git remotos.
+  - El usuario puede dar únicamente objetivos de alto nivel y Codex planifica, delega, supervisa, corrige y valida con la menor intervención humana posible.
