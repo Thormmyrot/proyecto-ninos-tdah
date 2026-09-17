@@ -1,156 +1,237 @@
 /**
  * Neuroaventura: Session State & Circuit Progression Manager
- * Controla la identidad del explorador, el circuito secuencial obligado (1 -> 2 -> 3 -> 4)
- * y el almacenamiento de métricas neurocognitivas (TR en ms, comisiones, omisiones).
+ * Controla la identidad anónima del explorador, el circuito cerrado (1 -> 2 -> 3 -> 4)
+ * y la persistencia local sin PII (Identificadores anónimos sin nombres reales).
  */
 
-class SessionState {
-  constructor() {
-    this.students = [
-      { id: 'mateo', name: 'Mateo', avatar: '🐋', title: 'Explorador Ballena', color: '#0284c7' },
-      { id: 'sofia', name: 'Sofía', avatar: '🦜', title: 'Guardiana Tucán', color: '#10b981' },
-      { id: 'lucas', name: 'Lucas', avatar: '🐢', title: 'Vigía Tortuga', color: '#f59e0b' },
-      { id: 'valentina', name: 'Valentina', avatar: '🐬', title: 'Capitana Delfín', color: '#8b5cf6' },
-      { id: 'carlos', name: 'Carlos', avatar: '🐆', title: 'Rastreador Jaguar', color: '#ec4899' },
-      { id: 'camila', name: 'Camila', avatar: '🦥', title: 'Amiga Perezoso', color: '#14b8a6' }
-    ];
-
-    this.currentStudent = this.students[0];
-    this.totalStars = 24;
-    this.rank = 'Observador de Costas';
-
-    // Regla de Progresión en Circuito Cerrado (1 ➔ 2 ➔ 3 ➔ 4)
-    this.circuit = {
-      order: [1, 2, 3, 4],
-      unlocked: [1], // Inicialmente solo el Minijuego 1 está desbloqueado
-      completed: false // Solo tras completar los 4 se abre la libre elección
-    };
-
-    // Historial de métricas de la sesión
-    this.metrics = {
-      game1_cpt: {
-        completed: false,
-        hits: 0,
-        commissions: 0,
-        omissions: 0,
-        reactionTimes: [],
-        meanTR: 0,
-        score: 0,
-        starsWon: 0,
-        photos: []
-      }
-    };
-
-    this.loadPersistedState();
+(function(root, factory) {
+  const mod = factory();
+  if (typeof exports === 'object' && typeof module !== 'undefined') {
+    module.exports = mod;
   }
-
-  loadPersistedState() {
-    try {
-      const saved = localStorage.getItem('neuroaventura_session_state');
-      if (saved) {
-        const data = JSON.parse(saved);
-        if (data.currentStudent) this.currentStudent = data.currentStudent;
-        if (data.totalStars !== undefined) this.totalStars = data.totalStars;
-        if (data.circuit) this.circuit = data.circuit;
-        if (data.metrics) this.metrics = data.metrics;
-      }
-    } catch (e) {
-      console.warn('Error loading state:', e);
+  if (root) {
+    root.SessionState = mod;
+    if (!root.sessionState) {
+      root.sessionState = new mod();
     }
   }
+})(typeof globalThis !== 'undefined' ? globalThis : (typeof self !== 'undefined' ? self : this), function() {
 
-  savePersistedState() {
-    try {
-      const payload = {
-        currentStudent: this.currentStudent,
-        totalStars: this.totalStars,
-        circuit: this.circuit,
-        metrics: this.metrics,
+  class SessionState {
+    constructor() {
+      // Perfiles estrictamente anónimos y sin PII
+      this.students = [
+        { id: 'NINO_01', name: 'Explorador Ballena', avatar: '🐋', title: 'Guardián del Mar', color: '#0284c7' },
+        { id: 'NINO_02', name: 'Guardiana Tucán', avatar: '🦜', title: 'Vigía del Viento', color: '#10b981' },
+        { id: 'NINO_03', name: 'Vigía Tortuga', avatar: '🐢', title: 'Guardián de Arrecife', color: '#f59e0b' },
+        { id: 'NINO_04', name: 'Capitana Delfín', avatar: '🐬', title: 'Líder de Olas', color: '#8b5cf6' },
+        { id: 'NINO_05', name: 'Rastreador Jaguar', avatar: '🐆', title: 'Explorador Costero', color: '#ec4899' },
+        { id: 'NINO_06', name: 'Amigo Perezoso', avatar: '🦥', title: 'Vigía de Copas', color: '#14b8a6' }
+      ];
+
+      this.currentStudent = this.students[0];
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const selectedId = localStorage.getItem('neuroaventura_selected_profile');
+          const selectedProfile = this.students.find((student) => student.id === selectedId);
+          if (selectedProfile) this.currentStudent = selectedProfile;
+        }
+      } catch (e) {
+        console.warn('[SessionState] No se pudo recuperar el perfil seleccionado:', e);
+      }
+
+      this.resetProgressState();
+      this.loadPersistedState(this.currentStudent.id);
+      this.ensureSessionId();
+    }
+
+    resetProgressState() {
+      this.totalStars = 0;
+      this.rank = 'Explorador Inicial';
+      this.sessionId = null;
+
+      // Circuito Cerrado Progresivo Obligatorio (1 ➔ 2 ➔ 3 ➔ 4)
+      this.circuit = {
+        order: [1, 2, 3, 4],
+        unlocked: [1],
+        completed: false
+      };
+
+      this.metrics = {
+        game1_cpt: {
+          completed: false,
+          hits: 0,
+          commissions: 0,
+          omissions: 0,
+          reactionTimes: [],
+          meanTR: 0,
+          score: 0,
+          starsWon: 0,
+          photos: [],
+          levels: {}
+        }
+      };
+
+    }
+
+    ensureSessionId() {
+      if (!this.sessionId) {
+        const ts = Date.now().toString(36);
+        const rnd = Math.random().toString(36).substring(2, 7);
+        this.sessionId = `SES_${this.currentStudent.id}_${ts}_${rnd}`;
+      }
+      return this.sessionId;
+    }
+
+    getStateKey(studentId) {
+      return `neuroaventura_session_state_${studentId}`;
+    }
+
+    loadPersistedState(studentId) {
+      try {
+        if (typeof localStorage !== 'undefined') {
+          const targetId = studentId || this.currentStudent.id;
+          let saved = localStorage.getItem(this.getStateKey(targetId));
+
+          // Migración conservadora: solo importar el formato anterior cuando
+          // ya contiene un identificador anónimo compatible. Los datos antiguos
+          // con nombres no se borran ni se mezclan automáticamente.
+          if (!saved) {
+            const legacy = localStorage.getItem('neuroaventura_session_state');
+            if (legacy) {
+              const legacyData = JSON.parse(legacy);
+              if (legacyData.currentStudent && legacyData.currentStudent.id === targetId) {
+                saved = legacy;
+                localStorage.setItem(this.getStateKey(targetId), legacy);
+              }
+            }
+          }
+
+          if (saved) {
+            const data = JSON.parse(saved);
+            const canonicalProfile = this.students.find((student) => student.id === targetId);
+            if (canonicalProfile) this.currentStudent = canonicalProfile;
+            if (data.totalStars !== undefined) this.totalStars = data.totalStars;
+            if (data.circuit) this.circuit = data.circuit;
+            if (data.metrics) this.metrics = data.metrics;
+            if (data.sessionId) this.sessionId = data.sessionId;
+          }
+        }
+      } catch (e) {
+        console.warn('[SessionState] Error cargando estado persistido:', e);
+      }
+    }
+
+    savePersistedState() {
+      try {
+        const payload = {
+          currentStudent: this.currentStudent,
+          totalStars: this.totalStars,
+          circuit: this.circuit,
+          metrics: this.metrics,
+          sessionId: this.sessionId,
+          timestamp: new Date().toISOString()
+        };
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(this.getStateKey(this.currentStudent.id), JSON.stringify(payload));
+          localStorage.setItem('neuroaventura_selected_profile', this.currentStudent.id);
+        }
+
+        // Persistir asíncronamente en el repositorio IndexedDB si está disponible
+        if (typeof window !== 'undefined' && window.StorageRepository) {
+          window.StorageRepository.saveSession({
+            sessionId: this.sessionId,
+            anonChildId: this.currentStudent.id,
+            totalStars: this.totalStars,
+            circuit: this.circuit,
+            updatedAt: new Date().toISOString()
+          });
+        }
+      } catch (e) {
+        console.warn('[SessionState] Error guardando estado:', e);
+      }
+    }
+
+    setStudent(studentId) {
+      const found = this.students.find(s => s.id === studentId);
+      if (found) {
+        this.currentStudent = found;
+        this.resetProgressState();
+        this.loadPersistedState(found.id);
+        this.sessionId = null; // Cada selección inicia una sesión nueva.
+        this.ensureSessionId();
+        this.savePersistedState();
+      }
+    }
+
+    canAccessGame(gameNumber) {
+      if (this.circuit.completed) return true;
+      return this.circuit.unlocked.includes(Number(gameNumber));
+    }
+
+    recordGame1Completion(results) {
+      this.metrics.game1_cpt = {
+        completed: true,
+        hits: results.hits || 0,
+        commissions: results.commissions || 0,
+        omissions: results.omissions || 0,
+        reactionTimes: results.reactionTimes || [],
+        meanTR: results.meanTR || 0,
+        score: results.score || 0,
+        starsWon: results.starsWon || 3,
+        photos: results.photos || [],
+        levels: this.metrics.game1_cpt.levels || {}
+      };
+
+      this.totalStars += results.starsWon || 3;
+
+      if (!this.circuit.unlocked.includes(2)) {
+        this.circuit.unlocked.push(2);
+      }
+
+      this.savePersistedState();
+    }
+
+    recordLevelProgress(gameNumber, levelNumber, score) {
+      if (!this.metrics.game1_cpt.levels) {
+        this.metrics.game1_cpt.levels = {};
+      }
+      this.metrics.game1_cpt.levels[levelNumber] = {
+        completed: true,
+        score: score,
         timestamp: new Date().toISOString()
       };
-      localStorage.setItem('neuroaventura_session_state', JSON.stringify(payload));
-    } catch (e) {
-      console.warn('Error saving state:', e);
+      if (levelNumber === 5) {
+        this.metrics.game1_cpt.whaleAllLevelsCompleted = true;
+      }
+      this.savePersistedState();
     }
-  }
 
-  setStudent(studentId) {
-    const found = this.students.find(s => s.id === studentId);
-    if (found) {
-      this.currentStudent = found;
+    hasCompletedWhaleLevel5() {
+      return Boolean(
+        this.metrics &&
+        this.metrics.game1_cpt &&
+        (this.metrics.game1_cpt.whaleAllLevelsCompleted ||
+          (this.metrics.game1_cpt.levels && this.metrics.game1_cpt.levels[5]))
+      );
+    }
+
+    resetCircuit() {
+      this.circuit = {
+        order: [1, 2, 3, 4],
+        unlocked: [1],
+        completed: false
+      };
+      this.metrics.game1_cpt.completed = false;
+      this.savePersistedState();
+    }
+
+    unlockAllStations() {
+      this.circuit.unlocked = [1, 2, 3, 4];
+      this.circuit.completed = true;
       this.savePersistedState();
     }
   }
 
-  // Verifica si el niño puede ingresar a un minijuego específico
-  canAccessGame(gameNumber) {
-    if (this.circuit.completed) return true; // Modo libre tras la 1ª ronda completa
-    return this.circuit.unlocked.includes(gameNumber);
-  }
-
-  // Completa un juego y avanza la cerradura del circuito al siguiente
-  recordGame1Completion(results) {
-    this.metrics.game1_cpt = {
-      completed: true,
-      hits: results.hits || 0,
-      commissions: results.commissions || 0,
-      omissions: results.omissions || 0,
-      reactionTimes: results.reactionTimes || [],
-      meanTR: results.meanTR || 0,
-      score: results.score || 0,
-      starsWon: results.starsWon || 3,
-      photos: results.photos || []
-    };
-
-    this.totalStars += results.starsWon || 3;
-
-    // Desbloquea la siguiente estación (Minijuego 2)
-    if (!this.circuit.unlocked.includes(2)) {
-      this.circuit.unlocked.push(2);
-    }
-
-    this.savePersistedState();
-  }
-
-  recordLevelProgress(gameNumber, levelNumber, score) {
-    if (!this.metrics.game1_cpt.levels) {
-      this.metrics.game1_cpt.levels = {};
-    }
-    this.metrics.game1_cpt.levels[levelNumber] = {
-      completed: true,
-      score: score,
-      timestamp: new Date().toISOString()
-    };
-    if (levelNumber === 5) {
-      this.metrics.game1_cpt.whaleAllLevelsCompleted = true;
-    }
-    this.savePersistedState();
-  }
-
-  hasCompletedWhaleLevel5() {
-    return !!(this.metrics && this.metrics.game1_cpt && 
-             (this.metrics.game1_cpt.whaleAllLevelsCompleted || 
-              (this.metrics.game1_cpt.levels && this.metrics.game1_cpt.levels[5])));
-  }
-
-  // Reinicia el circuito para pruebas
-  resetCircuit() {
-    this.circuit = {
-      order: [1, 2, 3, 4],
-      unlocked: [1],
-      completed: false
-    };
-    this.metrics.game1_cpt.completed = false;
-    this.savePersistedState();
-  }
-
-  // Desbloqueo forzado para modo supervisor docente
-  unlockAllStations() {
-    this.circuit.unlocked = [1, 2, 3, 4];
-    this.circuit.completed = true;
-    this.savePersistedState();
-  }
-}
-
-const session = new SessionState();
-window.sessionState = session;
+  return SessionState;
+});

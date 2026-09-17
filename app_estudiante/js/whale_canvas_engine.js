@@ -204,6 +204,22 @@ class WhaleCanvasEngine {
     };
     this.bgImage.src = 'assets/whale_boat_open_sea_bg.jpg';
 
+    // Sprite ilustrado de producción. El modelado procedural se conserva como
+    // fallback para que una carga fallida nunca bloquee el gameplay.
+    this.whaleSprites = {};
+    const whaleSpriteFiles = {
+      default: 'assets/whale-humpback-sprite-v2.png',
+      fluke_dive: 'assets/whale-humpback-fluke-v2.png',
+      pectoral_slap: 'assets/whale-humpback-pectoral-v2.png'
+    };
+    Object.entries(whaleSpriteFiles).forEach(([pose, src]) => {
+      const sprite = new Image();
+      sprite.onload = () => {
+        this.whaleSprites[pose] = sprite;
+      };
+      sprite.src = src;
+    });
+
     // Sistema de Niveles y Calibración en Vivo
     this.customTuning = this.loadPersistedTuning();
     this.currentLevel = 1;
@@ -579,6 +595,7 @@ class WhaleCanvasEngine {
       isPreBreach: true,
       preBreachTime: 0.55,
       startTime: performance.now(),
+      onsetTimestamp: null,
       flipperPhase: 0
     };
 
@@ -596,6 +613,8 @@ class WhaleCanvasEngine {
         if (w.preBreachTime <= 0) {
           w.isPreBreach = false;
           w.progress = 0;
+          w.alpha = 0;
+          // El onsetTimestamp se asigna al cruzar umbral de visibilidad (alpha >= 0.05)
           this.createWaterSplash(w.startX, w.waterY, Math.round(25 * w.z), w.z);
           if (w.z > 0.8) this.addLensSplash(w.startX, w.waterY);
           if (window.audioEngine && w.z > 0.6) window.audioEngine.playWaterSplash();
@@ -615,6 +634,27 @@ class WhaleCanvasEngine {
           w.omissionCounted = true;
           this.omissions++;
           this.calmStreak = 0;
+          if (window.TelemetryEngine && window.StorageRepository) {
+            const sid = (window.sessionState && window.sessionState.sessionId) || 'SES_DEFAULT';
+            const missingOnset = (w.onsetTimestamp === null);
+            const evt = window.TelemetryEngine.createTrialEvent({
+              sessionId: sid,
+              trialIndex: this.totalHits + this.commissions + this.omissions,
+              game: 'BALLENAS_CPT',
+              level: this.currentLevel,
+              stimulusType: w.behavior,
+              isTarget: true,
+              onsetTimestamp: w.onsetTimestamp, // Nunca usar startTime; registrar null si faltó visibilidad
+              tapTimestamp: null,
+              action: 'NO_ACTION',
+              extraContext: {
+                z: w.z,
+                reason: 'submerged_unhit',
+                missingOnset: missingOnset
+              }
+            });
+            window.StorageRepository.saveEvent(evt);
+          }
           if (this.callbacks.onOmission) this.callbacks.onOmission();
         }
       }
@@ -630,6 +670,9 @@ class WhaleCanvasEngine {
       if (p <= 1.0) {
         // --- FASE ACTIVA EN SUPERFICIE (Fotografiable) ---
         w.alpha = Math.min(1.0, p / 0.12);
+        if (w.alpha >= 0.05 && w.onsetTimestamp === null) {
+          w.onsetTimestamp = performance.now(); // Umbral de visibilidad e interactividad clínica alcanzado
+        }
         w.x = w.startX + (w.targetX - w.startX) * p;
 
         // Dinámica de altura según comportamiento:
@@ -890,6 +933,7 @@ class WhaleCanvasEngine {
 
     for (let i = this.distractors.length - 1; i >= 0; i--) {
       const d = this.distractors[i];
+      if (d.onsetTimestamp === undefined) d.onsetTimestamp = null;
 
       if (d.type === 'booby') {
         d.x += d.vx * effectiveDt;
@@ -1042,6 +1086,14 @@ class WhaleCanvasEngine {
           continue;
         }
       }
+
+      // El onset de un No-Go se fija cuando el actor entra realmente en el
+      // viewport y alcanza visibilidad suficiente.
+      const distractorAlpha = d.alpha === undefined ? 1 : d.alpha;
+      const isInsideViewport = d.x >= 0 && d.x <= this.width && d.y >= 0 && d.y <= this.height;
+      if (d.onsetTimestamp === null && distractorAlpha >= 0.05 && isInsideViewport) {
+        d.onsetTimestamp = performance.now();
+      }
     }
   }
 
@@ -1114,7 +1166,8 @@ class WhaleCanvasEngine {
     let bestWhaleDist = Infinity;
 
     this.whales.forEach(w => {
-      if (!w.isPreBreach && !w.hitCaptured && w.progress <= 1.0) {
+      // Solo interactuable tras cruzar el umbral de visibilidad (onsetTimestamp !== null)
+      if (!w.isPreBreach && !w.hitCaptured && w.onsetTimestamp !== null && w.progress <= 1.0) {
         const dist = Math.hypot(clickX - w.x, clickY - w.y);
         const hitRadius = 175 * w.scale;
         if (dist < hitRadius && dist < bestWhaleDist) {
@@ -1127,12 +1180,32 @@ class WhaleCanvasEngine {
     if (bestWhale) {
       bestWhale.hitCaptured = true;
       const now = performance.now();
-      const tr = Math.round(Math.max(120, now - bestWhale.startTime));
+      const onset = bestWhale.onsetTimestamp; // Nunca fallback a startTime para hits clínicos
+      const tr = Math.round(now - onset); // TR real medido desde onset de visibilidad e interactividad
 
-      this.clinicalLogs.push({ tr: tr, timestamp: Date.now(), level: this.currentLevel, behavior: bestWhale.behavior, z: bestWhale.z });
+      this.clinicalLogs.push({ tr: tr, rawTR: tr, timestamp: Date.now(), level: this.currentLevel, behavior: bestWhale.behavior, z: bestWhale.z });
       this.totalHits++;
       this.levelPhotos++;
       this.calmStreak++;
+
+      if (window.TelemetryEngine && window.StorageRepository) {
+        const sid = (window.sessionState && window.sessionState.sessionId) || 'SES_DEFAULT';
+        const trialEvt = window.TelemetryEngine.createTrialEvent({
+          sessionId: sid,
+          trialIndex: this.totalHits + this.commissions + this.omissions,
+          game: 'BALLENAS_CPT',
+          level: this.currentLevel,
+          stimulusType: bestWhale.behavior,
+          isTarget: true,
+          onsetTimestamp: onset,
+          tapTimestamp: now,
+          action: 'TAP',
+          hitX: clickX,
+          hitY: clickY,
+          extraContext: { z: bestWhale.z, behavior: bestWhale.behavior }
+        });
+        window.StorageRepository.saveEvent(trialEvt);
+      }
 
       // Retícula Dinámica ajustada a la profundidad del animal
       this.activeReticle = {
@@ -1206,6 +1279,7 @@ class WhaleCanvasEngine {
       // Ignorar distractores que ya se están desvaneciendo en profundidad o replanteándose
       if (d.alpha !== undefined && d.alpha < 0.40) return;
       if (d.progress !== undefined && d.progress > 1.0) return;
+      if (d.onsetTimestamp == null) return;
 
       const dist = Math.hypot(clickX - d.x, clickY - d.y);
       let hitR = 75 * d.scale;
@@ -1225,6 +1299,26 @@ class WhaleCanvasEngine {
       this.calmStreak = 0;
       const penalty = (this.levelConfig.penaltyPoints !== undefined) ? this.levelConfig.penaltyPoints : 2;
       this.score = Math.max(0, this.score - penalty);
+
+      if (window.TelemetryEngine && window.StorageRepository) {
+        const sid = (window.sessionState && window.sessionState.sessionId) || 'SES_DEFAULT';
+        const tapTimestamp = performance.now();
+        const trialEvt = window.TelemetryEngine.createTrialEvent({
+          sessionId: sid,
+          trialIndex: this.totalHits + this.commissions + this.omissions,
+          game: 'BALLENAS_CPT',
+          level: this.currentLevel,
+          stimulusType: bestDistractor.type,
+          isTarget: false,
+          onsetTimestamp: bestDistractor.onsetTimestamp,
+          tapTimestamp: tapTimestamp,
+          action: 'TAP',
+          hitX: clickX,
+          hitY: clickY,
+          extraContext: { z: bestDistractor.z, species: bestDistractor.type, penalty }
+        });
+        window.StorageRepository.saveEvent(trialEvt);
+      }
 
       const dNames = {
         booby: 'PIQUERO DE PATAS AZULES',
@@ -1264,6 +1358,25 @@ class WhaleCanvasEngine {
     this.createWaterSplash(clickX, clickY, 10, 0.8);
     this.addLensSplash(clickX, clickY);
 
+    if (window.TelemetryEngine && window.StorageRepository) {
+      const sid = (window.sessionState && window.sessionState.sessionId) || 'SES_DEFAULT';
+      const trialEvt = window.TelemetryEngine.createTrialEvent({
+        sessionId: sid,
+        trialIndex: this.totalHits + this.commissions + this.omissions,
+        game: 'BALLENAS_CPT',
+        level: this.currentLevel,
+        stimulusType: 'WATER_EMPTY',
+        isTarget: false,
+        onsetTimestamp: null,
+        tapTimestamp: performance.now(),
+        action: 'TAP',
+        hitX: clickX,
+        hitY: clickY,
+        extraContext: { isMiss: true }
+      });
+      window.StorageRepository.saveEvent(trialEvt);
+    }
+
     this.activeReticle = {
       x: clickX,
       y: clickY,
@@ -1282,8 +1395,14 @@ class WhaleCanvasEngine {
   }
 
   takePhoto() {
-    if (this.whales.length > 0) {
-      const w = this.whales[0];
+    const visibleTarget = this.whales.find((w) =>
+      !w.isPreBreach &&
+      !w.hitCaptured &&
+      w.onsetTimestamp !== null &&
+      w.progress <= 1.0
+    );
+    if (visibleTarget) {
+      const w = visibleTarget;
       return this.processTapAt(w.x, w.y);
     }
     return this.processTapAt(this.width * 0.5, this.height * 0.5);
@@ -1734,7 +1853,12 @@ class WhaleCanvasEngine {
       this.ctx.scale(w.scale * w.facing, w.scale);
       this.ctx.rotate(w.angle);
 
-      if (w.behavior === 'fluke_dive') {
+      const poseSprite = this.whaleSprites[w.behavior] || this.whaleSprites.default;
+      if (poseSprite) {
+        const breathingScale = 1 + Math.sin(w.progress * Math.PI) * 0.035;
+        this.ctx.scale(breathingScale, 1);
+        this.ctx.drawImage(poseSprite, -190, -126, 380, 253);
+      } else if (w.behavior === 'fluke_dive') {
         this.renderWhaleFlukeDive(w);
       } else if (w.behavior === 'pectoral_slap') {
         this.renderWhalePectoralSlap(w);

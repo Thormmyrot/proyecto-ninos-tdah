@@ -51,7 +51,7 @@
 }
 
 body {
-  font-family: 'Outfit', sans-serif;
+  font-family: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   background: #f0f9ff;
   color: var(--dark-text);
   overflow: hidden;
@@ -60,10 +60,11 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
 .font-fun {
-  font-family: 'Fredoka', cursive;
+  font-family: 'Fredoka', 'Quicksand', 'Nunito', 'Comfortaa', 'Segoe UI Rounded', system-ui, cursive, sans-serif;
 }
 
 /* Contenedor Principal de Tablet (Viewport Fijo en 16:9 / 16:10) */
@@ -297,7 +298,7 @@ body {
    PANTALLA 3: ONBOARDING NARRATIVO (CAPITÁN PELÍCANO)
    ========================================================================== */
 #screen-narrative {
-  background: url('../assets/whale_watching_gameplay.jpg') center/cover no-repeat;
+  background: url('../assets/whale_lookout_clean_bg.jpg') center/cover no-repeat;
   flex-direction: column;
   justify-content: flex-end;
   padding: 40px;
@@ -1261,3 +1262,210 @@ body {
   transform: translateY(0);
 }
 
+/* ==========================================================================
+   ACCESIBILIDAD, TOUCH TARGETS Y REDUCED MOTION
+   ========================================================================== */
+
+/* Áreas táctiles mínimas >= 48px para ergonomía infantil en tablet */
+button,
+.btn-primary,
+.btn-secondary,
+.btn-splash-start,
+.avatar-card,
+.map-station-card,
+.calib-preset-btn,
+.journal-nav-btn {
+  min-height: 48px;
+  min-width: 48px;
+}
+
+/* Indicador de foco visible de alto contraste para accesibilidad y switches */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.45);
+}
+
+/* Respeto estricto a preferencia de reducción de movimiento */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   BARRERA AMIGABLE DE ORIENTACIÓN (TABLET LANDSCAPE)
+   ========================================================================== */
+#portrait-barrier {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: radial-gradient(circle at center, #0284c7 0%, #0369a1 70%, #075985 100%);
+  z-index: 999999;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+@media (orientation: portrait) {
+  #portrait-barrier {
+    display: flex;
+  }
+  #app-viewport {
+    display: none !important;
+  }
+}
+
+.portrait-barrier-card {
+  background: rgba(255, 255, 255, 0.98);
+  border-radius: 28px;
+  padding: 36px 28px;
+  max-width: 420px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(7, 89, 133, 0.35);
+  border: 3px solid #bae6fd;
+}
+
+.portrait-barrier-badge {
+  display: inline-block;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 6px 14px;
+  border-radius: 20px;
+  margin-bottom: 18px;
+}
+
+.portrait-barrier-icon-anim {
+  font-size: 48px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  animation: rotateDeviceHint 2.4s ease-in-out infinite;
+}
+
+@keyframes rotateDeviceHint {
+  0%, 20% {
+    transform: rotate(0deg);
+  }
+  50%, 70% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.portrait-barrier-card h2 {
+  color: #0c4a6e;
+  font-size: 24px;
+  line-height: 1.25;
+  margin-bottom: 12px;
+}
+
+.portrait-barrier-card p {
+  color: #334155;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.portrait-barrier-tip {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 12px;
+}
+
+/* ==========================================================================
+   RESPONSIVE LANDSCAPE TABLET (1024x768 4:3, 1280x800 16:10, 1920x1080 16:9)
+   ========================================================================== */
+
+/* Tablet compacta 4:3 (1024x768) */
+@media screen and (max-width: 1024px), screen and (max-height: 768px) {
+  .game-top-hud {
+    padding: 6px 14px;
+    gap: 8px;
+  }
+
+  .hud-pill {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .game-top-hud .hud-pill {
+    font-size: 13px;
+  }
+
+  .splash-title {
+    font-size: 38px;
+  }
+
+  .splash-subtitle {
+    font-size: 14px;
+    max-width: 580px;
+  }
+
+  .avatar-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    max-width: 720px;
+  }
+
+  .avatar-card {
+    padding: 12px;
+  }
+
+  .pelican-dialog-box {
+    max-width: 680px;
+    padding: 20px;
+  }
+
+  .map-circuit-strip {
+    gap: 8px;
+  }
+
+  .map-station-card {
+    width: 135px;
+    padding: 8px;
+  }
+
+  .btn-camera-trigger {
+    width: 68px;
+    height: 68px;
+    bottom: 18px;
+    right: 22px;
+  }
+}
+
+/* Tablet panorámica estándar 16:10 (1280x800) */
+@media screen and (min-width: 1025px) and (max-width: 1280px) and (max-height: 800px) {
+  .game-top-hud {
+    padding: 8px 18px;
+  }
+
+  .splash-title {
+    font-size: 46px;
+  }
+
+  .avatar-grid {
+    max-width: 820px;
+  }
+}

@@ -1,4 +1,7 @@
 tools/
 .godot/
 godot_project/.godot/
+node_modules/
+dist/
+.npm-cache/
 *.tmp

@@ -1,0 +1,10 @@
+/**
+ * Neuroaventura: Test Suite Runner
+ * Ejecuta todas las suites unitarias de forma ordenada en un solo proceso Node.
+ */
+
+console.log('🌊 [TEST RUNNER] Iniciando Batería de Pruebas Unitarias de Neuroaventura...\n');
+
+await import('./telemetry_engine.test.js');
+await import('./storage_repository.test.js');
+await import('./session_state.test.js');

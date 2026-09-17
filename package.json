@@ -1,0 +1,17 @@
+{
+  "name": "neuroaventura-isla-de-la-plata",
+  "version": "1.0.0",
+  "description": "Entrenamiento neurocognitivo gamificado CPT Go/No-Go para niños con TDAH en la Isla de la Plata",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev_server.js",
+    "build": "node scripts/build_static.js",
+    "preview": "node scripts/dev_server.js",
+    "test": "node tests/run_all.js",
+    "test:e2e": "node tests/e2e/smoke_e2e.js"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.4.0"
+  }
+}

@@ -13,7 +13,24 @@ document.addEventListener('DOMContentLoaded', () => {
   initWhaleGameControls();
   initFieldJournal();
   initCalibrationControls();
+  registerServiceWorker();
 });
+
+// Registro Seguro de Service Worker (PWA Offline / Capacitor Web Foundation)
+function registerServiceWorker() {
+  const isSecure = window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if ('serviceWorker' in navigator && isSecure) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then((reg) => {
+          console.log('[PWA] Service Worker registrado con éxito en scope:', reg.scope);
+        })
+        .catch((err) => {
+          console.warn('[PWA] Registro de Service Worker no disponible:', err && err.message ? err.message : err);
+        });
+    });
+  }
+}
 
 // Navegación de Pantallas
 function showScreen(screenId) {
@@ -40,6 +57,20 @@ function showScreen(screenId) {
   if (window.audioEngine) window.audioEngine.playButtonTap();
 }
 
+function bindAccessibleActivation(element, handler, label) {
+  if (!element) return;
+  element.setAttribute('role', 'button');
+  element.setAttribute('tabindex', '0');
+  if (label) element.setAttribute('aria-label', label);
+  element.addEventListener('click', handler);
+  element.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      handler();
+    }
+  });
+}
+
 function initScreenNavigation() {
   document.getElementById('btnStartApp').addEventListener('click', () => {
     showScreen('screen-login');
@@ -51,8 +82,11 @@ function initScreenNavigation() {
 
   document.getElementById('btnSpeakPelican').addEventListener('click', () => {
     if (window.audioEngine) {
+      const explorerName = (window.sessionState && window.sessionState.currentStudent)
+        ? window.sessionState.currentStudent.name
+        : 'Explorador de la Isla';
       window.audioEngine.speakPelican(
-        "¡Hola Mateo! Qué alegría que seas Guardián de la Isla de la Plata. Hoy empezaremos en el Mirador de las Ballenas. Recuerda que equivocarse es parte de explorar. ¡Acompáñame!"
+        `¡Hola, ${explorerName}! Qué alegría que seas Guardián de la Isla de la Plata. Hoy empezaremos en el Mirador de las Ballenas. Recuerda que equivocarse es parte de explorar. ¡Acompáñame!`
       );
     }
   });
@@ -77,13 +111,13 @@ function initLoginScreen() {
       </div>
     `;
 
-    card.addEventListener('click', () => {
+    bindAccessibleActivation(card, () => {
       window.sessionState.setStudent(student.id);
       document.getElementById('narrativeKidName').innerText = student.name;
       document.getElementById('hudKidName').innerText = student.name;
       document.getElementById('hudKidAvatar').innerText = student.avatar;
       showScreen('screen-narrative');
-    });
+    }, `Seleccionar perfil ${student.name}`);
 
     container.appendChild(card);
   });
@@ -92,21 +126,21 @@ function initLoginScreen() {
 // Mapa de la Isla y Control de Circuito Cerrado (1 -> 2 -> 3 -> 4)
 function initMapStations() {
   // Estación 1: Mirador de Ballenas
-  document.getElementById('station-1').addEventListener('click', () => {
+  bindAccessibleActivation(document.getElementById('station-1'), () => {
     showScreen('screen-game-whale');
-  });
+  }, 'Jugar Mirador de Ballenas');
 
   // Estaciones 2, 3, 4: Bloqueadas hasta que se complete la anterior
   [2, 3, 4].forEach(gameNum => {
     const el = document.getElementById(`station-${gameNum}`);
     if (!el) return;
-    el.addEventListener('click', () => {
+    bindAccessibleActivation(el, () => {
       if (window.sessionState.canAccessGame(gameNum)) {
         openStationPreview(gameNum);
       } else {
         showLockedStationModal(gameNum);
       }
-    });
+    }, `Abrir estación ${gameNum}`);
   });
 }
 
@@ -158,7 +192,12 @@ function showLockedStationModal(gameNum) {
 }
 
 function openStationPreview(gameNum) {
-  alert(`🌟 ¡Estación ${gameNum} Desbloqueada!\nHas completado el paso previo del circuito. Continuaremos con la integración en el siguiente hito.`);
+  const modal = document.getElementById('modalLocked');
+  document.getElementById('lockedStationTitle').innerText = `Estación ${gameNum} en preparación`;
+  document.getElementById('lockedStationMsg').innerText =
+    'Esta parada ya está desbloqueada, pero su experiencia jugable aún no forma parte de la vertical slice validada.';
+  modal.classList.add('show');
+  if (window.audioEngine) window.audioEngine.playButtonTap();
 }
 
 function closeLockedModal() {
@@ -178,11 +217,7 @@ function initWhaleGameControls() {
       if (gameScreen && gameScreen.classList.contains('active')) {
         e.preventDefault();
         if (whaleGame) {
-          if (whaleGame.whale && whaleGame.whale.active && !whaleGame.whale.isPreBreach) {
-            whaleGame.processTapAt(whaleGame.whale.x, whaleGame.whale.y);
-          } else {
-            whaleGame.processTapAt(whaleGame.width * 0.5, whaleGame.height * 0.5);
-          }
+          whaleGame.takePhoto();
         }
       }
     }
@@ -1427,4 +1462,3 @@ function readCalibrationFormValues() {
     waveSpeed: getF('input_waveSpeed')
   };
 }
-

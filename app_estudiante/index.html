@@ -2,14 +2,40 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Neuroaventura: Guardianes de la Isla de la Plata | App Estudiante</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#0284c7">
+  <meta name="description" content="Entrenamiento neurocognitivo gamificado de atención sostenida y control inhibitorio en la Isla de la Plata.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Neuroaventura">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="assets/icon-192.svg">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
   <link rel="stylesheet" href="css/student_app.css">
 </head>
 <body>
+
+  <!-- ========================================================== -->
+  <!-- BARRERA AMIGABLE DE ORIENTACIÓN (TABLET LANDSCAPE)         -->
+  <!-- ========================================================== -->
+  <div id="portrait-barrier" aria-live="polite">
+    <div class="portrait-barrier-card">
+      <div class="portrait-barrier-badge">🧭 ORIENTACIÓN RECOMENDADA</div>
+      <div class="portrait-barrier-icon-anim">
+        <span class="device-icon">📱</span>
+        <span class="arrow-rot">➔</span>
+        <span class="device-landscape">💻</span>
+      </div>
+      <h2 class="font-fun">¡Gira tu pantalla en horizontal!</h2>
+      <p>
+        Para navegar por la <b>Isla de la Plata</b> y fotografiar a las ballenas con la cámara del explorador, coloca tu tablet acostada (modo horizontal).
+      </p>
+      <div class="portrait-barrier-tip">
+        🌊 ¡La vista panorámica del océano te espera!
+      </div>
+    </div>
+  </div>
 
   <div id="app-viewport">
 
@@ -41,7 +67,7 @@
         <span>•</span>
         <span>🏫 Escuela Jacobo Rousseau (Santa Elena)</span>
         <span>•</span>
-        <span>Offline 100% (Red Local SQLite)</span>
+        <span>Funciona sin conexión • Datos guardados localmente</span>
       </div>
     </div>
 
@@ -71,7 +97,7 @@
         </div>
 
         <div class="pelican-text-area">
-          <h3 id="narrativeGreeting">¡Bienvenido a la Isla de la Plata, <span id="narrativeKidName">Mateo</span>!</h3>
+          <h3 id="narrativeGreeting">¡Bienvenido a la Isla de la Plata, <span id="narrativeKidName">Explorador Ballena</span>!</h3>
           <p>
             Soy el <b>Capitán Pelícano</b>, vigía de las costas ecuatorianas. Hoy recorreremos los 4 biomas de la isla en un circuito guiado. Recuerda que no hay prisa y que equivocarse es parte de aprender. ¡Respira la brisa del mar y diviértete!
           </p>
@@ -182,7 +208,7 @@
           <!-- Avatar del Niño -->
           <div class="hud-pill">
             <span style="font-size: 22px;" id="hudKidAvatar">🐋</span>
-            <span style="font-weight: 700;" id="hudKidName">MATEO</span>
+            <span style="font-weight: 700;" id="hudKidName">EXPLORADOR BALLENA</span>
             <span style="color: #f59e0b;">⭐⭐⭐</span>
           </div>
 
@@ -865,7 +891,7 @@
                 Diario de Campo del Guardián
               </h2>
               <div style="font-size: 13.5px; color: #78350f; font-weight: 600;">
-                Bitácora de Expedición • Isla de la Plata • Explorador <span id="journalKidName" style="color: #0284c7; font-weight: 800;">MATEO</span>
+                Bitácora de Expedición • Isla de la Plata • <span id="journalKidName" style="color: #0284c7; font-weight: 800;">EXPLORADOR BALLENA</span>
               </div>
             </div>
           </div>
@@ -969,6 +995,8 @@
   </div>
 
   <!-- Scripts en Orden Modular -->
+  <script src="js/storage_repository.js"></script>
+  <script src="js/telemetry_engine.js"></script>
   <script src="js/audio_engine.js"></script>
   <script src="js/session_state.js"></script>
   <script src="js/whale_canvas_engine.js"></script>
