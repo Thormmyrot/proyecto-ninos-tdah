@@ -1,0 +1,68 @@
+Juego
+Función ejecutiva predominante
+Señales/mecánicas que generan la demanda ejecutiva
+¿Qué debe hacer cognitivamente el niño?
+Mecanismo neurocognitivo que se pretende entrenar
+Indicadores registrados automáticamente
+Evidencia esperada de progreso intrajuego
+Avistamiento de ballenas
+Atención sostenida. Secundaria: control inhibitorio y atención selectiva
+Aparición intermitente de ballenas; estímulos distractores; incremento progresivo de velocidad; similitud visual entre objetivos y distractores; periodos progresivamente más prolongados de vigilancia.
+Mantener una representación activa de la consigna: “responder solamente cuando aparezca la ballena objetivo”. Debe vigilar continuamente la pantalla, detectar el estímulo relevante, discriminarlo de distractores y evitar respuestas impulsivas.
+La presentación continua de estímulos se aproxima conceptualmente a tareas de ejecución continua. Exige mantener la atención durante el tiempo, seleccionar información relevante y suprimir respuestas frente a estímulos No-Go. Atención e inhibición constituyen procesos ejecutivos estrechamente relacionados. Diamond identifica inhibición, memoria de trabajo y flexibilidad como FE centrales. (PubMed)
+Aciertos; omisiones; errores de comisión; tiempo de reacción; variabilidad del tiempo de reacción; respuestas anticipadas; nivel alcanzado; intentos requeridos; necesidad de ayuda.
+↑ aciertos; ↓ omisiones; ↓ falsas alarmas; ↓ respuestas anticipadas; mayor estabilidad del desempeño durante toda la ronda; capacidad para mantener precisión cuando aumenta duración/velocidad.
+Los animales
+Memoria de trabajo auditiva y memoria secuencial. Secundarias: atención selectiva y actualización
+Presentación de sonidos de animales sin imágenes simultáneas; intervalo breve de retención; aparición posterior de varias imágenes; secuencias progresivas de 3–10 sonidos; distractores auditivos/visuales; cambios de elementos de la secuencia.
+Codificar → mantener → recuperar → ordenar → actualizar. Debe retener temporalmente los sonidos escuchados, mantener su orden, asociarlos posteriormente con las imágenes y reproducir la secuencia correcta.
+Ya no se trata únicamente de reconocimiento auditivo. Al separar temporalmente sonido e imagen se obliga al niño a mantener información activa. Las secuencias crecientes aumentan la carga de memoria y la introducción/cambio de elementos exige actualización. Mantenimiento, actualización y control atencional son componentes centrales de la memoria de trabajo. (PubMed)
+Número de elementos correctamente retenidos; posición correcta dentro de la secuencia; longitud máxima recordada; omisiones; intrusiones; inversiones de orden; repeticiones; ayudas; intentos.
+↑ longitud máxima de secuencia; ↑ porcentaje de elementos en posición correcta; ↓ intrusiones; ↓ omisiones; ↓ ayudas; mantenimiento del rendimiento cuando aumenta la carga.
+Misión imposible
+Control inhibitorio. Secundarias: atención selectiva, toma de decisiones y planificación
+Señales Go para avanzar; señales No-Go ante las que no debe actuar; semáforos; señales de STOP; distractores; cambio inesperado de señal; situaciones en las que debe cancelar una acción que estaba por realizar.
+Mantener la regla activa, esperar antes de actuar, discriminar señales pertinentes, inhibir respuestas automáticas y, en niveles superiores, cancelar una respuesta previamente preparada.
+Debe aproximarse explícitamente a los paradigmas Go/No-Go y Stop-Signal. En TDAH se han descrito mayores errores de comisión y dificultades en tareas de parada. La inhibición de respuesta se relaciona con redes que incluyen corteza frontal inferior derecha, pre-SMA y circuitos frontoestriatales. (PubMed)
+Errores de comisión; respuestas correctas Go; inhibiciones correctas No-Go; porcentaje de detenciones exitosas; respuestas prematuras; errores de ruta; latencia de respuesta; decisiones incorrectas; ayudas.
+↓ errores de comisión; ↑ detenciones correctas; ↓ respuestas impulsivas; ↓ decisiones ante distractores; capacidad para mantener la regla cuando aumenta la velocidad o aparece conflicto.
+Acuario
+Memoria de trabajo y actualización. Secundarias: planificación y monitoreo
+Órdenes de cuidado presentadas auditiva/visualmente y retiradas posteriormente; secuencias de acciones; aumento del número de instrucciones; cambios inesperados en las necesidades del acuario; estímulos irrelevantes.
+Mantener varias instrucciones simultáneamente, ejecutarlas en el orden adecuado, evitar repetir acciones ya realizadas y actualizar el plan cuando aparece nueva información.
+La memoria de trabajo no implica solamente almacenar información, sino mantenerla disponible mientras se ejecuta una tarea y modificarla ante información nueva. Los entrenamientos cognitivos muestran sus efectos más consistentes precisamente en memoria de trabajo. (PubMed)
+Pasos ejecutados correctamente; orden de ejecución; omisiones; repeticiones; errores de actualización; número de instrucciones retenidas; tiempo de ejecución; ayudas; intentos.
+↑ número de instrucciones manejadas simultáneamente; ↑ secuencias completas; ↓ omisiones/repeticiones; ↑ adaptación ante cambios; ↓ ayudas externas.
+Esta batería se aplicará antes y después de la intervención gamificada que tendrá una duración de 12 semanas. Los juegos, serán creados en software desarrolladores de código abierto, y se integrarán en la narrativa ¨Neuroaventura Guardianes de la Isla¨, con el propósito de que el niño asuma el rol de explorador superando una serie de misiones organizadas en diferentes escenarios naturales (mirador de ballenas, el bosque de animales la ruta de emergencia y el acuario) cada uno con niveles de complejidad creciente orientados a la estimulación funciones ejecutivas . Para avanzar en la historia, los niños necesitarán acumular puntos cada nivel se establecerá de 10 puntos que serán obtenidos de manera individual al completar cada reto. Estos puntos les permitirán subir de nivel dentro de la categoría de guardianes de la isla, pasando por diferentes rangos: Explorador inicial, Observador atento, , Héroe Guardián de la memoria del autocontrol y Protector de NeuroAventura. Cada rango representará el avance del niño en el desarrollo de sus habilidades de atención, memoria, autocontrol y toma de decisiones.
+Cada una de las misiones se ha diseñado para activar de manera predominandte una o mas funciones ejecutivas, combinando demandas de atención focalizada, actualización de información y control de respuestas impulsivas mediante mecánicas de juego específicas. En la Tabla1 se describen los juegos que conforman la intervención, la función ejecutiva principal q trabajan, su narrativa, las mecánicas empleadas y el número de niveles de complejidad. 
+Tabla 1
+Propuesta.
+Juego / Narrativa
+Función Ejecutiva que Trabaja
+Descripción
+Mecánicas del Juego
+Niveles
+Avistamiento de ballenas
+Atención sostenida y control inhibitorio
+Juego de agilidad y percepción visual cuyo objetivo es identificar las ballenas que emergen del mar, manteniendo la concentración y evitando distracciones.
+Identificación de saltos, control de velocidad, evitación de distractores, manejo de errores.
+5 niveles
+Los animales
+Memoria de trabajo y memoria secuencial
+El jugador, representado por un avatar en un mirador de una isla, debe reconocer animales a través de sus sonidos y asociarlos con su imagen correspondiente.
+Exploración auditiva libre, desafíos de identificación, secuenciación de 2 a 5 sonidos (cantos).
+3 niveles
+Misión imposible
+Control inhibitorio
+Juego basado en retos donde el jugador debe cumplir misiones a través de una ambulancia seguir direcciones, instrucciones y llegar a su destino
+Tareas de respuesta selectiva, inhibición de estímulos irrelevantes, control de impulsividad, toma de decisiones.
+3 niveles
+Acuario
+Memoria de Trabajo
+Juego basado en retos donde el jugador pasara por 4 fases de complejidad, cumpliendo órdenes de cuidado en el acuario.
+Exploración visual, auditiva, toma de decisiones, manejo de información.
+4 niveles
+Fuente: Elaboración Propia
+Por otro lado, la dimensión cualitativa enriquece la comprensión del fenómeno al recuperar las experiencias, percepciones y significados construidos por los docentes y padres de familia durante la implementación de la intervención. Para ello se aplicarán entrevistas semiestructuradas a 5 docentes que mantienen relación pedagógica directa y a 10 padres de familia o representantes legales de los niños. De igual manera se emplearán diarios de aula, fichas de observación, checklist y análisis interpretativos, con el propósito de registrar de manera sistemática comportamientos asociados a la participación, motivación, autorregulación, atención y respuesta frente a las actividades gamificadas en el contexto del TDAH.                                                                                                   
+La combinación de ambas aproximaciones cuantitativa y cualitativa no solo fortalece la validez del estudio, sino que además permite articular la medición objetiva del desempeño neurocognitivo con la interpretación subjetiva de los procesos educativos, logrando una comprensión más integral, profunda y contextualizada del efecto de la gamificación en el fortalecimiento de las funciones neurocognitivas. Para el cumplimiento de este proceso investigativo se mantendrá la siguiente secuencia metodológica.
+Para el cumplimiento de este proceso investigativo se matendrá la siguiente secuencia metodológica. La Figura 1 presenta de manera esquemática las fases de estudio, desde la evaluación inicial hasta el análisis e integración de los resultados cuantitativos y cualitativos.

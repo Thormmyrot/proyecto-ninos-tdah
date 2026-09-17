@@ -1,0 +1,919 @@
+--- PAGE 1 ---
+ 
+1 
+ 
+ANTEPROYECTO DE INVESTIGACIÓN DOCTORAL  
+Doctorado en Pedagogía y Neurociencia Aplicada a la Educación. 
+Universidad Santo Tomás Seccional Tunja 
+ 
+ 
+Estudiante: 
+Diana Beatriz Gutiérrez Jácome 
+Docente Tutor (a): Rosalynn Campos 
+Fecha: 
+ 
+ 
+1. Título del proyecto. 
+ 
+Fortalecimiento Neurocognitivo a Través de la Gamificación en niños de 7 A 10 años con TDAH: 
+una intervención educativa en la Escuela Jacobo Rousseau 
+ 
+2. RESUMEN  
+ 
+La presente investigación se enmarca en el campo de la pedagogía y la neurociencia aplicada a la 
+educación, cuyo propósito es analizar la influencia de la gamificación como metodología activa en 
+el fortalecimiento de las funciones neurocognitivas, atención, memoria de trabajo y control 
+inhibitorio en niños de 7 a 10 años diagnosticados con Trastorno de Déficit de Atención e 
+Hiperactividad (TDAH) en Santa Elena, Ecuador. El problema de investigación surge de la 
+persistente brecha entre los lineamientos de educación inclusiva y su efectiva implementación en 
+las prácticas pedagógicas, especialmente en la atención a estudiantes con necesidades educativas 
+específicas. El TDAH se caracteriza por alteraciones en las funciones ejecutivas como la atención, 
+la memoria de trabajo y el control inhibitorio, las cuales inciden de manera significativa en el 
+rendimiento académico y en los procesos de adaptación escolar. Esta manifestación descrita 
+evidencia la necesidad de replantear las estrategias didácticas tradicionales y orientarlas hacia 
+enfoques innovadores sustentados en evidencia neurocientífica, que permitan responder de manera 
+pertinente a la diversidad del aula y favorecer el desarrollo integral de estos estudiantes. 
+Metodológicamente, la investigación adopta un enfoque mixto con diseño cuasi-experimental y 
+alcance explicativo, articulando técnicas cuantitativas a través de la aplicación de un pretest & 
+postest y cualitativas incorporando entrevistas, observación y análisis interpretativo de las 
+experiencias educativas. La muestra está conformada por 10 niños seleccionados mediante 
+muestreo intencional, lo que representa una proporción significativa del contexto local. El estudio 
+busca generar evidencia empírica contextualizada que sustente la gamificación como estrategia 
+
+--- PAGE 2 ---
+ 
+2 
+ 
+pedagógica inclusiva y neurocognitiva, contribuyendo al desarrollo de prácticas educativas 
+innovadoras que respondan a la diversidad cerebral y promuevan la equidad en el aprendizaje. 
+ 
+3. INVESTIGACIÓN PROPUESTA 
+ 
+ Problema de Investigación 
+ 
+En la educación primaria ecuatoriana persiste una brecha considerable entre el marco 
+normativo que impulsa la educación inclusiva y su efectiva implementación en la concreción de 
+las prácticas pedagógicas cotidianas, particularmente en lo referente a la atención de estudiantes 
+con TDAH. A pesar de que el Ministerio de Educación del Ecuador ha establecido lineamientos 
+para la atención de necesidades educativas especiales, tanto asociadas como no asociadas a 
+discapacidad (Brow, 2023), la realidad escolar evidencia limitaciones estructurales y 
+metodológicas. Entre ellas destacan la insuficiente formación docente especializada, la escasez de 
+recursos pedagógicos adaptados y la falta de estrategias didácticas diferenciadas que consideren 
+las particularidades neurocognitivas y conductuales de esta población. Esta distancia entre la 
+normativa y la práctica revela la urgencia de fortalecer las capacidades docentes y promover 
+enfoques pedagógicos innovadores que respondan a las demandas de una educación 
+verdaderamente inclusiva. 
+En el ámbito educativo, la provincia de Santa Elena se caracteriza por su diversidad sociocultural 
+y su ubicación geográfica en una zona pesquera y petrolera, con una población aproximada de 
+385.735 mil habitantes distribuidos en los cantones de Santa Elena, La Libertad y Salinas (INEC- 
+ECUADOR, 2022). Dentro de este contexto, el sistema educativo registra una matrícula 
+significativa en los niveles de educación básica elemental y media, alcanzando un total de 30.526 
+en toda la provincia, estudiantes en edades comprendidas entre los 7 y 11 años (Ministerio de 
+Educacion, Deporte y Cultura Ecuador, 2024). No obstante, dentro de este universo estudiantil se 
+identifica un grupo que presenta necesidades educativas específicas. En este sentido, 1.282 
+estudiantes han sido registrados con algún tipo de discapacidad, lo que evidencia la necesidad de 
+implementar respuestas pedagógicas diferenciadas e inclusivas. De este total, 624 estudiantes 
+corresponden a discapacidad intelectual, y, de manera más específica, se identifican 108 niños 
+diagnosticados con TDAH. El presente proyecto centra su intervención en la cabecera cantonal de 
+Santa Elena, donde se registran 206 niños con discapacidad, de los cuales 99 presentan 
+discapacidad intelectual y, dentro de este grupo, 21 niños han sido diagnosticados con TDAH 
+divididos en diferentes instituciones educativas. 
+
+--- PAGE 3 ---
+ 
+3 
+ 
+Es indispensable considerar que los niños que tienen esta condición como es el TDAH, presentan 
+características esenciales por dificultades en la atención sostenida, la impulsividad y la 
+hiperactividad motora, que afecta directamente a las funciones ejecutivas esenciales, como la 
+memoria de trabajo, el control inhibitorio y la planificación (Vega, 2024). Estas alteraciones 
+impactan no solo en el rendimiento académico, sino también en la adaptación escolar y los procesos 
+de socialización, generando con frecuencia experiencias de frustración, bajo desempeño y 
+exclusión educativa. La ausencia de intervenciones pedagógicas específicas y sostenidas perpetúa 
+este ciclo, afectando tanto el bienestar emocional como el desarrollo cognitivo del estudiante. 
+ 
+Ante la existencia de datos estadísticos que demuestran que 1.282 estudiantes presentan algún tipo 
+de discapacidad, lo que representa aproximadamente el 4,2% de la población estudiantil, 
+evidenciando la necesidad de fortalecer enfoques pedagógicos inclusivos. Es así que a este grupo 
+poblacional existen 108 niños han sido diagnosticados con TDAH, lo que constituye cerca del 8,4% 
+de la población con discapacidad, consolidándose como una condición relevante en el ámbito 
+educativo. A nivel de la cabecera cantonal de Santa Elena, se identifican 21 niños con TDAH 
+distribuidos en distintas instituciones educativas; de este total, el presente proyecto intervendrá 
+directamente con 10 niños, lo que representa aproximadamente el 47,6% de esta población 
+específica. Este porcentaje resulta altamente significativo, ya que permite trabajar con una muestra 
+representativa que posibilita la generación de resultados relevantes y transferibles al contexto local. 
+ 
+Ante este panorama, surge la necesidad de incorporar estrategias didácticas innovadoras y 
+activas que integren los avances de la neurociencia educativa con la práctica docente. La 
+gamificación se presenta como una alternativa pedagógica activa que, al incorporar retos, 
+recompensas y dinámicas colaborativas, estimula la motivación intrínseca, la autorregulación y el 
+compromiso cognitivo de los estudiantes. Diversas investigaciones recientes respaldan su potencial 
+para fortalecer las funciones neurocognitivas y mejorar la atención y el control conductual en niños 
+con TDAH, convirtiéndose así en una herramienta de alto valor para la inclusión y el aprendizaje 
+significativo en el contexto ecuatoriano. 
+ 
+Justificación. Impacto de la Investigación.    
+ 
+El presente proyecto de investigación se fundamenta en la necesidad de fortalecer los 
+procesos de enseñanza-aprendizaje en niños con TDAH, una condición del neurodesarrollo que 
+afecta funciones ejecutivas fundamentales como la atención sostenida, el control inhibitorio y la 
+memoria de trabajo. En el contexto ecuatoriano, esta población continúa enfrentando desafíos 
+
+--- PAGE 4 ---
+ 
+4 
+ 
+significativos en el ámbito escolar debido a la limitada disponibilidad de estrategias pedagógicas 
+adaptadas a sus particularidades neurocognitivas y conductuales. Ante esta realidad, se vuelve 
+indispensable desarrollar intervenciones educativas inclusivas que contribuyan a mejorar la 
+experiencia y el rendimiento académico de estos estudiantes, promoviendo una educación integral 
+e inclusiva de manera efectiva. 
+ 
+En coherencia con ello, este estudio propone promover estrategias didácticas innovadoras 
+basadas en la gamificación como metodología activa, compuesta por mecánicas de juego, 
+dinámicas, desafíos, niveles, recompensas y retroalimentación con el objetivo de transformar 
+actividades tradicionales en experiencias más interactivas, motivadoras y orientadas al logro de 
+objetivos y al aprendizaje significativo. La gamificación, sustentada en principios de la 
+neuroeducación, estimula la motivación intrínseca, la curiosidad y la autorregulación, lo que 
+favorece la participación activa y el compromiso cognitivo del estudiante. Su implementación en 
+el aula permite transformar la enseñanza tradicional en un proceso más interactivo, dinámico y 
+significativo, especialmente útil para niños con TDAH, quienes requieren de experiencias de 
+aprendizaje estructuradas, estimulantes y con retroalimentación inmediata. 
+ 
+Asimismo, la investigación busca aportar a la estimulación de los procesos neurocognitivos, 
+fortaleciendo funciones como la atención, la memoria de trabajo, la planificación y la flexibilidad 
+cognitiva. Estas capacidades son esenciales para la autorregulación conductual y el éxito 
+académico, y pueden desarrollarse mediante experiencias lúdicas diseñadas con fundamentos 
+científicos. De este modo, la gamificación se convierte en una herramienta que no solo motiva, 
+sino que también entrena las redes cerebrales implicadas en el control ejecutivo, contribuyendo al 
+desarrollo integral del niño desde una perspectiva neuroeducativa. 
+ 
+Marco Teórico. 
+El estudio se sustenta en una arquitectura teórica que parte desde la contextualización del 
+TDAH, un cuadro que surge de la interacción entre factores genéticos, neurobiológicos y 
+ambientales. Estas condiciones inciden en el desarrollo y funcionamiento de los circuitos 
+frontoestriatales, involucrados en la autorregulación, la atención y el control inhibitorio (Rubia, 
+2018). La evidencia neurocientífica ha identificado alteraciones estructurales y funcionales en áreas 
+como la corteza prefrontal dorsolateral, el cíngulo anterior y los ganglios basales, asociadas a 
+dificultades en funciones ejecutivas y memoria de trabajo (Cortese, 2012). Desde la genética, se 
+estima una heredabilidad superior al 70 %, especialmente vinculada a variantes en genes 
+
+--- PAGE 5 ---
+ 
+5 
+ 
+relacionados con la regulación dopaminérgica y noradrenérgica, como DRD4 y DAT1(Thapar & 
+Cooper, 2015). En conjunto, estos hallazgos coinciden con la caracterización del TDAH como uno 
+de los trastornos del neurodesarrollo más frecuentes en la infancia, con posibles manifestaciones 
+que persisten a lo largo del ciclo vital (Polanczyk et al., 2007). Sus manifestaciones incluyen 
+dificultades para mantener la atención, regular impulsos, organizar acciones y adaptar la conducta 
+a las demandas del entorno (Berger et al., 2013). 
+Estos antecedentes ofrecen un sustento sólido sobre la afectación de las funciones ejecutivas 
+en niños con TDAH. Las funciones ejecutivas, también denominadas procesos de control 
+cognitivo, constituyen un conjunto interrelacionado de mecanismos mentales de orden superior que 
+regulan la cognición, la emoción y la conducta orientada a metas (Burgess, 2005). Dichos procesos 
+permiten inhibir respuestas automáticas, planificar, sostener la atención, flexibilizar el pensamiento 
+y supervisar el propio desempeño, especialmente en contextos donde las respuestas impulsivas o 
+intuitivas resultan desadaptativas (Miyake et al., 2000). Desde la neurociencia cognitiva, estas 
+funciones se vinculan con la actividad del córtex prefrontal dorsolateral, orbitofrontal y cingulado 
+anterior, regiones implicadas en la toma de decisiones, la regulación emocional y el control 
+conductual (Zelazo & Carlson, 2012). 
+Por su lado, Barkley (1997) propone una teoría unificadora del TDAH desde una 
+perspectiva neuropsicológica y conductual, en la que identifica la inhibición conductual como el 
+mecanismo nuclear alterado que explica las manifestaciones cognitivas, emocionales y sociales del 
+trastorno. De acuerdo con esta postura, el TDAH no puede entenderse únicamente como un déficit 
+de atención sostenida, sino como una disfunción del sistema inhibitorio que impide detener 
+respuestas automáticas ante los estímulos del entorno (Bell & Cuevas, 2016). Para (Barkley, 2012) 
+las funciones ejecutivas representan adaptaciones evolutivas que permiten regular la conducta, 
+organizar la acción, anticipar consecuencias y planificar metas; estas se desarrollan de manera 
+progresiva conforme el individuo adquiere habilidades de autocontrol, autorregulación emocional, 
+automotivación y resolución de problemas. 
+No obstante, este proyecto adopta una mirada complementaria desde el paradigma 
+neurodiverso. Armstrong (2012), plantea que las diferencias neurológicas no deben concebirse 
+como trastornos o déficits, sino como variaciones naturales del funcionamiento humano, con 
+potencialidades particulares que pueden enriquecer la vida social y educativa. Bajo esta lógica, la 
+escuela debe generar contextos pedagógicos flexibles que reconozcan la diversidad cerebral como 
+un recurso para el aprendizaje. Armstrong cuestiona el paradigma médico-patológico que reduce 
+
+--- PAGE 6 ---
+ 
+6 
+ 
+la experiencia humana a etiquetas diagnósticas, proponiendo en su lugar una visión ecológica, 
+centrada en las fortalezas y en la singularidad de cada cerebro. Esta postura converge con la 
+neurocultura descrita por (Garrido, 2025) y con la perspectiva inclusiva de Martínez & Azcona 
+(2020), que sitúan la diversidad cognitiva como un eje ético y pedagógico fundamental para una 
+educación más humana y equitativa. 
+En este marco conceptual, donde convergen la neuropsicología, la neurodiversidad y la 
+neurocultura, y el TDAH, la gamificación se configura como una metodología activa especialmente 
+pertinente para fortalecer las funciones neurocognitivas en niños con TDAH. Su valor radica en 
+que no reduce el aprendizaje a la mera activación neuronal ni a la reproducción mecánica de 
+conductas, sino que integra emoción, motivación, cultura digital y plasticidad orgánica en 
+experiencias pedagógicas con sentido. Desde esta perspectiva, las tecnologías incluida la 
+inteligencia artificial aplicada a plataformas gamificadas se convierten en aliadas educativas 
+siempre que funcionen como mediadoras culturales y no como dispositivos de estandarización, 
+control o segregación cognitiva. 
+La gamificación se posiciona como una estrategia relevante porque activa mecanismos 
+motivacionales de alto impacto, promueve la autorregulación emocional y estimula la plasticidad 
+cerebral mediante la novedad, el desafío graduado y la retroalimentación inmediata (Ferriz et al., 
+2023). Esta metodología no solo dialoga con las particularidades neurocognitivas propias del 
+TDAH como la variabilidad atencional, la búsqueda de estímulos y la necesidad de refuerzos 
+contingentes, sino que también compensa brechas contextuales que suelen limitar el desarrollo 
+integral de estos niños. En consecuencia, la gamificación posibilita ambientes de aprendizaje más 
+estimulantes, inclusivos y sostenibles, orientados a potenciar procesos de neuroplasticidad a lo 
+largo del tiempo. 
+La gamificación en los últimos tiempos ha tomado un rol esencial en los procesos de 
+enseñanza aprendizaje como mediador pedagógico. Su origen conceptual, atribuido a Nick Pelling 
+(2002), marca la transición del juego desde espacios naturales hacia escenarios tecnológicos, en los 
+cuales los principios del diseño lúdico se adaptan para favorecer el compromiso, la agencia y la 
+experiencia significativa del usuario. (Deterding et al., 2011), define la gamificación como el uso 
+de elementos de diseño de juegos en contextos que no son juegos, cuya finalidad es el incrementar 
+la motivación, la participación y el compromiso del individuo en diversas actividades. Desde este 
+enfoque la gamificación no involucra la necesidad de crear juegos en su totalidad, sino la 
+incorporación de componentes característicos al diseño del juego, como puntos, niveles, insignias, 
+
+--- PAGE 7 ---
+ 
+7 
+ 
+desafíos o sistemas de retroalimentación dentro de entornos educativos, laborales o sociales para 
+generar experiencias más atractivas e interactivas. 
+ 
+Otra perspectiva de gamificación la define Kaap (2012), como el uso de mecánicas, estética 
+y pensamiento basado en juegos para que las personas se involucren de manera más eficaz, motivar 
+la acción, promover el aprendizaje y resolver problemas. Desde esta mirada, la gamificación se 
+fundamenta en la incorporación de elementos propios del diseño de juegos como desafíos, 
+retroalimentación, recompensas y niveles con el propósito de generar experiencias más 
+motivadoras y participativas, además de aplicar el pensamiento de juego para transformar 
+actividades tradicionales en experiencias que estimulen el compromiso, la participación y el 
+aprendizaje significativo. 
+Marczewski, señala que la gamificación no se limita a la incorporación de puntos, insignias 
+o recompensas, sino que implica diseñar experiencias motivadoras basadas en principios del juego 
+que fomenten la participación y el compromiso de los usuarios, enfatiza que el verdadero valor de 
+la gamificación radica en su capacidad para estimular la motivación intrínseca, es decir, el interés 
+genuino de las personas por participar en una actividad, lo cual resulta especialmente relevante en 
+el ámbito educativo. De tal manera se entiende que esta metodología de aprendizaje busca incluir 
+algunos elementos del juego con la finalidad de aprender(Marczewski, 2013). 
+La gamificación se fundamenta en una metodología que incorpora mecánicas propias del 
+juego dentro del diseño de experiencias educativas, donde su éxito depende principalmente de una 
+planificación pedagógica adecuada que considere el contexto, la misión y la motivación de los 
+participantes (Guzmán et al., 2020). Es así que, la gamificación se sustenta tanto en la motivación 
+extrínseca, basada en recompensas y reconocimientos, como en la motivación intrínseca, que surge 
+del interés y satisfacción del propio estudiante durante el proceso de aprendizaje, factores 
+esenciales y promotores de la participación activa del alumnado (Ardila, 2019 ; Ortiz et al., 2018).  
+Para su implementación efectiva es necesario considerar de manera personalizada el 
+contexto de la población a la que va dirigida, establecer objetivos de aprendizaje claros y cuál es 
+la finalidad en la aplicación, diseñar actividades breves acompañadas de mecánicas de juego, 
+plantear narrativas atractivas, definir metas individuales y colectivas, organizar niveles de 
+complejidad progresiva y proporcionar retroalimentación constante. Asimismo, la gamificación 
+incorpora diversas mecánicas de juego como puntos, logros, insignias, niveles, retos, avatares, 
+misiones, narrativas y trabajo en equipo, las cuales favorecen la interacción, la colaboración y el 
+
+--- PAGE 8 ---
+ 
+8 
+ 
+compromiso del estudiante con el proceso formativo (Briceño et al., 2018 ; Londoño & Rojas, 
+2021). En conjunto, estos elementos permiten transformar las actividades educativas tradicionales 
+en experiencias dinámicas que potencian la motivación, la participación y el aprendizaje 
+significativo. 
+Con base en los aportes establecidos, se extiende a la gamificación como una estrategia 
+pedagógica que pretender integrar elementos y principios del diseño de juegos, compuestos  por 
+mecánicas, dinámicas, desafíos, niveles, recompensas y retroalimentación con el objetivo de 
+transformar actividades tradicionales en experiencias más interactivas, motivadoras y orientadas al 
+logro de objetivos y al aprendizaje significativo, incrementando la motivación, la participación y 
+el compromiso de las personas en el proceso de aprendizaje o en diversas actividades.  
+Desde el punto de vista pedagógico es importante considerar que, en el campo educativo 
+contemporáneo, la gamificación se ha consolidado como una estrategia pedagógica vinculada a las 
+metodologías activas (Mera et al., 2025). Las metodologías activas se caracterizan por situar al 
+estudiante como protagonista del proceso de aprendizaje, promoviendo su participación directa en 
+la construcción del conocimiento. Este enfoque, el desarrollo de competencias se favorece 
+mediante la aplicación de diversas estrategias didácticas que comparten como principio central la 
+implicación activa del alumnado en las actividades educativas. De esta manera, las metodologías 
+activas se consolidan como un conjunto de estrategias que transforman la enseñanza tradicional 
+hacia modelos educativos más participativos, reflexivos y centrados en el aprendizaje significativo 
+(Morales et al., 2023).  
+ 
+Bajo esta premisa la gamificación forma parte de estas metodologías, ya que promueve la 
+participación efectiva del estudiante, la motivación y la construcción significativa del conocimiento 
+(Lee & Hammer, 2011). Revisiones sistemáticas apuntan que la gamificación ofrece potencial en 
+el estudiante apoya la colaboración, permite individualizar procesos y favorece la participación 
+mediante dinámicas innovadoras (León et al., 2021) 
+Asimismo, Marczewski (2013) destaca que la gamificación puede contribuir a mejorar los 
+procesos de enseñanza-aprendizaje al incrementar la participación, la interacción y el compromiso 
+de los estudiantes, transformando actividades tradicionales en experiencias dinámicas basadas en 
+retos, retroalimentación constante y progresión. Además, su enfoque refuerza la idea de que la 
+gamificación puede ser utilizada como estrategia pedagógica dentro de las metodologías activas, 
+ya que sitúa al estudiante como protagonista del proceso formativo. 
+
+--- PAGE 9 ---
+ 
+9 
+ 
+Al igual que los aportes anteriores (Roa et al., 2022), menciona que la literatura actual la 
+gamificación se consolida progresivamente como una metodología activa en el ámbito educativo, 
+especialmente en contextos que demandan estrategias innovadoras para mantener la participación 
+y motivación del alumnado. En los últimos tiempos se ha constatado su expansión dentro de las 
+prácticas pedagógicas contemporáneas. Este incremento puede relacionarse con la transformación 
+digital impulsada durante la pandemia y con la necesidad de implementar metodologías que 
+favorezcan la interacción, el aprendizaje dinámico y la participación de los estudiantes. Es así que, 
+la gamificación emerge como una estrategia pedagógica con gran potencial para transformar las 
+prácticas educativas tradicionales, promover el aprendizaje significativo y responder a las 
+demandas de la educación en la sociedad digital (Qi & Zhonggen, 2022). 
+En suma, la gamificación no solo se ajusta a los fundamentos neuropsicológicos del TDAH, 
+sino que se articula con los principios de la neurodiversidad y la neurocultura, al promover 
+experiencias pedagógicas que reconocen la singularidad cerebral, favorecen el florecimiento 
+cognitivo y abren vías éticas, inclusivas y culturalmente significativas para el aprendizaje en la 
+infancia. 
+3.2. Preguntas y/o Hipótesis de Trabajo:  
+ 
+Pregunta General de Investigación 
+ 
+¿Cómo influye la implementación de una estrategia de gamificación como metodología activa en 
+el fortalecimiento de las funciones cognitivas (atención, memoria de trabajo, y contra inhibitorio) 
+en niños de 6 a 8 años con TDAH? 
+ 
+Preguntas Específicas 
+• ¿En qué medida la implementación de la gamificación como metodología activa influye el 
+desempeño de las funciones ejecutivas (atención, memoria de trabajo y control inhibitorio) 
+en infantes de 7 a 10 años diagnosticados con TDAH? 
+• ¿Cuál es el perfil neurocognitivo de la atención, memoria de trabajo y control inhibitorio 
+de los estudiantes con TDAH en el rango etario de 7 a 10 años, antes de la implementación 
+de una intervención basada en la gamificación? 
+
+--- PAGE 10 ---
+ 
+10 
+ 
+• ¿Qué elementos de diseño instruccional propios de la gamificación (mecánicas, dinámicas 
+y componentes) resultan más eficaces para responder a las necesidades neurocognitivas 
+específicas de niños de 7 a 10 años con TDAH? 
+• ¿Qué cambios significativos se evidencian en las funciones neurocognitivas (atención, 
+memoria de trabajo y control inhibitorio) de los niños con TDAH tras la aplicación de la 
+intervención gamificada, según indicadores cuantitativos y cualitativos pre y post 
+intervención? 
+ 
+Hipótesis General  
+ 
+La implementación de una estrategia de gamificación como metodología activa influye 
+significativamente en el fortalecimiento de las funciones neurocognitivas (atención, memoria de 
+trabajo y control inhibitorio) en niños de 6 a 8 años con diagnóstico de TDAH, evidenciándose 
+mejoras en su desempeño cognitivo tras la intervención. 
+ 
+Hipótesis Específicas. 
+ 
+• La implementación de la gamificación como metodología activa mejora significativamente 
+el desempeño de las funciones ejecutivas (atención, memoria de trabajo y control 
+inhibitorio) en niños de 7 a 10 años con TDAH. 
+• Los niños de 7 a 10 años con TDAH presentan, previo a la intervención, un perfil 
+neurocognitivo caracterizado por dificultades en atención sostenida, memoria de trabajo y 
+control inhibitorio. 
+• Los niños de 7 a 10 años con TDAH presentan un perfil neurocognitivo caracterizado por 
+dificultades en atención s, memoria de trabajo y control inhibitorio. 
+• Los elementos de diseño instruccional de la gamificación (mecánicas, dinámicas y 
+componentes) adaptados al nivel de desarrollo de los niños con TDAH favorecen la 
+estimulación de sus funciones neurocognitivas. 
+• Existen diferencias estadísticamente significativas en las funciones neurocognitivas 
+(atención, memoria de trabajo y control inhibitorio) de los niños con TDAH antes y después 
+de la implementación de la intervención gamificada, evidenciadas mediante indicadores 
+cuantitativos y cualitativos. 
+ 
+ 
+
+--- PAGE 11 ---
+ 
+11 
+ 
+3.3. Objetivos (generales y específicos): 
+ 
+Objetivo General. 
+ 
+Analizar la influencia de la gamificación como metodología activa en el fortalecimiento de las 
+funciones neurocognitivas atención, memoria de trabajo y control inhibitorio en niños de 7 a 10 
+años con diagnóstico de TDAH, mediante la implementación de una intervención didáctica 
+estructurada. 
+ 
+Objetivos Específicos. 
+ 
+• Evaluar el nivel inicial de funciones neurocognitivas (atención, memoria de trabajo y 
+control inhibitorio) en niños de 7 a 10 años con TDAH. 
+• Diseñar e implementar una intervención educativa basada en la gamificación orientada al 
+fortalecimiento de las funciones neurocognitivas de los niños con TDAH. 
+• Comparar los cambios en las funciones neurocognitivas de los niños con TDAH tras la 
+aplicación de la intervención basada en la gamificación, mediante el análisis de indicadores 
+cuantitativos y cualitativos. 
+ 
+4. Método de la investigación y técnicas de recolección de la información. 
+La presente investigación es de tipo aplicada con diseño cuasi-eperimental de alcance 
+explicativo, adopta un enfoque mixto porque integra de manera complementaria dos perspectivas 
+metodológicas que permiten comprender el fenómeno en su complejidad. Por un lado, la dimensión 
+cuantitativa posibilita evaluar de forma objetiva los procesos neurocognitivos implicados como la 
+atención, la memoria de trabajo y el control inhibitorio mediante la aplicación de pruebas 
+estandarizadas. Esta fase ofrece datos medibles y comparables que permiten identificar los cambios 
+producidos por la intervención gamificada. 
+El proceso evaluativo se desarrollará mediante la aplicación de la Batería Neuropsicológica 
+Computarizada de Tamizaje (BNCT), un instrumento estandarizado que se caracteriza por su 
+administración y calificación en línea, lo que garantiza eficiencia, objetividad y rapidez en la 
+obtención de resultados. Esta batería está diseñada para realizar evaluaciones de tamizaje 
+orientadas a identificar el estado general de las funciones cognitivas, permitiendo valorar de manera 
+integral dimensiones como la orientación (en tiempo, persona y espacio), la atención y 
+
+--- PAGE 12 ---
+ 
+12 
+ 
+concentración, el lenguaje, la memoria y las funciones ejecutivas. La utilización de este 
+instrumento resulta pertinente en el contexto de la investigación, ya que posibilita una evaluación 
+inicial precisa de las habilidades neurocognitivas de los participantes (Ostrosky et al., 2023). 
+La batería neuropsicológica se aplicará antes y después de la intervención gamificada. Los 
+juegos, desarrollados en la plataforma Unity, contarán con distintos niveles de complejidad y 
+narrativas contextualizadas, orientadas a la estimulación de las funciones ejecutivas. A 
+continuación, se presenta la propuesta. 
+Tabla 1 
+Propuesta de juegos gamificados. 
+Juego 
+/ 
+Narrativa 
+Función 
+Ejecutiva 
+que 
+Trabaja 
+Descripción 
+Mecánicas 
+del Juego 
+Niveles 
+Avistamiento 
+de 
+ballenas 
+Atención sostenida 
+y 
+control 
+inhibitorio 
+Juego de agilidad y 
+percepción 
+visual 
+cuyo 
+objetivo 
+es 
+identificar 
+las 
+ballenas que emergen 
+del mar, manteniendo 
+la concentración y 
+evitando 
+distracciones. 
+Identificación 
+de 
+saltos, 
+control 
+de 
+velocidad, evitación 
+de 
+distractores, 
+manejo de errores. 
+5 
+niveles 
+Los animales 
+Memoria de trabajo 
+y 
+memoria 
+secuencial 
+El 
+jugador, 
+representado por un 
+avatar en un mirador 
+de una isla, debe 
+reconocer animales a 
+través de sus sonidos 
+y asociarlos con su 
+imagen 
+correspondiente. 
+Exploración auditiva 
+libre, 
+desafíos 
+de 
+identificación, 
+secuenciación de 2 a 5 
+sonidos (cantos). 
+3 
+niveles 
+Misión imposible 
+Control inhibitorio 
+Juego basado en retos 
+donde el jugador debe 
+cumplir misiones a 
+través 
+de 
+una 
+ambulación 
+seguir 
+direcciones, 
+Tareas de respuesta 
+selectiva, inhibición 
+de 
+estímulos 
+irrelevantes, 
+control 
+de impulsividad, toma 
+de decisiones. 
+3 
+niveles 
+
+--- PAGE 13 ---
+ 
+13 
+ 
+instrucciones y llegar 
+a su destino 
+Fuente: Gutiérrez, Diana (2026) 
+Por otro lado, la dimensión cualitativa enriquece la comprensión del fenómeno al recuperar 
+las experiencias, percepciones y significados construidos por los docentes y padres de familia 
+durante la implementación de la intervención. A través de entrevistas semiestructuradas, diarios de 
+aula, fichas de observación, checklist y análisis interpretativos, esta perspectiva evidencia cómo 
+los actores educativos vivencian los cambios y cómo interpretan su impacto en las dinámicas 
+pedagógicas y en el desarrollo de los estudiantes con TDAH. 
+La combinación de ambas aproximaciones cuantitativa y cualitativa no solo fortalece la 
+validez del estudio, sino que además permite articular la medición objetiva del desempeño 
+neurocognitivo con la interpretación subjetiva de los procesos educativos, logrando una 
+comprensión más integral, profunda y contextualizada del efecto de la gamificación en el 
+fortalecimiento de las funciones neurocognitivas. Para el cumplimiento de este proceso 
+investigativo se mantendrá la siguiente secuencia metodológica. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+
+--- PAGE 14 ---
+ 
+14 
+ 
+Figura 1 
+Secuencia Metodológica. 
+ 
+Fuente: Gutiérrez, Diana (2026) 
+Principios éticos. 
+Consideraciones éticas 
+El estudio garantizará: 
+• 
+Consentimiento informado de padres o representantes  
+• 
+Confidencialidad de la información  
+• 
+Uso exclusivo de datos con fines académicos  
+
+--- PAGE 15 ---
+ 
+15 
+ 
+• 
+Respeto al bienestar físico y emocional de los niños participantes  
+Paradigma 
+La investigación se alinea al paradigma epistemológico mixto, configurado por la 
+convergencia de tres enfoques presentes: hermenéutico, pragmático y crítico-social. Esta 
+articulación permite comprender el fenómeno del TDAH desde sus dimensiones neurocognitivas, 
+pedagógicas y socioculturales, integrando la interpretación de significados, la utilidad práctica del 
+conocimiento y la búsqueda de transformación educativa. Desde el paradigma hermenéutico, 
+sustentado en autores como Gadamer y Kearney (Gamma, 2021), se reconoce que el aprendizaje y 
+la experiencia de los docentes y estudiantes en torno a la gamificación se interpretan dentro de un 
+contexto cargado de sentido. El propósito es comprender cómo los actores educativos significan la 
+intervención gamificada y su impacto en las funciones ejecutivas. 
+Por su parte el componente pragmático, fundamentado en Dewey (1997) y James (2013), 
+orienta la investigación hacia la aplicabilidad y efectividad de la intervención, integrando pruebas 
+neurocognitivas y análisis de resultados que permitan tomar decisiones pedagógicas pertinentes. 
+Finalmente, el enfoque crítico-social, respaldado por Jürgen Habermas citado por Huynh (2004) y 
+Giroux (2003), reconoce que la educación es un acto político y transformador. Desde esta 
+perspectiva, la intervención gamificada no solo fortalece funciones neurocognitivas, sino que 
+contribuye a la inclusión educativa, cuestionando prácticas excluyentes y promoviendo el derecho 
+a una experiencia escolar equitativa para estudiantes con TDAH. 
+Muestra  
+La población de estudio estará conformada por 21 niños diagnosticados con TDAH, identificados 
+en distintas instituciones educativas de la cabecera cantonal de Santa Elena. La muestra se integró 
+por 10 niños de entre 7 y 10 años, seleccionados mediante un muestreo no probabilístico por 
+conveniencia e intencional, considerando criterios de accesibilidad, disponibilidad de 
+participación, consentimiento informado de los representantes legales y pertinencia respecto a los 
+objetivos de la investigación. La selección de 10 participantes una población específica y reducida, 
+sin embargo, hay que considerar que representa el 47,6 % del total de niños con TDAH 
+identificados en la cabecera cantonal de Santa Elena, lo que le otorga relevancia y representatividad 
+contextual para analizar los efectos de la estrategia gamificada en las funciones neurocognitivas 
+estudiadas. 
+ 
+
+--- PAGE 16 ---
+ 
+16 
+ 
+Análisis de Datos 
+ 
+Para el análisis de datos cuantitativos se realizará mediante el software Jamovi, herramienta de 
+código abierto basada en el lenguaje R, que permite la aplicación de estadística descriptiva e 
+inferencial. Se emplearán pruebas de comparación de medias para muestras relacionadas, con el 
+fin de identificar diferencias significativas entre los resultados obtenidos en el pretest y postest. 
+El análisis cualitativo se llevará a cabo mediante el software NVivo, el cual permite la codificación, 
+categorización y análisis de contenido de los datos obtenidos a través de fichas de observación, 
+checklist y diario de aula. Este proceso facilitará la interpretación de patrones conductuales y la 
+triangulación de la información. 
+ 
+3.5. Plan de Trabajo 
+ 
+Tabla 1. 
+ Plan de trabajo y desarrollo de actividades 
+ 
+Objetivo 
+Mes/ año 
+Actividad 
+Evaluar el nivel inicial de funciones 
+neurocognitivas (atención, memoria 
+de trabajo y control inhibitorio) en 
+niños de 7 a 10 años con TDAH. 
+04/2026 
+Revisión y selección de instrumentos de 
+evaluación neurocognitiva 
+06/2026 
+Solicitud 
+de 
+permisos 
+institucionales 
+y 
+consentimiento informado 
+08/2026 
+Aplicación 
+inicial 
+(Pre- 
+Test) 
+Batería 
+Neuropsicológica Computarizada de Tamizaje 
+(BNCT), 
+09/2026 
+Análisis e interpretación de datos iniciales de la 
+aplicación de la Batería Neuropsicológica 
+Diseñar 
+e 
+implementar 
+una 
+intervención educativa basada en la 
+gamificación 
+orientada 
+al 
+fortalecimiento 
+de 
+las 
+funciones 
+neurocognitivas de los niños con 
+TDAH. 
+10/2026 
+Diseño de juegos gamificados vinculados a las 
+funciones ejecutivas. Selección del diseño, 
+como puntos, niveles, insignias, desafíos o 
+sistemas de retroalimentación 
+01/2027  03/2027 
+Aplicación de los juegos gamificados (12 
+semanas) 
+01/2027 
+– 
+03/2027 
+ 
+Registro continuo mediante checklist, 
+fichas de observación y diario de aula 
+ 
+
+--- PAGE 17 ---
+ 
+17 
+ 
+Fuente: Gutiérrez, Diana (2026) 
+ 
+4. FUENTES BIBLIOGRÁFICAS. 
+ 
+Adell, J., & Linda, C. (2012). Tecnologías emergentes, ¿pedagogías emergentes? Libro 
+tendencias emergentes en la eduación con TICS. 
+https://digitum.um.es/digitum/bitstream/10201/29916/1/Adell_Castaneda_emergentes201
+2.pdf 
+Ardila, J. (2019). Supuestos teóricos para la gamificación de la educación superior. Revista 
+Internacional de Investigación en Educación bia, 12(19). 
+https://www.redalyc.org/journal/2810/281060624006/281060624006.pdf 
+Armstrong, T. (2012). El Poder De La Neurodiversidad (Primera). Paidos. 
+Barkley, R. (2012). Funciones ejecutivas: Qué son, cómo funcionan y por qué evolucionaron. The 
+Guilford Press. The Guilford Press. 
+Bavelier, D. (2012). Aprendizaje, control de la atención y videojuegos de acción. Universidad de 
+Ginebra, 22(6), 197-206. 
+Bell, M., & Cuevas, K. (2016). Psychobiology of executive function in early development. 
+Asociacion Americana de Psicología, 157-179. 
+Berger, I., Slobodin, O., Abaud, M., Melabed, J., & Cssuto, H. (2013). Maturational delay in 
+ADHD: evidence from CPT. Frontiers in Human Neuroscience, 7, 1-2. 
+Bravou, B., & Drigas, A. (2021). Juegos basados en BCI y TDAH. Research, Society and 
+Development, 104(4). https://rsdjournal.org/index.php/rsd/article/view/13942/12961 
+Briceño, L., Flórez, R., & Góme, D. (2018). USOS DE LAS TIC EN PREESCOLAR: HACIA 
+LA INTEGRACIÓN CURRICULAR. PANORAMA, 13(24), 21-35. 
+Briones, N. (2025). 
+PsychopedagogicalstrategiestoimproveattentionandconcentrationinstudentswithADHDini
+nclusivesettings. SouthFloridaJournalofDevelopment, 6(5), 1-12. 
+04/2027 
+Aplicación pos-test 
+Comparar 
+los 
+cambios 
+en 
+las 
+funciones neurocognitivas de los 
+niños con TDAH tras la aplicación de 
+la 
+intervención 
+basada 
+en 
+la 
+gamificación, mediante el análisis de 
+indicadores 
+cuantitativos 
+y 
+cualitativos. 
+5/2027 
+Sistematización de información recolectada 
+durante la intervención 
+6/2027 
+Análisis cuantitativo (Jamovi/SPSS) 
+Análisis cualitativo (NVivo/ATLAS.ti) 
+6/2027 
+Comparación de resultados pre-test – pos-test 
+07/2027 
+Interpretación de resultados  
+
+--- PAGE 18 ---
+ 
+18 
+ 
+Brow, M. (2023). ACUERDO Nro. MINEDUC-MINEDUC-2023-00084-A. 
+https://educacion.gob.ec/wp-content/uploads/downloads/2023/11/MINEDUC-
+MINEDUC-2023-00084-A.pdf 
+Burgess, P. (2005). Theories of frontal lobe executivefunction:Clinical Aplication. Oxford Univ. 
+Press, 14, 211-231. 
+Cortese, S. (2012). La neurobiología y la genética del trastorno por déficit de atención e 
+hiperactividad (TDAH): Lo que todo médico debe saber. Eur J Pediatría Neurol, 16(5), 
+422-433. 
+Desrochers, D., Massé, L., Simonato, I., Lachapelle, Y., Golin, V., & Lemieux, A. (2023). 
+Evaluation of the Efect of a Serious Game on the Performance of Daily Routines by 
+Autistic and ADHD Children. Springer International Publishing, 7, 566-578. 
+Deterding, S., Dixon, D., Khaled, R., & Nacke, L. (2011). From Game Design Elements to 
+Gamefulness: Defining Gamification. MindTrek ’11: Actas del 15o Encuentro Académico 
+Internacional MindTrek, 9-15. 
+Dewey, J. (1997). El libro electrónico del Proyecto Gutenberg sobre Democracia y Educación: 
+Una introducción a la filosofía de la educación (David Reed). 
+https://www.gutenberg.org/cache/epub/852/pg852-images.html 
+Ferriz, A., Agullo, G., & Tortosa, J. (2023). Efectos beneficiosos del aprendizaje gamificado en 
+estudiantes de Educación Física: Revisión sistemática. INEFC, 39(153), 39-51. 
+Gallardo, C., & Gallardo, R. (2023). Serious Games como entrenamiento de la atención en niños 
+con TDAH. CES - PSICOLOGÍA, 6(2), 86-98. 
+Gallardo, M., & Gallardo, R. (2023). Serious Games as attention training for children with 
+ADHD. CES - PSICOLOGÍA, 16(2). https://doi.org/10.21615/cesp.6418 
+Gallardo, R., & Gallardo, M. (2022). Serious Games para mejorar la atención en niños y niñas 
+con trastorno por déficit de atención e hiperactividad (TDAH): Un estudio piloto. Acta 
+Colombiana de Psicología, 26(2), 33-49. 
+Gamma, E. (2021). El método hermenéutico de Hans-Georg Gadamer. 29(62), 18-19. 
+https://doi.org/doi:%2520http://dx.doi.org/10.18566/escr.v29n62.a02 
+Garrido, C. (2025). Neuroplasticidad y Estimulación Cognitiva (Primera). USTA -Tunja. 
+Giroux, H. (2003). Pedagogía y política de la esperanza (Amorrortu Ediciones). 
+https://ricaurteestereo.wordpress.com/wp-content/uploads/2020/07/henry-giroux-
+pedagogia-y-polc3adtica-de-la-esperanza-1.pdf 
+Guerrero, K., Aviléz, I., & Maldonado, F. (2024). USO DE LA GAMIFICACIÓN EN LA 
+ENSEÑANZA DE ESTUDIANTES CON TRASTORNO DE DÉFICIT DE ATENCIÓN 
+E HIPERACTIVIDAD. Ciencia Latina, 8(4), 10589-10604. 
+
+--- PAGE 19 ---
+ 
+19 
+ 
+Guzman, M., Escudero, A., & Chanchola, S. (2020). “Gamificación" de la enseñanza para 
+ciencia, tecnología, ingeniería y matemáticas: Cartografía conceptual. Universidad Jesuita 
+de Guadalajara, (54), 2-13. 
+Huynh, M. (2004). La teoría social crítica de Jürgen Habermas y sus implicaciones para la 
+investigación en sistemas de información. Southeastern LouisianaUniversity, 29-31. 
+Immordino, Y., & Damasio, A. (2007). La relevancia de la neurociencia afectiva y social para la 
+educación. Revista Mente, Cerebro y Educación, 1(1), 3-8. https://doi.org/10.1111/j.1751-
+228X.2007.00004.x 
+INEC- ECUADOR. (2022). Censo Poblacional Ecuador 2022. INEC. 
+https://www.censoecuador.gob.ec/wp-content/uploads/2024/01/Info_Santa_Elena.pdf 
+James, W. (2013). PRAGMATISMO. ASCI. https://www.gutenberg.org/files/5116/5116-h/5116-
+h.htm 
+Kolb, B., & Gibb, R. (2008). Principios de neuroplasticidad y comportamiento. Cambridge 
+Universidad Prensa. 
+https://www.researchgate.net/publication/232554472_Principles_of_neuroplasticity_and_
+behavior 
+Kollins, S., DeLoss, D., Cañadas, E., Lutz, J., Findling, R., SE Keef, R., N Epstein, J., & Cutler, 
+A. (2020). A novel digital intervention to actively reduce the severity of pediatric ADHD 
+(STARS-ADHD): A randomized controlled trial. Lancet Digit Health, 2(4), 168-172. 
+Landínez, D., Quintero, C., & D.Gil, V. (2022). Working Memory Training in children with 
+attention deficit hyperactivity disorder: A systematic review. Revista de Psicología clínica 
+Niños y Adolescentes, 9(2), 1-11. 
+Lee, J., & Hammer, J. (2011). La gamificación en la educación: ¿Qué es, cómo se hace y por 
+qué? ResearchGate, 15(2). 
+https://www.researchgate.net/publication/258697764_Gamification_in_Education_What_
+How_Why_Bother 
+León, A., Rodriguez, J., Aguilar, J., Fernandez, J., Tigureros, R., & Martinez, A. (2021). Influence 
+of gamification and game-based learning in the reading processes of secondary school 
+students. Revista Psicmodidáctica, 27(1). 
+https://www.sciencedirect.com/science/article/abs/pii/S2530380521000186 
+Li, M., Ma, S., & Shi, Y. (2023). Examining the effectiveness of gamification as a tool to promote 
+teaching and learning in educational settings: A meta-analysis. Psicologo frontal, 9(14). 
+doi: 10.3389/fpsyg.2023.1253549 
+
+--- PAGE 20 ---
+ 
+20 
+ 
+Londoño, L., & Rojas, M. (2021). From Games to Gamification: A Proposal for an Integrated 
+Model. Educación y Educadores, 23(3). http://www.scielo.org.co/pdf/eded/v23n3/2027-
+5358-eded-23-03-493.pdf 
+Maleza, C., Narváez, R., Yebla, J., Junta, A., & Maldonado, B. (2024). La Gamificación con 
+Inteligencia Artificial como Estrategia para mejorar la Memoria Operativa en estudiantes 
+con Déficit de Atención e Hiperactividad (TDAH). VERITAS, 61. 
+https://revistaveritas.org/index.php/veritas/article/view/443/749 
+Marczewski, A. (2013). Gamification: : A Simple Introduction and a Bit More (Kindle). self-
+published on Amazon Digital Service. 
+https://books.google.com.ec/books?id=IOu9kPjlndYC&printsec=frontcover&hl=es&sour
+ce=gbs_ge_summary_r&cad=0#v=onepage&q&f=false 
+Martin, M., Bella, M., Rodrigo, M., Gonzales, C., Chao, L., Ping, Royuela, A., López, P., & 
+Blasco, H. (2025). Effectiveness of a Virtual Reality Serious Video Game (The Secret 
+Trail of Moon) for Emotional Regulation in Children With Attention-
+Deficit/Hyperactivity Disorder: Randomized Clinical Trial. JMIR, 8(13). 
+https://pubmed.ncbi.nlm.nih.gov/39773848/ 
+Martinez, L., & Azcona, A. (2020). Escuela Post-Covid: La Oportunidad de Repensar la 
+Educación en Clave Inclusiva. Revista Internacional para la Justicia Social, 9(3), 2254-
+2239. 
+Mera, B., Ramos, A., Dolores, M., Padilla, M., & Marcillo, M. (2025). Gamifiación y 
+Aprendizaje Activo en el Aula. Ciencia Latina, 9(2). 
+file:///C:/Users/Admin/Downloads/Dialnet-GamificacionYAprendizajeActivoEnElAula-
+10185884.pdf 
+Merino, A., Reyes, S., & Navazo. (2023). A Process for the Creation and Evaluation of Serious 
+Games—A Systematic Review towards Sustainability. Sustainability, 15(16), 2-22. 
+Ministerio de Educacion, Deporte y Cultura Ecuador. (2024). Visualizador inclusión de 
+estudiantes con discapacidad 2024-2025. MINEDEC. 
+https://educacion.gob.ec/visualizador-inclusion-estudiantes-con-discapacidad/ 
+Miyake, A., Friedman, M., Emerson, M., WitzkI, A., & Wager, T. (2000). The unity and diversity 
+of executive functions and their contributions to complex «Frontal Lobe» tasks: A latent 
+variable analysis. Cogn Psychol, 41(1), 49-100. 
+Mora, F. (2014). Neuroeducación. Alianza Editorial. 
+https://www.colegar.com/colegar/archivo_aporte_id209_1599168691253.pdf 
+
+--- PAGE 21 ---
+ 
+21 
+ 
+Olarte, Y. (2023). EMPODERAR LA PEDAGOGÍA EMERGENTE PARA LA 
+CONSTRUCCIÓN DEL CONOCIMIENTO EN ENTORNOS VIRTUALES DE 
+APRENDIZAJE. Revista Educare, 27(1), 421-435. 
+Ortiz, A., Jordán, J., & Agredal, M. (2018). Gamificación en educación: Una visión general del 
+estado del arte. Educação e Pesquis, 44. 
+https://www.redalyc.org/journal/298/29858802073/html/ 
+Ostrosky, F., Lozano Asuena, & González, M. (2023). BATERIA NEURIPSICOLÓGICA 
+COMPUTARIZADA DE TAMIZAJE - BNCT. 
+Perugachi, G., & Sanchez, O. (2025). Gamificación como estrategia didáctica enla enseñanzadel 
+proceso lector para niños con TDAH. Horizontes Nexus, 3(2). 
+https://horizonnexusjournal.editorialdoso.com/index.php/home/article/view/61/225 
+Piliontea, G. (2017). Innovación disruptiva. Esperanza para la educación de futuro. Dialnet, (32). 
+https://dialnet.unirioja.es/servlet/articulo?codigo=6213561 
+Polanczyk, G., Silva de Lima, M., Lessa Horta, B., Biederman, J., & Rohde, L. (2007). La 
+prevalencia mundial del TDAH: una revisión sistemática y análisis de metarregresión. Am 
+J. Psiquiatría, 164(6). 10.1176/ajp.2007.164.6.942 
+Qi, Z., & Zhonggen, Y. (2022). Meta-Analysis on Investigating and Comparing the Effects on 
+Learning Achievement and Motivation for Gamification and Game-Based Learning. 
+Hindawi, 1-14. 
+Real, E. (2024). “ABORDAJE DE LA DIVERSIDAD NEUROCOGNITIVA: EXPLORANDO LA 
+RELACIÓN ENTRE EL TDAH Y LA CREATIVIDAD DESDE LA PEDAGOGÍA 
+EXPERIMENTAL.” [Tesis]. Universidad de Burgos. 
+https://riubu.ubu.es/bitstream/handle/10259/9560/Real_Perez_Elena-
+TFG.pdf?sequence=1&isAllowed=y 
+Ricci, M., Sanchez, L., Grandi, A., Letamendia, M., & Tverna, B. (2024). Estudio de caso: 
+Análisis de las tecnologías emergentes y la ciencia de datos en el abordaje del TDAH. 
+CAIS, 41-55. 
+Roa, J., Sánchez, A., Sánchez, N., & Basilotta, V. (2022). Uso de la Gamificación como 
+metodología activa en la Educación secundaria española durante la pandemia por 
+COVID-19. REIDOCREA, 11(10), 105-118. 
+Rubia, K. (2018). Neurociencia cognitiva del trastorno por déficit de atención e hiperactividad 
+(TDAH) y su traducción clínica. Frontiers in Human Neuroscience, 29(12), 100. 
+Saquinaula, G. (2019). EFICACIA DE LA TERAPIA COGNITIVO CONDUCTUAL EN EL 
+TRASTORNO DE DÉFICIT DE ATENCIÓN E HIPERACTIVIDAD (p. 11) [Titulación]. 
+Universidad Católica de Cuenca. 
+
+--- PAGE 22 ---
+ 
+22 
+ 
+https://dspace.ucacue.edu.ec/server/api/core/bitstreams/c3c3a43f-68e9-4382-b8a6-
+966c8cc4e755/content#:~:text=En%20el%20Ecuador%20no%20existen,por%20la%20co
+nfiabilidad%20entre%20jueces.&text=Fundamentar%20la%20Eficacia%20de%20la,D%
+C3%A9ficit%20de%20Atenci%C3%B3n%20e%20Hiperactividad. 
+Schultz, W. (2016). Funciones de recompensa de los ganglios basales. Neural Transm (Vienna), 
+123(7), 682-688. https://doi.org/DOI:%252010.1007/s00702-016-1510-
+0%2520Fe%2520de%2520erratas%2520en 
+Suarez, C., & Gutiérrez, E. (2024). Pedagogía Digital. Revision Sistemática del Concepto. 
+Universidad de Salamanca, 36(2). 
+Thapar, A., & Cooper, M. (2015). Trastorno por déficit de atención e hiperactividad. Laceta, 19. 
+https://pubmed.ncbi.nlm.nih.gov/26386541/ 
+Toledo, G. (2021). Pedagogías emergentes: Una aproximación exploratoria. Aposta: Revista de 
+Ciencias Sociales, (91). https://apostadigital.com/revistav3/hemeroteca/toledolara.pdf 
+Zelazo, F., & Carlson, S. (2012). Hot and cool executive function in childhood and adolescence: 
+Development and plasticity. Child Development Perspectives, 6(4), 352-360. 
+ 

@@ -1,0 +1,4627 @@
+[
+  {
+    "start": 3.57,
+    "end": 11.08,
+    "text": "muy buenas, me escuchas Tony."
+  },
+  {
+    "start": 11.08,
+    "end": 14.43,
+    "text": "Me escucho bien, que no."
+  },
+  {
+    "start": 14.43,
+    "end": 15.43,
+    "text": "Perfecto."
+  },
+  {
+    "start": 15.43,
+    "end": 22.91,
+    "text": "Elisto, entonces puedo dar inicio?"
+  },
+  {
+    "start": 22.91,
+    "end": 25.49,
+    "text": "Sí, por favor."
+  },
+  {
+    "start": 25.49,
+    "end": 29.49,
+    "text": "Bueno, Tony, hasta que la doctora"
+  },
+  {
+    "start": 29.49,
+    "end": 33.49,
+    "text": "aliste todo, te voy a explicar un poco"
+  },
+  {
+    "start": 33.49,
+    "end": 38.03,
+    "text": "lo que se pretende hacer."
+  },
+  {
+    "start": 38.03,
+    "end": 41.03,
+    "text": "Yo te había comentado que ahí vamos"
+  },
+  {
+    "start": 41.03,
+    "end": 45.03,
+    "text": "a trabajar con cinco juegos, en este caso,"
+  },
+  {
+    "start": 45.03,
+    "end": 47.03,
+    "text": "son sólo cuatro."
+  },
+  {
+    "start": 47.03,
+    "end": 50.03,
+    "text": "La doctora te va a dar algunas..."
+  },
+  {
+    "start": 50.03,
+    "end": 54.03,
+    "text": "Bueno, creo que te vamos a compartir esta"
+  },
+  {
+    "start": 54.03,
+    "end": 59.19,
+    "text": "matriz que tiene, que es lo que tiene que tener los juegos."
+  },
+  {
+    "start": 59.19,
+    "end": 62.19,
+    "text": "Entonces tú tienes conocimiento de antigravity"
+  },
+  {
+    "start": 62.19,
+    "end": 65.19,
+    "text": "que te puedes ayudar también de codex"
+  },
+  {
+    "start": 65.19,
+    "end": 68.19,
+    "text": "y de otros otras inteligencias artificiales"
+  },
+  {
+    "start": 68.19,
+    "end": 70.19,
+    "text": "que tú lo dominas."
+  },
+  {
+    "start": 70.19,
+    "end": 72.19,
+    "text": "Tú me estabas enseñando de tu tesis."
+  },
+  {
+    "start": 72.19,
+    "end": 76.19,
+    "text": "Es lo mismo, pero aplicado en unos juegos."
+  },
+  {
+    "start": 76.19,
+    "end": 79.19,
+    "text": "No sé si tu tesis tiene base de datos que está"
+  },
+  {
+    "start": 79.19,
+    "end": 81.93,
+    "text": "utilizando."
+  },
+  {
+    "start": 81.93,
+    "end": 86.5,
+    "text": "Dígamos que sí, sólo que yo, todos mis archivos,"
+  },
+  {
+    "start": 86.5,
+    "end": 88.5,
+    "text": "los guardan formato CSB."
+  },
+  {
+    "start": 88.5,
+    "end": 91.5,
+    "text": "O sea, yo estoy guardando con la menor complejidad posible"
+  },
+  {
+    "start": 91.5,
+    "end": 92.5,
+    "text": "de los..."
+  },
+  {
+    "start": 92.5,
+    "end": 93.66,
+    "text": "Ya no me vas de datos."
+  },
+  {
+    "start": 93.66,
+    "end": 95.66,
+    "text": "Tentiendo, verás?"
+  },
+  {
+    "start": 95.66,
+    "end": 99.21,
+    "text": "Bueno, la inteligencia artificial tú le das"
+  },
+  {
+    "start": 99.21,
+    "end": 103.21,
+    "text": "instrucciones en qué base de datos queremos trabajar."
+  },
+  {
+    "start": 103.21,
+    "end": 104.21,
+    "text": "Sí."
+  },
+  {
+    "start": 104.21,
+    "end": 108.21,
+    "text": "Y pues, en la base de datos que yo he visto y he trabajado,"
+  },
+  {
+    "start": 108.21,
+    "end": 112.21,
+    "text": "que es la más simple, es la 5Base."
+  },
+  {
+    "start": 112.21,
+    "end": 114.21,
+    "text": "No sé si ha escuchado tú."
+  },
+  {
+    "start": 114.21,
+    "end": 116.21,
+    "text": "Ah, sí, 5Base."
+  },
+  {
+    "start": 116.21,
+    "end": 119.21,
+    "text": "Y, ¿discute una consulta primero en genio?"
+  },
+  {
+    "start": 119.21,
+    "end": 122.24,
+    "text": "La ponía está haciendo grabada, ¿verdad?"
+  },
+  {
+    "start": 122.24,
+    "end": 124.24,
+    "text": "Sí, para pasarte el..."
+  },
+  {
+    "start": 124.24,
+    "end": 125.24,
+    "text": "Buen caso."
+  },
+  {
+    "start": 125.24,
+    "end": 127.4,
+    "text": "La grabación."
+  },
+  {
+    "start": 127.4,
+    "end": 131.4,
+    "text": "Igual, vamos a inviar este archivo que la doctora"
+  },
+  {
+    "start": 131.4,
+    "end": 134.4,
+    "text": "te va a explicar un poco de forma muy general, que es lo que"
+  },
+  {
+    "start": 134.4,
+    "end": 137.4,
+    "text": "se quiere, te va a explicar juego 1, juego 2, juego 3,"
+  },
+  {
+    "start": 137.4,
+    "end": 139.4,
+    "text": "juego 4."
+  },
+  {
+    "start": 139.4,
+    "end": 142.4,
+    "text": "Desistamos generar el APK."
+  },
+  {
+    "start": 142.4,
+    "end": 145.4,
+    "text": "¿Cóseas sabes de la APK que tu enredes mi señal?"
+  },
+  {
+    "start": 145.4,
+    "end": 146.4,
+    "text": "Sí."
+  },
+  {
+    "start": 146.4,
+    "end": 147.4,
+    "text": "Es en tu teléfono."
+  },
+  {
+    "start": 147.4,
+    "end": 148.4,
+    "text": "Sí, sí."
+  },
+  {
+    "start": 148.4,
+    "end": 152.4,
+    "text": "Tú creo que hiciste con que software era semifue."
+  },
+  {
+    "start": 152.4,
+    "end": 155.58,
+    "text": "Hay un sombra."
+  },
+  {
+    "start": 155.58,
+    "end": 156.58,
+    "text": "¿Cómo..."
+  },
+  {
+    "start": 156.58,
+    "end": 158.58,
+    "text": "Para crear la APK?"
+  },
+  {
+    "start": 158.58,
+    "end": 160.58,
+    "text": "Con antigrabit, y mismo hice todo."
+  },
+  {
+    "start": 160.58,
+    "end": 163.58,
+    "text": "Y bueno, con antigrabit, pero hay un software que hay que ser"
+  },
+  {
+    "start": 163.58,
+    "end": 164.58,
+    "text": "para que te generen la APK."
+  },
+  {
+    "start": 164.58,
+    "end": 167.58,
+    "text": "Pero si has hecho con antigrabit, la APK es excelente."
+  },
+  {
+    "start": 167.58,
+    "end": 169.58,
+    "text": "¿Antigrabit tiene la capacidad de hacerlo también?"
+  },
+  {
+    "start": 169.58,
+    "end": 172.58,
+    "text": "Lo que ustedes creo que se refieres, por ejemplo, a Google Studio?"
+  },
+  {
+    "start": 172.58,
+    "end": 173.58,
+    "text": "No."
+  },
+  {
+    "start": 173.58,
+    "end": 174.58,
+    "text": "No, no, no."
+  },
+  {
+    "start": 174.58,
+    "end": 175.58,
+    "text": "Ay, yo."
+  },
+  {
+    "start": 175.58,
+    "end": 176.58,
+    "text": "O otro."
+  },
+  {
+    "start": 176.58,
+    "end": 177.58,
+    "text": "Se me ojo el nombre del..."
+  },
+  {
+    "start": 177.58,
+    "end": 181.58,
+    "text": "Pero bueno, que es otro software que yo utilizo para hacer los APK"
+  },
+  {
+    "start": 181.58,
+    "end": 183.58,
+    "text": "de los juegos."
+  },
+  {
+    "start": 183.58,
+    "end": 187.58,
+    "text": "Pero bueno, si antigrabit te permite hacer eso, excelente."
+  },
+  {
+    "start": 187.58,
+    "end": 189.58,
+    "text": "Lo haces más rápido, ya."
+  },
+  {
+    "start": 189.58,
+    "end": 192.58,
+    "text": "Entonces, verás, aquí la doctora te va a dar..."
+  },
+  {
+    "start": 192.58,
+    "end": 193.9,
+    "text": "No sé..."
+  },
+  {
+    "start": 193.9,
+    "end": 195.9,
+    "text": "Hay..."
+  },
+  {
+    "start": 195.9,
+    "end": 200.9,
+    "text": "Diana, si tú les plicas un poco de los juegos sin necesitas que tenga un"
+  },
+  {
+    "start": 200.9,
+    "end": 205.9,
+    "text": "logo en especial y hacia del universidad, no sé de la santo"
+  },
+  {
+    "start": 205.9,
+    "end": 208.9,
+    "text": "Tomás, que vaya el nombre del..."
+  },
+  {
+    "start": 208.9,
+    "end": 210.9,
+    "text": "Un menú pequeño."
+  },
+  {
+    "start": 210.9,
+    "end": 212.9,
+    "text": "Bueno, fatemos de hacerlo lo más simple, el juego."
+  },
+  {
+    "start": 212.9,
+    "end": 215.9,
+    "text": "Porque también lleva costo computacional en general."
+  },
+  {
+    "start": 215.9,
+    "end": 220.9,
+    "text": "Y pero necesitamos una base de datos que tenga esta base de datos,"
+  },
+  {
+    "start": 220.9,
+    "end": 226.9,
+    "text": "en donde yo pueda eliminar o limpiar la base de datos, cuando yo vaya a"
+  },
+  {
+    "start": 226.9,
+    "end": 231.9,
+    "text": "hacer una nueva sesión, meter usuarios, ahí desde los estudiantes o de"
+  },
+  {
+    "start": 231.9,
+    "end": 238.9,
+    "text": "los niños que van a interactuar con estos juegos, es lo que necesitamos."
+  },
+  {
+    "start": 239.9,
+    "end": 247.94,
+    "text": "Y ver de los juegos a futurosis que me da una gráfica estadística,"
+  },
+  {
+    "start": 247.94,
+    "end": 254.94,
+    "text": "sí, para ver si ha ido mejorando el niño o ha ido disminuiendo su"
+  },
+  {
+    "start": 254.94,
+    "end": 258.94,
+    "text": "capacidad de juego, sería bueno también, porque igual la inteligencia"
+  },
+  {
+    "start": 258.94,
+    "end": 262.94,
+    "text": "artificial tú le pides la parte estadística te va a dar."
+  },
+  {
+    "start": 264.22,
+    "end": 270.48,
+    "text": "Y eso sería por mi parte, tu primera ahorita es de algo nuevo para ti,"
+  },
+  {
+    "start": 270.48,
+    "end": 274.48,
+    "text": "pero sabes las herramientas, porque ya te he visto trabajar, es algo"
+  },
+  {
+    "start": 274.48,
+    "end": 278.48,
+    "text": "parecido a la tesis del Dr. Robíra que me enseñaste, lo único que"
+  },
+  {
+    "start": 278.48,
+    "end": 283.48,
+    "text": "tendría es que ir revisando, investigando las indicaciones de"
+  },
+  {
+    "start": 283.48,
+    "end": 288.58,
+    "text": "juego, como funciona el juego, lo tienes que tener claro, de cada uno"
+  },
+  {
+    "start": 288.58,
+    "end": 292.58,
+    "text": "de los juegos, si listo, quiero que por favor todo esto que tú lo vas"
+  },
+  {
+    "start": 292.58,
+    "end": 301.22,
+    "text": "a realizar el código, lo vayas guardando en un documento, es"
+  },
+  {
+    "start": 301.22,
+    "end": 307.22,
+    "text": "decir, juego uno, el nombre del juego uno, que le pongas el prón,"
+  },
+  {
+    "start": 307.22,
+    "end": 313.22,
+    "text": "bueno, que vayas todo documentando, ¿por qué? Porque no sé tú de aquí,"
+  },
+  {
+    "start": 313.22,
+    "end": 317.22,
+    "text": "creo que en este semestre ya te graduas, ¿y qué tal si yo quiero hacer"
+  },
+  {
+    "start": 317.22,
+    "end": 321.34,
+    "text": "algunos cambios? Entonces yo necesito el código para pues a"
+  },
+  {
+    "start": 322.34,
+    "end": 327.34,
+    "text": "futuro hacer algunos cambios, si se llegará a tener que cambiar"
+  },
+  {
+    "start": 327.34,
+    "end": 330.34,
+    "text": "o si no ya quedaría los juegos de una sola con los que tú nos entregues,"
+  },
+  {
+    "start": 330.34,
+    "end": 336.7,
+    "text": "pero quiero que tú también hagas un diagrama de bloques de como"
+  },
+  {
+    "start": 336.7,
+    "end": 340.7,
+    "text": "empezaste a hacer, es decir, primero las variables con el prón, con"
+  },
+  {
+    "start": 340.7,
+    "end": 345.7,
+    "text": "antigravity, que otros softwareisistes, los pasos que tú sigues para"
+  },
+  {
+    "start": 345.7,
+    "end": 349.7,
+    "text": "realizar estos juegos, porque estoy que te quetarlos, porque se va"
+  },
+  {
+    "start": 349.7,
+    "end": 353.7,
+    "text": "a hacer un, es un estudio, más que todo, bueno, la doctora Diana ya te va"
+  },
+  {
+    "start": 353.7,
+    "end": 358.7,
+    "text": "a explicar, te que se trata, pero lo que yo necesito como ingeniero y"
+  },
+  {
+    "start": 358.7,
+    "end": 363.73,
+    "text": "tú también como futuro ingeniero, sabes que todo debemos documentar desde"
+  },
+  {
+    "start": 363.73,
+    "end": 367.73,
+    "text": "el inicio a fin, ya lo vas haciendo paso a paso, me dice,"
+  },
+  {
+    "start": 367.73,
+    "end": 372.73,
+    "text": "ingeniero, lo que yo hice fue primero instalar este, se me ocurre,"
+  },
+  {
+    "start": 372.73,
+    "end": 379.14,
+    "text": "este plugin en antigravity, lo que hice pedía a la antigravity, pues,"
+  },
+  {
+    "start": 379.14,
+    "end": 383.14,
+    "text": "un prón que me genera, tuve el código, este es el código,"
+  },
+  {
+    "start": 383.14,
+    "end": 387.14,
+    "text": "todo bien documentado, ya para después no estar te molestando,"
+  },
+  {
+    "start": 387.14,
+    "end": 391.14,
+    "text": "porque te aquí has tú te has ido a trabajar y después es un poco"
+  },
+  {
+    "start": 391.14,
+    "end": 395.24,
+    "text": "arterioso estar molestando a los estudiantes."
+  },
+  {
+    "start": 395.24,
+    "end": 399.24,
+    "text": "Liste entonces le doy la palabra a la doctora Diana y si tienes pues"
+  },
+  {
+    "start": 399.24,
+    "end": 402.24,
+    "text": "alguna pregunta, tome me dices."
+  },
+  {
+    "start": 402.24,
+    "end": 408.24,
+    "text": "Antes de la intervención de la doctora Diana, me gusté hacer un"
+  },
+  {
+    "start": 408.24,
+    "end": 412.24,
+    "text": "pequeño resumen de cómo yo he trabajado hasta ahora, los podido"
+  },
+  {
+    "start": 412.24,
+    "end": 416.24,
+    "text": "con antigravity, que si bien he hecho muchas cosas de las que un inicio no"
+  },
+  {
+    "start": 416.24,
+    "end": 423.94,
+    "text": "he tenido idea, realmente ha sido un poquito más sencillo por decir"
+  },
+  {
+    "start": 423.94,
+    "end": 428.06,
+    "text": "la cierna nivel de ingeniería de lo que parece, ha sido más un tema de"
+  },
+  {
+    "start": 428.06,
+    "end": 435.13,
+    "text": "entender yo a la perfección, lo que quiero como resultado para generar"
+  },
+  {
+    "start": 435.13,
+    "end": 440.26,
+    "text": "una manera correcta. Ahora por ejemplo, ya está haciendo"
+  },
+  {
+    "start": 440.26,
+    "end": 444.26,
+    "text": "algunos de algunas anotaciones, por ejemplo, de las especificaciones"
+  },
+  {
+    "start": 444.26,
+    "end": 450.26,
+    "text": "que me dice, por ejemplo, del un histórico de informes, de los resultados,"
+  },
+  {
+    "start": 450.26,
+    "end": 455.26,
+    "text": "de los niños, me hablaba acerca de temas de inicio de sesión,"
+  },
+  {
+    "start": 455.26,
+    "end": 459.26,
+    "text": "me imagino que plantean, se plantean que alguna forma la aplicación..."
+  },
+  {
+    "start": 459.26,
+    "end": 464.26,
+    "text": "Bueno, correcto, buena observación tome. Diana, tú necesitas inicio de sesión,"
+  },
+  {
+    "start": 464.26,
+    "end": 469.26,
+    "text": "es decir, un usuario en general, pongamos del docente, uno puede ingresar"
+  },
+  {
+    "start": 469.26,
+    "end": 473.26,
+    "text": "con sesión, una clave, o lo hacemos abierto, la peca se ejecuta el juego,"
+  },
+  {
+    "start": 473.26,
+    "end": 478.26,
+    "text": "ingresan directo, también eso hay que ver. Creo que podría ser"
+  },
+  {
+    "start": 478.26,
+    "end": 483.26,
+    "text": "por usuario para que sea más específico, la roje de resultados,"
+  },
+  {
+    "start": 483.26,
+    "end": 488.26,
+    "text": "porque como es comprobación, después cómo se controlería el ingreso de"
+  },
+  {
+    "start": 488.26,
+    "end": 495.43,
+    "text": "cada usuario, pero le hacemos con usuario o sin usuario."
+  },
+  {
+    "start": 495.43,
+    "end": 501.13,
+    "text": "Por cada niño. Por cada niño exacto."
+  },
+  {
+    "start": 501.13,
+    "end": 504.7,
+    "text": "Entonces, entiendo aquí, aquí no entiendo, pero no me queda muy claro,"
+  },
+  {
+    "start": 504.7,
+    "end": 511.6,
+    "text": "porque pongamos yo como docente, tengo el juego y como docente"
+  },
+  {
+    "start": 511.6,
+    "end": 516.6,
+    "text": "yo puedo abrir el juego, ahí tengo un usuario y yo configuro para que"
+  },
+  {
+    "start": 516.6,
+    "end": 520.6,
+    "text": "el niño pongamos en niño 1, niño 2, niño 3, niño 4, niño 5,"
+  },
+  {
+    "start": 520.6,
+    "end": 524.6,
+    "text": "niño 6 va a jugar, entonces el usuario es el número del ID que le doy al"
+  },
+  {
+    "start": 524.6,
+    "end": 527.6,
+    "text": "niño. Eso es el idioma."
+  },
+  {
+    "start": 527.6,
+    "end": 533.6,
+    "text": "Entonces, hay que clara primero la idea. Claro."
+  },
+  {
+    "start": 533.6,
+    "end": 537.6,
+    "text": "Hay que jugar a la inidad por decirlo así, el se plantea que el juego sea"
+  },
+  {
+    "start": 537.6,
+    "end": 542.6,
+    "text": "completamente offline, hasta donde yo entiendo. No, no debe tener Internet,"
+  },
+  {
+    "start": 542.6,
+    "end": 546.6,
+    "text": "el app que has instalado en Android. Por eso decía offline,"
+  },
+  {
+    "start": 547.6,
+    "end": 549.6,
+    "text": "de pronto un tosome es mucho bien."
+  },
+  {
+    "start": 549.6,
+    "end": 551.6,
+    "text": "Ahí sí, o fly, sí."
+  },
+  {
+    "start": 551.6,
+    "end": 558.6,
+    "text": "De acuerdo lo que ustedes escribí ahorita, si el docente tiene que"
+  },
+  {
+    "start": 558.6,
+    "end": 563.6,
+    "text": "organizar o dirigir el lupo de juego, entonces de alguna forma si se requiere"
+  },
+  {
+    "start": 563.6,
+    "end": 568.6,
+    "text": "conectividad entre el dispositivo del docente y el dispositivo de los niños que"
+  },
+  {
+    "start": 568.6,
+    "end": 571.62,
+    "text": "estén alrededor que van a jugar."
+  },
+  {
+    "start": 572.62,
+    "end": 577.62,
+    "text": "No sé, yo puedo rallar aquí, no estoy viendo donde estar en una"
+  },
+  {
+    "start": 577.62,
+    "end": 584.86,
+    "text": "reyada. A veces se va las esquinas, el sí, eso estoy viendo."
+  },
+  {
+    "start": 584.86,
+    "end": 595.29,
+    "text": "Pero bueno, de men, de men un segundo ya, no voy a abrir o es que"
+  },
+  {
+    "start": 595.29,
+    "end": 597.29,
+    "text": "esto tenemos que tener bien clara."
+  },
+  {
+    "start": 597.29,
+    "end": 602.29,
+    "text": "Sí, es que la idea es que como este es un proyecto, es un investigación"
+  },
+  {
+    "start": 603.29,
+    "end": 608.29,
+    "text": "aplicada, yo voy a establecer estos juegos aquí en enseñños, no?"
+  },
+  {
+    "start": 608.29,
+    "end": 614.29,
+    "text": "Entonces, estos 15 niños yo tendría que como que llevar prácticamente"
+  },
+  {
+    "start": 614.29,
+    "end": 617.29,
+    "text": "el avance de cada uno de los niños."
+  },
+  {
+    "start": 617.29,
+    "end": 623.29,
+    "text": "Entonces lo que se pretende es que el niño vaya avanzando prácticamente"
+  },
+  {
+    "start": 623.29,
+    "end": 627.29,
+    "text": "lo que son categorías, vaya subiendo de niveles."
+  },
+  {
+    "start": 628.29,
+    "end": 632.58,
+    "text": "Dame, ya nada me el acceso para compartir."
+  },
+  {
+    "start": 652.67,
+    "end": 657.83,
+    "text": "Bueno, te voy a explicar de manera general cuál es la idea."
+  },
+  {
+    "start": 657.83,
+    "end": 662.99,
+    "text": "Bueno, si hay, Diana tienes algo que intervenirme interrumpes para"
+  },
+  {
+    "start": 662.99,
+    "end": 664.99,
+    "text": "que quede bien clara o está para."
+  },
+  {
+    "start": 664.99,
+    "end": 670.54,
+    "text": "Digamos que yo tengo el juego uno, este es el juego uno,"
+  },
+  {
+    "start": 671.98,
+    "end": 673.98,
+    "text": "yo necesito el APK."
+  },
+  {
+    "start": 673.98,
+    "end": 676.98,
+    "text": "No sé si estás compartiendo algo porque no se ve."
+  },
+  {
+    "start": 676.98,
+    "end": 680.98,
+    "text": "Yo sé el canso verlo que está compartiendo."
+  },
+  {
+    "start": 680.98,
+    "end": 682.98,
+    "text": "Estoy compartiendo."
+  },
+  {
+    "start": 682.98,
+    "end": 684.98,
+    "text": "Sí, yo te miem veo que está bien."
+  },
+  {
+    "start": 684.98,
+    "end": 688.98,
+    "text": "De pronto tiene fijada una vendrana en particular de la reunión."
+  },
+  {
+    "start": 688.98,
+    "end": 691.46,
+    "text": "Voy a dejar de compartir y voy de nuevo."
+  },
+  {
+    "start": 691.46,
+    "end": 693.46,
+    "text": "Es que tú estás compartiendo."
+  },
+  {
+    "start": 693.46,
+    "end": 695.46,
+    "text": "Ya, ahora sí."
+  },
+  {
+    "start": 695.46,
+    "end": 699.1,
+    "text": "Así comparte."
+  },
+  {
+    "start": 700.1,
+    "end": 702.1,
+    "text": "Entonces yo tengo aquí la PC."
+  },
+  {
+    "start": 702.1,
+    "end": 705.1,
+    "text": "Yo voy a tener cuatro APKs de los cuatro juegos."
+  },
+  {
+    "start": 705.1,
+    "end": 708.1,
+    "text": "Sí, esto es APK."
+  },
+  {
+    "start": 708.1,
+    "end": 712.1,
+    "text": "Yo voy a instalar en cualquier dispositivo Android."
+  },
+  {
+    "start": 712.1,
+    "end": 714.1,
+    "text": "Tú ya sabes, no ellos, Android."
+  },
+  {
+    "start": 714.1,
+    "end": 719.1,
+    "text": "Yo de bien, tendido que los cuatro juegos estaban dentro de la misma PC."
+  },
+  {
+    "start": 719.1,
+    "end": 720.1,
+    "text": "No."
+  },
+  {
+    "start": 720.1,
+    "end": 724.38,
+    "text": "Bueno, ahí sí, se podría ser."
+  },
+  {
+    "start": 724.38,
+    "end": 726.38,
+    "text": "Ya, excelente."
+  },
+  {
+    "start": 726.38,
+    "end": 731.38,
+    "text": "Yo tengo un juego, puedo poner aquí, tengo aquí mi Menus y aquí está mi tablet."
+  },
+  {
+    "start": 731.38,
+    "end": 734.38,
+    "text": "Y tengo aquí un juego, un juego único."
+  },
+  {
+    "start": 734.38,
+    "end": 738.64,
+    "text": "Me parece bien también para no tener cuatro íconos."
+  },
+  {
+    "start": 738.64,
+    "end": 742.64,
+    "text": "Justamente, es lideano, por ejemplo, porque la gamificación es así."
+  },
+  {
+    "start": 742.64,
+    "end": 748.64,
+    "text": "Un juego único donde dentro de ese juego único, el niño pase por niveles por los cuatro juegos."
+  },
+  {
+    "start": 748.64,
+    "end": 750.02,
+    "text": "No, no, no."
+  },
+  {
+    "start": 750.02,
+    "end": 752.02,
+    "text": "Ah, por los cuatro juegos."
+  },
+  {
+    "start": 752.02,
+    "end": 753.02,
+    "text": "Exacto."
+  },
+  {
+    "start": 753.02,
+    "end": 755.02,
+    "text": "Sí, es lideano de la gamificación."
+  },
+  {
+    "start": 755.02,
+    "end": 760.02,
+    "text": "Entonces, ese sería el juego único que se llamaría aventura guardiánes de la isla, ¿no?"
+  },
+  {
+    "start": 760.02,
+    "end": 762.02,
+    "text": "Que sí se va a llamar el juego."
+  },
+  {
+    "start": 762.02,
+    "end": 763.02,
+    "text": "Ya."
+  },
+  {
+    "start": 763.02,
+    "end": 767.02,
+    "text": "Los dentro de este juego, el niño pasa por retos por niveles y ahí sería."
+  },
+  {
+    "start": 767.02,
+    "end": 769.02,
+    "text": "Y a cuál sería el primero aquí."
+  },
+  {
+    "start": 769.02,
+    "end": 772.18,
+    "text": "Y el primero se vería avistamiento de Valencia."
+  },
+  {
+    "start": 772.18,
+    "end": 773.18,
+    "text": "Ya listo."
+  },
+  {
+    "start": 773.18,
+    "end": 780.18,
+    "text": "Más o menos hay tú, ya vas viendo tome la arquitectura del juego, ¿sí?"
+  },
+  {
+    "start": 780.18,
+    "end": 782.18,
+    "text": "Ya, entonces."
+  },
+  {
+    "start": 782.18,
+    "end": 785.11,
+    "text": "Deja me ver."
+  },
+  {
+    "start": 785.11,
+    "end": 791.35,
+    "text": "Entonces, el activado el uno, el uno, el otro."
+  },
+  {
+    "start": 791.35,
+    "end": 792.35,
+    "text": "El otro."
+  },
+  {
+    "start": 792.35,
+    "end": 794.35,
+    "text": "Avis."
+  },
+  {
+    "start": 794.35,
+    "end": 797.35,
+    "text": "Estamiento de ballenas o mirador de ballenas."
+  },
+  {
+    "start": 797.35,
+    "end": 799.35,
+    "text": "Al avistamiento está mejor."
+  },
+  {
+    "start": 799.35,
+    "end": 800.99,
+    "text": "Ya."
+  },
+  {
+    "start": 800.99,
+    "end": 804.22,
+    "text": "Ya explícalo un poquito de esto."
+  },
+  {
+    "start": 804.22,
+    "end": 808.22,
+    "text": "Ya, el avistamiento de ballenas que es lo que tratamos de hacer con el juego."
+  },
+  {
+    "start": 808.22,
+    "end": 818.22,
+    "text": "Entonces, este está prácticamente vinculado una narrativa que se llama neuroventura guardiánes de la isla."
+  },
+  {
+    "start": 818.22,
+    "end": 822.22,
+    "text": "Es para trabajar procesos atencionales en niños con D.H."
+  },
+  {
+    "start": 822.22,
+    "end": 834.22,
+    "text": "Este primer juego, lo que queremos es que comienza a parecer ballenas prácticamente de manera aleatoria y incluyendo otros distractores, ¿no?"
+  },
+  {
+    "start": 834.22,
+    "end": 837.22,
+    "text": "Para percepción visual, por ejemplo."
+  },
+  {
+    "start": 837.22,
+    "end": 840.22,
+    "text": "Y con nivel de complejidad."
+  },
+  {
+    "start": 840.22,
+    "end": 843.22,
+    "text": "Entonces, aquí tengo cinco niveles de complejidad."
+  },
+  {
+    "start": 843.22,
+    "end": 848.22,
+    "text": "Por ejemplo, parecen ballenas, comienzan a aparecer en el nivel, en el nivel bajo."
+  },
+  {
+    "start": 848.22,
+    "end": 853.22,
+    "text": "Una, cinco ballenas, seis ballenas y comienzan a parecer también otros distractores."
+  },
+  {
+    "start": 853.22,
+    "end": 863.22,
+    "text": "Por ejemplo, tortugas, pueden ser a veces otros, entonces, ¿dónde se trata de que el niño de clic o vaya apuntando solamente a las ballenas?"
+  },
+  {
+    "start": 863.22,
+    "end": 866.28,
+    "text": "Porque es el poco atencional."
+  },
+  {
+    "start": 866.28,
+    "end": 871.28,
+    "text": "Este, este, este primero juego tendría cinco niveles de complejidad."
+  },
+  {
+    "start": 871.28,
+    "end": 877.28,
+    "text": "Entonces, por ejemplo, ahí se debería como, como se programe."
+  },
+  {
+    "start": 877.28,
+    "end": 883.28,
+    "text": "Por ejemplo, lento, un poco más rápido, más rápido y mucho más rápido, ¿no?"
+  },
+  {
+    "start": 883.28,
+    "end": 888.28,
+    "text": "Entonces, para que el niño vaya incrementando también sus niveles tangenciales,"
+  },
+  {
+    "start": 888.28,
+    "end": 894.28,
+    "text": "pero los cinco niveles tienen que estar con, con los distractores incluidos."
+  },
+  {
+    "start": 894.28,
+    "end": 901.28,
+    "text": "En estos cinco niveles de complejidad, lo que se pretende también hacer, o idea del juego,"
+  },
+  {
+    "start": 901.28,
+    "end": 909.44,
+    "text": "es, por ejemplo, que estos niveles de complejidad creciente, el niño pueda avanzar a la siguiente fase."
+  },
+  {
+    "start": 909.44,
+    "end": 913.44,
+    "text": "Entonces, digamos que el niño ya van solo cinco niveles de complejidad,"
+  },
+  {
+    "start": 913.44,
+    "end": 920.44,
+    "text": "y va el niño alcanzando puntos, que puede ser, por ejemplo, en el primer juego, el niño alcanza los diez puntos,"
+  },
+  {
+    "start": 920.44,
+    "end": 926.44,
+    "text": "y eso le permite al niño completar este reto del primer juego y posterior eso pasar al otro juego,"
+  },
+  {
+    "start": 926.44,
+    "end": 929.44,
+    "text": "que ya igual ya te explico cuál es el otro juego."
+  },
+  {
+    "start": 929.44,
+    "end": 932.44,
+    "text": "O sea, ya hay lo oríamos con el idea inicial como las que tienen."
+  },
+  {
+    "start": 932.44,
+    "end": 937.44,
+    "text": "Estos niveles de complejidad va basado en la rapidez, ¿verdad?"
+  },
+  {
+    "start": 937.44,
+    "end": 941.44,
+    "text": "Exacto, en la rapidez de aparición del objeto."
+  },
+  {
+    "start": 941.44,
+    "end": 944.76,
+    "text": "Y ahí le va dando puntos, ojo."
+  },
+  {
+    "start": 945.95,
+    "end": 951.95,
+    "text": "Tanto tanto de la velocidad de aparición del objeto como la cantidad de distractores presente."
+  },
+  {
+    "start": 951.95,
+    "end": 955.95,
+    "text": "De distractores, digamos, yo solo tengo que pegarle a las vacienas."
+  },
+  {
+    "start": 955.95,
+    "end": 959.95,
+    "text": "Y si asomo un canguerijo por ahí, si aplastro el canguerijo, yo ya me distraje."
+  },
+  {
+    "start": 959.95,
+    "end": 961.95,
+    "text": "Si estamos claros, tome."
+  },
+  {
+    "start": 961.95,
+    "end": 965.95,
+    "text": "Claro, le bajamos puntos por darle clígar a los distractores y le suyo un punto."
+  },
+  {
+    "start": 965.95,
+    "end": 970.14,
+    "text": "Exacto, pero ya, ya, cinco niveles, ¿verdad?"
+  },
+  {
+    "start": 971.14,
+    "end": 972.39,
+    "text": "Hasta ahí estamos claros."
+  },
+  {
+    "start": 972.39,
+    "end": 975.78,
+    "text": "Tiene que, ya, en todo caso el..."
+  },
+  {
+    "start": 975.78,
+    "end": 976.78,
+    "text": "Ya, eso es..."
+  },
+  {
+    "start": 976.78,
+    "end": 984.81,
+    "text": "O sea, el niño tiene que atravesar por defecto todos los niveles cada nivel con su puntuación,"
+  },
+  {
+    "start": 984.81,
+    "end": 987.81,
+    "text": "o tiene que completar a un nivel para poder pasar al siguiente nivel."
+  },
+  {
+    "start": 987.81,
+    "end": 988.81,
+    "text": "Eso, a eso voy a ir."
+  },
+  {
+    "start": 988.81,
+    "end": 993.81,
+    "text": "Ahí también tenemos lo que dice Tommy, es muy interesante."
+  },
+  {
+    "start": 993.81,
+    "end": 996.81,
+    "text": "Pero ¿qué tal si el niño quiere empezar?"
+  },
+  {
+    "start": 996.81,
+    "end": 1002.81,
+    "text": "De dice, no, yo quiero empezar con el juego número cuatro o el juego número tres o el dos."
+  },
+  {
+    "start": 1002.81,
+    "end": 1007.81,
+    "text": "¿Por qué necesariamente el niño tiene que comenzar con el uno para pasar a los otros?"
+  },
+  {
+    "start": 1007.81,
+    "end": 1010.81,
+    "text": "Bueno, yo no me refrié..."
+  },
+  {
+    "start": 1010.81,
+    "end": 1014.81,
+    "text": "No me refrié tanto a eso, sino al..."
+  },
+  {
+    "start": 1014.81,
+    "end": 1022.81,
+    "text": "Yo entiendo como un contexto aventura llevaron orden de los cuatro juegos y que el juego en general dure tanto."
+  },
+  {
+    "start": 1023.81,
+    "end": 1027.81,
+    "text": "Pero si cada juego tiene cinco niveles, a eso es lo que vayó."
+  },
+  {
+    "start": 1027.81,
+    "end": 1035.81,
+    "text": "Si el punto es diagnosticar progreso, no se debería en verde en manera obligada los cinco niveles."
+  },
+  {
+    "start": 1035.81,
+    "end": 1041.81,
+    "text": "Si no solamente avanzar hasta el nivel en el que el niño obtenga una calificación aceptable,"
+  },
+  {
+    "start": 1041.81,
+    "end": 1047.81,
+    "text": "digamos, si el que efectiva uno le es, que llega hasta el nivel tres al canso..."
+  },
+  {
+    "start": 1047.81,
+    "end": 1050.81,
+    "text": "Por ejemplo, sí, sí, exactamente."
+  },
+  {
+    "start": 1050.81,
+    "end": 1056.87,
+    "text": "Porque obviamente no todos los niños van a alcanzar al nivel más alto de complejidad."
+  },
+  {
+    "start": 1056.87,
+    "end": 1061.87,
+    "text": "¿Por qué? ¿Y en el nivel en el que alcanza la..."
+  },
+  {
+    "start": 1061.87,
+    "end": 1068.87,
+    "text": "Digamos en la nota mínima, llega hasta ese punto, hasta ese nivel y luego pasa el segundo juego."
+  },
+  {
+    "start": 1068.87,
+    "end": 1069.87,
+    "text": "¿Así sería?"
+  },
+  {
+    "start": 1069.87,
+    "end": 1071.87,
+    "text": "Sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí, sí."
+  },
+  {
+    "start": 1071.87,
+    "end": 1072.87,
+    "text": "Pero..."
+  },
+  {
+    "start": 1072.87,
+    "end": 1079.87,
+    "text": "¿Qué pasa, Diana? Pi, las aquí. ¿Por qué el niño tiene que completar o llegar al punto al siete para poder pasar al dos?"
+  },
+  {
+    "start": 1079.87,
+    "end": 1091.0,
+    "text": "Yo diría que aquí mejor doy click y aquí tengo un menú, el juego uno, juego dos, juego tres y juego cuatro, un menú que me salga de los juegos."
+  },
+  {
+    "start": 1091.0,
+    "end": 1097.0,
+    "text": "Y yo puedo seleccionar con cualquiera de los cuatro juegos. No sé si así sirve, Diana."
+  },
+  {
+    "start": 1097.0,
+    "end": 1104.35,
+    "text": "No sé es que yo no soy el experto de la investigación o de ley tiene que ir uno, dos, tres y cuatro."
+  },
+  {
+    "start": 1104.35,
+    "end": 1110.35,
+    "text": "Sí, lo que pasa es que cuando hablamos de gamificación, hablamos de una secuencialidad de juegos."
+  },
+  {
+    "start": 1110.35,
+    "end": 1116.35,
+    "text": "Entonces, donde el niño una vez que alcanza el primer nivel, que sería el avistamiento de ballenas,"
+  },
+  {
+    "start": 1116.35,
+    "end": 1123.35,
+    "text": "en lo que es atención, porque esto se va a hacer en dos semanas, por ejemplo, las dos semanas, yo trabajo con atención,"
+  },
+  {
+    "start": 1123.35,
+    "end": 1131.35,
+    "text": "en niño una vez que logre, porque se va a trabajar repetidamente con el niño que se ayuda también a hacer buscognitivos de niño,"
+  },
+  {
+    "start": 1131.35,
+    "end": 1133.35,
+    "text": "entonces ahí pueda ya pasar al segundo."
+  },
+  {
+    "start": 1133.35,
+    "end": 1147.35,
+    "text": "¿Pero por ejemplo, no va a tener la misma capacidad cognitiva, lo mejor uno es van a tener altas capacidades que se me va a presentar."
+  },
+  {
+    "start": 1147.35,
+    "end": 1155.35,
+    "text": "Y la idea es buena de Tommy, que por ejemplo podríamos hacer un veremos de siete que pueda pasarte ya la otra opción,"
+  },
+  {
+    "start": 1155.35,
+    "end": 1162.35,
+    "text": "pero sin embargo, si el niño puede seguir practicando hasta los cinco niveles, pues continuo yo con los cinco niveles."
+  },
+  {
+    "start": 1162.35,
+    "end": 1166.35,
+    "text": "Ya perfecto, excelente. ¿Ya entonces Tommy estamos hasta ahí?"
+  },
+  {
+    "start": 1166.35,
+    "end": 1167.7,
+    "text": "Sí, sí."
+  },
+  {
+    "start": 1167.7,
+    "end": 1170.7,
+    "text": "Ya, entonces vamos al segundo juego."
+  },
+  {
+    "start": 1171.7,
+    "end": 1180.44,
+    "text": "Ya, el segundo juego se denomina los animales de la isla."
+  },
+  {
+    "start": 1180.44,
+    "end": 1192.47,
+    "text": "Ya, este juego, que es lo que pretendo hacer prácticamente con este juego, es por ejemplo, aquí vamos a trabajar con sonidos y con imágenes."
+  },
+  {
+    "start": 1192.47,
+    "end": 1203.79,
+    "text": "Entonces, la idea es que aparezca de fondo, porque la narrativa es prácticamente un contexto como que playero."
+  },
+  {
+    "start": 1203.79,
+    "end": 1214.79,
+    "text": "Entonces, en este contexto como playero va a parecer como que un niño que está explorando ahí en la isla por los árboles y de la nada aparece un sonido."
+  },
+  {
+    "start": 1214.79,
+    "end": 1218.79,
+    "text": "Y ese sonido es de un animal que puede ser un pájaro."
+  },
+  {
+    "start": 1218.79,
+    "end": 1229.79,
+    "text": "Entonces, ese sonido se repite en una intermitencia de dos a tres veces y posterior a ello sale una serie de imágenes."
+  },
+  {
+    "start": 1229.79,
+    "end": 1233.79,
+    "text": "Por ejemplo, si yo empiezo el primer, esto tiene tres niveles de complejidad."
+  },
+  {
+    "start": 1233.79,
+    "end": 1239.79,
+    "text": "Entonces, empezar el primer nivel de complejidad puede ser con tres animales."
+  },
+  {
+    "start": 1239.79,
+    "end": 1242.79,
+    "text": "Entonces, aparece un sonido que puede ser de un pájaro."
+  },
+  {
+    "start": 1242.79,
+    "end": 1247.79,
+    "text": "Deja de aparecer el sonido y automáticamente aparecen las imágenes."
+  },
+  {
+    "start": 1247.79,
+    "end": 1260.79,
+    "text": "Y en estas imágenes lo que el niño tiene que hacer es discriminar visualmente y con la discriminación auditiva que eso cual fue el animal que sonó en el audio anterior que lo escuchó."
+  },
+  {
+    "start": 1260.79,
+    "end": 1265.79,
+    "text": "Entonces, y ahí vamos aumentando igual tres niveles de complejidad."
+  },
+  {
+    "start": 1265.79,
+    "end": 1278.79,
+    "text": "Más sonidos, más animales. Por ejemplo, en la primera pueden aparecer dos animales, dos sonidos de dos animales y el niño tiene que identificar visualmente cuáles eran los que sonaron y irlos dando clic."
+  },
+  {
+    "start": 1278.79,
+    "end": 1282.86,
+    "text": "Esto de la isla que se refiere no es una jungla."
+  },
+  {
+    "start": 1282.86,
+    "end": 1291.18,
+    "text": "¿Puedes repetir toda la trama de animales de la isla?"
+  },
+  {
+    "start": 1291.18,
+    "end": 1301.18,
+    "text": "Sí, es una isla. Entonces, obviamente una isla tiene mucho dar, volés muchas palmiras, una jungla, una jungla más allá."
+  },
+  {
+    "start": 1301.18,
+    "end": 1310.18,
+    "text": "Entonces, el trama de este juego está representado como decir como un avatar, un mirador, en una isla."
+  },
+  {
+    "start": 1310.18,
+    "end": 1317.18,
+    "text": "En donde el niño tiene que reconocer los animales a través de los sonidos y asociarlos con limaje."
+  },
+  {
+    "start": 1317.18,
+    "end": 1318.18,
+    "text": "Entonces, es lo que parece."
+  },
+  {
+    "start": 1318.18,
+    "end": 1321.18,
+    "text": "Es lo que se asoma un mía, un está un gato."
+  },
+  {
+    "start": 1321.18,
+    "end": 1326.18,
+    "text": "No, primero, se sale un sonido de un gato, sale un sonido de un gato y me salen aquí un perro."
+  },
+  {
+    "start": 1326.18,
+    "end": 1329.18,
+    "text": "Las imágenes, un perro, un gato, un león."
+  },
+  {
+    "start": 1329.18,
+    "end": 1332.18,
+    "text": "Exacto. Entonces, el niño tiene que darle al gato."
+  },
+  {
+    "start": 1332.18,
+    "end": 1339.18,
+    "text": "Exacto. Al acierto de que se vincule el audio con la imagen del acierto es el audio con la imagen."
+  },
+  {
+    "start": 1339.18,
+    "end": 1347.01,
+    "text": "Ya, sí, sí que ha hecho la idea, sino que mientras iba escuchando y haciendo algunas notaciones"
+  },
+  {
+    "start": 1347.01,
+    "end": 1351.01,
+    "text": "y tenía que ser unas preguntas y luego se murieron las preguntas."
+  },
+  {
+    "start": 1351.01,
+    "end": 1359.17,
+    "text": "La pregunta era, se me ocurría para ese contexto entonces, que dentro del aviso de la insuición del juego,"
+  },
+  {
+    "start": 1359.17,
+    "end": 1364.17,
+    "text": "que el niño va caminando y eso escucha y en el juego se ve como que voltea simplemente."
+  },
+  {
+    "start": 1364.17,
+    "end": 1368.17,
+    "text": "Y voltea y ve los animales ahí y le da clínsima a la língua."
+  },
+  {
+    "start": 1368.17,
+    "end": 1376.17,
+    "text": "Exacto. Lo ideal sería ahí, o sea, que se vea también como que la va a estar como para llamar más la atención a niño,"
+  },
+  {
+    "start": 1376.17,
+    "end": 1379.17,
+    "text": "como que es el que se está representando ahí."
+  },
+  {
+    "start": 1379.17,
+    "end": 1381.33,
+    "text": "Como interactuando con el..."
+  },
+  {
+    "start": 1381.33,
+    "end": 1382.33,
+    "text": "Exacto."
+  },
+  {
+    "start": 1382.33,
+    "end": 1384.33,
+    "text": "Ahí va con el Justin."
+  },
+  {
+    "start": 1384.33,
+    "end": 1392.42,
+    "text": "El va con el Justin moviendo porque se puede hacer un pequeño Justin como está en el juego, una flecha así,"
+  },
+  {
+    "start": 1392.42,
+    "end": 1395.42,
+    "text": "una flecha así, una flecha así, una flecha así."
+  },
+  {
+    "start": 1395.42,
+    "end": 1396.42,
+    "text": "Ah, cierto."
+  },
+  {
+    "start": 1396.42,
+    "end": 1398.42,
+    "text": "Puede ir moviendo."
+  },
+  {
+    "start": 1398.42,
+    "end": 1402.42,
+    "text": "Antes que nadie se nos está olviendo para que niños de quedan de esta propuesta."
+  },
+  {
+    "start": 1402.42,
+    "end": 1408.42,
+    "text": "Lo que pasa es que estos niños son de siete a diez años pero contrastorno de difícil atención y peractividad."
+  },
+  {
+    "start": 1408.42,
+    "end": 1411.42,
+    "text": "Entonces, ¿cómo varía el..."
+  },
+  {
+    "start": 1411.42,
+    "end": 1418.42,
+    "text": "El coeficiente intelectual, por eso son los niveles de complejidad porque no todos los niños con TDH tienen altos capacidades."
+  },
+  {
+    "start": 1418.42,
+    "end": 1422.15,
+    "text": "Ya, listo."
+  },
+  {
+    "start": 1422.15,
+    "end": 1427.11,
+    "text": "Pienes con eso, Tomi, es con niños de TDH ya."
+  },
+  {
+    "start": 1427.11,
+    "end": 1428.11,
+    "text": "Sí, sí."
+  },
+  {
+    "start": 1428.11,
+    "end": 1430.11,
+    "text": "Listo, vamos al tercer juego."
+  },
+  {
+    "start": 1430.11,
+    "end": 1431.72,
+    "text": "Ya."
+  },
+  {
+    "start": 1431.72,
+    "end": 1447.62,
+    "text": "El tercer juego se denomina misión imposible así le coloque y esta es prácticamente como..."
+  },
+  {
+    "start": 1447.62,
+    "end": 1455.97,
+    "text": "O sea, llama esto se me fue un juego basado en retos como de estrategia, más o menos, ya."
+  },
+  {
+    "start": 1455.97,
+    "end": 1465.97,
+    "text": "Un juego de misiones, entonces aquí lo que debe aparecer es como una ambulancia, como un carrito."
+  },
+  {
+    "start": 1465.97,
+    "end": 1474.97,
+    "text": "Y estas misiones, lo que tiene que hacer el niño es seguir las instrucciones que podría aparecer en texto o podría..."
+  },
+  {
+    "start": 1474.97,
+    "end": 1482.97,
+    "text": "Más bien deberías aparecer en sonido porque muchos de los niños tienen esa edad que voy a trabajar todavía no tienen una buena elección."
+  },
+  {
+    "start": 1482.97,
+    "end": 1492.97,
+    "text": "Entonces el niño debería primero empezar dos señales, las señales, por ejemplo, ¿qué podría ser Go para empezar?"
+  },
+  {
+    "start": 1492.97,
+    "end": 1496.26,
+    "text": "Y no creo que sea en inglés."
+  },
+  {
+    "start": 1496.26,
+    "end": 1498.26,
+    "text": "Sí, pero es una vez."
+  },
+  {
+    "start": 1498.26,
+    "end": 1501.26,
+    "text": "¿Cuáles puede ser inicio o puede ser fin?"
+  },
+  {
+    "start": 1501.26,
+    "end": 1509.29,
+    "text": "Ya, es más que todo fortico, como voy a trabajar con el initorio para que el niño pueda esperar, esperar a la señal para poder iniciar el juego."
+  },
+  {
+    "start": 1511.66,
+    "end": 1514.66,
+    "text": "Entonces, ¿qué vamos a hacer aquí?"
+  },
+  {
+    "start": 1514.66,
+    "end": 1523.66,
+    "text": "La idea es que se interactúe, por ejemplo, a través de, por ejemplo, un semáforo o una luz roja donde el niño le indique para..."
+  },
+  {
+    "start": 1523.66,
+    "end": 1526.66,
+    "text": "Señales, Stop y Distractores."
+  },
+  {
+    "start": 1526.66,
+    "end": 1537.76,
+    "text": "Entonces el niño que va a hacer, el niño va a seguir las señales, como es una ambulancia y estamos trabajando en un contexto con animales porque lo podemos incluir aquí."
+  },
+  {
+    "start": 1538.76,
+    "end": 1550.76,
+    "text": "Igual animales, por ejemplo, la misión sería él recoger a un animal que esté herido, pero en el transcurso de recoger en la ruta de recoger al animal esté que está herido."
+  },
+  {
+    "start": 1550.76,
+    "end": 1554.76,
+    "text": "Entonces él seguir las señales que indique el juego."
+  },
+  {
+    "start": 1554.76,
+    "end": 1557.76,
+    "text": "Pogamos para a la izquierda, derecha."
+  },
+  {
+    "start": 1557.76,
+    "end": 1560.86,
+    "text": "Exacto, sí, adelante, áxito."
+  },
+  {
+    "start": 1561.86,
+    "end": 1563.86,
+    "text": "Señales de transcurso."
+  },
+  {
+    "start": 1563.86,
+    "end": 1565.86,
+    "text": "O sea, ¿qué podría hacer?"
+  },
+  {
+    "start": 1565.86,
+    "end": 1570.86,
+    "text": "O, por ejemplo, RAM, para poder llevar, pasando gente también, el debe esperar para que no..."
+  },
+  {
+    "start": 1570.86,
+    "end": 1573.86,
+    "text": "Exacto, esperar y todo eso."
+  },
+  {
+    "start": 1573.86,
+    "end": 1577.2,
+    "text": "Ya, el transcurso."
+  },
+  {
+    "start": 1577.2,
+    "end": 1580.2,
+    "text": "Como que esté en una ciudad, me parece la historia."
+  },
+  {
+    "start": 1580.2,
+    "end": 1582.2,
+    "text": "Igual, ¿cuántos niveles aquí?"
+  },
+  {
+    "start": 1582.2,
+    "end": 1583.2,
+    "text": "Son tres, igual."
+  },
+  {
+    "start": 1583.2,
+    "end": 1589.46,
+    "text": "Ok, ya lo primero juego tiene cinco niveles entonces."
+  },
+  {
+    "start": 1589.46,
+    "end": 1591.46,
+    "text": "Sí, sólo el primero."
+  },
+  {
+    "start": 1593.1,
+    "end": 1603.1,
+    "text": "Claro, por ejemplo, este de misión imponcible prácticamente, la idea es que el niño sigue instrucciones y llegar al destino."
+  },
+  {
+    "start": 1603.1,
+    "end": 1607.1,
+    "text": "Por ejemplo, dice, la audio dice, ¿no?"
+  },
+  {
+    "start": 1607.1,
+    "end": 1619.1,
+    "text": "Vamos a recoger al cachorro que está herido frente a yo que sea el hotel para llegar al hospital, sigue la siguiente ruta."
+  },
+  {
+    "start": 1619.1,
+    "end": 1624.1,
+    "text": "Entonces, de la ruta, parecen obstáculos donde el niño tiene que ir parando, siguiendo direcciones."
+  },
+  {
+    "start": 1624.1,
+    "end": 1630.1,
+    "text": "Y eso controla también, por ejemplo, justamente la impulsividad del juego, ¿no?"
+  },
+  {
+    "start": 1630.1,
+    "end": 1635.1,
+    "text": "De que él puede esperar turnos, seguir las instrucciones requeridas del juego."
+  },
+  {
+    "start": 1635.1,
+    "end": 1638.1,
+    "text": "Entonces, por ejemplo, como son tres niveles de complejidad,"
+  },
+  {
+    "start": 1638.1,
+    "end": 1648.1,
+    "text": "entonces puede ser que la primera ruta no tenga muchos obstáculos y vayan aumentándose las obstáculos de las direcciones a seguir en los tres niveles."
+  },
+  {
+    "start": 1649.1,
+    "end": 1655.43,
+    "text": "Ok, perfecto, vamos."
+  },
+  {
+    "start": 1655.43,
+    "end": 1656.43,
+    "text": "El número cuatro."
+  },
+  {
+    "start": 1656.43,
+    "end": 1660.43,
+    "text": "Y el número cuatro se llama el acuario."
+  },
+  {
+    "start": 1660.43,
+    "end": 1676.43,
+    "text": "Este juego del acuario pues es prácticamente igual basado en retos, donde aquí el niño pasaría por cuatro niveles de complejidad y el niño tiene que cumplir órdenes de cuidados en el acuario."
+  },
+  {
+    "start": 1677.43,
+    "end": 1684.43,
+    "text": "Por ejemplo, se puede hacer como un acuario porque está en el contexto de prácticamente de la playa."
+  },
+  {
+    "start": 1684.43,
+    "end": 1690.43,
+    "text": "Entonces, ¿qué pretendo aquí que el niño se le de instrucciones de cuidados de un animal?"
+  },
+  {
+    "start": 1690.43,
+    "end": 1701.43,
+    "text": "Entonces, por ejemplo, el día de hoy vamos a alimentar a las vallenas para alimentar a las vallenas, vamos a la sección de comida."
+  },
+  {
+    "start": 1702.43,
+    "end": 1712.43,
+    "text": "En el sección de comida vamos a acoger yo que se camarones, tal o sea, alimentos que puedan llegar a alimentar a ese animal."
+  },
+  {
+    "start": 1712.43,
+    "end": 1723.43,
+    "text": "Entonces, el niño que hace una vez que coge el alimento también puede decir ahora vamos a coger el medicamento, vamos a recoger el agua."
+  },
+  {
+    "start": 1724.43,
+    "end": 1735.43,
+    "text": "Entonces, igual es una serie basado en retos porque tiene que pasar igual por cuatro places de complejidad y órdenes de cuidado prácticamente al niño."
+  },
+  {
+    "start": 1735.43,
+    "end": 1738.7,
+    "text": "Vale."
+  },
+  {
+    "start": 1738.7,
+    "end": 1741.74,
+    "text": "Eso sería en los cuatro juegos."
+  },
+  {
+    "start": 1743.63,
+    "end": 1748.24,
+    "text": "Ahora sí, bastantes."
+  },
+  {
+    "start": 1748.24,
+    "end": 1753.24,
+    "text": "Primero, regresamos a la parte de jugabilidad."
+  },
+  {
+    "start": 1753.24,
+    "end": 1765.24,
+    "text": "Se supone entonces que el dispositivo del docente, bueno, primero que todo estudios sumir, entonces que todos los estudiantes van a tener un teléfono."
+  },
+  {
+    "start": 1766.24,
+    "end": 1767.24,
+    "text": "Sí, perfecto."
+  },
+  {
+    "start": 1767.24,
+    "end": 1770.75,
+    "text": "Vamos a trabajar en una tablet."
+  },
+  {
+    "start": 1770.75,
+    "end": 1771.75,
+    "text": "En una tablet."
+  },
+  {
+    "start": 1771.75,
+    "end": 1772.75,
+    "text": "Exacto."
+  },
+  {
+    "start": 1772.75,
+    "end": 1773.75,
+    "text": "Equestable."
+  },
+  {
+    "start": 1773.75,
+    "end": 1774.75,
+    "text": "Equestable."
+  },
+  {
+    "start": 1774.75,
+    "end": 1777.75,
+    "text": "Porque no va a ser un solo dispuesto."
+  },
+  {
+    "start": 1777.75,
+    "end": 1786.75,
+    "text": "Claro, yo puedo tener 10 niños con un TCH y los 10 dispositivos el lápica el juego instalado."
+  },
+  {
+    "start": 1787.75,
+    "end": 1796.85,
+    "text": "Ya este, este, como se llama este trabajo ya tiene planteado dónde aplicarse, verdad?"
+  },
+  {
+    "start": 1796.85,
+    "end": 1797.85,
+    "text": "Sí."
+  },
+  {
+    "start": 1797.85,
+    "end": 1798.85,
+    "text": "Ya tiene la tablet."
+  },
+  {
+    "start": 1798.85,
+    "end": 1810.98,
+    "text": "Sí, bien, entonces tendrá una idea de los modelos de los dispositivos de tablet que existen en ese en ese establecimiento, en esa situación."
+  },
+  {
+    "start": 1811.98,
+    "end": 1812.98,
+    "text": "¿Por qué quieres el modelo?"
+  },
+  {
+    "start": 1812.98,
+    "end": 1817.98,
+    "text": "El Android y cualquier Android se instale en la PK."
+  },
+  {
+    "start": 1817.98,
+    "end": 1818.98,
+    "text": "Correcto."
+  },
+  {
+    "start": 1818.98,
+    "end": 1829.98,
+    "text": "Pero de todas formas me sería un tanto útil saber la versión de Android no vaya a ser que sea una versión muy antigua y yo voy a construirlo para una versión nota antigua."
+  },
+  {
+    "start": 1829.98,
+    "end": 1831.98,
+    "text": "Entonces es útil."
+  },
+  {
+    "start": 1831.98,
+    "end": 1838.98,
+    "text": "Es algo que puedo corregir más adelante, pero sí sería importante saberlo."
+  },
+  {
+    "start": 1839.98,
+    "end": 1845.42,
+    "text": "¿Cuál Android está actualmente el día?"
+  },
+  {
+    "start": 1845.42,
+    "end": 1857.78,
+    "text": "Esa es medio relativa, pero la versión más reciente que existe Android creo que es el Android 16, pero por ejemplo el Android que yo uso es Android 13."
+  },
+  {
+    "start": 1857.78,
+    "end": 1866.66,
+    "text": "O sea, es una cosa es la versión más actual existente y otra es la que aún se usa en el mercado."
+  },
+  {
+    "start": 1867.66,
+    "end": 1872.66,
+    "text": "Entonces yo igual procuraré el Android 15 ahorita."
+  },
+  {
+    "start": 1872.66,
+    "end": 1876.24,
+    "text": "Pensé que estaba en 16."
+  },
+  {
+    "start": 1876.24,
+    "end": 1880.39,
+    "text": "Bueno, ¿tú trabaja le cual tienes tú?"
+  },
+  {
+    "start": 1880.39,
+    "end": 1882.58,
+    "text": "Yo uso la 13."
+  },
+  {
+    "start": 1882.58,
+    "end": 1885.97,
+    "text": "Ya utiliza el 3 muy problema."
+  },
+  {
+    "start": 1885.97,
+    "end": 1887.19,
+    "text": "¿Ok?"
+  },
+  {
+    "start": 1887.19,
+    "end": 1888.19,
+    "text": "¿Ok?"
+  },
+  {
+    "start": 1888.19,
+    "end": 1889.19,
+    "text": "Sí."
+  },
+  {
+    "start": 1889.19,
+    "end": 1891.19,
+    "text": "Para hacer las pruebas en tú como es."
+  },
+  {
+    "start": 1891.19,
+    "end": 1893.45,
+    "text": "En mi propio teléfono, cierto."
+  },
+  {
+    "start": 1894.45,
+    "end": 1900.45,
+    "text": "Así que si más adelante pudiesen conseguir ese dato sería fantástico."
+  },
+  {
+    "start": 1900.45,
+    "end": 1901.45,
+    "text": "Ya, bien."
+  },
+  {
+    "start": 1901.45,
+    "end": 1902.45,
+    "text": "¿Uno?"
+  },
+  {
+    "start": 1902.45,
+    "end": 1903.45,
+    "text": "Eso, dos."
+  },
+  {
+    "start": 1903.45,
+    "end": 1925.14,
+    "text": "Entonces, el docente tiene una tablet o teléfono con el juego, el docente habilita que los niños empiecen a jugar y el docente puede visualizar el progreso de los niños"
+  },
+  {
+    "start": 1925.14,
+    "end": 1932.23,
+    "text": "y en el teléfono el docente se guarda el registro de progreso con las calificaciones y la avance en cada juego."
+  },
+  {
+    "start": 1932.23,
+    "end": 1933.23,
+    "text": "¿Correcto?"
+  },
+  {
+    "start": 1933.23,
+    "end": 1934.23,
+    "text": "Sí, correcto."
+  },
+  {
+    "start": 1934.23,
+    "end": 1935.36,
+    "text": "No."
+  },
+  {
+    "start": 1935.36,
+    "end": 1936.36,
+    "text": "No."
+  },
+  {
+    "start": 1936.36,
+    "end": 1937.36,
+    "text": "No."
+  },
+  {
+    "start": 1937.36,
+    "end": 1945.36,
+    "text": "Porque tú tienes tu tablet aquí y yo le doy pa y me sale la opción número uno automáticamente."
+  },
+  {
+    "start": 1945.36,
+    "end": 1950.36,
+    "text": "No me va a salir esta ni esta ni esta para yo pasar a estos juegos."
+  },
+  {
+    "start": 1950.36,
+    "end": 1962.36,
+    "text": "Es decir, pueden estar bloqueados aquí y solo habilitado esto porque yo tengo que pasar este, completarlo siete puntos de entrenamiento y se me habilita esto."
+  },
+  {
+    "start": 1962.36,
+    "end": 1968.36,
+    "text": "Todos estos avances que yo haga se van a guardar en la propia tablet de forma local."
+  },
+  {
+    "start": 1968.36,
+    "end": 1981.34,
+    "text": "El docente no tiene que ver nada en su teléfono nada, en la propia tablet donde está jugando el niño se guarda de forma local todos los avances."
+  },
+  {
+    "start": 1981.34,
+    "end": 1986.82,
+    "text": "Por eso va la base de datos."
+  },
+  {
+    "start": 1986.82,
+    "end": 2014.11,
+    "text": "O sea ya lo que tal si yo vengo mañana el niño se quedó en el nivel 3 sería posible con su ID bien el niño yo soy el niño número 2 el docente tiene que tener el registro de ese niño que es el número 2 si le pongo el número 2 y yo ya es y automáticamente el sistema del juego me dice"
+  },
+  {
+    "start": 2014.11,
+    "end": 2043.11,
+    "text": "donde se quedó el niño es decir que tal si yo hoy día ya desbloqueé el avistamiento de las vaccenas los animales en la isla y estaba cansado el niño ya no quiso trabajar vengo mañana le pongo el ID a tu eres el número 2 si correcto tu ya desbloqueaste los dos primeros juegos ahora te toca misión imposible te quedaste en el nivel número 2 a correcto yo estoy ahí para eso me siento muy bien."
+  },
+  {
+    "start": 2043.11,
+    "end": 2060.18,
+    "text": "Yo voy ahí para eso me sirve la base de datos si yo no tendría esta base de datos de forma local yo nuevamente venría el niño se quedó en los animales de la isla ya no quiso trabajar el niño vengo el otro día que tal si otra vez me toca venir desde avistamiento de las vaccenas"
+  },
+  {
+    "start": 2060.18,
+    "end": 2078.78,
+    "text": "y yo voy a hacerte dioso para el niño nuevamente comenzar y no poder completar los cuatro juegos ok es lo que se lleno cojeto diana si si si si es perfecto ok entonces en resumen lo que dices que al día siguiente el niño pueda continuar donde se quedó"
+  },
+  {
+    "start": 2078.78,
+    "end": 2101.4,
+    "text": "excelente con un ID del niño pero qué tal sin el mismo dispositivo no vino ese niño pero tengo la tabla libre ya no vino el número 2 vino el 3 con el 3 y qué tal niño 3 ya está en el acuario pa como ya sabe que el usuario por"
+  },
+  {
+    "start": 2101.4,
+    "end": 2121.15,
+    "text": "el 3 y la base de datos se va a donde quedó el 3 y pa que se va acá y tener también un menú en donde yo pueda borrar todo borrar todo los avances para no saturar la memoria de la tabla pero eso ya sería cuando yo termine de al niño pues cuantos"
+  },
+  {
+    "start": 2121.15,
+    "end": 2134.1,
+    "text": "10 o 12 no son 12 semanas 12 semanas de las cuales van a jugar todos los días no van a jugar solo 3 días"
+  },
+  {
+    "start": 2134.1,
+    "end": 2145.81,
+    "text": "correcto bien ingeniero doctor o sea cuando esperate a ir a ti ya verás cuando yo voy a borrar todo y al final antes que se me vaya a"
+  },
+  {
+    "start": 2145.81,
+    "end": 2163.06,
+    "text": "idea digamos que el niño pasó todo en las 12 semanas y al final un botón y el reporte ya se puede ser una parte estadística"
+  },
+  {
+    "start": 2166.64,
+    "end": 2175.66,
+    "text": "estadística de los juegos más que todo de la avance si esto no sirve mucho cual en cuál de los juegos juego 1 o"
+  },
+  {
+    "start": 2175.66,
+    "end": 2185.5,
+    "text": "juego 2 el niño pudo pues ser más rápido en aprender de a la parte estadística de los juegos y también aquí algo muy importante el tiempo que tal"
+  },
+  {
+    "start": 2185.5,
+    "end": 2200.26,
+    "text": "en el juego 1 el lo superó más rápido que el juego del acuario entonces me imagino que la doctora como es especialista en esta área me va a decir a tu eres más inteligente no sé"
+  },
+  {
+    "start": 2200.26,
+    "end": 2209.74,
+    "text": "que la conciencia o todo por ejemplo el niño desarrolla más rápido las habilidades de atenciónales y otros niños entonces o veo que por ejemplo en la primera semana"
+  },
+  {
+    "start": 2210.46,
+    "end": 2219.58,
+    "text": "el niño tuvo mucha dificultad no pasó del por ejemplo en el primer juego no pasó del nivel 1 o no pasó del nivel 2 pero yo veo que ya a partir de la"
+  },
+  {
+    "start": 2220.1,
+    "end": 2227.7,
+    "text": "cuarta semana el niño comenzó a pasar de niveles e incluso pasó al al sí de los niveles de complejidad pasó y pasó al nivel"
+  },
+  {
+    "start": 2227.7,
+    "end": 2237.66,
+    "text": "posterior del juego entonces yo voy viendo cómo va avanzando entonces ahí yo voy a validar si el juego le está ayudando o no le está ayudando a los procesos"
+  },
+  {
+    "start": 2237.66,
+    "end": 2244.74,
+    "text": "de atenciónales con los que yo quiero trabajar mira en las 12 semanas yo podría tener una un cuadrito así se me aná 1"
+  },
+  {
+    "start": 2245.54,
+    "end": 2252.74,
+    "text": "semana 2 se me aná 3 ya y el progreso de los juegos pues me ha ya pido más lento etcétera es decir tener algo"
+  },
+  {
+    "start": 2252.74,
+    "end": 2263.61,
+    "text": "estadístico tú le mandas un pro a la inteligencia artificial que gráfica estadística de avance de los juegos me puedes dar"
+  },
+  {
+    "start": 2263.61,
+    "end": 2269.53,
+    "text": "entonces ahí te va a dar muchas opciones yo te estoy diciendo más o menos la idea principal si si si"
+  },
+  {
+    "start": 2272.18,
+    "end": 2283.37,
+    "text": "de de de de están un poquito a lo a lo que les decía serato o sea creo que ahorita tenemos una idea diferente a lo que nos"
+  },
+  {
+    "start": 2283.37,
+    "end": 2292.13,
+    "text": "refrimos con base de datos y conectividad por ejemplo yo le comentaba a serato de opción de que sí que el docente"
+  },
+  {
+    "start": 2292.13,
+    "end": 2298.25,
+    "text": "básicamente tiene el control para la inicial juego a todas las estudiantes y eso y sí yo estoy me hablada de el desafío de"
+  },
+  {
+    "start": 2298.25,
+    "end": 2304.73,
+    "text": "de pronto que el niño no pueda continuar donde se quedó el día siguiente o que esté en un dispositivo diferente y que"
+  },
+  {
+    "start": 2304.73,
+    "end": 2312.57,
+    "text": "presuyen a base de datos está sumiendo por tanto que alguien va a hacer datos a la cual todos los dispositivos se conectan o sea si hay"
+  },
+  {
+    "start": 2312.57,
+    "end": 2319.77,
+    "text": "conectividad de alguna forma y mantiene ese momento si mantendremos todo de manera local pues de la distancia"
+  },
+  {
+    "start": 2319.77,
+    "end": 2326.97,
+    "text": "que usar la misma la misma tablet ahora si ya estamos sumiendo si estamos planificando que para ver con"
+  },
+  {
+    "start": 2326.97,
+    "end": 2336.64,
+    "text": "actividad estamos hablando de una base de datos lo que yo estaba proponiendo es reducir todo eso al dispositivo del"
+  },
+  {
+    "start": 2337.44,
+    "end": 2349.04,
+    "text": "del docente y no a un servidor exerno no ya sé que le sigue todo al docente el reporte si por ejemplo y no"
+  },
+  {
+    "start": 2349.04,
+    "end": 2358.28,
+    "text": "necesitamos no necesitamos sí sí como un maestro y los demás clavos similar de hecho a lo que a lo que"
+  },
+  {
+    "start": 2358.28,
+    "end": 2367.34,
+    "text": "estamos sí en el en el curso entonces si llevamos eso de esa manera de hecho no necesitamos llevar"
+  },
+  {
+    "start": 2367.34,
+    "end": 2375.58,
+    "text": "muchos datos en realidad sólo una pequeña matriz con los con resultados y a partir de esa"
+  },
+  {
+    "start": 2375.58,
+    "end": 2382.82,
+    "text": "matriz el resultado pueden empezar donde se quedaron desde cualquier dispositivo solamente iniciando"
+  },
+  {
+    "start": 2382.82,
+    "end": 2394.19,
+    "text": "sesión no sé si no voy a entender y te me he dado que me perdí como hablamos del contexto de"
+  },
+  {
+    "start": 2394.19,
+    "end": 2402.71,
+    "text": "maestro clavo entonces el dispositivo del docente es el maestro bien si va a almacenar la información de"
+  },
+  {
+    "start": 2402.71,
+    "end": 2410.51,
+    "text": "resultados que va a dar inicio porque imagino que de alguna forma tienen no sé si vayan a medir en clase"
+  },
+  {
+    "start": 2411.23,
+    "end": 2418.87,
+    "text": "no le hagas muy complicado no el dos pongamos estás hablando con 12 niños con T de H ya y los 12"
+  },
+  {
+    "start": 2418.87,
+    "end": 2426.21,
+    "text": "niños quieren jugar y el docente cómo le va a dar al dispositivo uno dispositivo otra es el inicio cada"
+  },
+  {
+    "start": 2426.21,
+    "end": 2434.02,
+    "text": "uno tiene un dispositivo inicia pa pero claro lo que tú me entiendes lo que tú me dijiste es bueno que"
+  },
+  {
+    "start": 2434.02,
+    "end": 2441.22,
+    "text": "cada dispositivo tiene que estar con una conexión a internet y en la misma red con el maestro o por"
+  },
+  {
+    "start": 2441.22,
+    "end": 2451.06,
+    "text": "bluetooth basta basta con que se conecten al basta con que se conecten al maestro no tiene que"
+  },
+  {
+    "start": 2451.06,
+    "end": 2458.06,
+    "text": "ver entender sólo haya conexión con una red lango local nomás si una red local del mismo"
+  },
+  {
+    "start": 2458.06,
+    "end": 2463.14,
+    "text": "dispositivo que comparta wifi los otros se conectan y ya tenemos una red local en la cual pueden hacer"
+  },
+  {
+    "start": 2463.14,
+    "end": 2472.02,
+    "text": "el inicio sesión en ver los resultados excelente si sí ya me parece bien ya entonces ahí independientemente"
+  },
+  {
+    "start": 2472.02,
+    "end": 2477.72,
+    "text": "el niño uno ni no dos ya comunició sesión puso su idea esto bueno la ayuda al docente mira tú te"
+  },
+  {
+    "start": 2477.72,
+    "end": 2482.82,
+    "text": "vas a llamar el niño uno tal cual hiciste tu proyecto conmigo si si si te cacho y a tu eres el"
+  },
+  {
+    "start": 2482.82,
+    "end": 2490.02,
+    "text": "niño uno Carlos ya vamos con número uno para ingresó y él ya está jugando ya y los avances se va"
+  },
+  {
+    "start": 2490.02,
+    "end": 2496.26,
+    "text": "guardando aquí en el maestro si en todo caso también se guardarían en el en el teléfono de"
+  },
+  {
+    "start": 2496.26,
+    "end": 2502.06,
+    "text": "el alumno por si acá soy algún problema con conectividad y así simplemente se vuelan a conectar y no pierde"
+  },
+  {
+    "start": 2502.06,
+    "end": 2518.97,
+    "text": "sus avances excelente ya bien sí es diferente entonces para el maestro el dispositivo del maestro no"
+  },
+  {
+    "start": 2518.97,
+    "end": 2524.55,
+    "text": "juega por supuesto si juega cual el dispositivo del maestro el maestro sería realmente solamente"
+  },
+  {
+    "start": 2525.27,
+    "end": 2530.03,
+    "text": "al que ves que es diferente la aplicación y a veras en el maestro nosotros podemos hacer una"
+  },
+  {
+    "start": 2530.03,
+    "end": 2536.91,
+    "text": "aplicación en donde yo verifique cuál no más se va conectando aquí quien está jugando"
+  },
+  {
+    "start": 2536.91,
+    "end": 2543.09,
+    "text": "correcto de esta edital como si me entiende es decir pa que hoy así quien está jugando quien está"
+  },
+  {
+    "start": 2543.09,
+    "end": 2549.53,
+    "text": "jugando yo podría monitorear voy al al aire uno ingreso pa y veo en donde está el avance del"
+  },
+  {
+    "start": 2550.01,
+    "end": 2558.65,
+    "text": "correcto y de aquí yo todo el reporte y solo del maestro maestro no juega maestro"
+  },
+  {
+    "start": 2558.65,
+    "end": 2565.85,
+    "text": "es el de hecho solo es el dashboard en donde yo revisó los avances de los otros esclaves"
+  },
+  {
+    "start": 2568.97,
+    "end": 2581.02,
+    "text": "este listo bien y de nuevo segundo para decirle pregunta otra cosa no dale aquí estamos para"
+  },
+  {
+    "start": 2581.02,
+    "end": 2589.48,
+    "text": "pulir todos tus preguntas una vez cuando ya tengamos las dos sesiones tener aquí mismo en el"
+  },
+  {
+    "start": 2589.48,
+    "end": 2601.72,
+    "text": "master poder borrar todo si ya para no saturar la la memoria pero bueno no sería una"
+  },
+  {
+    "start": 2601.72,
+    "end": 2609.72,
+    "text": "de mi no una memoria significativa no creo claro en informe se pegue más de un pero en el dashboard"
+  },
+  {
+    "start": 2609.72,
+    "end": 2616.4,
+    "text": "necesito yo verificar cómo me vas a presentar esta parte estadística bueno ahí sí Diana como"
+  },
+  {
+    "start": 2616.4,
+    "end": 2624.11,
+    "text": "necesitas esta parte para ya sacar tus datos lo estudio como más o menos un idea general no más"
+  },
+  {
+    "start": 2624.11,
+    "end": 2631.99,
+    "text": "ahorita como quieren los datos que salen los datos que rojen serían por ejemplo por avance de"
+  },
+  {
+    "start": 2631.99,
+    "end": 2642.31,
+    "text": "el avance de que el niño va obteniendo a través de cada interacción por ejemplo digamos que en el"
+  },
+  {
+    "start": 2642.31,
+    "end": 2650.55,
+    "text": "avistamiento de de ballenas el niño durante la primera semana el avance que obtuvo fue 5 niveles a"
+  },
+  {
+    "start": 2650.55,
+    "end": 2657.79,
+    "text": "través de por ejemplo puede ser tres intentos por digo dos niveles por tres intentos por nivel entonces"
+  },
+  {
+    "start": 2657.79,
+    "end": 2665.35,
+    "text": "yo voy viendo cómo ha alcanzado la complejidad y cómo va mejorando la interacción del niño a través"
+  },
+  {
+    "start": 2665.35,
+    "end": 2672.23,
+    "text": "de los juegos durante las 12 semanas que eso sería como que lo más general que por el momento"
+  },
+  {
+    "start": 2672.23,
+    "end": 2685.99,
+    "text": "se podría obtener ok voy a repetir la doctora por favor sí vamos vamos a aquí necesito"
+  },
+  {
+    "start": 2685.99,
+    "end": 2693.75,
+    "text": "vamos de a valores o antitativos para sacar los reportes no sé si tú dices en tiempo como vamos a"
+  },
+  {
+    "start": 2693.75,
+    "end": 2702.54,
+    "text": "trabajar la variable sería tiempo aquí el tiempo en el que niño puede pasar un nivel es decir"
+  },
+  {
+    "start": 2702.54,
+    "end": 2708.74,
+    "text": "también un niño puede pasar la calificación claro es que lo que pasa es que aquí podríamos ver"
+  },
+  {
+    "start": 2708.74,
+    "end": 2716.42,
+    "text": "por ejemplo que indicadores de registro por ejemplo el número de aciertos omisiones errores tiempo"
+  },
+  {
+    "start": 2716.42,
+    "end": 2725.42,
+    "text": "de reacción eso es muy bien el nivel alcanzado es intentos requeridos"
+  },
+  {
+    "start": 2725.42,
+    "end": 2733.61,
+    "text": "eso aquí las fallas lo que al final nos va a dar una puntuación exacto nos va a dar una"
+  },
+  {
+    "start": 2733.61,
+    "end": 2738.29,
+    "text": "puntuación porque el claro que el niño por cada juego tiene que obtener una puntuación por eso"
+  },
+  {
+    "start": 2738.29,
+    "end": 2745.45,
+    "text": "es muy importante sí esto es muy muy importante tome cuando el niño termine pues yo necesito"
+  },
+  {
+    "start": 2745.45,
+    "end": 2754.56,
+    "text": "hagámosle sobreciente parece ya entonces pasó pago se quedó en 65 tiene que repetir"
+  },
+  {
+    "start": 2754.56,
+    "end": 2761.72,
+    "text": "de nuevo hasta que llegue a 70 puntos ahí pasó pero en estos 70 puntos cuántos acertos tuvo"
+  },
+  {
+    "start": 2761.72,
+    "end": 2769.24,
+    "text": "son son niños de entre siete a diez años de lo largo incluso eso en la matriz que te voy a compartir"
+  },
+  {
+    "start": 2769.24,
+    "end": 2774.72,
+    "text": "estar los indicadores de registro automáticos y la evidencia esperada eso le puede mandar la"
+  },
+  {
+    "start": 2774.72,
+    "end": 2780.24,
+    "text": "inteligencia artificial que te hago analismo me puede mostrar ahorita eso un poco para verle"
+  },
+  {
+    "start": 2785.32,
+    "end": 2790.76,
+    "text": "ya mismo quiero preguntarle otra cosa en cambio cerca del criterio de ya miren entonces están aquí"
+  },
+  {
+    "start": 2790.76,
+    "end": 2796.88,
+    "text": "no cuáles son los indicadores registrados automáticamente por ejemplo en el avistamiento de"
+  },
+  {
+    "start": 2796.88,
+    "end": 2802.16,
+    "text": "ballenas de la cierra todas las omisiones de raro de redes de comisión tipos de reacción todo eso"
+  },
+  {
+    "start": 2802.16,
+    "end": 2807.52,
+    "text": "entonces cuál es la evidencia esperada igual cuáles son las puestas anticipadas que el niño hace"
+  },
+  {
+    "start": 2807.52,
+    "end": 2814.68,
+    "text": "la mayor estabilidad en el desempeño cuáles son por ejemplo el niño en cuál en cuál de nivel me"
+  },
+  {
+    "start": 2814.68,
+    "end": 2824.22,
+    "text": "mostró mayor desempeño y eso entonces esta vez ya por cada jueguen buenísimo ya excelente ahí estamos bien"
+  },
+  {
+    "start": 2824.22,
+    "end": 2831.25,
+    "text": "eso eso es lo que va a preguntar donde dice la función ejecutida predominante eso le va a preguntar"
+  },
+  {
+    "start": 2831.25,
+    "end": 2838.27,
+    "text": "a ser ato podría dar una una aplicación general de aquí se refiere cada función ya claro mira cuando"
+  },
+  {
+    "start": 2838.27,
+    "end": 2845.01,
+    "text": "hablamos de atención sostenida lo que yo pretendo hacer con el juego es que el niño durante el juego"
+  },
+  {
+    "start": 2845.01,
+    "end": 2851.53,
+    "text": "pretenda mantener sus niveles de atención crecientes por eso es que te voy a trabajar con el avistamiento de"
+  },
+  {
+    "start": 2851.53,
+    "end": 2857.81,
+    "text": "ballenas porque porque niño va a ser exacto entonces el niño que hay prácticamente que es lo que va a"
+  },
+  {
+    "start": 2857.81,
+    "end": 2863.93,
+    "text": "hacer aquí va a hacer percepción visual entonces mientras el niño va apareciendo ballenas el niño"
+  },
+  {
+    "start": 2863.93,
+    "end": 2868.61,
+    "text": "tiene que estar atento para ir dando clic clic clic clic clic en las ballenas que aparecen por"
+  },
+  {
+    "start": 2868.61,
+    "end": 2874.65,
+    "text": "eso es que aparece el distractor entonces que pasan los distractores son persuasivos a su fijación"
+  },
+  {
+    "start": 2874.65,
+    "end": 2880.57,
+    "text": "visual y por eso es que en mediatamente a zón a varios distractores a zón a ballenas entonces que"
+  },
+  {
+    "start": 2880.57,
+    "end": 2886.69,
+    "text": "necesito aumentar los focos de atención a les porque estos niños con TDH tienen dificultades de atención que"
+  },
+  {
+    "start": 2886.69,
+    "end": 2894.37,
+    "text": "es un proceso cognitivo entonces eso con la atención en cambio la memoria de trabajo es la que"
+  },
+  {
+    "start": 2894.37,
+    "end": 2903.89,
+    "text": "a nosotros nos permite poder utilizar información que ya lo hemos aprendido anteriormente en eventos"
+  },
+  {
+    "start": 2903.89,
+    "end": 2910.57,
+    "text": "actuales es por eso que trabajamos con sonidos porque que pasa el niño primero escucha el sonido y"
+  },
+  {
+    "start": 2910.57,
+    "end": 2916.01,
+    "text": "posterior al escuchar el sonido que tiene que hacer vincular con la imagen visual y que estamos"
+  },
+  {
+    "start": 2916.01,
+    "end": 2925.09,
+    "text": "trabajando percepción visual y percepción también auditiva entonces esto prácticamente la memoria"
+  },
+  {
+    "start": 2925.09,
+    "end": 2937.0,
+    "text": "de la memoria de trabajo nos permite a nosotros utilizar esta información utilizar estímulos que los"
+  },
+  {
+    "start": 2937.0,
+    "end": 2947.07,
+    "text": "vimos en algún momento y poder asimilarlos con otro nuevo estimulo que está presente es como"
+  },
+  {
+    "start": 2947.07,
+    "end": 2954.59,
+    "text": "decir una memoria secuencial porque la memoria la memoria de trabajo también se trabaja con la"
+  },
+  {
+    "start": 2954.59,
+    "end": 2963.75,
+    "text": "atención y con los procesos de concentración entonces aquí yo lo que pretende es que el niño"
+  },
+  {
+    "start": 2963.75,
+    "end": 2969.59,
+    "text": "puede utilizar esa información que ya utilizo por eso son niveles de complejidad porque el niño no"
+  },
+  {
+    "start": 2969.59,
+    "end": 2975.47,
+    "text": "solo va a escuchar un sonido por ejemplo el niño puede empezar escuchando tres sonidos al inicio y"
+  },
+  {
+    "start": 2975.47,
+    "end": 2982.71,
+    "text": "una vez que el cerebro ha catado esa información que pasa se va al entorno visual donde tiene que procesar"
+  },
+  {
+    "start": 2982.71,
+    "end": 2991.54,
+    "text": "lo que escucho recordar lo que escucho y poder discriminarlo visualmente y y barparlo cual es correcto le"
+  },
+  {
+    "start": 2991.54,
+    "end": 2997.2,
+    "text": "entro en poi en ese caso si elamos de memoria de trabajo igual me escupirá la ignorancia así de"
+  },
+  {
+    "start": 2997.2,
+    "end": 3004.38,
+    "text": "de algo que no es muy acertado no involucaría también incluir patrones como por ejemplo el orden en"
+  },
+  {
+    "start": 3004.38,
+    "end": 3009.86,
+    "text": "el que se escuchan sonidos de lo que entendí en la descripción de ese rato es como que ya suena un"
+  },
+  {
+    "start": 3009.86,
+    "end": 3014.54,
+    "text": "sonido de manera repetitiva pero es como el mismo sonido digamos manera sencillo escucha un"
+  },
+  {
+    "start": 3014.54,
+    "end": 3020.22,
+    "text": "maujido de un gato y lo escucha por un par de veces más y lo sale imágenes de varios animales y el"
+  },
+  {
+    "start": 3020.22,
+    "end": 3026.14,
+    "text": "tiene que escoger al gato eso es eso es lo que estoy entendiendo en la versión más sencilla si hablamos"
+  },
+  {
+    "start": 3026.14,
+    "end": 3032.34,
+    "text": "de subirle si hablamos de subirle el nivel de eso hablaríamos de incluir sonidos de varios animales y que"
+  },
+  {
+    "start": 3032.34,
+    "end": 3040.1,
+    "text": "tiene que seleccionar varios animales o hablaríamos de patrones de alguna otra cosa y se recuerden la como"
+  },
+  {
+    "start": 3040.1,
+    "end": 3047.86,
+    "text": "patrones como que hace referencia que los animales de las imágenes aparezcan en el mismo orden que"
+  },
+  {
+    "start": 3047.86,
+    "end": 3060.02,
+    "text": "aparece el sonido por ejemplo se me ocurrió el contexto de lo del sonido es como que"
+  },
+  {
+    "start": 3060.02,
+    "end": 3068.18,
+    "text": "es lo primero el nivel bueno disculpen que les interrumpa yo creo que subiendo el nivel sería el"
+  },
+  {
+    "start": 3068.18,
+    "end": 3075.86,
+    "text": "nivel 1 que sea 4 veces el gato suene miao miao miao miao pago el nivel 2 dos veces nada más y el"
+  },
+  {
+    "start": 3075.86,
+    "end": 3084.26,
+    "text": "nivel más complicado una sola vez lo que pasa es estaría muy sencillo el juego para el trabajo"
+  },
+  {
+    "start": 3084.26,
+    "end": 3090.26,
+    "text": "de memoria de trabajo por eso es la idea es que por ejemplo en el primer intento aparecen 3 sonidos el"
+  },
+  {
+    "start": 3090.26,
+    "end": 3100.9,
+    "text": "gato el perro y el y el pollo digamos ya sonido o tres animales 3 sonidos y en los animales de"
+  },
+  {
+    "start": 3100.9,
+    "end": 3107.06,
+    "text": "las imágenes también deberían aparecer distractores por ejemplo si yo digo que va a aparecer el perro el"
+  },
+  {
+    "start": 3107.06,
+    "end": 3113.86,
+    "text": "gato y el pollo en las imágenes debería aparecer el gato el perro el pollo la vaca el cero y el gomas"
+  },
+  {
+    "start": 3113.86,
+    "end": 3119.22,
+    "text": "porque el niño tiene que identificar cuáles fueron porque si yo le pongo las mismas imágenes de los"
+  },
+  {
+    "start": 3119.22,
+    "end": 3126.66,
+    "text": "sonidos y más animales exacto porque también es también identificación de lo que ya escucha y"
+  },
+  {
+    "start": 3126.66,
+    "end": 3135.74,
+    "text": "y y y reconocimiento porque que necesito prácticamente que el niño mantenga esa información recuerde"
+  },
+  {
+    "start": 3135.74,
+    "end": 3144.06,
+    "text": "los sonidos durante este poco tiempo y el selección ya entonces el nivel más complejo sería cuando hay más"
+  },
+  {
+    "start": 3144.06,
+    "end": 3150.18,
+    "text": "animales más animales y más sonidos exacto ese sería el más complejo que podríamos hacerle por ejemplo el"
+  },
+  {
+    "start": 3150.18,
+    "end": 3159.18,
+    "text": "más complejo podríamos hacerle de unos podría ser ocho animales ocho sonidos y ya el último nivel"
+  },
+  {
+    "start": 3159.18,
+    "end": 3168.38,
+    "text": "como tal ya entonces ocho ocho no está mucho para un niño es que lo que pasa es que mira lo que pasa es"
+  },
+  {
+    "start": 3168.38,
+    "end": 3176.66,
+    "text": "que como voy con niveles de crecientes yo voy a seguir yo voy a ver el cuadro estadístico ¿no?"
+  },
+  {
+    "start": 3176.66,
+    "end": 3184.64,
+    "text": "entonces el entrenando exacto y vamos a ir entrenando y pongamos el nivel número ocho va a ser"
+  },
+  {
+    "start": 3184.64,
+    "end": 3189.8,
+    "text": "siempre el mismo no va a ser aleatorio es decir el juego no me va a dar diferente es decir en el"
+  },
+  {
+    "start": 3189.8,
+    "end": 3197.12,
+    "text": "nivel ocho me va a salir animales de la selva un ejemplo y digamos otra vez voy a volver a entrenar y"
+  },
+  {
+    "start": 3197.12,
+    "end": 3205.36,
+    "text": "ya no me dio animales de la costa si no me dio de la sierra no sé si me dejete entender es decir es"
+  },
+  {
+    "start": 3205.36,
+    "end": 3210.52,
+    "text": "que claro para que no parezcan los siempre los mismos animales porque el niño ya tiene claro va a"
+  },
+  {
+    "start": 3210.52,
+    "end": 3216.76,
+    "text": "recordar y ahí no está detrabajando la memoria de trabajo es decir tiene que ser aleatorio aquí aleatorio"
+  },
+  {
+    "start": 3216.76,
+    "end": 3229.55,
+    "text": "a ja ja ya filas como eso todo a ver la la la la la teorio que dicen es que por ejemplo siempre va a ir"
+  },
+  {
+    "start": 3229.55,
+    "end": 3237.35,
+    "text": "cambiando el respecto al nivel o el no a todos los niveles a todos los niveles todos los niveles no va a ser"
+  },
+  {
+    "start": 3237.35,
+    "end": 3247.2,
+    "text": "el siempre el mismo ok ok entonces cada vez que se inicia es un juego va a ser diferente cada vez que"
+  },
+  {
+    "start": 3247.2,
+    "end": 3257.2,
+    "text": "se reinicia un juego el patrón debe ser diferente y los animales deben ser diferentes claro exacto claro iría por"
+  },
+  {
+    "start": 3257.2,
+    "end": 3264.15,
+    "text": "ejemplo el patrón diferente y los animales acordan el patrón que se está cambiando ok ok ya respecto a lo"
+  },
+  {
+    "start": 3264.15,
+    "end": 3270.79,
+    "text": "de repetir el sonido para el primer nivel se supone que los unidos se repiten un par de veces una"
+  },
+  {
+    "start": 3270.79,
+    "end": 3276.31,
+    "text": "hay que es cantidad de veces y de pronto son lentos y luego son los animales para el último nivel se"
+  },
+  {
+    "start": 3276.31,
+    "end": 3280.87,
+    "text": "supone que no se repiten para nada y que son más animales que que variamos que variamos más"
+  },
+  {
+    "start": 3280.87,
+    "end": 3291.47,
+    "text": "y se repite yo creo que si deberíamos repetir por ejemplo por ejemplo en el primer intento el sonido de"
+  },
+  {
+    "start": 3291.47,
+    "end": 3299.66,
+    "text": "los animales se repite suponiendo unas cuatro veces y en el nivel de complejidad segundo ya en nivel de"
+  },
+  {
+    "start": 3299.66,
+    "end": 3307.78,
+    "text": "la repetición de sonidos son unas por ejemplo en el primer cinco cuatro y en el último en el nivel más"
+  },
+  {
+    "start": 3307.78,
+    "end": 3315.11,
+    "text": "fuerte pues podrían repetirse son unas tres veces una dos ya al depenentemente de la cantidad animal"
+  },
+  {
+    "start": 3315.11,
+    "end": 3322.21,
+    "text": "es que hay exacto que ahí por ejemplo digamos que aparece el gato entonces el gato me ha ya me ha ya"
+  },
+  {
+    "start": 3322.21,
+    "end": 3329.57,
+    "text": "entonces ya son el primer animal el segundo entonces porque va con nivel de de también de"
+  },
+  {
+    "start": 3329.57,
+    "end": 3335.89,
+    "text": "repetición para que niño pueda identificar pues porque al inicio va a tener dificultad porque"
+  },
+  {
+    "start": 3335.89,
+    "end": 3341.91,
+    "text": "estamos trabajando también procesos de ahí de discriminación auditiva entonces a veces para un"
+  },
+  {
+    "start": 3341.91,
+    "end": 3349.51,
+    "text": "adulto es difícil entonces mientras mayor repetición tiene el sonido va a ser mejor la identificación"
+  },
+  {
+    "start": 3349.51,
+    "end": 3361.89,
+    "text": "receptiva que va a tener el niño el segundo ya algo algo antes que se me vaya yo tengo que tener"
+  },
+  {
+    "start": 3361.89,
+    "end": 3367.57,
+    "text": "desde que llegué al nivel número tres digamos a lo más complejo y yo hasta cuántas veces puedo"
+  },
+  {
+    "start": 3367.57,
+    "end": 3375.56,
+    "text": "estar jugando ese nivel ah sí hay límites de eso es decir yo puedo cinco veces jugar el nivel"
+  },
+  {
+    "start": 3375.56,
+    "end": 3385.5,
+    "text": "número uno dos tres y a me sale Game Over entonces cuántas veces yo puedo estar jugando el mismo nivel o"
+  },
+  {
+    "start": 3385.5,
+    "end": 3394.42,
+    "text": "es infinito hasta que yo me canse no creo no es lo tendría que verlo porque no lo he pensado si podría"
+  },
+  {
+    "start": 3394.42,
+    "end": 3400.54,
+    "text": "quedar sorprendiente ya en todas las criterias el criterio de analizar acerca de eso sería lo que"
+  },
+  {
+    "start": 3400.54,
+    "end": 3411.74,
+    "text": "yo en el ingeniero no o sea si él si necesita una como si necesita una un reporte una calificación"
+  },
+  {
+    "start": 3411.74,
+    "end": 3419.1,
+    "text": "mínima para progresar para pasar al al siguiente juego diría yo para pasar el siguiente juego o es"
+  },
+  {
+    "start": 3419.82,
+    "end": 3425.54,
+    "text": "como yo estaba entendiendo hace rato era más bien como el niño empieza a jugar digamos ya inicia en el"
+  },
+  {
+    "start": 3425.54,
+    "end": 3432.98,
+    "text": "primer juego inicia que el nivel uno tiene una calificación por ejemplo aquí le idea que se había"
+  },
+  {
+    "start": 3432.98,
+    "end": 3439.94,
+    "text": "colocado perdón de de rupa es que por ejemplo el niño acúl acumule por cada nivel 10 puntos"
+  },
+  {
+    "start": 3440.98,
+    "end": 3446.74,
+    "text": "independientemente entonces el niño puede repetir yo creería que puede repetir las veces que sea"
+  },
+  {
+    "start": 3447.46,
+    "end": 3453.38,
+    "text": "adquiere los 10 puntos de manera individual después de completar cada recto y una vez que estos"
+  },
+  {
+    "start": 3453.38,
+    "end": 3460.1,
+    "text": "puntos ya estes en completos pues le permite subir al siguiente nivel correcto ya que pasa"
+  },
+  {
+    "start": 3461.22,
+    "end": 3466.78,
+    "text": "entonces de ley tiene que ir a estas 10 puntos digamos que llega hasta el nivel 3 y en el nivel 3"
+  },
+  {
+    "start": 3466.78,
+    "end": 3474.1,
+    "text": "hace solo 8 puntos y repite y hace solo 8 puntos y repite entonces hay una cantidad de límite para"
+  },
+  {
+    "start": 3474.1,
+    "end": 3479.78,
+    "text": "repetir el nivel o es como que ya si lo hace mal una vez ya pasa el siguiente juego yo creo que"
+  },
+  {
+    "start": 3479.78,
+    "end": 3487.32,
+    "text": "podríamos ponerle una una una cantidad límite por ejemplo puede ser unos tres intentos muy"
+  },
+  {
+    "start": 3487.32,
+    "end": 3493.6,
+    "text": "muy pocos intenta tres más y yo creo que cinco intentos y si ya no pudo que pase al otro nivel les parece"
+  },
+  {
+    "start": 3493.6,
+    "end": 3500.04,
+    "text": "o se queda ahí es que se va a frustrar el niño claro es que lo que pasa es que yo en estos juegos"
+  },
+  {
+    "start": 3500.52,
+    "end": 3505.36,
+    "text": "primero no necesito que el niño se frustre porque no esté trabajando el cambio de las otras"
+  },
+  {
+    "start": 3505.36,
+    "end": 3512.29,
+    "text": "funciones ejecutidas entonces si no pasa por ejemplo como tú le puedes ser cinco intentos lista"
+  },
+  {
+    "start": 3512.29,
+    "end": 3518.57,
+    "text": "pasamos al otro juego y posteriormente como ya al otro juego o al otro nivel al otro"
+  },
+  {
+    "start": 3518.57,
+    "end": 3526.61,
+    "text": "juego es que no puede pasar un nivel más complejo claro si no pasó ese claro si ese nivel se le"
+  },
+  {
+    "start": 3526.61,
+    "end": 3534.89,
+    "text": "dificultó pasar el otro juego entonces qué pasó yo ya veo que ese niño 8 no pudo pasar en el"
+  },
+  {
+    "start": 3534.89,
+    "end": 3546.5,
+    "text": "en el avistamiento de de ballenas de a pasar de todos los intentos del nivel número 2 correcto"
+  },
+  {
+    "start": 3546.5,
+    "end": 3555.02,
+    "text": "entonces que quedamos en eso si el niño el niño tiene un máximo de cinco intentos para lograr"
+  },
+  {
+    "start": 3555.54,
+    "end": 3562.88,
+    "text": "una calificación de diez en un nivel y después el quinto intento independientemente bueno"
+  },
+  {
+    "start": 3562.88,
+    "end": 3570.44,
+    "text": "si no lo ve el diez entonces pasa automáticamente al segundo juego y así sucesivamente pero también que"
+  },
+  {
+    "start": 3570.44,
+    "end": 3577.22,
+    "text": "hay una opción que me dé pasar el otro nivel del mismo juego por si acaso se frustra antes"
+  },
+  {
+    "start": 3577.22,
+    "end": 3584.7,
+    "text": "y yo quiero intentar con el nivel más difícil y hay personas que el"
+  },
+  {
+    "start": 3584.7,
+    "end": 3590.06,
+    "text": "lo cual el difícil se cuelga es decir que se llega al quinto intento y se desbloquea las dos"
+  },
+  {
+    "start": 3590.06,
+    "end": 3599.89,
+    "text": "opciones para pasar el otro juego y para pasar al siguiente nivel del mismo juego ya entonces así"
+  },
+  {
+    "start": 3599.89,
+    "end": 3607.39,
+    "text": "quedaría así quedaría listo si el niño falla lo suficiente tiene la opción para simplemente"
+  },
+  {
+    "start": 3607.39,
+    "end": 3612.39,
+    "text": "avanzar el siguiente nivel o avanzar el siguiente juego en ese caso le parece que cinco intentos está"
+  },
+  {
+    "start": 3612.39,
+    "end": 3619.69,
+    "text": "bien no sé no sería menos yo creo que si tomaría en cuenta yo tomaría en cuenta también el"
+  },
+  {
+    "start": 3619.69,
+    "end": 3627.35,
+    "text": "tiempo que se le va a destinar para esta actividad en el aula ya el tiempo que se va a destinar desde"
+  },
+  {
+    "start": 3627.35,
+    "end": 3639.0,
+    "text": "una hora una hora para los cuatro juegos exacto para la aplicación de los juegos correcto ahora son"
+  },
+  {
+    "start": 3639.0,
+    "end": 3645.04,
+    "text": "20 años que si está bien cinco veces que dices Diana no sé si si si si si está ahí incluso"
+  },
+  {
+    "start": 3645.04,
+    "end": 3650.88,
+    "text": "sin ni a la pueda hacer en menos mejor pero lo otro es porque si no no estaría trabajando el control"
+  },
+  {
+    "start": 3650.88,
+    "end": 3660.56,
+    "text": "inhibitorio cuánto tiempo debería durar cada nivel eso buena pregunta y ya hagámole tenemos 60 minutos"
+  },
+  {
+    "start": 3660.56,
+    "end": 3666.8,
+    "text": "dividido para cuatro cada juego debe estar en 15 minutos yo yo ya es pronto débil cálculo para"
+  },
+  {
+    "start": 3666.8,
+    "end": 3673.68,
+    "text": "50 más minutos ya 50 dividido para cuatro tengo 12.5 y son cuantos niveles en el primero"
+  },
+  {
+    "start": 3673.68,
+    "end": 3682.64,
+    "text": "si debido para cinco tiene 2.5 minutos para completar cada nivel como que es muy corto perdón"
+  },
+  {
+    "start": 3682.64,
+    "end": 3688.64,
+    "text": "en general no le caché es que solamente el primer nivel tiene cinco los otros tienen tres y tres niveles"
+  },
+  {
+    "start": 3688.64,
+    "end": 3697.45,
+    "text": "por eso solo solo el primer juego hay por eso tengo 50 minutos verdad dividido para cuatro"
+  },
+  {
+    "start": 3697.45,
+    "end": 3709.82,
+    "text": "12.5 cada juego el primero tiene tiene cinco niveles debido al 12.5 para cinco y tengo dos minutos y"
+  },
+  {
+    "start": 3709.82,
+    "end": 3717.42,
+    "text": "medio para pasar cada nivel o sea pero es que está asumiendo por tanto que todos el por eso en"
+  },
+  {
+    "start": 3717.42,
+    "end": 3722.22,
+    "text": "caso debe durarlo mismo yo asumiría que si el primer juego es más largo y tiene cinco niveles"
+  },
+  {
+    "start": 3722.22,
+    "end": 3727.42,
+    "text": "se le debe otorgar un poco mayor tiempo que los otros juegos que se votan en tres niveles."
+  },
+  {
+    "start": 3727.42,
+    "end": 3737.25,
+    "text": "Claro hay viene algo importante también en el nivel el juego número tres que es misión imposible"
+  },
+  {
+    "start": 3737.25,
+    "end": 3745.77,
+    "text": "que tiempo va a estar yendo en su en la ambulancia hasta un x punto cuánto tiempo sería ya ya"
+  },
+  {
+    "start": 3745.77,
+    "end": 3752.53,
+    "text": "entonces un segundo le dejó por dentro de hoy esa pregunta todavía es que para responder esa"
+  },
+  {
+    "start": 3752.53,
+    "end": 3758.04,
+    "text": "pregunta yo iba a ser otra pregunta por ejemplo ahorita les he preguntado en una muy específica lo que se"
+  },
+  {
+    "start": 3758.04,
+    "end": 3764.36,
+    "text": "va a hacer los niveles la complejidad del nivel uno del juego uno y del juego dos este"
+  },
+  {
+    "start": 3764.36,
+    "end": 3774.69,
+    "text": "al juego dos y de jugados falta seguir prácticamente completar el nivel de detalle que necesito para"
+  },
+  {
+    "start": 3774.69,
+    "end": 3781.45,
+    "text": "jugar el juego tres y el juego cuatro entonces estamos ahorita en el juego tres y me estoy adelantando"
+  },
+  {
+    "start": 3781.45,
+    "end": 3788.13,
+    "text": "en en en conciencia del tiempo general pero estamos en juego dos y me estoy adelantando al"
+  },
+  {
+    "start": 3789.41,
+    "end": 3794.89,
+    "text": "estimación general de tiempos entonces vamos a detallar primero mejor los juegos tres y cuatro y"
+  },
+  {
+    "start": 3794.89,
+    "end": 3803.07,
+    "text": "de ahí si hacemos la estimación de tiempos en todo caso con el juego uno y quedó claro con el juego dos"
+  },
+  {
+    "start": 3803.07,
+    "end": 3811.58,
+    "text": "ya quedó un más claro vamos con el juego tres ya el control inhibitorio ya lo que queremos"
+  },
+  {
+    "start": 3811.58,
+    "end": 3824.41,
+    "text": "que me quedó con cu no me responde un segundo un segundo un segundo o a liberarme muy raro no respondido"
+  },
+  {
+    "start": 3824.93,
+    "end": 3842.5,
+    "text": "ya ahora sí discurpen y la otra juego es para el control inhibitorio entonces que es el control"
+  },
+  {
+    "start": 3842.5,
+    "end": 3848.94,
+    "text": "inhibitorio es poder desarrollar en el niño la capacidad de tener respuestas impulsivas por ejemplo"
+  },
+  {
+    "start": 3848.94,
+    "end": 3854.86,
+    "text": "como este era esa ruta que tiene que seguir la ambulancia de que el niño no se vaya por cualquier"
+  },
+  {
+    "start": 3854.86,
+    "end": 3862.34,
+    "text": "dirección sino que controles su conducta y piensa antes de actuar por eso es que van las señales"
+  },
+  {
+    "start": 3862.34,
+    "end": 3867.74,
+    "text": "ahí por intermedio de que el niño tiene que seguir las instrucciones y las señales por donde se"
+  },
+  {
+    "start": 3868.7,
+    "end": 3877.3,
+    "text": "le indica entonces él da respuesta prácticamente a cada una de las indicaciones que se van prestando en el"
+  },
+  {
+    "start": 3877.3,
+    "end": 3885.42,
+    "text": "juego esperar el turno esperar la señal para poder avanzar entonces ese es el control inhibitorio"
+  },
+  {
+    "start": 3885.42,
+    "end": 3892.56,
+    "text": "entonces él no seguía las instrucciones debe verse atractivo y más atractivo en cada nivel"
+  },
+  {
+    "start": 3894.16,
+    "end": 3900.41,
+    "text": "en siguientes instrucciones no no o sea la instrucción es lo que se desea y para eso se requiere"
+  },
+  {
+    "start": 3900.41,
+    "end": 3906.73,
+    "text": "distracciones y aumentar las instrucciones y como distracción es lo que yo estoy proponiendo de que debe"
+  },
+  {
+    "start": 3906.73,
+    "end": 3914.77,
+    "text": "verse atractivo el no seguirlas esa es la distracción por ejemplo para que él pueda controlar si"
+  },
+  {
+    "start": 3914.77,
+    "end": 3923.3,
+    "text": "decir no a ver tengo que hacer lo que por ejemplo él no seguirla la instrucción digamos que se"
+  },
+  {
+    "start": 3923.3,
+    "end": 3929.88,
+    "text": "fue con un por el camino más largo y no llegó a la meta y el seguir la instrucción que puede"
+  },
+  {
+    "start": 3929.88,
+    "end": 3938.87,
+    "text": "ser por el camino como que no sé más fácil pero es buena la idea. Yo lo veo por ejemplo en el caso"
+  },
+  {
+    "start": 3938.87,
+    "end": 3945.31,
+    "text": "que me llenaba que en un punto tiene que guiar a una ambulancia y si una ambulancia ahí por ejemplo"
+  },
+  {
+    "start": 3946.91,
+    "end": 3952.15,
+    "text": "digamos hay una calle que te quija se le echa el izquierda y les queda se aburre de sencilla y se le le"
+  },
+  {
+    "start": 3952.15,
+    "end": 3957.47,
+    "text": "echa salen color y cosas interesantes pero la instrucción es que la si les quiero. Exacto. Sí, si"
+  },
+  {
+    "start": 3957.47,
+    "end": 3965.42,
+    "text": "podría ser esos distractores. Ok, nos va a dar la ruta un pequeño mapa de ruta ahí para que"
+  },
+  {
+    "start": 3965.42,
+    "end": 3973.4,
+    "text": "segue al punto x y sepa más o menos como un gts en que punto está o no. Yo pienso que sería algo así"
+  },
+  {
+    "start": 3973.4,
+    "end": 3984.53,
+    "text": "tipo bulma. Sí, sí, sí, sí, sí, sí, sí, sí, sí. Y el último del aquario es igual"
+  },
+  {
+    "start": 3984.53,
+    "end": 3993.99,
+    "text": "memoria de trabajo, o sea la parte de arriba de que el niño por ejemplo pueda volver a utilizar la"
+  },
+  {
+    "start": 3993.99,
+    "end": 4002.55,
+    "text": "información de a través de la orden, por ejemplo la orden dice el día de hoy vamos a alimentar a los"
+  },
+  {
+    "start": 4002.55,
+    "end": 4014.5,
+    "text": "especies para alimentar a los peces, necesitas seleccionar 5 porciones. Exacto, sí. Entonces que"
+  },
+  {
+    "start": 4014.5,
+    "end": 4020.5,
+    "text": "hace el niño escucha la orden, la procesa y dice ah ya que me dijo que tenía que hacer, tengo que"
+  },
+  {
+    "start": 4020.5,
+    "end": 4034.6,
+    "text": "coger las 5 porciones. Ya, bien, ya es más o menos lo mismo que el juego 4, que juego 3 en"
+  },
+  {
+    "start": 4034.6,
+    "end": 4042.18,
+    "text": "todo caso. Exacto, es similar. Porque los dos son para lo mismo. Si el propósito es entrenar"
+  },
+  {
+    "start": 4044.18,
+    "end": 4051.1,
+    "text": "estas habilidades, no sé cómo se le dicen. O si no se ejecutives. Ya, si la propósito es entrenar"
+  },
+  {
+    "start": 4051.1,
+    "end": 4061.48,
+    "text": "estas habilidades ejecutivas, el juego debe llevar algo así como que una dinámica de premio castigo"
+  },
+  {
+    "start": 4061.48,
+    "end": 4066.92,
+    "text": "que premie de alguna forma al estudianto no solo por la nota, sino con dinámica. Sí, sí, exacto,"
+  },
+  {
+    "start": 4066.92,
+    "end": 4074.4,
+    "text": "debemos, eso es muy me olvidaba. Necesitamos insignias, no? Por ejemplo, cituganas de estrella,"
+  },
+  {
+    "start": 4074.4,
+    "end": 4082.32,
+    "text": "si tu en día de hoy obtuviste los 10 puntos, que está aquí establecido. Por ejemplo, la idea era"
+  },
+  {
+    "start": 4082.32,
+    "end": 4088.72,
+    "text": "ésta. Entonces los puntos que les permiten a este niño prácticamente subir de nivel dentro de la"
+  },
+  {
+    "start": 4088.72,
+    "end": 4094.48,
+    "text": "categoría o ordina de la isla puede pasar por diferentes rangos. Por ejemplo, el niño puede pasar de un"
+  },
+  {
+    "start": 4094.48,
+    "end": 4102.88,
+    "text": "rango de exploración inicial cuando obtuvo dos destrellas o tres. Después puedes pasar a observador atento,"
+  },
+  {
+    "start": 4102.88,
+    "end": 4109.56,
+    "text": "guardián de la memoria, héroe de la autocontrol y protector de neuroaventura, que esto sería"
+  },
+  {
+    "start": 4109.56,
+    "end": 4116.08,
+    "text": "como decir los rangos, no la idea que se tiene y este establecido en el proyecto. Entonces tu ganaste"
+  },
+  {
+    "start": 4116.08,
+    "end": 4125.13,
+    "text": "de estrechas, pero también vas ganando nuevas habilidades. Tu chile es su trabajo, tu"
+  },
+  {
+    "start": 4125.13,
+    "end": 4129.91,
+    "text": "trabajo, tu verdad que estás bastante chile. Entonces igual te paso este idea como estar"
+  },
+  {
+    "start": 4130.47,
+    "end": 4138.91,
+    "text": "tal cual en Atesis y para que igual tú no vayas a irleguiendo a esta parte. En todo caso"
+  },
+  {
+    "start": 4138.91,
+    "end": 4147.19,
+    "text": "hablamos por el lado de castigo, o sea, el lado de premio, el premio es la insignia subir en nivel la"
+  },
+  {
+    "start": 4147.19,
+    "end": 4153.62,
+    "text": "calificación que tiene. Exacto, la calificación que le está aquí. Entonces entendida la parte premio."
+  },
+  {
+    "start": 4153.62,
+    "end": 4159.9,
+    "text": "Hablamos por ejemplo de parte castigo, por castigo yo entiendo que por ejemplo en el juego 4 por premios,"
+  },
+  {
+    "start": 4159.9,
+    "end": 4163.86,
+    "text": "los animales están bien, las insignias y eso y por castigo por ejemplo el de animal se le enferma,"
+  },
+  {
+    "start": 4163.86,
+    "end": 4170.9,
+    "text": "por no darle alimento adecuado, por no darle la porción adecuada y eso. En el nivel 3 está más"
+  },
+  {
+    "start": 4170.9,
+    "end": 4178.14,
+    "text": "ha sido entender, el castigo si es una ambulancia, el castigo es que no sé el paciente se muere, o algo así,"
+  },
+  {
+    "start": 4178.14,
+    "end": 4182.58,
+    "text": "no sé qué tal, cómo llevar bien eso, pues le he hecho que son niños de siete a diez años. Exacto,"
+  },
+  {
+    "start": 4182.58,
+    "end": 4191.1,
+    "text": "sí, bueno eso como que se muera, no, que se quede sin gasolina. Eso puede ser algo algo que no sea"
+  },
+  {
+    "start": 4191.1,
+    "end": 4196.86,
+    "text": "como te está en frustrante porque se van a descontrolar y esa edad pueden hasta llorarme."
+  },
+  {
+    "start": 4199.38,
+    "end": 4206.66,
+    "text": "Ya eso es claro, se quedó sin gasolina, ¿por qué? ¿Por qué no cumpliste esto? La ruta. No cumpliste la ruta,"
+  },
+  {
+    "start": 4206.66,
+    "end": 4211.46,
+    "text": "no seguiste las instrucciones y ahora que necesitas volver a renditar el juego para cuando tengas la"
+  },
+  {
+    "start": 4211.46,
+    "end": 4221.02,
+    "text": "gasolina por no seguir las instrucciones. Entonces el castigo va más a que tienes que reiniciarlo y no a que tienes"
+  },
+  {
+    "start": 4221.02,
+    "end": 4229.18,
+    "text": "consecuencias de por ejemplo, de la animalita si podría ser que el animal se enfermó eso sí. Entonces"
+  },
+  {
+    "start": 4229.18,
+    "end": 4235.82,
+    "text": "que toca hacer, entonces como se enfermó otra vez vamos a reintentarlo para que alimentarlo bien. Ok,"
+  },
+  {
+    "start": 4235.82,
+    "end": 4242.45,
+    "text": "entonces el enfoque es no es castigar tanto, es poquito. Exacto, como ya."
+  },
+  {
+    "start": 4242.45,
+    "end": 4250.7,
+    "text": "Ya, sí, sí, ya le caché la idea, ya le caché la idea. No, más que tenía que tener claro porque"
+  },
+  {
+    "start": 4250.7,
+    "end": 4256.34,
+    "text": "por lo de premiación estaba bastante claro, ahí se premió de manera significativa, está la puntuación,"
+  },
+  {
+    "start": 4256.34,
+    "end": 4260.46,
+    "text": "está en las estrellas, está en las insignias, entonces por lo de castigo no más tenía que"
+  },
+  {
+    "start": 4260.46,
+    "end": 4265.3,
+    "text": "claro ahora reiniciar. Entonces ya con lo que dijo ahorita creo que hay gente no un poco mejor."
+  },
+  {
+    "start": 4269.34,
+    "end": 4274.3,
+    "text": "Ahora vamos con el tiempo del juego, tú crees que 1 hora está bien, no le damos un poco más."
+  },
+  {
+    "start": 4274.3,
+    "end": 4284.74,
+    "text": "Es que lo que pasa es que mira hay que considerar que yo lo estoy pensando y digo a lo mejor en un día,"
+  },
+  {
+    "start": 4284.74,
+    "end": 4290.66,
+    "text": "en la 1 hora, no voy a lograr que el niño pase todos los juegos."
+  },
+  {
+    "start": 4291.66,
+    "end": 4297.94,
+    "text": "Por ejemplo, puede ser que este incluso se me lleve 30 minutos, 40 minutos, solo en el avistamiento"
+  },
+  {
+    "start": 4297.94,
+    "end": 4303.46,
+    "text": "de ballén en los 5 niveles, porque el niño lo mejor se equivoca y otra vez reintentamos,"
+  },
+  {
+    "start": 4303.46,
+    "end": 4309.66,
+    "text": "se equivoca y otra vez reintentamos. Y en el cuarto intento lo logra y hace 4 intentos en cada nivel."
+  },
+  {
+    "start": 4309.66,
+    "end": 4316.58,
+    "text": "Claro, entonces ahí en el cual, entonces porque ahí va, yo como mediadora también como soporte, entonces"
+  },
+  {
+    "start": 4316.58,
+    "end": 4321.98,
+    "text": "yo ya vemos por ejemplo, y esto nos va a servir mucho para poder sacarlos el análisis."
+  },
+  {
+    "start": 4321.98,
+    "end": 4328.18,
+    "text": "Entonces, veo bueno, la primera semana veo que el niño tuvo que pasar los 4 intentos que están"
+  },
+  {
+    "start": 4328.18,
+    "end": 4332.46,
+    "text": "permitidos para alcanzar, pero ya en la segunda semana pasó solo 2."
+  },
+  {
+    "start": 4336.94,
+    "end": 4350.85,
+    "text": "Ahora, entonces ya no es requerido que todos los niños, cada niño lleva su presencia en"
+  },
+  {
+    "start": 4350.85,
+    "end": 4354.65,
+    "text": "la vida, no es como que requerió que todos los niños acaben de darmos el ciclo completo de los"
+  },
+  {
+    "start": 4354.65,
+    "end": 4360.05,
+    "text": "5 juegos en el mismo día ni en la misma semana, cada niño tiene su propia línea de prohétero."
+  },
+  {
+    "start": 4360.05,
+    "end": 4363.53,
+    "text": "Tiene su propio ritmo, su propio ritmo."
+  },
+  {
+    "start": 4363.53,
+    "end": 4365.29,
+    "text": "No todos los niños son igual."
+  },
+  {
+    "start": 4365.29,
+    "end": 4366.49,
+    "text": "Exacto."
+  },
+  {
+    "start": 4366.49,
+    "end": 4371.68,
+    "text": "Claro, entonces por eso, pues que en las 2 sesiones, la base de datos para ir guardando."
+  },
+  {
+    "start": 4371.68,
+    "end": 4377.72,
+    "text": "Por eso es que incluso necesitará, o sea, diferentes usuarios para el juego, porque no todos van"
+  },
+  {
+    "start": 4377.72,
+    "end": 4382.16,
+    "text": "a alcanzar los mismos logros. Puede ser que uno se alcanza mucho más rápido el juego,"
+  },
+  {
+    "start": 4382.16,
+    "end": 4387.5,
+    "text": "ninguno de los niveles se les haga muy complejos y a otros que sí."
+  },
+  {
+    "start": 4387.5,
+    "end": 4389.5,
+    "text": "Vale, vale."
+  },
+  {
+    "start": 4389.5,
+    "end": 4394.85,
+    "text": "Ya hablamos de los niveles entonces."
+  },
+  {
+    "start": 4394.85,
+    "end": 4403.02,
+    "text": "Ya, hasta ahora tenemos 5 en el primer juego y 3 niveles en cada uno de los otros juegos."
+  },
+  {
+    "start": 4403.02,
+    "end": 4408.02,
+    "text": "Eso hace un total de 4 y 4 más."
+  },
+  {
+    "start": 4408.02,
+    "end": 4411.4,
+    "text": "Estoy mal."
+  },
+  {
+    "start": 4411.4,
+    "end": 4412.62,
+    "text": "¿Qué hacemos?"
+  },
+  {
+    "start": 4412.62,
+    "end": 4413.62,
+    "text": "¿Qué hacemos?"
+  },
+  {
+    "start": 4413.62,
+    "end": 4416.51,
+    "text": "Ya hacemos 14 niveles."
+  },
+  {
+    "start": 4416.51,
+    "end": 4417.51,
+    "text": "No, 14."
+  },
+  {
+    "start": 4417.51,
+    "end": 4418.51,
+    "text": "Estoy mal."
+  },
+  {
+    "start": 4418.51,
+    "end": 4428.9,
+    "text": "Ok, el punto de la pregunta era ¿cuánto deberías durar un nivel?"
+  },
+  {
+    "start": 4428.9,
+    "end": 4430.9,
+    "text": "No un juego, sino un nivel."
+  },
+  {
+    "start": 4430.9,
+    "end": 4435.72,
+    "text": "¿Deberías ser algo de… Por ejemplo, digamos que lo hace en el primer intento."
+  },
+  {
+    "start": 4435.72,
+    "end": 4439.68,
+    "text": "¿Cuánto tiempo deberías llevarles el primer intento como mínimo o como máximo?"
+  },
+  {
+    "start": 4439.68,
+    "end": 4443.19,
+    "text": "¿Deberías durar 30 segundos?"
+  },
+  {
+    "start": 4443.19,
+    "end": 4447.67,
+    "text": "¿Un minuto? ¿No? ¿Deberías ser…"
+  },
+  {
+    "start": 4447.67,
+    "end": 4451.67,
+    "text": "¿Cuánto tiempo deberías tomarle un nivel a un niño?"
+  },
+  {
+    "start": 4451.67,
+    "end": 4454.8,
+    "text": "Bueno, un niño sano, vamos por lo sano."
+  },
+  {
+    "start": 4454.8,
+    "end": 4459.02,
+    "text": "Un niño sano en una hora pasará todos los niveles."
+  },
+  {
+    "start": 4459.02,
+    "end": 4460.02,
+    "text": "Ah, sí."
+  },
+  {
+    "start": 4460.02,
+    "end": 4462.02,
+    "text": "Sí, lo podría pasar."
+  },
+  {
+    "start": 4462.02,
+    "end": 4469.02,
+    "text": "Pero lo que pasa es que eso te digo aquí también ahí me pones a pensar porque puede haber un"
+  },
+  {
+    "start": 4469.02,
+    "end": 4475.02,
+    "text": "niño con TDH de los que estoy trabajando que todavía no se puede tener altas capacidades."
+  },
+  {
+    "start": 4475.02,
+    "end": 4479.02,
+    "text": "Y en 30 minutos me pase 20 minutos, me pase todos los juegos."
+  },
+  {
+    "start": 4479.02,
+    "end": 4483.02,
+    "text": "Pues le da de una vez la gensinha y la premiación."
+  },
+  {
+    "start": 4483.02,
+    "end": 4486.31,
+    "text": "¿Y qué pasa con las 12 semanas de estudio?"
+  },
+  {
+    "start": 4486.31,
+    "end": 4489.31,
+    "text": "Pues no aplica en el niño con altas capacidades."
+  },
+  {
+    "start": 4489.31,
+    "end": 4494.31,
+    "text": "Exacto. El estudio me es el ría que niños con coeficiente intelectual alto."
+  },
+  {
+    "start": 4494.31,
+    "end": 4496.31,
+    "text": "No aplica."
+  },
+  {
+    "start": 4496.31,
+    "end": 4497.31,
+    "text": "No aplica."
+  },
+  {
+    "start": 4497.31,
+    "end": 4499.41,
+    "text": "Necesito mayor nivel de complejidad."
+  },
+  {
+    "start": 4499.41,
+    "end": 4503.56,
+    "text": "Pero se me ocurren dos cosas ahí."
+  },
+  {
+    "start": 4503.56,
+    "end": 4512.56,
+    "text": "Pero por ejemplo, yo estaba consultando y por ejemplo en el nivel inicial del juego que serían,"
+  },
+  {
+    "start": 4512.56,
+    "end": 4520.66,
+    "text": "por ejemplo, las fases más fáciles, más o menos podría ese nivel durar unos 5 minutos."
+  },
+  {
+    "start": 4520.66,
+    "end": 4528.66,
+    "text": "En el nivel intermedio más o menos de 7 a 10 y en el nivel avanzado de unos 10 a 12 o 15 minutos."
+  },
+  {
+    "start": 4528.66,
+    "end": 4531.91,
+    "text": "Sí, me parece mucho tiempo, doctora."
+  },
+  {
+    "start": 4531.91,
+    "end": 4538.94,
+    "text": "Porque se está hablando de cinco minutos para un nivel y se está hablando de que solo el primero juego tiene cinco niveles."
+  },
+  {
+    "start": 4538.94,
+    "end": 4545.42,
+    "text": "Asumiendo que en el final ya se hace 25 minutos."
+  },
+  {
+    "start": 4545.42,
+    "end": 4550.42,
+    "text": "Y hace 25 minutos, contando no sé la frustración o lo que venís en el juego."
+  },
+  {
+    "start": 4550.42,
+    "end": 4555.42,
+    "text": "Es que por ejemplo en el en el primero que es avistamiento de ballenas ahí, por ejemplo,"
+  },
+  {
+    "start": 4555.42,
+    "end": 4562.42,
+    "text": "como son las ballenas que aparecen de manera aleatoria, si yo le hago de cinco minutos en niños me va a ocurrir."
+  },
+  {
+    "start": 4562.42,
+    "end": 4574.42,
+    "text": "Entonces yo creo que ese podría ser, por ejemplo, el nivel inicial, dos minutos o un minuto, el nivel dos, dos minutos, tres minutos y así."
+  },
+  {
+    "start": 4575.7,
+    "end": 4583.9,
+    "text": "Entonces como parte de la estrategia de calificación creciente también de."
+  },
+  {
+    "start": 4583.9,
+    "end": 4586.9,
+    "text": "De cuánto sostiene la atención durante el juego."
+  },
+  {
+    "start": 4586.9,
+    "end": 4588.96,
+    "text": "Exacto."
+  },
+  {
+    "start": 4588.96,
+    "end": 4596.96,
+    "text": "Entonces, en el primero prácticamente, porque por ejemplo en los otros que ya por ejemplo son de estrategia y todo eso,"
+  },
+  {
+    "start": 4596.96,
+    "end": 4602.96,
+    "text": "yo creo que podría ser unos cinco minutos algo así o tres dependiendo."
+  },
+  {
+    "start": 4604.34,
+    "end": 4615.34,
+    "text": "Yo insisto en que sí me sigue pareciendo mucho tiempo para para el juego corto y lo que se me ocurre es dejar en."
+  },
+  {
+    "start": 4615.34,
+    "end": 4624.21,
+    "text": "Dejar en en tiempos más cortos como de digamos máximo dos minutos el nivel."
+  },
+  {
+    "start": 4625.21,
+    "end": 4639.94,
+    "text": "Subir el tiempo de juego de acuerdo a cómo se suben el nivel y si tenemos un niño excepcional que acaba muy rápido todo."
+  },
+  {
+    "start": 4639.94,
+    "end": 4650.18,
+    "text": "Entonces, este podría ser podemos dejar configurable en ese sentido del."
+  },
+  {
+    "start": 4651.18,
+    "end": 4662.18,
+    "text": "Yo creo que eso por el momento déjame un poco pendiente porque no lo damos de manera aleatoria si no damos le manera científica."
+  },
+  {
+    "start": 4662.18,
+    "end": 4671.18,
+    "text": "Déjame consultar y según datos de neurociencias, cuánto es lo establecido de que un niño pueda permanecer en."
+  },
+  {
+    "start": 4671.18,
+    "end": 4673.25,
+    "text": "En niveles de juego."
+  },
+  {
+    "start": 4673.25,
+    "end": 4677.25,
+    "text": "Entonces, y en base a eso lo hacemos del sustento de cada juego."
+  },
+  {
+    "start": 4678.73,
+    "end": 4680.73,
+    "text": "Sí, sí, sí, sería la."
+  },
+  {
+    "start": 4680.73,
+    "end": 4687.3,
+    "text": "Y eso yo le pasó a Oscar y ahí te pase y eso ya lo tengo a menores."
+  },
+  {
+    "start": 4687.3,
+    "end": 4688.56,
+    "text": "Néstor otra."
+  },
+  {
+    "start": 4688.56,
+    "end": 4698.56,
+    "text": "Y para no hacerlo así y con eso lo hacemos como una base científica para incluso yo tener el sustento porque hace porque ese tiempo está determinado."
+  },
+  {
+    "start": 4698.56,
+    "end": 4701.72,
+    "text": "Entonces, ya lo diría por qué."
+  },
+  {
+    "start": 4701.72,
+    "end": 4705.72,
+    "text": "Está bien, está bien. No podemos tomar a la ligera y sus valores."
+  },
+  {
+    "start": 4705.72,
+    "end": 4708.52,
+    "text": "Sí, a total."
+  },
+  {
+    "start": 4708.52,
+    "end": 4709.52,
+    "text": "Sí, está."
+  },
+  {
+    "start": 4709.52,
+    "end": 4712.51,
+    "text": "Tiene que ver una fuente bien."
+  },
+  {
+    "start": 4712.51,
+    "end": 4717.37,
+    "text": "Qué más, qué más, qué más."
+  },
+  {
+    "start": 4717.37,
+    "end": 4728.46,
+    "text": "Bueno, está pensando para no dejar fuera de la investigación a los niños que sean excepcionales."
+  },
+  {
+    "start": 4728.46,
+    "end": 4738.88,
+    "text": "Que de pronto podemos dejar una opción adicional para maestro para que para un usuario en particular haga más complejos los niveles."
+  },
+  {
+    "start": 4739.88,
+    "end": 4746.88,
+    "text": "No sé, les agregue más tiempo de juego o más velocidad o más distracciones."
+  },
+  {
+    "start": 4746.88,
+    "end": 4750.3,
+    "text": "Me parece excelente, decida."
+  },
+  {
+    "start": 4750.3,
+    "end": 4751.3,
+    "text": "Tiene una."
+  },
+  {
+    "start": 4751.3,
+    "end": 4753.3,
+    "text": "Si no hay el maestro, paga la habilita."
+  },
+  {
+    "start": 4753.3,
+    "end": 4760.55,
+    "text": "Entonces, con eso ya descartamos el problema de los niños excepcionales."
+  },
+  {
+    "start": 4760.55,
+    "end": 4762.55,
+    "text": "El problema."
+  },
+  {
+    "start": 4763.55,
+    "end": 4764.55,
+    "text": "Sí, sí, sí."
+  },
+  {
+    "start": 4764.55,
+    "end": 4771.62,
+    "text": "Entonces tú tienes bastante claro ya viste, no lo menos a detalle lo que se pretende hacer."
+  },
+  {
+    "start": 4771.62,
+    "end": 4779.9,
+    "text": "Más o menos tiempo, Tommy, como vamos en tu tiempo."
+  },
+  {
+    "start": 4779.9,
+    "end": 4787.9,
+    "text": "Ya, dos cosas. Primero, la es pasada a mi hijo que ya tenían ustedes una referencia de una pica de un juego existente con cierta similitud."
+  },
+  {
+    "start": 4788.9,
+    "end": 4793.9,
+    "text": "Sí, sí tengo, yo te puedo llevar el día de mañana. No sé, nos reunimos un rato y te hago ver los juegos."
+  },
+  {
+    "start": 4793.9,
+    "end": 4800.9,
+    "text": "Claro, sólo me le envía por WhatsApp el apecado y ya yo la reizco acá."
+  },
+  {
+    "start": 4800.9,
+    "end": 4805.9,
+    "text": "Porque tiene el apecado o es que lo tienes instalado en el teléfono desde el aplauso."
+  },
+  {
+    "start": 4805.9,
+    "end": 4811.9,
+    "text": "No, le tengo. Ya te deciden si tengo el apecado, ya te busco y te envío ya."
+  },
+  {
+    "start": 4812.9,
+    "end": 4822.47,
+    "text": "Eso, tiempo, pues yo voy a empezar a trabajar con lo que ya haya."
+  },
+  {
+    "start": 4822.47,
+    "end": 4827.5,
+    "text": "Necesito toda la documentación que me están buscando ahorita y si tiene documentación adicional,"
+  },
+  {
+    "start": 4827.5,
+    "end": 4833.5,
+    "text": "todo lo que puede hacer con texto provechoso lo necesito."
+  },
+  {
+    "start": 4834.5,
+    "end": 4845.5,
+    "text": "Igual sí, por ejemplo, en el camino surga alguna duda, lo conenque todo incluso ahí, para lo dices a Oscar y yo automáticamente para reinitirlo algún documento extra que se necesite."
+  },
+  {
+    "start": 4845.5,
+    "end": 4853.5,
+    "text": "Ya, y con tiempo, la verdad, por ahora, profuría no compro usted directamente como que ya lo va a tener en una semana o que se lo tengo en el rato."
+  },
+  {
+    "start": 4853.5,
+    "end": 4856.5,
+    "text": "No, no, no aproximado, necesito yo tiempo."
+  },
+  {
+    "start": 4858.05,
+    "end": 4862.59,
+    "text": "Digamos que aquí un es que ya estaría la."
+  },
+  {
+    "start": 4862.59,
+    "end": 4868.3,
+    "text": "Me es funcionando, como es yo ya estoy probando estos juegos y a con los niños."
+  },
+  {
+    "start": 4868.3,
+    "end": 4874.29,
+    "text": "Sí, listo entonces estamos hablando más o menos a inicio de octubre ya."
+  },
+  {
+    "start": 4874.29,
+    "end": 4881.29,
+    "text": "Estamos aquí, estamos ahorita, estamos agosto, estamos en septiembre siete en la primera semana, autore."
+  },
+  {
+    "start": 4881.29,
+    "end": 4883.29,
+    "text": "Ya, perfecto, me parece bien."
+  },
+  {
+    "start": 4884.83,
+    "end": 4901.83,
+    "text": "Listo entonces, en todo caso, en cuanto ya tenga la apeka que usted me está diciendo y el y la documentación de la doctora Diana, si es necesario modificar el tiempo, se lo informa."
+  },
+  {
+    "start": 4901.83,
+    "end": 4904.83,
+    "text": "Claro que realmente cuesta la base que tengo para empezar a trabajar."
+  },
+  {
+    "start": 4905.83,
+    "end": 4913.83,
+    "text": "Yo te entiendo por eso, más o menos, yo quiero tiempos para yo también irme organizando con la doctora y pues ir avanzando también."
+  },
+  {
+    "start": 4913.83,
+    "end": 4932.25,
+    "text": "Al un importante tome anda detallando todo escribiendo porque esto es muy importante porque necesitamos el sustento teórico también de lo que se está haciendo ahorita estamos haciendo la aplicación, pero no te olvide que somos ingenieros y pues necesitamos"
+  },
+  {
+    "start": 4932.25,
+    "end": 4935.57,
+    "text": "todo ir documentando."
+  },
+  {
+    "start": 4935.57,
+    "end": 4952.02,
+    "text": "Ya, ya he hecho la mayoría del la pecan, necesito el diagrama de flujo de todo el código, más o menos como se llevó la arquitectura de los juegos para irlo revisando porque eso también iría pues en la documentación."
+  },
+  {
+    "start": 4953.02,
+    "end": 4971.98,
+    "text": "En todo caso, lo habizo también que todo eso, una vez que esté funcional, para empezar, no sé si se acuerda pero la aplicación que yo creo para el curso, si tenía su nivel de complejidad, tenía una cantidad,"
+  },
+  {
+    "start": 4972.98,
+    "end": 4982.98,
+    "text": "de actualidad, claro, eso es bastante, sí, sí, sí, sí, sí, entonces yo le voy a conmía misma voy a ayudarme para generar"
+  },
+  {
+    "start": 4982.98,
+    "end": 4995.98,
+    "text": "las gráficas y los diagramas, pero voy haciendo, voy haciendo la celería y que si va a ser algo más o menos extenso, le voy a tratar de creer una versión resumida de eso, sí, sí, sí, sí, sí, sí, sí, sí, sí, he tomado."
+  },
+  {
+    "start": 4996.98,
+    "end": 5014.15,
+    "text": "Necesitas, Diana no sé la interfaz como quieres que vaya el logo del juego si se va de la universidad va algo en particular o si se está."
+  },
+  {
+    "start": 5015.15,
+    "end": 5030.15,
+    "text": "Cada juego tiene una rativa, por ejemplo, avistamiento de ballenas que podría parecerse del fondo, un marito de superalímenes del juego, si sería importante que aparezcan los datos de la universidad,"
+  },
+  {
+    "start": 5031.15,
+    "end": 5050.7,
+    "text": "tanto tomar sección artunja, Colombia, doctorado de impidóginéurociencia de aplicar la educación y podría ser algo sobre gamificación y algo así, que yo le pasaría como como que aparecería como una portada antes de iniciar el juego."
+  },
+  {
+    "start": 5051.89,
+    "end": 5053.89,
+    "text": "Ya, me he cortado muy rápido."
+  },
+  {
+    "start": 5053.89,
+    "end": 5063.95,
+    "text": "Me imagino que parte de esa información ya vendría en el documento de TESX, que se tiene que compartir, ya he tomado información de ahí para hacer una portada sencilla."
+  },
+  {
+    "start": 5063.95,
+    "end": 5079.02,
+    "text": "Ahora, acabo de recordar algo importante, respecto a la parte práctica de lo que acabamos de comentar sobre que hay un de la parte de maestro esclavo."
+  },
+  {
+    "start": 5080.02,
+    "end": 5089.21,
+    "text": "Si hablamos de un dispositivo Android que comparto una red local, esos tienen un límite de dispositivos conectados."
+  },
+  {
+    "start": 5089.21,
+    "end": 5096.21,
+    "text": "Entonces, en el caso de mi teléfono, por ejemplo, se puede conectar a un máximo de 10 dispositivos."
+  },
+  {
+    "start": 5097.21,
+    "end": 5112.58,
+    "text": "El asunto con la conectividad es básicamente solamente para obtener la información de los esclavos, es decir en que niveles están, si se conectaron y a iniciaron y apararon."
+  },
+  {
+    "start": 5112.58,
+    "end": 5116.58,
+    "text": "Y a la hora de terminar el juego para el report."
+  },
+  {
+    "start": 5117.58,
+    "end": 5128.58,
+    "text": "Entonces, no más toman en cuenta de eso, que tendrían que ir en orden para iniciar y en algún orden para terminar, porque creo que iran como 30, 25 estudiantes."
+  },
+  {
+    "start": 5131.58,
+    "end": 5132.58,
+    "text": "15."
+  },
+  {
+    "start": 5132.58,
+    "end": 5138.94,
+    "text": "Entonces, no más toman en cuenta de eso, iguales, suiría específica en las instrucciones de la aplicación."
+  },
+  {
+    "start": 5139.94,
+    "end": 5144.67,
+    "text": "Y digamos que yo me conecto con los 10 y le falta así."
+  },
+  {
+    "start": 5144.67,
+    "end": 5150.83,
+    "text": "Entonces, esos 10 se pueden desconectar en lo que terminan y estén entes en los otros 5 para que puedan empezar."
+  },
+  {
+    "start": 5150.83,
+    "end": 5153.93,
+    "text": "Si de la necesidad no da más."
+  },
+  {
+    "start": 5153.93,
+    "end": 5157.93,
+    "text": "Mi teléfono en particular no sé si otros dispositivos permiterán más."
+  },
+  {
+    "start": 5157.93,
+    "end": 5163.93,
+    "text": "No investigadas, por mi teléfono en particular solo permite un máximo de 10 dispositivos conectados."
+  },
+  {
+    "start": 5163.93,
+    "end": 5166.93,
+    "text": "En por wifi local del propio dispositivo."
+  },
+  {
+    "start": 5167.93,
+    "end": 5175.7,
+    "text": "Si, oye, si usan un dispositivo aparte, pues es diferente."
+  },
+  {
+    "start": 5175.7,
+    "end": 5179.7,
+    "text": "Que también se puede configurar, perdón, wifi local."
+  },
+  {
+    "start": 5179.7,
+    "end": 5189.59,
+    "text": "¿Tiene el redujo de wifi local en la aula?"
+  },
+  {
+    "start": 5189.59,
+    "end": 5194.84,
+    "text": "Sí, es una escuela particular, sí, sí, de tener."
+  },
+  {
+    "start": 5197.6,
+    "end": 5199.6,
+    "text": "Ya, pues podríamos."
+  },
+  {
+    "start": 5199.6,
+    "end": 5202.6,
+    "text": "Dice, yo tengo un modem."
+  },
+  {
+    "start": 5202.6,
+    "end": 5207.96,
+    "text": "No, no."
+  },
+  {
+    "start": 5207.96,
+    "end": 5216.54,
+    "text": "Punece, no sé si le hacemos la red para que puedan ir otros dispositivos, pero no creo que tenemos 15 dispositivos."
+  },
+  {
+    "start": 5216.54,
+    "end": 5218.54,
+    "text": "No sé cómo."
+  },
+  {
+    "start": 5218.54,
+    "end": 5219.54,
+    "text": "No sé cómo."
+  },
+  {
+    "start": 5219.54,
+    "end": 5220.54,
+    "text": "No, no."
+  },
+  {
+    "start": 5220.54,
+    "end": 5225.54,
+    "text": "Lo que pasa es que no habría problema porque ahí haría yo una cosa."
+  },
+  {
+    "start": 5226.54,
+    "end": 5228.54,
+    "text": "Yo podría trabajar por grupos de las."
+  },
+  {
+    "start": 5228.54,
+    "end": 5231.54,
+    "text": "Los niños de siete, ocho de ocho, nueve y nueve a diez."
+  },
+  {
+    "start": 5231.54,
+    "end": 5233.82,
+    "text": "Alla, perfecto."
+  },
+  {
+    "start": 5233.82,
+    "end": 5234.82,
+    "text": "También."
+  },
+  {
+    "start": 5234.82,
+    "end": 5236.82,
+    "text": "Tienes de estados bien, sí, sí, no."
+  },
+  {
+    "start": 5236.82,
+    "end": 5237.82,
+    "text": "No, no, no."
+  },
+  {
+    "start": 5237.82,
+    "end": 5239.82,
+    "text": "Y bueno, que son un curiositas con que dijo."
+  },
+  {
+    "start": 5239.82,
+    "end": 5241.82,
+    "text": "Bueno, cuando estamos hablando del mod."
+  },
+  {
+    "start": 5241.82,
+    "end": 5244.82,
+    "text": "Es que simple."
+  },
+  {
+    "start": 5244.82,
+    "end": 5251.11,
+    "text": "Podría simplemente conectar todos al wifi y ver la forma o que esto no se me ocurre."
+  },
+  {
+    "start": 5251.11,
+    "end": 5255.11,
+    "text": "De que simplemente todos se comuniquen a través del mismo modem del."
+  },
+  {
+    "start": 5255.11,
+    "end": 5258.11,
+    "text": "De la escuela, pero tengo que revisar eso."
+  },
+  {
+    "start": 5258.11,
+    "end": 5261.11,
+    "text": "Debería poderte, pero igual todo crees."
+  },
+  {
+    "start": 5261.11,
+    "end": 5262.11,
+    "text": "Pero es el estigido."
+  },
+  {
+    "start": 5262.11,
+    "end": 5266.11,
+    "text": "Pogamos, yo no quiero dar el escuela y me piden que haga lo mismo en otra escuela."
+  },
+  {
+    "start": 5266.11,
+    "end": 5269.11,
+    "text": "Y para no tengo un mod es mejor trabajar a la seguro."
+  },
+  {
+    "start": 5269.11,
+    "end": 5271.11,
+    "text": "Bueno, sí, sí."
+  },
+  {
+    "start": 5271.11,
+    "end": 5274.14,
+    "text": "No trajamos seguro, ciertos."
+  },
+  {
+    "start": 5274.14,
+    "end": 5280.14,
+    "text": "Ya pues entonces igual dice, regla con lo de la cantidad de dispositivos que el teléfono del docente permita."
+  },
+  {
+    "start": 5280.14,
+    "end": 5283.14,
+    "text": "Y vemos cómo, damos instrucciones o van a aplicar en cerca de eso."
+  },
+  {
+    "start": 5283.14,
+    "end": 5284.14,
+    "text": "Perfecto."
+  },
+  {
+    "start": 5284.14,
+    "end": 5291.56,
+    "text": "Ya cualquier duda, entonces, adicional que llega a tener, se la voy a llegar a la doctora primero de doctoros carcos, ¿verdad?"
+  },
+  {
+    "start": 5291.56,
+    "end": 5292.56,
+    "text": "Sí, sí, sí."
+  },
+  {
+    "start": 5292.56,
+    "end": 5297.56,
+    "text": "Estamos trabajando todos los días y a sabes operativo siempre."
+  },
+  {
+    "start": 5297.56,
+    "end": 5306.75,
+    "text": "Tú me dices si vamos avanzando y eso lo más pronto posible, por favor, porque esto es de urgencia, porque hace tiene que aplicar a los niños."
+  },
+  {
+    "start": 5306.75,
+    "end": 5315.75,
+    "text": "Ok, entonces si es posible que de mí me envíen tanto la documentación, tanto la pertinente como la que sea conveniente que tenga la doctora diálogo."
+  },
+  {
+    "start": 5315.75,
+    "end": 5321.1,
+    "text": "Si como la que me gusta, la pk yo ya te envío en este momento."
+  },
+  {
+    "start": 5321.1,
+    "end": 5322.1,
+    "text": "Perfecto."
+  },
+  {
+    "start": 5322.1,
+    "end": 5327.14,
+    "text": "Por si acaso comparto el nombre de teléfono en el chat de la reunión."
+  },
+  {
+    "start": 5327.14,
+    "end": 5337.4,
+    "text": "Bueno, por si acaso para con el código del país más 5, 9, 3, 6, 6, 7."
+  },
+  {
+    "start": 5339.46,
+    "end": 5346.46,
+    "text": "Listo, entonces creo que eso sería todo."
+  },
+  {
+    "start": 5346.46,
+    "end": 5358.87,
+    "text": "Sí, el video también ya te enviamos, igual ya te voy a llegar los documentos del juego que le instales en tu teléfono y puedas ver algunos juegos como se tiene."
+  },
+  {
+    "start": 5358.87,
+    "end": 5360.87,
+    "text": "Creo que están por individual, no me acuerdo."
+  },
+  {
+    "start": 5360.87,
+    "end": 5364.87,
+    "text": "Pero igual, creo que uno es tan tres, así era no Diana."
+  },
+  {
+    "start": 5364.87,
+    "end": 5367.87,
+    "text": "Sí, en uno es tan tres, creo que dos tan individual."
+  },
+  {
+    "start": 5368.87,
+    "end": 5375.87,
+    "text": "Ya, pero si tengo los consulsos, si tengo libertad creativa para los juegos."
+  },
+  {
+    "start": 5375.87,
+    "end": 5379.87,
+    "text": "Si, si no, que se, me ha parecido a lo del lado de la pecanía, no, no, no, no, la libertad es."
+  },
+  {
+    "start": 5379.87,
+    "end": 5387.87,
+    "text": "Porque se está enviando, se te está enviando es un ejemplo, pero si tú lo quieres mejorar, está abierto la mejora, se me entiende."
+  },
+  {
+    "start": 5387.87,
+    "end": 5396.87,
+    "text": "Eso ya depende de ti, se te está dando una base más o menos que lo sigas y ahí si tú eres, tú eres el que, el que lo hace si lo hace es mejor y ya pues ya sabes."
+  },
+  {
+    "start": 5397.87,
+    "end": 5401.71,
+    "text": "igual como te digo, esto es por el examen de redes del"
+  },
+  {
+    "start": 5401.71,
+    "end": 5408.79,
+    "text": "suplatorio, pero igual tu tiempo, yo te voy a reconocer algo después, de eso no te"
+  },
+  {
+    "start": 5408.79,
+    "end": 5412.71,
+    "text": "preocupes, si, haz bien las cosas, trabaja bien porque he visto que trabajas bien."
+  },
+  {
+    "start": 5412.71,
+    "end": 5416.95,
+    "text": "Sí, me parece bastante interesante su trabajo, la verdad, se me hace muy."
+  },
+  {
+    "start": 5416.95,
+    "end": 5421.95,
+    "text": "Sí, es más que todo para lechas niños, para niños y excelentes, para niños poder"
+  },
+  {
+    "start": 5421.95,
+    "end": 5426.51,
+    "text": "ver cómo es su desempeño, pues ahí pueden salir cosas interesantes."
+  },
+  {
+    "start": 5426.51,
+    "end": 5433.63,
+    "text": "Y al final, pues tampoco nosotros no vamos a hacer, pues, malagredcidos y sale todo bien,"
+  },
+  {
+    "start": 5433.63,
+    "end": 5441.71,
+    "text": "y si llegamos al objetivo que tenemos que llegar, da cualquier cosa conversas con"
+  },
+  {
+    "start": 5441.71,
+    "end": 5445.15,
+    "text": "mío, pues ahí arreglamos, ya tome y a sabes."
+  },
+  {
+    "start": 5445.15,
+    "end": 5447.43,
+    "text": "Listo, en general, muchas gracias."
+  },
+  {
+    "start": 5447.43,
+    "end": 5452.71,
+    "text": "No te preocupes porque también tu tiempo vale esto no es de porque yo también he"
+  },
+  {
+    "start": 5452.71,
+    "end": 5458.23,
+    "text": "trabajado, no es de de hacer un simple prong y listo porque esto es prueba y error,"
+  },
+  {
+    "start": 5458.23,
+    "end": 5463.83,
+    "text": "y si lleva su tiempo, su complejidad, entonces también tengo que reconocer tu tiempo,"
+  },
+  {
+    "start": 5463.83,
+    "end": 5471.57,
+    "text": "porque todos necesitamos, de eso no te preocupes, entonces trabaja tranquilo, todas las preguntas"
+  },
+  {
+    "start": 5471.57,
+    "end": 5478.41,
+    "text": "que necesites, dudas, no te preocupes en escribirme, no sé si creamos un pequeño grupo"
+  },
+  {
+    "start": 5478.41,
+    "end": 5481.97,
+    "text": "los tres y ahí vamos alimentando la información."
+  },
+  {
+    "start": 5481.97,
+    "end": 5482.97,
+    "text": "Sí, perfecto."
+  },
+  {
+    "start": 5482.97,
+    "end": 5487.53,
+    "text": "Sí, sería bueno, no, sería bueno, alguna duda pequeña, la paso por ahí de una, de una,"
+  },
+  {
+    "start": 5487.53,
+    "end": 5495.01,
+    "text": "de una, de una, de una, y cuando hemos, por qué de los dos vas avanzando, nos vas dando capturas"
+  },
+  {
+    "start": 5495.01,
+    "end": 5500.37,
+    "text": "de pantalla de los avances, miren, tengo esta parte, se me surgió una duda, les parece"
+  },
+  {
+    "start": 5500.37,
+    "end": 5504.97,
+    "text": "así, listo, y ahí vamos alimentando todo, sí, esa información y ahí vamos inviando"
+  },
+  {
+    "start": 5504.97,
+    "end": 5507.97,
+    "text": "todas las avances, igual las dudas que tú tengas."
+  },
+  {
+    "start": 5507.97,
+    "end": 5511.0,
+    "text": "Listo, gracias, Listo, tome."
+  },
+  {
+    "start": 5511.0,
+    "end": 5512.0,
+    "text": "Listo, tome."
+  },
+  {
+    "start": 5512.0,
+    "end": 5514.0,
+    "text": "Pero no es interesante su trabajo."
+  },
+  {
+    "start": 5514.0,
+    "end": 5520.05,
+    "text": "Ya, entonces estamos conversando y que tengas un excelente noche tome."
+  },
+  {
+    "start": 5520.05,
+    "end": 5521.05,
+    "text": "Listo."
+  },
+  {
+    "start": 5521.05,
+    "end": 5522.05,
+    "text": "Buenas noches."
+  }
+]

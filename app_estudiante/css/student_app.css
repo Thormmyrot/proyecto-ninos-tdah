@@ -1,0 +1,1263 @@
+/* ==========================================================================
+   Neuroaventura: Guardianes de la Isla - App del Estudiante
+   Diseño Infantil Luminoso, Cálido y Accesible para Niños con TDAH
+   Tipografía: Fredoka (Títulos lúdicos) + Outfit (Legibilidad óptima)
+   ========================================================================== */
+
+:root {
+  --primary: #0284c7;
+  --primary-hover: #0369a1;
+  --primary-light: #38bdf8;
+  --primary-soft: #e0f2fe;
+  --secondary: #10b981;
+  --secondary-light: #34d399;
+  --secondary-soft: #d1fae5;
+  --accent: #f59e0b;
+  --accent-light: #fbbf24;
+  --accent-soft: #fef3c7;
+  --danger: #ef4444;
+  --danger-soft: #fee2e2;
+  --purple: #8b5cf6;
+  --purple-soft: #ede9fe;
+  
+  --dark-text: #0f172a;
+  --medium-text: #334155;
+  --light-text: #64748b;
+  
+  --surface-white: #ffffff;
+  --surface-cream: #fffdf7;
+  --surface-card: rgba(255, 255, 255, 0.96);
+  
+  --border-light: #e2e8f0;
+  --border-playful: #bae6fd;
+  
+  --shadow-warm: 0 12px 32px rgba(2, 132, 199, 0.15);
+  --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 20px 48px rgba(15, 23, 42, 0.18);
+  
+  --radius-xl: 28px;
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 8px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: #f0f9ff;
+  color: var(--dark-text);
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.font-fun {
+  font-family: 'Fredoka', cursive;
+}
+
+/* Contenedor Principal de Tablet (Viewport Fijo en 16:9 / 16:10) */
+#app-viewport {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  max-width: 1920px;
+  max-height: 1080px;
+  background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 50%, #f0fdf4 100%);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Pantallas / Vistas del flujo */
+.app-screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  opacity: 0;
+  transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app-screen.active {
+  display: flex;
+  opacity: 1;
+  z-index: 10;
+}
+
+/* ==========================================================================
+   PANTALLA 1: SPLASH & PRESENTACIÓN SOLEADA
+   ========================================================================== */
+#screen-splash {
+  background: linear-gradient(180deg, #38bdf8 0%, #7dd3fc 35%, #bae6fd 70%, #fef3c7 100%);
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 40px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Sol radiante de fondo */
+#screen-splash::before {
+  content: '';
+  position: absolute;
+  top: -120px;
+  right: -100px;
+  width: 480px;
+  height: 480px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fde047 0%, rgba(253, 224, 71, 0.4) 50%, rgba(253, 224, 71, 0) 75%);
+  pointer-events: none;
+  animation: sunGlow 4s ease-in-out infinite alternate;
+}
+
+@keyframes sunGlow {
+  0% { transform: scale(1); opacity: 0.85; }
+  100% { transform: scale(1.08); opacity: 1; }
+}
+
+.splash-hero-badge {
+  background: #ffffff;
+  border: 2px solid #0284c7;
+  padding: 8px 24px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0369a1;
+  margin-bottom: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.2);
+  z-index: 2;
+}
+
+.splash-title {
+  font-size: clamp(38px, 5.5vw, 72px);
+  color: #0284c7;
+  text-shadow: 0 3px 0 #ffffff, 0 8px 24px rgba(2, 132, 199, 0.35);
+  margin-bottom: 14px;
+  line-height: 1.15;
+  z-index: 2;
+}
+
+.splash-subtitle {
+  font-size: clamp(16px, 1.8vw, 22px);
+  color: #1e293b;
+  max-width: 680px;
+  margin-bottom: 38px;
+  font-weight: 500;
+  line-height: 1.5;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 12px 28px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+  z-index: 2;
+}
+
+.btn-splash-start {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  border: 4px solid #a7f3d0;
+  border-radius: 999px;
+  padding: 20px 52px;
+  font-size: 26px;
+  font-weight: 900;
+  font-family: 'Fredoka', cursive;
+  cursor: pointer;
+  box-shadow: 0 12px 32px rgba(16, 185, 129, 0.45);
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  z-index: 2;
+}
+
+.btn-splash-start:active {
+  transform: scale(0.95);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.splash-logos {
+  position: absolute;
+  bottom: 24px;
+  display: flex;
+  gap: 32px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0369a1;
+  background: rgba(255, 255, 255, 0.7);
+  padding: 6px 20px;
+  border-radius: 999px;
+  z-index: 2;
+}
+
+/* ==========================================================================
+   PANTALLA 2: LOGIN VISUAL (CARNÉ DE EXPLORADOR INFANTIL)
+   ========================================================================== */
+#screen-login {
+  background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 50%, #f0fdf4 100%);
+  flex-direction: column;
+  padding: 30px 48px;
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.login-header h2 {
+  font-size: clamp(28px, 3.8vw, 44px);
+  color: #0284c7;
+  text-shadow: 0 2px 0 #ffffff;
+}
+
+.login-header p {
+  color: #475569;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+  max-width: 980px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.avatar-card {
+  background: #ffffff;
+  border: 3px solid #e2e8f0;
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: var(--shadow-card);
+}
+
+.avatar-card:hover, .avatar-card:focus {
+  background: #ffffff;
+  border-color: #0284c7;
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 16px 32px rgba(2, 132, 199, 0.22);
+}
+
+.avatar-card:active {
+  transform: scale(0.96);
+}
+
+.avatar-icon-bubble {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #f0f9ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  flex-shrink: 0;
+  border: 3px solid #38bdf8;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15);
+}
+
+.avatar-info h3 {
+  font-size: 24px;
+  color: #0f172a;
+  font-family: 'Fredoka', cursive;
+  margin-bottom: 2px;
+}
+
+.avatar-info span {
+  font-size: 13.5px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   PANTALLA 3: ONBOARDING NARRATIVO (CAPITÁN PELÍCANO)
+   ========================================================================== */
+#screen-narrative {
+  background: url('../assets/whale_watching_gameplay.jpg') center/cover no-repeat;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 40px;
+}
+
+.narrative-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, rgba(2, 132, 199, 0.15) 0%, rgba(15, 23, 42, 0.55) 100%);
+  pointer-events: none;
+}
+
+.pelican-dialog-box {
+  position: relative;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.97);
+  border: 3px solid #f59e0b;
+  border-radius: var(--radius-xl);
+  padding: 24px 32px;
+  max-width: 980px;
+  margin: 0 auto;
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(12px);
+}
+
+.pelican-avatar-box {
+  width: 94px;
+  height: 94px;
+  border-radius: 50%;
+  background: #fef3c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 52px;
+  flex-shrink: 0;
+  border: 4px solid #f59e0b;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+}
+
+.pelican-text-area h3 {
+  font-size: 24px;
+  color: #b45309;
+  font-family: 'Fredoka', cursive;
+  margin-bottom: 6px;
+}
+
+.pelican-text-area p {
+  font-size: 16.5px;
+  color: #1e293b;
+  line-height: 1.55;
+  margin-bottom: 16px;
+  font-weight: 500;
+}
+
+.narrative-actions {
+  display: flex;
+  gap: 14px;
+}
+
+/* ==========================================================================
+   PANTALLA 4: MAPA DE LA ISLA (HUB PRINCIPAL & CIRCUITO SOLEADO)
+   ========================================================================== */
+#screen-map {
+  background: url('../assets/neuroaventura_island_map.jpg') center/cover no-repeat;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 36px;
+}
+
+.map-banner-circuit {
+  background: rgba(255, 255, 255, 0.95);
+  border: 2px solid #38bdf8;
+  border-radius: var(--radius-lg);
+  padding: 12px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(8px);
+}
+
+.map-banner-circuit .circuit-text {
+  font-size: 14.5px;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.station-node {
+  position: absolute;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.station-node:hover {
+  transform: scale(1.08);
+}
+
+.station-card {
+  background: rgba(255, 255, 255, 0.97);
+  border: 3px solid #38bdf8;
+  border-radius: var(--radius-lg);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 10px 24px rgba(2, 132, 199, 0.2);
+  backdrop-filter: blur(8px);
+  min-width: 230px;
+}
+
+.station-card.active-unlocked {
+  border-color: #10b981;
+  box-shadow: 0 0 24px rgba(16, 185, 129, 0.45);
+  animation: pulseNode 2.5s infinite;
+}
+
+.station-card.locked {
+  opacity: 0.92;
+  border-color: #cbd5e1;
+  background: rgba(248, 250, 252, 0.95);
+  cursor: not-allowed;
+}
+
+@keyframes pulseNode {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+/* ==========================================================================
+   PANTALLA 5: MINIJUEGO 1 - AVISTAMIENTO DE BALLENAS (CANVAS CPT)
+   ========================================================================== */
+#screen-game-whale {
+  position: relative;
+  background: #bae6fd;
+  width: 100%;
+  height: 100%;
+}
+
+#whale-game-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* HUD Superior en Juego - Modo Luminoso Claro */
+.game-top-hud {
+  position: absolute;
+  top: 16px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.hud-pill {
+  pointer-events: auto;
+  background: rgba(255, 255, 255, 0.95);
+  border: 2px solid rgba(2, 132, 199, 0.25);
+  border-radius: 999px;
+  padding: 8px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(8px);
+  font-size: 14.5px;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+/* Selector / Indicador de los 5 Niveles */
+.hud-level-pill {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  border: 2px solid #bae6fd;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.3);
+}
+
+.hud-instruction {
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid #38bdf8;
+  border-radius: 999px;
+  padding: 8px 24px;
+  font-size: 13.5px;
+  color: #0369a1;
+  box-shadow: 0 6px 18px rgba(2, 132, 199, 0.15);
+  pointer-events: auto;
+}
+
+/* Botón Gigante de Foto (Obturador Táctil Ámbar 3D) */
+.btn-shutter-huge {
+  pointer-events: auto;
+  position: absolute;
+  bottom: 24px;
+  right: 32px;
+  z-index: 30;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  border: 4px solid #fef08a;
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 18px 38px;
+  font-size: 26px;
+  font-weight: 900;
+  font-family: 'Fredoka', cursive;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(245, 158, 11, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.btn-shutter-huge:active {
+  transform: scale(0.94);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+}
+
+/* Bandeja de Fotos Polaroid en la Esquina */
+.polaroid-tray {
+  pointer-events: auto;
+  position: absolute;
+  bottom: 24px;
+  left: 32px;
+  z-index: 20;
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid #bae6fd;
+  border-radius: var(--radius-lg);
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.15);
+  backdrop-filter: blur(8px);
+}
+
+.polaroid-thumbnail {
+  width: 50px;
+  height: 58px;
+  background: #ffffff;
+  border-radius: 4px;
+  padding: 3px 3px 12px 3px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  transform: rotate(-4deg);
+  border: 1px solid #e2e8f0;
+  transition: transform 0.15s ease;
+}
+
+.polaroid-thumbnail:hover {
+  transform: rotate(0deg) scale(1.1);
+}
+
+/* ==========================================================================
+   MODALES Y CELEBRACIONES DE FIN DE JUEGO (LUMINOSOS Y FESTIVOS)
+   ========================================================================== */
+.modal-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(15, 23, 42, 0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  backdrop-filter: blur(6px);
+}
+
+.modal-backdrop.show {
+  display: flex;
+}
+
+.modal-card {
+  background: #ffffff;
+  border: 4px solid #f59e0b;
+  border-radius: var(--radius-xl);
+  padding: 34px 44px;
+  max-width: 600px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  color: #0f172a;
+}
+
+@keyframes modalPop {
+  0% { transform: scale(0.85); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  border: 2px solid #a7f3d0;
+  border-radius: 999px;
+  padding: 14px 30px;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(16, 185, 129, 0.4);
+  font-family: 'Outfit', sans-serif;
+  transition: transform 0.1s ease;
+}
+
+.btn-primary:active {
+  transform: scale(0.96);
+}
+
+.btn-secondary {
+  background: #f0fdf4;
+  color: #065f46;
+  border: 2px solid #6ee7b7;
+  border-radius: 999px;
+  padding: 12px 24px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.btn-secondary:hover {
+  background: #d1fae5;
+}
+
+/* ==========================================================================
+   INSPECTOR DE FOTOS POLAROID (ÁLBUM INFANTIL DEL EXPLORADOR)
+   ========================================================================== */
+.polaroid-inspect-card {
+  background: #ffffff;
+  color: #1e293b;
+  border-radius: 16px;
+  padding: 18px 18px 28px 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  max-width: 460px;
+  width: 90%;
+  text-align: center;
+  transform: rotate(-1.5deg);
+  border: 4px solid #f8fafc;
+  animation: modalPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.polaroid-inspect-img-box {
+  width: 100%;
+  height: 230px;
+  border-radius: 8px;
+  background: #0284c7;
+  overflow: hidden;
+  margin-bottom: 14px;
+  border: 2px solid #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.polaroid-inspect-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.polaroid-inspect-caption {
+  font-family: 'Fredoka', cursive;
+  font-size: 24px;
+  color: #0f172a;
+  margin-bottom: 6px;
+}
+
+.polaroid-inspect-meta {
+  font-size: 14px;
+  color: #475569;
+  display: flex;
+  justify-content: space-around;
+  margin-top: 12px;
+  border-top: 2px dashed #cbd5e1;
+  padding-top: 12px;
+  margin-bottom: 20px;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   DIARIO DE CAMPO DEL GUARDIÁN & ÁLBUM DE SELLOS DE EXPEDICIÓN
+   ========================================================================== */
+.field-journal-card {
+  width: 94%;
+  max-width: 880px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fffdf5;
+  border-radius: 28px;
+  border: 4px solid #fde047;
+  box-shadow: 0 25px 60px rgba(180, 83, 9, 0.25), 0 0 0 8px rgba(254, 243, 199, 0.6);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: modalPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+}
+
+.journal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px dashed #fcd34d;
+  padding-bottom: 12px;
+}
+
+.journal-badge-icon {
+  font-size: 36px;
+  background: #fef3c7;
+  border: 2px solid #fde047;
+  border-radius: 18px;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(217, 119, 6, 0.15);
+  flex-shrink: 0;
+}
+
+.journal-close-btn {
+  background: #fee2e2;
+  border: 2px solid #fca5a5;
+  color: #ef4444;
+  font-size: 18px;
+  font-weight: 800;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.journal-close-btn:hover {
+  background: #ef4444;
+  color: #ffffff;
+  transform: scale(1.12);
+}
+
+.journal-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 4px 8px 4px;
+}
+
+.journal-tab {
+  background: #f1f5f9;
+  border: 2px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.journal-tab:hover {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+  color: #0369a1;
+}
+
+.journal-tab.active {
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  border-color: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+  transform: translateY(-2px);
+}
+
+.journal-body {
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.journal-polaroid-col {
+  display: flex;
+  justify-content: center;
+}
+
+.journal-polaroid-frame {
+  background: #ffffff;
+  padding: 12px 12px 18px 12px;
+  border-radius: 16px;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.12);
+  border: 1px solid #e2e8f0;
+  transform: rotate(-1.5deg);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  width: 100%;
+  max-width: 280px;
+}
+
+.journal-polaroid-frame:hover {
+  transform: rotate(0deg) scale(1.03);
+}
+
+.journal-polaroid-img-wrapper {
+  width: 100%;
+  height: 200px;
+  background: #f8fafc;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #cbd5e1;
+}
+
+.journal-polaroid-empty {
+  text-align: center;
+  padding: 16px;
+  color: #94a3b8;
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.journal-polaroid-footer {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.journal-details-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.journal-level-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.journal-species-pill {
+  background: #e0f2fe;
+  border: 1.5px solid #7dd3fc;
+  color: #0369a1;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.journal-stamps-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 8px;
+}
+
+.journal-stamps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.journal-stamp-card {
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.journal-stamp-card.unlocked {
+  background: #fefce8;
+  border-color: #fde047;
+  box-shadow: 0 4px 12px rgba(234, 179, 8, 0.18);
+}
+
+.journal-stamp-card.unlocked:hover {
+  transform: translateY(-2px);
+  border-color: #f59e0b;
+}
+
+.journal-stamp-icon {
+  font-size: 26px;
+  flex-shrink: 0;
+}
+
+.journal-stamp-card.locked .journal-stamp-icon {
+  filter: grayscale(1) opacity(0.4);
+}
+
+.journal-stamp-card.locked {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  opacity: 0.65;
+}
+
+.journal-stamp-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.journal-stamp-desc {
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.25;
+}
+
+.journal-pelican-note {
+  background: #fef3c7;
+  border: 2px solid #fde047;
+  border-radius: 16px;
+  padding: 12px 16px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.journal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 2px dashed #fcd34d;
+  padding-top: 14px;
+}
+
+.journal-overall-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ==========================================================================
+   ADAPTABILIDAD RESPONSIVA PARA TABLETS Y VIEWPORTS COMPACTOS
+   ========================================================================== */
+@media (max-height: 620px) {
+  .game-top-hud {
+    top: 10px;
+    left: 14px;
+    right: 14px;
+  }
+  .hud-pill {
+    padding: 6px 14px;
+    font-size: 12.5px;
+    gap: 8px;
+  }
+  .hud-instruction {
+    display: none !important;
+  }
+  .btn-shutter-huge {
+    bottom: 14px;
+    right: 20px;
+    padding: 12px 26px;
+    font-size: 20px;
+    gap: 10px;
+  }
+  .polaroid-tray {
+    bottom: 14px;
+    left: 20px;
+    padding: 6px 14px;
+  }
+}
+
+/* Selector de Niveles de Expedición */
+.level-select-card {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+}
+
+.level-select-card:hover {
+  transform: translateY(-4px) scale(1.03);
+  box-shadow: 0 10px 24px rgba(2, 132, 199, 0.18);
+}
+
+/* Panel de Calibración Docente / Experimental */
+.calib-lvl-tab {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  color: #64748b;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: inherit;
+}
+
+.calib-lvl-tab:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.calib-lvl-tab.active {
+  background: #4338ca;
+  color: #ffffff;
+  border-color: #3730a3;
+  box-shadow: 0 4px 12px rgba(67, 56, 202, 0.25);
+}
+
+.calib-param-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.calib-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 3px;
+}
+
+.calib-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.calib-label-row b {
+  color: #0284c7;
+  font-family: monospace;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.calib-info-btn {
+  background: #e0e7ff;
+  border: 1px solid #c7d2fe;
+  color: #4338ca;
+  border-radius: 50%;
+  width: 19px;
+  height: 19px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.calib-info-btn:hover,
+.calib-info-btn.active {
+  background: #4338ca;
+  color: #ffffff;
+  border-color: #3730a3;
+  transform: scale(1.18);
+  box-shadow: 0 2px 8px rgba(67, 56, 202, 0.35);
+}
+
+.calib-param-row input[type="range"] {
+  width: 100%;
+  accent-color: #4338ca;
+  cursor: pointer;
+  height: 6px;
+  border-radius: 3px;
+}
+
+/* Selector de Especies con Chips Interactivos */
+.calib-species-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  margin-bottom: 10px;
+}
+
+.calib-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s ease;
+}
+
+.calib-chip:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.calib-chip.active {
+  background: #a21caf;
+  color: #ffffff;
+  border-color: #86198f;
+  box-shadow: 0 2px 8px rgba(162, 28, 175, 0.25);
+}
+
+/* Popover Informativo Flotante de Consecuencias Clínicas */
+.calib-info-popover {
+  position: fixed;
+  z-index: 1050;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1.5px solid #38bdf8;
+  border-radius: 14px;
+  padding: 14px 16px;
+  max-width: 330px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55), 0 0 20px rgba(56, 189, 248, 0.25);
+  font-size: 12px;
+  line-height: 1.45;
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+  animation: popoverFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes popoverFadeIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.calib-info-desc {
+  color: #cbd5e1;
+  font-size: 12px;
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+
+.calib-info-impact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.calib-impact-item {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.calib-impact-up {
+  background: rgba(239, 68, 68, 0.15);
+  border-left: 3px solid #ef4444;
+  color: #fca5a5;
+}
+
+.calib-impact-down {
+  background: rgba(16, 185, 129, 0.15);
+  border-left: 3px solid #10b981;
+  color: #6ee7b7;
+}
+
+/* Toggle Switch para Habilitar/Deshabilitar Cuenta Regresiva */
+.calib-toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.calib-toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.calib-slider-toggle {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: #cbd5e1;
+  transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 24px;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.15);
+}
+
+.calib-slider-toggle:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #ffffff;
+  transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+}
+
+.calib-toggle-switch input:checked + .calib-slider-toggle {
+  background-color: #10b981;
+}
+
+.calib-toggle-switch input:checked + .calib-slider-toggle:before {
+  transform: translateX(20px);
+}
+
+/* Presets rápidos de tiempo */
+.calib-time-preset {
+  background: #ffffff;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-family: inherit;
+}
+
+.calib-time-preset:hover {
+  background: #16a34a;
+  color: #ffffff;
+  border-color: #15803d;
+  transform: translateY(-1px);
+}
+
+.calib-time-preset:active {
+  transform: translateY(0);
+}
+

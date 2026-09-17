@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diseño de Interfaz Completo & Jugabilidad | Neuroaventura TDAH</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --secondary: #10b981;
+      --accent: #f59e0b;
+      --purple: #8b5cf6;
+      --bg: #0b132b;
+      --card-bg: rgba(26, 38, 57, 0.85);
+      --card-border: rgba(255, 255, 255, 0.12);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at top, #1c2541 0%, #0b132b 70%, #050a18 100%);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 80px;
+    }
+
+    h1, h2, h3, h4, .font-heading { font-family: 'Outfit', sans-serif; }
+
+    header {
+      background: rgba(11, 19, 43, 0.9);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--card-border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--card-border);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+      background: #0284c7;
+      border-color: #38bdf8;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 36px auto 0;
+      padding: 0 24px;
+    }
+
+    .hero-title {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .hero-title h1 {
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 12px;
+    }
+
+    .hero-title h1 span {
+      background: linear-gradient(90deg, #38bdf8, #34d399, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-title p {
+      font-size: 17px;
+      color: var(--text-muted);
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* Stepper Navigation */
+    .stepper {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      margin-bottom: 32px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      scrollbar-width: thin;
+    }
+
+    .step-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    .step-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .step-btn.active {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #fff;
+      border-color: #38bdf8;
+      box-shadow: 0 4px 15px rgba(14, 165, 233, 0.4);
+    }
+
+    .screen-stage { display: none; }
+    .screen-stage.active { display: block; animation: slideIn 0.3s ease; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Tablet Device Mockup Frame */
+    .tablet-frame {
+      background: #000;
+      border: 14px solid #1e293b;
+      border-radius: 36px;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.15);
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 16 / 9.5;
+      max-width: 1000px;
+      margin: 0 auto 30px;
+    }
+
+    .tablet-content {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      background: #0f172a;
+    }
+
+    /* Grid layout */
+    .grid-desc {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 30px;
+    }
+
+    @media (max-width: 768px) {
+      .grid-desc { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+
+    .card h3 {
+      font-size: 19px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill-tag {
+      background: rgba(2, 132, 199, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #38bdf8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .ui-spec-list {
+      list-style: none;
+      font-size: 13.5px;
+      color: #cbd5e1;
+    }
+
+    .ui-spec-list li {
+      margin-bottom: 10px;
+      padding-left: 20px;
+      position: relative;
+    }
+
+    .ui-spec-list li::before {
+      content: "•";
+      color: #38bdf8;
+      font-size: 20px;
+      position: absolute;
+      left: 0;
+      top: -2px;
+    }
+
+    /* Interactive Tablet Screen Prototypes */
+    .screen-bg-splash {
+      background: linear-gradient(135deg, #0c4a6e 0%, #0369a1 40%, #0284c7 100%);
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 30px; text-align: center;
+    }
+
+    .screen-bg-login {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      width: 100%; height: 100%;
+      padding: 24px 36px;
+      display: flex; flex-direction: column;
+    }
+
+    .screen-bg-map {
+      width: 100%; height: 100%;
+      position: relative;
+    }
+
+    .screen-bg-game {
+      width: 100%; height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-play-game {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fff;
+      font-family: 'Outfit', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      border: none;
+      padding: 14px 42px;
+      border-radius: 999px;
+      box-shadow: 0 8px 25px rgba(245, 158, 11, 0.5);
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .btn-play-game:hover { transform: scale(1.05); }
+
+    /* HUD Bar */
+    .top-hud {
+      position: absolute;
+      top: 14px; left: 20px; right: 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      z-index: 10;
+    }
+
+    .hud-chip {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 6px 16px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 700;
+    }
+
+    /* Child card grid */
+    .child-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+      overflow-y: auto;
+      max-height: 70%;
+    }
+
+    .child-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .child-card:hover, .child-card.selected {
+      background: rgba(2, 132, 199, 0.25);
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+    }
+
+    /* Island Map POI Markers */
+    .poi-marker {
+      position: absolute;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid #38bdf8;
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      transition: transform 0.2s;
+    }
+    .poi-marker:hover { transform: scale(1.08); border-color: #fbbf24; }
+
+    /* Audio Speaker Button */
+    .audio-cue-btn {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border: none;
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🎨</div>
+      <div>
+        <div class="brand-title">Diseño de Interfaz Completo & Jugabilidad</div>
+        <div style="font-size: 11px; color: var(--text-muted);">Pantalla a Pantalla • Interacciones TDAH • Suite "Neuroaventura Guardianes de la Isla"</div>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <a href="presentacion_propuesta_juego.html" class="nav-btn">📋 Propuesta General</a>
+      <a href="arquitectura_maestro_esclavo.html" class="nav-btn">📡 Arquitectura Maestro/Esclavo</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero-title">
+      <h1>Recorrido Visual: <span>Etapa por Etapa & Minijuegos</span></h1>
+      <p>
+        Explora la interfaz de usuario real diseñada para las tablets Android de los niños (App Esclavo) y el panel del docente (App Maestro), detallando la jugabilidad, mecánicas de interacción y feedback adaptado a niños de 7 a 10 años con TDAH.
+      </p>
+    </div>
+
+    <!-- Stepper Navigation -->
+    <div class="stepper" id="stepperNav">
+      <button class="step-btn active" onclick="setStep('step-splash')">1. Portada Institucional</button>
+      <button class="step-btn" onclick="setStep('step-login')">2. Inicio de Sesión (Perfiles)</button>
+      <button class="step-btn" onclick="setStep('step-map')">3. Mapa de la Isla (Hub)</button>
+      <button class="step-btn" onclick="setStep('step-ballenas')">4. Avistamiento Ballenas</button>
+      <button class="step-btn" onclick="setStep('step-animales')">5. Animales de la Isla</button>
+      <button class="step-btn" onclick="setStep('step-ambulancia')">6. Misión Imposible (Ambulancia)</button>
+      <button class="step-btn" onclick="setStep('step-acuario')">7. El Acuario Marino</button>
+      <button class="step-btn" onclick="setStep('step-victoria')">8. Fin de Nivel / Rangos</button>
+      <button class="step-btn" onclick="setStep('step-maestro')">9. Panel Maestro (Docente)</button>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- ETAPA 1: PORTADA INSTITUCIONAL / SPLASH SCREEN -->
+    <!-- ============================================== -->
+    <div class="screen-stage active" id="step-splash">
+      <div class="tablet-frame">
+        <div class="tablet-content">
+          <div class="screen-bg-splash">
+            <div style="background: rgba(255,255,255,0.12); padding: 6px 16px; border-radius: 999px; font-size: 11px; margin-bottom: 12px; letter-spacing: 1px;">
+              UNIVERSIDAD SANTO TOMÁS • SECCIONAL TUNJA • DOCTORADO EN PEDAGOGÍA Y NEUROCIENCIA
+            </div>
+            <div style="font-size: 54px; margin-bottom: 6px;">🏝️🐋🦜</div>
+            <h2 style="font-size: 38px; font-weight: 800; color: #fff; text-shadow: 0 4px 12px rgba(0,0,0,0.4); margin-bottom: 6px;">
+              Neuroaventura: Guardianes de la Isla
+            </h2>
+            <p style="font-size: 14px; color: #bae6fd; max-width: 580px; margin-bottom: 24px;">
+              Intervención Educativa Gamificada para el Fortalecimiento Neurocognitivo en Niños con TDAH • Escuela Jacobo Rousseau (Santa Elena, Ecuador)
+            </p>
+            <button class="btn-play-game" onclick="setStep('step-login')">¡ENTRAR A LA ISLA! ▶</button>
+            <div style="position: absolute; bottom: 12px; font-size: 11px; color: #7dd3fc;">
+              Investigadora: Diana Beatriz Gutiérrez Jácome • Versión 1.0 (Android Tablet)
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-desc">
+        <div class="card">
+          <h3><span class="pill-tag">Propósito de Interfaz</span> Pantalla de Inicio Institucional</h3>
+          <ul class="ui-spec-list">
+            <li><b>Acreditación Académica y Ética:</b> Muestra con rigor y elegancia los sellos institucionales de la Universidad Santo Tomás, el Doctorado en Pedagogía y Neurociencia, y la Escuela Jacobo Rousseau.</li>
+            <li><b>Carga Visual Cálida y Amigable:</b> Tonos celestes y dorados con ilustraciones llamativas que captan la curiosidad sin desbordar con animaciones caóticas.</li>
+            <li><b>Botón de Inicio Táctil Extragrande:</b> Fácil de pulsar en tablets para niños con dificultades en motricidad fina o impulsividad.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="pill-tag">Detalles de Jugabilidad</span> Interacción Inicial</h3>
+          <ul class="ui-spec-list">
+            <li><b>Música de Fondo Adaptada:</b> Paisaje sonoro acústico (sonidos suaves de oleaje de Santa Elena y notas cálidas de marimba/guitarra) diseñado para modular el estado de alerta del niño con TDAH.</li>
+            <li><b>Locución de Bienvenida:</b> Voz amigable en español latino: <i>"¡Hola explorador! Bienvenido a Neuroaventura, la reserva ecológica donde ayudaremos a proteger la isla."</i></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- ETAPA 2: INICIO DE SESIÓN / SELECCIÓN DE NIÑO -->
+    <!-- ============================================== -->
+    <div class="screen-stage" id="step-login">
+      <div class="tablet-frame">
+        <div class="tablet-content">
+          <div class="screen-bg-login">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <div>
+                <h3 style="font-size: 20px; font-weight: 800; color: #38bdf8;">¿Quién eres, Explorador?</h3>
+                <p style="font-size: 12px; color: #94a3b8;">Toca tu carné asignado para continuar tu aventura</p>
+              </div>
+              <div class="hud-chip" style="background: rgba(16,185,129,0.2); border-color: rgba(52,211,153,0.4); color: #34d399;">
+                🟢 Conectado al Maestro (Aula 01)
+              </div>
+            </div>
+
+            <!-- Grid of 10 Children Profiles -->
+            <div class="child-grid">
+              <div class="child-card selected" onclick="selectChild(this, 'Niño 01', 'Ballena')">
+                <div style="font-size: 32px;">🐋</div>
+                <div style="font-weight: 700; font-size: 12px;">Niño 01</div>
+                <div style="font-size: 10px; color: #fbbf24;">⭐⭐⭐ (15 pts)</div>
+              </div>
+              <div class="child-card" onclick="selectChild(this, 'Niño 02', 'Tucán')">
+                <div style="font-size: 32px;">🦜</div>
+                <div style="font-weight: 700; font-size: 12px;">Niño 02</div>
+                <div style="font-size: 10px; color: #fbbf24;">⭐⭐ (10 pts)</div>
+              </div>
+              <div class="child-card" onclick="selectChild(this, 'Niño 03', 'Tortuga')">
+                <div style="font-size: 32px;">🐢</div>
+                <div style="font-weight: 700; font-size: 12px;">Niño 03</div>
+                <div style="font-size: 10px; color: #fbbf24;">⭐⭐⭐ (18 pts)</div>
+              </div>
+              <div class="child-card" onclick="selectChild(this, 'Niño 04', 'Delfín')">
+                <div style="font-size: 32px;">🐬</div>
+                <div style="font-weight: 700; font-size: 12px;">Niño 04</div>
+                <div style="font-size: 10px; color: #94a3b8;">Nuevo Perfil</div>
+              </div>
+              <div class="child-card" onclick="selectChild(this, 'Niño 05', 'Mono')">
+                <div style="font-size: 32px;">🐒</div>
+                <div style="font-weight: 700; font-size: 12px;">Niño 05</div>
+                <div style="font-size: 10px; color: #fbbf24;">⭐ (8 pts)</div>
+              </div>
+              <div class="child-card" onclick="selectChild(this, 'Niño 06', 'Jaguar')">
+                <div style="font-size: 32px;">🐆</div>
+                <div style="font-weight: 700; font-size: 12px;">Niño 06</div>
+                <div style="font-size: 10px; color: #fbbf24;">⭐⭐ (12 pts)</div>
+              </div>
+              <div class="child-card" onclick="selectChild(this, 'Niño 07', 'Cangrejo')">
+                <div style="font-size: 32px;">🦀</div>
+                <div style="font-weight: 700; font-size: 12px;">Niño 07</div>
+                <div style="font-size: 10px; color: #94a3b8;">Nuevo Perfil</div>
+              </div>
+              <div class="child-card" onclick="selectChild(this, 'Niño 08', 'Gaviota')">
+                <div style="font-size: 32px;">🐦</div>
+                <div style="font-weight: 700; font-size: 12px;">Niño 08</div>
+                <div style="font-size: 10px; color: #fbbf24;">⭐⭐⭐ (20 pts)</div>
+              </div>
+              <div class="child-card" onclick="selectChild(this, 'Niño 09', 'Pez Payaso')">
+                <div style="font-size: 32px;">🐠</div>
+                <div style="font-weight: 700; font-size: 12px;">Niño 09</div>
+                <div style="font-size: 10px; color: #fbbf24;">⭐ (5 pts)</div>
+              </div>
+              <div class="child-card" onclick="selectChild(this, 'Niño 10', 'Iguana')">
+                <div style="font-size: 32px;">🦎</div>
+                <div style="font-weight: 700; font-size: 12px;">Niño 10</div>
+                <div style="font-size: 10px; color: #fbbf24;">⭐⭐ (10 pts)</div>
+              </div>
+            </div>
+
+            <div style="margin-top: 14px; display: flex; justify-content: space-between; align-items: center;">
+              <span id="childSelectedText" style="font-size: 13px; color: #38bdf8; font-weight: 600;">Seleccionado: Niño 01 (Ballena)</span>
+              <button class="btn-play-game" style="font-size: 15px; padding: 10px 28px;" onclick="setStep('step-map')">CONTINUAR MISIÓN ▶</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-desc">
+        <div class="card">
+          <h3><span class="pill-tag">UX Inclusiva</span> Identificación sin Contraseñas</h3>
+          <ul class="ui-spec-list">
+            <li><b>Codificación Ética (Consentimiento Informado):</b> Los datos no exhiben apellidos ni diagnósticos médicos en pantalla para proteger la privacidad del menor dentro del aula de clase.</li>
+            <li><b>Reconocimiento por Avatar Animal:</b> Cada niño memoriza fácilmente su número y animal asignado (ej. <i>"Yo soy el Niño 03, la tortuguita"</i>), facilitando el inicio autónomo sin que el docente tenga que teclear credenciales en cada una de las 10 tablets.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="pill-tag">Handshake en Red Local</span> Sincronización con el Maestro</h3>
+          <ul class="ui-spec-list">
+            <li>Al tocar su avatar, la tablet consulta en milisegundos a la <b>App Maestro</b> mediante WebSocket/HTTP local.</li>
+            <li>El maestro devuelve la semana actual (1 a 12), las estrellas previas y desbloquea los niveles que el niño ya ha conquistado, permitiéndole continuar su progreso sin repetir innecesariamente.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- ETAPA 3: MAPA DE LA ISLA (HUB PRINCIPAL) -->
+    <!-- ============================================== -->
+    <div class="screen-stage" id="step-map">
+      <div class="tablet-frame">
+        <div class="tablet-content">
+          <div class="screen-bg-map">
+            <img src="neuroaventura_island_map.jpg" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='https://placehold.co/1000x560/1e293b/38bdf8?text=Mapa+de+la+Isla'">
+            
+            <!-- Top HUD -->
+            <div class="top-hud">
+              <div class="hud-chip">
+                <span>🧒</span>
+                <span>Niño 01 (Explorador)</span>
+              </div>
+              <div class="hud-chip" style="background: rgba(245,158,11,0.2); border-color: rgba(245,158,11,0.4); color: #fbbf24;">
+                <span>⭐ Puntos: 45</span>
+                <span>• Rango: Observador Atento</span>
+              </div>
+              <div class="hud-chip" style="cursor: pointer;" onclick="setStep('step-login')">
+                <span>🚪 Salir</span>
+              </div>
+            </div>
+
+            <!-- POI 1: Ballenas -->
+            <div class="poi-marker" style="top: 25%; right: 18%;" onclick="setStep('step-ballenas')">
+              <span style="font-size: 22px;">🐋</span>
+              <div>
+                <div style="font-size: 11px; font-weight: 800; color: #fff;">Mirador de Ballenas</div>
+                <div style="font-size: 9px; color: #38bdf8;">Atención Sostenida • Nivel 3</div>
+              </div>
+              <span style="color: #fbbf24; font-size: 11px;">⭐⭐⭐</span>
+            </div>
+
+            <!-- POI 2: Animales -->
+            <div class="poi-marker" style="bottom: 22%; right: 28%;" onclick="setStep('step-animales')">
+              <span style="font-size: 22px;">🦜</span>
+              <div>
+                <div style="font-size: 11px; font-weight: 800; color: #fff;">Bosque de Animales</div>
+                <div style="font-size: 9px; color: #34d399;">Memoria de Trabajo • Nivel 2</div>
+              </div>
+              <span style="color: #fbbf24; font-size: 11px;">⭐⭐</span>
+            </div>
+
+            <!-- POI 3: Ambulancia -->
+            <div class="poi-marker" style="top: 24%; left: 32%;" onclick="setStep('step-ambulancia')">
+              <span style="font-size: 22px;">🚑</span>
+              <div>
+                <div style="font-size: 11px; font-weight: 800; color: #fff;">Ruta de Emergencia</div>
+                <div style="font-size: 9px; color: #fbbf24;">Control Inhibitorio • Nivel 1</div>
+              </div>
+              <span style="color: #fbbf24; font-size: 11px;">⭐</span>
+            </div>
+
+            <!-- POI 4: Acuario -->
+            <div class="poi-marker" style="bottom: 25%; left: 16%;" onclick="setStep('step-acuario')">
+              <span style="font-size: 22px;">🐬</span>
+              <div>
+                <div style="font-size: 11px; font-weight: 800; color: #fff;">Acuario Marino</div>
+                <div style="font-size: 9px; color: #c084fc;">Actualización de Memoria</div>
+              </div>
+              <span style="color: #94a3b8; font-size: 11px;">🔒 Bloqueado</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-desc">
+        <div class="card">
+          <h3><span class="pill-tag">Diseño de Interfaz</span> Mapa No Lineal de Libre Elección</h3>
+          <ul class="ui-spec-list">
+            <li><b>Sensación de Agencia y Autonomía:</b> En la reunión, Tommy y Diana acordaron que el niño no debe sentirse forzado a una secuencia rígida si un día se cansa de una mecánica. Puede elegir entre los biomas desbloqueados.</li>
+            <li><b>Indicadores Visuales Inmediatos:</b> Marcadores flotantes con estrellas acumuladas, etiqueta de función cognitiva y estado de candado para los niveles subsiguientes.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="pill-tag">Jugabilidad</span> Gamificación Espacial</h3>
+          <ul class="ui-spec-list">
+            <li>Tocar cualquier marcador reproduce un sonido característico (canto de ballena, sirena suave de rescate, salpicadura de agua) y despliega la ficha de misión con botón <i>"Iniciar Reto"</i>.</li>
+            <li>Los biomas reflejan los 4 entornos costeros de la península de Santa Elena, integrando identidad geográfica local.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- ETAPA 4: MINIJUEGO 1 - AVISTAMIENTO BALLENAS -->
+    <!-- ============================================== -->
+    <div class="screen-stage" id="step-ballenas">
+      <div class="tablet-frame">
+        <div class="tablet-content">
+          <div class="screen-bg-game">
+            <img src="whale_watching_gameplay.jpg" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='https://placehold.co/1000x560/1e293b/38bdf8?text=Avistamiento+de+Ballenas'">
+            
+            <!-- In-Game HUD overlay -->
+            <div class="top-hud">
+              <div class="hud-chip">
+                <span>🐋 Ballenas: 8 / 10</span>
+              </div>
+              <div class="hud-chip" style="background: rgba(16,185,129,0.25); color: #34d399;">
+                <span>⏱️ Tiempo: 01:15 / 02:00</span>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button class="audio-cue-btn" title="Repetir Instrucción" onclick="alert('Voz: ¡Permanece atento! Toma foto solo a las ballenas. No toques gaviotas ni tortugas.')">🔊</button>
+                <div class="hud-chip" style="cursor: pointer;" onclick="setStep('step-map')">⏸️ Pausa</div>
+              </div>
+            </div>
+
+            <!-- Tap Interaction Demonstration Box -->
+            <div style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.8); border: 1px solid rgba(56,189,248,0.4); border-radius: 999px; padding: 10px 24px; font-size: 13px; color: #bae6fd; backdrop-filter: blur(8px); text-align: center;">
+              👆 <b>Interacción Táctil:</b> Toca la pantalla cuando la ballena salta. Se registra latencia exacta en milisegundos.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-desc">
+        <div class="card">
+          <h3><span class="pill-tag">Función Neurocognitiva</span> Atención Sostenida (Paradigma CPT)</h3>
+          <ul class="ui-spec-list">
+            <li><b>Estímulo Diana (Go):</b> Ballena jorobada emergiendo del mar con chorro de agua. Exposición calibrada según el nivel (2.5s en Nivel 1 bajando hasta 1.0s en Nivel 5).</li>
+            <li><b>Distractores Visuales (No-Go):</b> Gaviotas cruzando el cielo, tortugas marinas nadando y boyas. Tocar un distractor cuenta como <b>Falsa Alarma (Error de Comisión)</b>, indicando impulsividad visual.</li>
+            <li><b>Omisiones:</b> Si la ballena se sumerge sin ser tocada, se registra <b>Error de Omisión</b> (lapsos atencionales).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="pill-tag">Jugabilidad & Telemetría</span> Mecánica de Fotografía Ecológica</h3>
+          <ul class="ui-spec-list">
+            <li><b>Feedback Multisensorial Satisfactorio:</b> Al acertar, se produce un efecto visual de flash fotográfico y un suave sonido de obturador <i>"¡Click! ¡Gran foto!"</i>, otorgando micro-recompensas dopaminérgicas.</li>
+            <li><b>Cálculo de Tiempos de Reacción:</b> El reloj de precisión mide el tiempo exacto entre la aparición del sprite y el toque en pantalla. Calcula la media (TR medio) y la variabilidad intra-sujeto (desviación estándar), parámetro clave en TDAH.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- ETAPA 5: MINIJUEGO 2 - ANIMALES DE LA ISLA -->
+    <!-- ============================================== -->
+    <div class="screen-stage" id="step-animales">
+      <div class="tablet-frame">
+        <div class="tablet-content">
+          <div class="screen-bg-game">
+            <img src="animals_gameplay.jpg" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='https://placehold.co/1000x560/1e293b/34d399?text=Los+Animales+de+la+Isla'">
+            
+            <div class="top-hud">
+              <div class="hud-chip">
+                <span>🦜 Nivel 2 • Secuencia de 3 Animales</span>
+              </div>
+              <div class="hud-chip" style="background: rgba(245,158,11,0.25); color: #fbbf24;">
+                <span>⭐ Puntos: 10/10</span>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button class="audio-cue-btn" title="Repetir Sonidos" onclick="alert('Reproduciendo de nuevo la secuencia de sonidos: Tucán... luego Mono... luego Jaguar.')">🔁</button>
+                <div class="hud-chip" style="cursor: pointer;" onclick="setStep('step-map')">⏸️ Pausa</div>
+              </div>
+            </div>
+
+            <div style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.85); border: 1px solid rgba(52,211,153,0.4); border-radius: 999px; padding: 10px 24px; font-size: 13px; color: #a7f3d0; backdrop-filter: blur(8px);">
+              🎵 <b>Fase de Reproducción:</b> Arrastra o pulsa los animales en el orden [1] [2] [3] en que cantaron.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-desc">
+        <div class="card">
+          <h3><span class="pill-tag">Función Neurocognitiva</span> Memoria de Trabajo Auditivo-Secuencial</h3>
+          <ul class="ui-spec-list">
+            <li><b>Disociación Temporal Sonido-Imagen:</b> A diferencia del APK anterior de referencia, aquí el sonido suena primero con la pantalla en reposo (avatar escuchando). El niño se ve forzado a retener activamente la información fonológica en su memoria de trabajo antes de ver las imágenes.</li>
+            <li><b>Span Progresivo:</b> Comienza en 2 sonidos y avanza hasta 4-5 estímulos en secuencias complejas.</li>
+            <li><b>Distractores Categoriales:</b> En pantalla aparecen tarjetas con animales que NO sonaron, requiriendo discriminación visual y control de intrusiones.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="pill-tag">Jugabilidad & Telemetría</span> Indicadores Registrados</h3>
+          <ul class="ui-spec-list">
+            <li><b>Secuencia Correcta:</b> Verifica si el animal fue colocado en la posición temporal precisa (1°, 2° o 3°).</li>
+            <li><b>Inversión de Orden:</b> Si recordó los animales pero en orden alterado (ej. puso el 2° en lugar del 1°), se cuantifica como fallo de memoria secuencial.</li>
+            <li><b>Botón de Ayuda (Replay):</b> Puede solicitar escuchar los sonidos nuevamente; cada uso se registra automáticamente en la base de datos como variable auxiliar para el estudio.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- ETAPA 6: MINIJUEGO 3 - MISIÓN IMPOSIBLE -->
+    <!-- ============================================== -->
+    <div class="screen-stage" id="step-ambulancia">
+      <div class="tablet-frame">
+        <div class="tablet-content">
+          <div class="screen-bg-game">
+            <img src="ambulance_gameplay.jpg" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='https://placehold.co/1000x560/1e293b/fbbf24?text=Mision+Imposible+Ambulancia'">
+            
+            <div class="top-hud">
+              <div class="hud-chip">
+                <span>🚑 Misión: Rescatar a la Tortuguita</span>
+              </div>
+              <div class="hud-chip" style="background: rgba(16,185,129,0.25); color: #34d399;">
+                <span>🔋 Eco-Energía: 100%</span>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button class="audio-cue-btn" title="Instrucción de Ruta" onclick="alert('Voz: ¡Semáforo en rojo y tortuguita cruzando! Detén la ambulancia y espera la señal verde.')">🔊</button>
+                <div class="hud-chip" style="cursor: pointer;" onclick="setStep('step-map')">⏸️ Pausa</div>
+              </div>
+            </div>
+
+            <div style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.85); border: 1px solid rgba(245,158,11,0.4); border-radius: 999px; padding: 10px 24px; font-size: 13px; color: #fde68a; backdrop-filter: blur(8px);">
+              🛑 <b>Control Inhibitorio:</b> La luz roja exige FRENAR y ESPERAR. Suprime la urgencia de acelerar.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-desc">
+        <div class="card">
+          <h3><span class="pill-tag">Función Neurocognitiva</span> Control Inhibitorio & Stop-Signal</h3>
+          <ul class="ui-spec-list">
+            <li><b>Inhibición de Respuesta Automática:</b> Entrena los circuitos frontoestriatales y la corteza prefrontal inferior derecha. El niño debe resistir el deseo impulsivo de avanzar rápido para llegar a la meta.</li>
+            <li><b>Paradigma Stop-Signal Dinámico:</b> La ambulancia va a velocidad de crucero con semáforo verde; súbitamente la señal cambia a amarillo/rojo con cruce imprevisto de animales en el paso cebra, obligando a cancelar la acción motora en curso.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="pill-tag">Manejo No Punitivo</span> "Eco-Energía" en Lugar de Choques</h3>
+          <ul class="ui-spec-list">
+            <li><b>Cero Traumas ni Pacientes Heridos:</b> Si el niño cruza en rojo o comete errores reiterados, la ambulancia se queda sin eco-combustible limpio y entra amablemente a la estación de servicio para recargar.</li>
+            <li><b>Telemetría Registrada:</b> Tiempo de parada (latencia Stop-Signal), detenciones correctas No-Go, errores de comisión (cruces imprudentes) y respuestas anticipadas.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- ETAPA 7: MINIJUEGO 4 - EL ACUARIO MARINO -->
+    <!-- ============================================== -->
+    <div class="screen-stage" id="step-acuario">
+      <div class="tablet-frame">
+        <div class="tablet-content">
+          <div class="screen-bg-game">
+            <img src="aquarium_gameplay.jpg" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='https://placehold.co/1000x560/1e293b/c084fc?text=El+Acuario+Marino'">
+            
+            <div class="top-hud">
+              <div class="hud-chip">
+                <span>🐬 Acuario: Cuidados del Delfín Fini</span>
+              </div>
+              <div class="hud-chip" style="background: rgba(168,85,247,0.25); color: #c084fc;">
+                <span>❤️ Felicidad: 100%</span>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button class="audio-cue-btn" title="Repetir Lista" onclick="alert('Voz: Primero comida de camarón, segundo encender oxigenador, tercero aplicar gotas de vitaminas.')">🔊</button>
+                <div class="hud-chip" style="cursor: pointer;" onclick="setStep('step-map')">⏸️ Pausa</div>
+              </div>
+            </div>
+
+            <div style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.85); border: 1px solid rgba(192,132,252,0.4); border-radius: 999px; padding: 10px 24px; font-size: 13px; color: #e9d5ff; backdrop-filter: blur(8px);">
+              📋 <b>Actualización de Memoria (Updating):</b> Ejecuta los cuidados en orden. Adapta tu plan si surge una emergencia.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-desc">
+        <div class="card">
+          <h3><span class="pill-tag">Función Neurocognitiva</span> Memoria de Trabajo & Actualización (Updating)</h3>
+          <ul class="ui-spec-list">
+            <li><b>Mantenimiento Activo de Instrucciones:</b> Se le presentan 3 a 4 órdenes verbales y visuales que luego desaparecen. El niño debe retenerlas mientras manipula las herramientas de la bandeja inferior.</li>
+            <li><b>Modificación de Metas ante Cambios Imprevistos:</b> En fases avanzadas, surge un evento sorpresivo: *"¡El filtro del agua se saturó! Límpialo antes de dar la vitamina"*. El niño debe suprimir la instrucción anterior y reordenar mentalmente el plan de acción.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="pill-tag">Jugabilidad & Estética</span> Cuidado de Criaturas Marinas</h3>
+          <ul class="ui-spec-list">
+            <li><b>Herramientas Táctiles:</b> Bandeja con iconos grandes y claros: Cuenco de Comida, Oxigenador, Gotero de Vitaminas, Cepillo de Limpieza y Termómetro.</li>
+            <li><b>Retroalimentación Afectiva:</b> El delfín o la tortuga nadan alegremente y emiten burbujas cuando reciben el cuidado correcto, fortaleciendo la empatía y la autorregulación emocional del estudiante.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- ETAPA 8: FIN DE NIVEL / RANGOS DE GUARDIÁN -->
+    <!-- ============================================== -->
+    <div class="screen-stage" id="step-victoria">
+      <div class="tablet-frame">
+        <div class="tablet-content">
+          <div class="screen-bg-splash" style="background: radial-gradient(circle, #1e1b4b 0%, #0f172a 100%);">
+            <div style="font-size: 58px; margin-bottom: 8px;">👑✨</div>
+            <h2 style="font-size: 32px; font-weight: 800; color: #fbbf24; margin-bottom: 6px;">¡NUEVO RANGO DESBLOQUEADO!</h2>
+            <div style="font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 12px;">
+              🎖️ Guardián del Autocontrol
+            </div>
+            <p style="font-size: 14px; color: #cbd5e1; max-width: 520px; margin-bottom: 20px;">
+              ¡Completaste exitosamente la Ruta de Emergencia respetando todos los semáforos y salvando a la fauna de la isla!
+            </p>
+
+            <div style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); border-radius: 16px; padding: 14px 28px; display: flex; gap: 30px; margin-bottom: 24px;">
+              <div>
+                <div style="font-size: 11px; color: #94a3b8;">Puntos Obtenidos</div>
+                <div style="font-size: 26px; font-weight: 800; color: #fbbf24;">+10 Pts</div>
+              </div>
+              <div>
+                <div style="font-size: 11px; color: #94a3b8;">Calificación</div>
+                <div style="font-size: 26px; font-weight: 800; color: #38bdf8;">⭐⭐⭐</div>
+              </div>
+              <div>
+                <div style="font-size: 11px; color: #94a3b8;">Frenadas No-Go</div>
+                <div style="font-size: 26px; font-weight: 800; color: #34d399;">100% Exitosas</div>
+              </div>
+            </div>
+
+            <button class="btn-play-game" onclick="setStep('step-map')">CONTINUAR EN EL MAPA ▶</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-desc">
+        <div class="card">
+          <h3><span class="pill-tag">Refuerzo Positivo</span> Sistema de Reconocimiento Gradual</h3>
+          <ul class="ui-spec-list">
+            <li><b>Escalafón de Guardianes:</b> El niño transita de <i>Explorador Inicial</i> a <i>Observador Atento</i>, <i>Guardián de la Memoria</i>, <i>Guardián del Autocontrol</i> hasta el título máximo: <i>Protector de NeuroAventura</i>.</li>
+            <li><b>Impacto en Autoeficacia:</b> Para niños con TDAH habituados al regaño o al fracaso escolar en tareas tradicionales, estas pantallas generan orgullo, fortalecen el autoconcepto positivo y fomentan el compromiso con el tratamiento.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="pill-tag">Transmisión de Datos</span> Registro Inmediato en Servidor</h3>
+          <ul class="ui-spec-list">
+            <li>Al mostrarse la animación de victoria, la tablet envía en segundo plano el registro al Maestro con el tiempo total, número de intentos requeridos y aciertos.</li>
+            <li>En la pantalla del docente se actualiza instantáneamente el resumen sin que el niño perciba que está siendo evaluado clínicamente.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- ETAPA 9: PANEL MAESTRO (DOCENTE / INVESTIGADOR) -->
+    <!-- ============================================== -->
+    <div class="screen-stage" id="step-maestro">
+      <div class="tablet-frame">
+        <div class="tablet-content">
+          <div class="screen-bg-login" style="padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; margin-bottom: 14px;">
+              <div>
+                <b style="font-size: 16px; color: #38bdf8;">PANEL DE CONTROL DEL DOCENTE (APP MAESTRO)</b>
+                <div style="font-size: 11px; color: #94a3b8;">Escuela Jacobo Rousseau • Intervención Semana 3 de 12</div>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button class="btn-action" style="background: #10b981; font-size: 12px; padding: 6px 14px;" onclick="alert('Exportando dataset completo a CSV...')">📥 Descargar CSV Jamovi</button>
+                <button class="btn-action" style="background: #475569; font-size: 12px; padding: 6px 14px;" onclick="setStep('step-splash')">Cerrar Sesión</button>
+              </div>
+            </div>
+
+            <!-- Real-time classroom grid -->
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; overflow-y: auto;">
+              <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(56,189,248,0.3); border-radius: 10px; padding: 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700;">
+                  <span>Niño 01 (Carlos)</span>
+                  <span style="color: #34d399;">● En Línea</span>
+                </div>
+                <div style="font-size: 11px; color: #94a3b8; margin: 4px 0;">Juego: Ballenas (Nivel 3)</div>
+                <div style="font-size: 11px; color: #cbd5e1;">Aciertos: 12 | Comisiones: 1 | TR: 465ms</div>
+                <div style="margin-top: 6px; font-size: 10px; color: #fbbf24;">Intento 1/5 • Puntos: 9</div>
+              </div>
+
+              <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(52,211,153,0.3); border-radius: 10px; padding: 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700;">
+                  <span>Niño 02 (Elena)</span>
+                  <span style="color: #34d399;">● En Línea</span>
+                </div>
+                <div style="font-size: 11px; color: #94a3b8; margin: 4px 0;">Juego: Animales (Nivel 2)</div>
+                <div style="font-size: 11px; color: #cbd5e1;">Span: 3/3 | Inversiones: 0 | Ayudas: 1</div>
+                <div style="margin-top: 6px; font-size: 10px; color: #34d399;">¡Nivel Superado! (10 pts)</div>
+              </div>
+
+              <div style="background: rgba(255,255,255,0.04); border: 1px solid rgba(245,158,11,0.3); border-radius: 10px; padding: 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700;">
+                  <span>Niño 03 (Mateo)</span>
+                  <span style="color: #34d399;">● En Línea</span>
+                </div>
+                <div style="font-size: 11px; color: #94a3b8; margin: 4px 0;">Juego: Ambulancia (Nivel 1)</div>
+                <div style="font-size: 11px; color: #cbd5e1;">Frenadas Go/No-Go: 6 de 8</div>
+                <div style="margin-top: 6px; font-size: 10px; color: #fbbf24;">Intento 3/5 • Eco-Energía OK</div>
+              </div>
+            </div>
+
+            <!-- Bottom Tools -->
+            <div style="margin-top: 14px; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
+              <span><b>Modo Altas Capacidades:</b> <input type="checkbox" id="highIqCheck"> Aumentar velocidad y densidad de distractores (+30%)</span>
+              <span style="color: #94a3b8;">Base de datos local: 184 registros guardados • 0 errores de sincronización</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-desc">
+        <div class="card">
+          <h3><span class="pill-tag">Control Docente</span> Supervisión No Invasiva</h3>
+          <ul class="ui-spec-list">
+            <li><b>El Maestro NO juega:</b> Es un monitor de control y recolección de datos diseñado para que el docente o la investigadora observe en vivo a los 10-15 estudiantes simultáneamente.</li>
+            <li><b>Detección Temprana de Frustración:</b> Si un niño alcanza el 4° intento sin superar el nivel, la tarjeta se ilumina en amarillo para que el docente pueda acercarse a brindar mediación pedagógica.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3><span class="pill-tag">Ciencia & Análisis</span> Preparación para Jamovi y NVivo</h3>
+          <ul class="ui-spec-list">
+            <li><b>Exportación en 1 Clic:</b> Genera el dataset limpio listo para abrir en Jamovi y ejecutar pruebas <i>T de Student pareadas</i> o <i>ANOVA de medidas repetidas</i> (Semanas 1 a 12).</li>
+            <li><b>Campo de Notas de Observación:</b> Permite tipear anotaciones cualitativas (*"Niño 03 mostró mayor control de impulsos hoy"*) para exportar a NVivo.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer style="text-align: center; margin-top: 40px; color: var(--text-muted); font-size: 13px;">
+    Diseño de Interfaz & Jugabilidad • Tesis Doctoral TDAH • Santa Elena, Ecuador
+  </footer>
+
+  <script>
+    function setStep(stepId) {
+      document.querySelectorAll('.screen-stage').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.step-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(stepId).classList.add('active');
+
+      const buttons = document.querySelectorAll('.step-btn');
+      buttons.forEach(b => {
+        if (b.getAttribute('onclick').includes(stepId)) {
+          b.classList.add('active');
+        }
+      });
+    }
+
+    function selectChild(el, name, animal) {
+      document.querySelectorAll('.child-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      document.getElementById('childSelectedText').innerText = `Seleccionado: ${name} (${animal})`;
+    }
+  </script>
+</body>
+</html>

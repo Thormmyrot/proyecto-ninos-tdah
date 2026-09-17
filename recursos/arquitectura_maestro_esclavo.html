@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arquitectura Maestro-Esclavo, Conectividad y Base de Datos | Proyecto TDAH</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-glow: rgba(2, 132, 199, 0.35);
+      --secondary: #10b981;
+      --accent: #f59e0b;
+      --purple: #8b5cf6;
+      --bg: #0b1120;
+      --card-bg: rgba(30, 41, 59, 0.75);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #0b1120 0%, #111827 50%, #1e1b4b 100%);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 60px;
+    }
+
+    h1, h2, h3, h4 { font-family: 'Outfit', sans-serif; }
+    code, pre { font-family: 'JetBrains Mono', monospace; }
+
+    header {
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--card-border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 12px;
+    }
+
+    .nav-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--card-border);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+      background: #0284c7;
+      border-color: #38bdf8;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 40px auto 0;
+      padding: 0 24px;
+    }
+
+    .hero-box {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .hero-box h1 {
+      font-size: 40px;
+      font-weight: 800;
+      margin-bottom: 14px;
+      letter-spacing: -0.5px;
+    }
+
+    .hero-box h1 span {
+      background: linear-gradient(90deg, #38bdf8, #34d399, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-box p {
+      font-size: 17px;
+      color: var(--text-muted);
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 12px;
+      overflow-x: auto;
+    }
+
+    .tab-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .tab-item.active {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #fff;
+      border-color: #38bdf8;
+      box-shadow: 0 4px 15px rgba(14, 165, 233, 0.4);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 26px;
+    }
+
+    .card-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    /* Architecture Visual Diagram */
+    .network-diagram {
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid rgba(56, 189, 248, 0.3);
+      border-radius: var(--radius);
+      padding: 30px;
+      margin-bottom: 28px;
+      position: relative;
+    }
+
+    .node-master {
+      background: linear-gradient(135deg, #0369a1, #0284c7);
+      border: 2px solid #38bdf8;
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 460px;
+      margin: 0 auto 30px;
+      text-align: center;
+      box-shadow: 0 0 30px rgba(56, 189, 248, 0.35);
+    }
+
+    .slaves-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .node-slave {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 12px;
+      padding: 14px 18px;
+      width: 190px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .network-line {
+      text-align: center;
+      font-size: 13px;
+      color: #38bdf8;
+      margin-bottom: 20px;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    /* Sequence Flow */
+    .flow-step {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 18px;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 16px;
+      border-radius: 12px;
+      border-left: 4px solid #0284c7;
+    }
+
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #0284c7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    /* Live Interactive Telemetry Preview */
+    .telemetry-monitor {
+      background: #090d16;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+      font-size: 13px;
+    }
+
+    .table-telemetry {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    .table-telemetry th, .table-telemetry td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .table-telemetry th {
+      color: #38bdf8;
+      font-size: 12px;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .badge-status {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .status-online { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .status-playing { background: rgba(2, 132, 199, 0.2); color: #38bdf8; }
+    .status-done { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+
+    .btn-action {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn-action:hover { opacity: 0.9; }
+
+    footer {
+      text-align: center;
+      margin-top: 50px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">📡</div>
+      <div>
+        <div class="brand-title">Sistema Maestro-Esclavo & Telemetría TDAH</div>
+        <div style="font-size: 11px; color: var(--text-muted);">Arquitectura de Red Local • Inicio de Sesión • Sincronización Jamovi</div>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="presentacion_propuesta_juego.html" class="nav-btn">⬅ Volver a Presentación General</a>
+      <a href="diseno_interfaz_completo.html" class="nav-btn" style="background: #10b981; border-color: #34d399;">🎮 Ver Diseño Completo de Pantallas</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero-box">
+      <h1>Arquitectura <span>Maestro (Docente)</span> & <span>Esclavos (Estudiantes)</span></h1>
+      <p>
+        Solución integral de conectividad local (100% offline, sin necesidad de internet), protocolo de sincronización bidireccional, inicio de sesión por perfiles de niños y base de datos relacional para exportación directa a Jamovi.
+      </p>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div class="tabs-bar">
+      <div class="tab-item active" onclick="showTab('tab-topologia')">🌐 1. Red Local & Conectividad</div>
+      <div class="tab-item" onclick="showTab('tab-handshake')">🔑 2. Inicio de Sesión & Flujo</div>
+      <div class="tab-item" onclick="showTab('tab-database')">💾 3. Esquema de Base de Datos</div>
+      <div class="tab-item" onclick="showTab('tab-masterapp')">📱 4. App Maestro (Dashboard)</div>
+      <div class="tab-item" onclick="showTab('tab-jamovi')">📊 5. Exportación a Jamovi / NVivo</div>
+    </div>
+
+    <!-- TAB 1: RED LOCAL & CONECTIVIDAD -->
+    <div class="panel active" id="tab-topologia">
+      <div class="network-diagram">
+        <div class="node-master">
+          <div style="font-size: 28px; margin-bottom: 6px;">📱 MASTER (Dispositivo del Docente)</div>
+          <div style="font-weight: 700; font-size: 16px; color: #e0f2fe;">App Maestro / Servidor Local Socket-HTTP</div>
+          <div style="font-size: 12px; color: #bae6fd; margin-top: 4px;">IP: 192.168.43.1 (Hotspot WiFi) o IP LAN de Aula</div>
+          <div style="display: flex; justify-content: center; gap: 8px; margin-top: 10px;">
+            <span class="badge-status status-online">Punto de Acceso Activo</span>
+            <span class="badge-status status-online">SQLite Central</span>
+          </div>
+        </div>
+
+        <div class="network-line">
+          ▼ ▼ ▼ CONEXIÓN LOCAL WI-FI / WEBSOCKET (CERO CONSUMO DE INTERNET) ▼ ▼ ▼
+        </div>
+
+        <div class="slaves-row">
+          <div class="node-slave">
+            <div style="font-size: 22px;">🧒</div>
+            <div style="font-weight: 700; font-size: 13px;">Esclavo 1: Niño 01</div>
+            <div style="font-size: 11px; color: #94a3b8;">Tablet A • Ballenas N2</div>
+            <div style="margin-top: 6px;"><span class="badge-status status-playing">Jugando (TR: 480ms)</span></div>
+          </div>
+          <div class="node-slave">
+            <div style="font-size: 22px;">👧</div>
+            <div style="font-weight: 700; font-size: 13px;">Esclavo 2: Niño 02</div>
+            <div style="font-size: 11px; color: #94a3b8;">Tablet B • Animales N1</div>
+            <div style="margin-top: 6px;"><span class="badge-status status-playing">Jugando (Span: 2)</span></div>
+          </div>
+          <div class="node-slave">
+            <div style="font-size: 22px;">👦</div>
+            <div style="font-weight: 700; font-size: 13px;">Esclavo 3: Niño 03</div>
+            <div style="font-size: 11px; color: #94a3b8;">Tablet C • Ambulancia N3</div>
+            <div style="margin-top: 6px;"><span class="badge-status status-done">Completado (10 pts)</span></div>
+          </div>
+          <div class="node-slave" style="border-style: dashed; opacity: 0.75;">
+            <div style="font-size: 22px;">🧒</div>
+            <div style="font-weight: 700; font-size: 13px;">Esclavos 4 ... 15</div>
+            <div style="font-size: 11px; color: #94a3b8;">Hasta 15 Participantes</div>
+            <div style="margin-top: 6px;"><span class="badge-status status-online">Conectados en Red</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <div class="icon-badge" style="background: rgba(2,132,199,0.2); color: #38bdf8;">📶</div>
+            ¿Cómo se Conectan sin Internet?
+          </div>
+          <p style="font-size: 14px; color: #cbd5e1; margin-bottom: 12px;">
+            El mayor desafío en las escuelas fiscales o particulares de Santa Elena es la inestabilidad de la conexión a internet. Como Tommy planteó en la reunión:
+          </p>
+          <ul style="padding-left: 20px; font-size: 13px; color: #94a3b8; line-height: 1.8;">
+            <li><b>Opción A (Punto de Acceso del Teléfono del Docente):</b> El docente activa la zona Wi-Fi portátil (Hotspot) en su propio teléfono o tablet. <b>No requiere plan de datos</b>; solo crea una red Wi-Fi local privada (SSID: <code>NeuroAventura_Net</code>). Las tablets se conectan a esa red.</li>
+            <li><b>Opción B (Router Wi-Fi de Aula sin Internet):</b> Un router doméstico básico colocado en el aula sin cable de internet asigna IPs automáticas a los 15 dispositivos sin límites de ancho de banda ni cuellos de botella.</li>
+            <li><b>Límite de 10 Conexiones del Móvil:</b> Si el teléfono del docente limita a 10 dispositivos concurrentes, Tommy propuso la solución perfecta: rotar en dos turnos de 8 estudiantes, o usar un router local de bajo costo.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <div class="icon-badge" style="background: rgba(16,185,129,0.2); color: #34d399;">🛡️</div>
+            Resiliencia ante Desconexiones (Store & Forward)
+          </div>
+          <p style="font-size: 14px; color: #cbd5e1; margin-bottom: 12px;">
+            ¿Qué pasa si una tablet se apaga o se sale del rango de Wi-Fi mientras el niño juega?
+          </p>
+          <div style="background: rgba(255,255,255,0.03); padding: 14px; border-radius: 10px; font-size: 13px; line-height: 1.7;">
+            <b style="color: #34d399;">Principio de Autonomía Total:</b>
+            <br>1. La <b>App Esclavo</b> guarda CADA toque, tiempo de reacción y error en su propia base de datos SQLite local dentro de la tablet.
+            <br>2. El juego <b>NUNCA se detiene ni se congela</b> por pérdida de señal.
+            <br>3. Cuando la tablet vuelve a detectar la red del Maestro, el servicio en segundo plano envía una ráfaga JSON con los datos pendientes y sincroniza el estado. <b>Cero pérdida de datos</b>.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: INICIO DE SESIÓN & HANDSHAKE -->
+    <div class="panel" id="tab-handshake">
+      <div class="card" style="margin-bottom: 24px;">
+        <div class="card-title">
+          <div class="icon-badge" style="background: rgba(245,158,11,0.2); color: #fbbf24;">🤝</div>
+          Protocolo de Inicio de Sesión y Emparejamiento
+        </div>
+        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px;">
+          El inicio de sesión debe ser inmediato y sin fricciones para niños de 7 a 10 años, protegiendo al mismo tiempo la identidad de los sujetos de investigación (ética del proyecto doctoral).
+        </p>
+
+        <div class="flow-step">
+          <div class="step-num">1</div>
+          <div>
+            <h4 style="font-size: 15px; color: #38bdf8;">Docente Inicia la Sesión en App Maestro</h4>
+            <p style="font-size: 13px; color: #cbd5e1;">El docente abre su app, ingresa su PIN (ej. <code>2026</code>), selecciona la <b>Semana de Intervención (1 a 12)</b> y presiona <b>"Abrir Aula"</b>. El servidor local queda a la escucha en el puerto <code>8080</code>.</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="step-num">2</div>
+          <div>
+            <h4 style="font-size: 15px; color: #34d399;">El Niño Abre la App Esclavo en su Tablet</h4>
+            <p style="font-size: 13px; color: #cbd5e1;">La app detecta automáticamente la IP del maestro vía UDP Broadcast. Aparece una pantalla amigable con 15 casillas de avatar: <i>"Selecciona tu carné de explorador"</i>. El niño toca su número asignado (ej. <b>Niño 04</b> con avatar de Delfín).</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="step-num">3</div>
+          <div>
+            <h4 style="font-size: 15px; color: #fbbf24;">Handshake y Carga de Estado Previo</h4>
+            <p style="font-size: 13px; color: #cbd5e1;">La tablet envía un paquete JSON al Maestro: <code>{"cmd": "LOGIN", "child_id": "NINO_04"}</code>. El Maestro consulta su base de datos y responde con el historial del niño: <code>{"status": "OK", "stars": 14, "unlocked": ["BALLENAS", "ANIMALES"], "resume_level": 2}</code>.</p>
+          </div>
+        </div>
+
+        <div class="flow-step">
+          <div class="step-num">4</div>
+          <div>
+            <h4 style="font-size: 15px; color: #a855f7;">Habilitación y Control Docente</h4>
+            <p style="font-size: 13px; color: #cbd5e1;">En la pantalla del docente se ilumina en verde la tarjeta del <b>Niño 04</b>. El docente puede presionar <b>"Autorizar Inicio"</b> global o individual para que todos los niños arranquen sincronizados.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: BASE DE DATOS & SCHEMAS -->
+    <div class="panel" id="tab-database">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <div class="icon-badge" style="background: rgba(2,132,199,0.2); color: #38bdf8;">🗄️</div>
+            Esquema Relacional SQLite (Master & Slaves)
+          </div>
+          <p style="font-size: 13px; color: #94a3b8; margin-bottom: 12px;">
+            Estructurado en 4 tablas optimizadas para registrar tanto el resumen de nivel como los micro-eventos cognitivos (tiempos de reacción de cada estímulo individual):
+          </p>
+
+          <pre style="background: #090d16; padding: 14px; border-radius: 8px; font-size: 11px; color: #38bdf8; overflow-x: auto; border: 1px solid var(--card-border);">
+-- 1. Tabla de Participantes (Anonimizados)
+CREATE TABLE Participantes (
+    id_nino TEXT PRIMARY KEY,        -- "NINO_01" a "NINO_15"
+    alias TEXT,                      -- "Mateo"
+    edad INTEGER,                    -- 7 a 10
+    diagnostico TEXT DEFAULT 'TDAH',
+    alta_capacidad BOOLEAN DEFAULT 0
+);
+
+-- 2. Tabla de Sesiones de Intervención (12 Semanas)
+CREATE TABLE Sesiones (
+    id_sesion TEXT PRIMARY KEY,      -- "S01_N01_20261014"
+    id_nino TEXT,
+    semana INTEGER,                  -- 1 a 12
+    fecha_hora DATETIME,
+    duracion_total_s REAL,
+    completada BOOLEAN DEFAULT 0
+);
+
+-- 3. Tabla de Partidas / Niveles (Métricas Cuantitativas)
+CREATE TABLE PartidasNivel (
+    id_partida INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_sesion TEXT,
+    juego TEXT,                      -- 'BALLENAS', 'ANIMALES', 'AMBULANCIA', 'ACUARIO'
+    nivel INTEGER,                   -- 1 a 5
+    intento INTEGER,                 -- 1 a 5
+    duracion_s REAL,
+    aciertos INTEGER,
+    omisiones INTEGER,
+    comisiones INTEGER,
+    anticipaciones INTEGER,
+    tr_promedio_ms REAL,
+    tr_desvest_ms REAL,
+    puntaje INTEGER,                 -- 0 a 10
+    superado BOOLEAN,
+    ayudas_usadas INTEGER
+);
+
+-- 4. Micro-Telemetría por Estímulo (Análisis Fino)
+CREATE TABLE EnsayosEstimulo (
+    id_ensayo INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_partida INTEGER,
+    timestamp_ms INTEGER,
+    tipo_estimulo TEXT,              -- 'TARGET_BALLENA', 'DISTRACTOR_TORTUGA'
+    accion_usuario TEXT,             -- 'TAP', 'NO_ACTION'
+    latencia_ms REAL,                -- Tiempo de reacción exacto
+    es_correcto BOOLEAN
+);
+          </pre>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <div class="icon-badge" style="background: rgba(16,185,129,0.2); color: #34d399;">🔄</div>
+            Mecanismo de Sincronización JSON
+          </div>
+          <p style="font-size: 13px; color: #94a3b8; margin-bottom: 12px;">
+            Al terminar un nivel o misión, la tablet emite un payload liviano (< 2 KB) vía WebSocket o HTTP POST hacia el dispositivo maestro:
+          </p>
+
+          <pre style="background: #090d16; padding: 14px; border-radius: 8px; font-size: 11px; color: #34d399; overflow-x: auto; border: 1px solid var(--card-border);">
+{
+  "event": "LEVEL_COMPLETED",
+  "device_id": "TAB_03",
+  "child_id": "NINO_03",
+  "session_week": 2,
+  "game": "BALLENAS",
+  "level": 3,
+  "attempt": 1,
+  "metrics": {
+    "duration_seconds": 92.4,
+    "hits": 14,
+    "omissions": 1,
+    "commissions": 2,
+    "anticipations": 0,
+    "rt_mean_ms": 462.8,
+    "rt_sd_ms": 58.4,
+    "score": 9,
+    "passed": true
+  }
+}
+          </pre>
+          <div style="margin-top: 14px; font-size: 13px; color: #cbd5e1;">
+            <b>Validación Inmediata:</b> El maestro actualiza el dashboard en tiempo real y devuelve un acuse de recibo <code>ACK: OK</code>.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: APP MAESTRO (DASHBOARD) -->
+    <div class="panel" id="tab-masterapp">
+      <div class="card" style="margin-bottom: 24px;">
+        <div class="card-title">
+          <div class="icon-badge" style="background: rgba(2,132,199,0.2); color: #38bdf8;">🖥️</div>
+          Simulador del Panel de Control en Vivo del Maestro
+        </div>
+        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 16px;">
+          Esta pantalla representa la interfaz exacta que ve la Dra. Diana y el docente en su tablet o laptop durante la clase de 60 minutos:
+        </p>
+
+        <div class="telemetry-monitor">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <div>
+              <b style="font-size: 15px; color: #fff;">Aula Activa: Escuela Jacobo Rousseau</b>
+              <div style="font-size: 12px; color: #94a3b8;">Semana 3 de 12 • 8 Niños Conectados • Red Local OK</div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn-action" onclick="alert('Exportando base de datos a CSV Jamovi...')">📥 Exportar CSV Jamovi</button>
+              <button class="btn-action" style="background: #475569;" onclick="alert('Base de datos respaldada')">💾 Backup</button>
+            </div>
+          </div>
+
+          <table class="table-telemetry">
+            <thead>
+              <tr>
+                <th>ID Niño</th>
+                <th>Minijuego Actual</th>
+                <th>Nivel / Intento</th>
+                <th>Aciertos / Fallas</th>
+                <th>TR Promedio</th>
+                <th>Puntaje</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>Niño 01</b> (Carlos)</td>
+                <td>🐋 Ballenas</td>
+                <td>Nivel 3 (Intento 1)</td>
+                <td>12 / 1 Comisión</td>
+                <td>465 ms</td>
+                <td><b style="color: #fbbf24;">9 / 10</b></td>
+                <td><span class="badge-status status-playing">En Partida</span></td>
+              </tr>
+              <tr>
+                <td><b>Niño 02</b> (Elena)</td>
+                <td>🦜 Animales</td>
+                <td>Nivel 2 (Intento 2)</td>
+                <td>3 de 3 en orden</td>
+                <td>710 ms</td>
+                <td><b style="color: #fbbf24;">10 / 10</b></td>
+                <td><span class="badge-status status-done">Completado ⭐⭐⭐</span></td>
+              </tr>
+              <tr>
+                <td><b>Niño 03</b> (Mateo)</td>
+                <td>🚑 Ambulancia</td>
+                <td>Nivel 1 (Intento 3)</td>
+                <td>6 Go / 2 Errores No-Go</td>
+                <td>580 ms</td>
+                <td><b style="color: #fbbf24;">7 / 10</b></td>
+                <td><span class="badge-status status-playing">En Ruta</span></td>
+              </tr>
+              <tr>
+                <td><b>Niño 04</b> (Sofía)</td>
+                <td>🐬 Acuario</td>
+                <td>Nivel 1 (Intento 1)</td>
+                <td>2 órdenes correctas</td>
+                <td>--</td>
+                <td><b style="color: #fbbf24;">10 / 10</b></td>
+                <td><span class="badge-status status-online">Esperando Nivel 2</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: EXPORTACIÓN A JAMOVI & NVIVO -->
+    <div class="panel" id="tab-jamovi">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <div class="icon-badge" style="background: rgba(16,185,129,0.2); color: #34d399;">📊</div>
+            Matriz Cuantitativa para Jamovi
+          </div>
+          <p style="font-size: 13px; color: #94a3b8; margin-bottom: 12px;">
+            Al pulsar <i>"Exportar CSV"</i> en la App Maestro, se genera un archivo estructurado con columnas y tipos de datos normalizados para importación directa en **Jamovi (R)** sin necesidad de limpieza manual:
+          </p>
+          <pre style="background: #090d16; padding: 14px; border-radius: 8px; font-size: 11px; color: #38bdf8; overflow-x: auto; border: 1px solid var(--card-border);">
+ID_NINO,SEMANA,FECHA,JUEGO,NIVEL,INTENTO,ACIERTOS,OMISIONES,COMISIONES,TR_MEDIO,TR_DESVEST,ANTICIPACION,PUNTAJE,EXITO
+N01,1,2026-10-05,BALLENAS,1,1,15,0,1,512.4,78.2,0,10,1
+N01,1,2026-10-05,BALLENAS,2,1,13,2,3,489.1,95.4,1,8,1
+N01,2,2026-10-12,BALLENAS,2,1,14,1,1,440.3,55.1,0,9,1
+N01,3,2026-10-19,BALLENAS,3,1,15,0,0,410.5,42.8,0,10,1
+          </pre>
+          <div style="margin-top: 14px; font-size: 13px; color: #cbd5e1;">
+            <b>Pruebas Estadísticas Directas en Jamovi:</b>
+            <br>• <i>Paired Samples T-Test / Wilcoxon:</i> Comparar TR y Comisiones entre Semana 1 vs. Semana 12.
+            <br>• <i>Repeated Measures ANOVA:</i> Evaluar la trayectoria semanal de reducción de impulsividad.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <div class="icon-badge" style="background: rgba(168,85,247,0.2); color: #c084fc;">📝</div>
+            Notas Cualitativas para NVivo
+          </div>
+          <p style="font-size: 13px; color: #94a3b8; margin-bottom: 12px;">
+            La app maestro permite al docente o investigador ingresar observaciones de campo asociadas a cada sesión:
+          </p>
+          <pre style="background: #090d16; padding: 14px; border-radius: 8px; font-size: 11px; color: #c084fc; overflow-x: auto; border: 1px solid var(--card-border);">
+{
+  "child_id": "NINO_03",
+  "week": 3,
+  "teacher_observations": "Muestra menor ansiedad motora. En la ambulancia esperó pacientemente el cambio de semáforo sin levantarse de la silla.",
+  "engagement_level": "ALTO",
+  "frustration_signs": "NINGUNA"
+}
+          </pre>
+          <div style="margin-top: 14px; font-size: 13px; color: #cbd5e1;">
+            <b>Triangulación Cualitativa en NVivo:</b> Permite codificar categorías como <i>Autorregulación, Motivación, Tolerancia a la espera y Foco Atencional</i>.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    <p>Documento de Arquitectura de Red y Telemetría • Tesis Doctoral TDAH</p>
+    <p style="font-size: 12px; margin-top: 4px;">Diana Beatriz Gutiérrez • Ing. Óscar • Tommy (Desarrollador)</p>
+  </footer>
+
+  <script>
+    function showTab(id) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      event.currentTarget.classList.add('active');
+    }
+  </script>
+</body>
+</html>

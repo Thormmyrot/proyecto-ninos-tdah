@@ -1,0 +1,462 @@
+/**
+ * Neuroaventura: Audio Engine Pro
+ * Sintetizador Web Audio API puro con diseño acústico orgánico adaptado para TDAH:
+ * - Sonido de oleaje ambiental continuo y respiración marina 4-7-8.
+ * - Ruptura de agua profunda (rumble subacuático previo al salto).
+ * - Clic de obturador mecánico realista.
+ * - Graznidos de gaviota modulados por frecuencia.
+ * - Arpegios mayores radiantes para refuerzo dopaminérgico.
+ * - Fanfarria de victoria y narración en español del Capitán Pelícano.
+ */
+
+class AudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.ambientPlaying = false;
+    this.ambientGain = null;
+    this.ambientSource = null;
+    this.ambientFilter = null;
+    this.lfo = null;
+    this.soundEnabled = true;
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) {
+        this.ctx = new AudioContext();
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  toggleSound() {
+    this.soundEnabled = !this.soundEnabled;
+    if (!this.soundEnabled && this.ambientGain) {
+      this.ambientGain.gain.setValueAtTime(0, this.ctx.currentTime);
+    } else if (this.soundEnabled && this.ambientGain) {
+      this.ambientGain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+    }
+    return this.soundEnabled;
+  }
+
+  // Paisaje sonoro marino continuo (oleaje suave y respiración calmante)
+  startOceanAmbience() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx || this.ambientPlaying) return;
+
+    try {
+      const bufferSize = this.ctx.sampleRate * 4;
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+
+      // Ruido rosa suave
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        data[i] = (b0 + b1 + b2) * 0.15;
+      }
+
+      this.ambientSource = this.ctx.createBufferSource();
+      this.ambientSource.buffer = buffer;
+      this.ambientSource.loop = true;
+
+      this.ambientFilter = this.ctx.createBiquadFilter();
+      this.ambientFilter.type = 'lowpass';
+      this.ambientFilter.frequency.setValueAtTime(350, this.ctx.currentTime);
+
+      // LFO para emular el flujo y reflujo de las olas (cada 5.5 seg)
+      this.lfo = this.ctx.createOscillator();
+      this.lfo.frequency.setValueAtTime(0.18, this.ctx.currentTime); // ~5.5 seg ciclo
+      const lfoGain = this.ctx.createGain();
+      lfoGain.gain.setValueAtTime(220, this.ctx.currentTime);
+      this.lfo.connect(lfoGain);
+      lfoGain.connect(this.ambientFilter.frequency);
+
+      this.ambientGain = this.ctx.createGain();
+      this.ambientGain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+
+      this.ambientSource.connect(this.ambientFilter);
+      this.ambientFilter.connect(this.ambientGain);
+      this.ambientGain.connect(this.ctx.destination);
+
+      this.lfo.start();
+      this.ambientSource.start();
+      this.ambientPlaying = true;
+    } catch (e) {
+      console.warn('Ambient ocean audio could not start:', e);
+    }
+  }
+
+  stopOceanAmbience() {
+    if (this.ambientPlaying && this.ambientGain) {
+      try {
+        this.ambientGain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 1.0);
+        setTimeout(() => {
+          if (this.ambientSource) this.ambientSource.stop();
+          if (this.lfo) this.lfo.stop();
+          this.ambientPlaying = false;
+        }, 1100);
+      } catch (e) {}
+    }
+  }
+
+  // Rumble subacuático previo al salto (clave anticipatoria neurocognitiva)
+  playPreBreachRumble() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    const filter = this.ctx.createBiquadFilter();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(65, now);
+    osc.frequency.linearRampToValueAtTime(110, now + 0.5);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(140, now);
+
+    gain.gain.setValueAtTime(0.01, now);
+    gain.gain.linearRampToValueAtTime(0.2, now + 0.35);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.6);
+  }
+
+  // Clic mecánico realista de obturador réflex
+  playShutterSound() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    // Click 1: Apertura cortinilla
+    const osc1 = this.ctx.createOscillator();
+    const gain1 = this.ctx.createGain();
+    const filter1 = this.ctx.createBiquadFilter();
+
+    osc1.type = 'triangle';
+    osc1.frequency.setValueAtTime(1800, now);
+    osc1.frequency.exponentialRampToValueAtTime(120, now + 0.04);
+
+    filter1.type = 'highpass';
+    filter1.frequency.setValueAtTime(800, now);
+
+    gain1.gain.setValueAtTime(0.28, now);
+    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+    osc1.connect(filter1);
+    filter1.connect(gain1);
+    gain1.connect(this.ctx.destination);
+
+    osc1.start(now);
+    osc1.stop(now + 0.05);
+
+    // Click 2: Espejo
+    const osc2 = this.ctx.createOscillator();
+    const gain2 = this.ctx.createGain();
+    const filter2 = this.ctx.createBiquadFilter();
+
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(320, now + 0.055);
+    osc2.frequency.exponentialRampToValueAtTime(60, now + 0.12);
+
+    filter2.type = 'lowpass';
+    filter2.frequency.setValueAtTime(450, now + 0.055);
+
+    gain2.gain.setValueAtTime(0.35, now + 0.055);
+    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+    osc2.connect(filter2);
+    filter2.connect(gain2);
+    gain2.connect(this.ctx.destination);
+
+    osc2.start(now + 0.055);
+    osc2.stop(now + 0.14);
+  }
+
+  // Salpicadura física cuando la ballena rompe la superficie
+  playWaterBreach() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const bufferSize = this.ctx.sampleRate * 0.65;
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.26));
+    }
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(260, now);
+    filter.frequency.exponentialRampToValueAtTime(850, now + 0.22);
+    filter.frequency.exponentialRampToValueAtTime(160, now + 0.6);
+    filter.Q.setValueAtTime(2.2, now);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.24, now);
+    gain.gain.linearRampToValueAtTime(0.45, now + 0.16);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    noise.start(now);
+  }
+
+  // Graznido amistoso de gaviota
+  playSeagullCall() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1450, now);
+    osc.frequency.linearRampToValueAtTime(2150, now + 0.11);
+    osc.frequency.linearRampToValueAtTime(1650, now + 0.28);
+
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    lfo.frequency.setValueAtTime(19, now);
+    lfoGain.gain.setValueAtTime(55, now);
+    lfo.connect(osc.frequency);
+    lfo.start(now);
+    lfo.stop(now + 0.3);
+
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.29);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.31);
+  }
+
+  // Refuerzo dopaminérgico radiante (Arpegio C5 - E5 - G5 - C6)
+  playPositiveReward() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    notes.forEach((freq, idx) => {
+      setTimeout(() => {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 0.38);
+      }, idx * 75);
+    });
+  }
+
+  // Fanfarria alegre al completar la sesión
+  playVictoryFanfare() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const fanfare = [
+      { f: 523.25, d: 0.15, t: 0 },
+      { f: 659.25, d: 0.15, t: 140 },
+      { f: 783.99, d: 0.18, t: 280 },
+      { f: 1046.50, d: 0.45, t: 440 }
+    ];
+    fanfare.forEach(item => {
+      setTimeout(() => {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(item.f, now);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + item.d);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + item.d + 0.05);
+      }, item.t);
+    });
+  }
+
+  // Tono cálido de percusión de madera (woodblock)
+  playMildAlert() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(310, now);
+    osc.frequency.exponentialRampToValueAtTime(175, now + 0.15);
+
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  playButtonTap() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(587.33, now);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  }
+
+  speakPelican(text, onEnd) {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'es-EC';
+      utterance.rate = 0.93;
+      utterance.pitch = 1.05;
+      if (onEnd) utterance.onend = onEnd;
+      window.speechSynthesis.speak(utterance);
+    } else if (onEnd) {
+      setTimeout(onEnd, 1000);
+    }
+  }
+
+  // Síntesis de Marimba Orgánica Cálida (Web Audio API)
+  playMarimbaTap(freq = 523.25) {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    // Oscilador 1: Fundamental de madera
+    const osc1 = this.ctx.createOscillator();
+    const gain1 = this.ctx.createGain();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, now);
+    gain1.gain.setValueAtTime(0.24, now);
+    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc1.connect(gain1);
+    gain1.connect(this.ctx.destination);
+    osc1.start(now);
+    osc1.stop(now + 0.2);
+
+    // Oscilador 2: Armónico de resonancia de barra de madera (cuarta armónica tenue)
+    const osc2 = this.ctx.createOscillator();
+    const gain2 = this.ctx.createGain();
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 3.85, now);
+    gain2.gain.setValueAtTime(0.06, now);
+    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    osc2.connect(gain2);
+    gain2.connect(this.ctx.destination);
+    osc2.start(now);
+    osc2.stop(now + 0.08);
+
+    this.triggerHaptic(15);
+  }
+
+  // Tintineo armónico de auto-enfoque (Lock-on de ballena centrada)
+  playLockOnChime() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, now); // A5
+    osc.frequency.exponentialRampToValueAtTime(1318.51, now + 0.08); // E6
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+    this.triggerHaptic([20, 30, 20]);
+  }
+
+  // Toque suave preventivo ante distractor No-Go
+  playCautionCue() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(240, now);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.07);
+  }
+
+  // API de Vibración Háptica Táctil para Tablets / Smartphones
+  triggerHaptic(pattern) {
+    try {
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        navigator.vibrate(pattern);
+      }
+    } catch (e) {}
+  }
+
+  // Alias de compatibilidad fluida para el motor de juego
+  playSubaquaticRumble() { this.playPreBreachRumble(); }
+  playCameraShutter() { this.playShutterSound(); }
+  playWaterSplash() { this.playWaterBreach(); }
+  playSeagull() { this.playSeagullCall(); }
+}
+
+const audio = new AudioEngine();
+window.audioEngine = audio;
