@@ -32,9 +32,9 @@ Reglas de ejecución:
 - Núcleo productivo actual: `app_estudiante/` (HTML/CSS/JavaScript + Canvas 2D).
 - `godot_project/` se conserva como experimento histórico; no es la línea de producción aprobada.
 - PWA instalable y autocontenida: manifiesto landscape, Service Worker y build estático sin CDN.
-- Existe scaffold inicial Capacitor 8.5.2 (`capacitor.config.json` y proyecto nativo `android/` versionado), con `webDir=dist`, `minSdkVersion=31`, `compileSdkVersion=36`, `targetSdkVersion=36`, orientación `sensorLandscape` y cero permisos (`android.permission.INTERNET` eliminado por autonomía offline y sin servicios de red). No hay evidencia aún de APK compilado, pruebas en emuladores ni aprobación C-ANDROID.
-- No existe README; `AGENTS.md` y la bitácora histórica todavía describen Godot como línea principal y contradicen la decisión vigente.
-- `app.js` y `whale_canvas_engine.js` son monolitos de aproximadamente 1.400 y 3.250 líneas respectivamente. El producto funciona, pero esa estructura no es adecuada para añadir tres juegos sin una extracción incremental.
+- Existe scaffold Capacitor 8.5.2 (`capacitor.config.json` y proyecto nativo `android/` versionado), con `webDir=dist`, `minSdkVersion=31`, `compileSdkVersion=36`, `targetSdkVersion=36`, orientación `sensorLandscape` y cero permisos (`android.permission.INTERNET` eliminado por autonomía offline y sin servicios de red). A-201 queda cerrado como scaffold; no hay evidencia aún de APK compilado, pruebas en emuladores ni aprobación C-ANDROID.
+- No existe README. `AGENTS.md` ya declara la línea web como productiva y la bitácora conserva la decisión Godot únicamente como antecedente marcado explícitamente como supersedido.
+- `app.js` quedó reducido a 243 líneas como orquestador, pero `whale_canvas_engine.js` conserva 3.335 líneas y `whale_game_coordinator.js` 633; el acoplamiento global transitorio y el motor monolítico no son adecuados para añadir tres juegos sin A-102/A-103.
 
 ### 2.2 Vertical slice existente
 
@@ -62,8 +62,8 @@ Defectos que impiden aprobarla:
 5. No hay pruebas directas del motor Canvas, hit-testing, ciclo de vida de actores, audio, reanudación, cinco niveles ni IndexedDB real.
 6. Los tres fondos runtime sin procedencia fueron sustituidos por SVG propios en A-119B; los JPG originales y mockups permanecen solo en auditoría histórica y no se distribuyen.
 7. Exportación de datos, aviso de fallos de persistencia y política de retención están planificados, no implementados.
-8. El shell Capacitor 8.5.2 está preparado a nivel de proyecto (`capacitor.config.json` y `android/`), pero A-201 permanece en validación y no existe aún compilación de APK, pruebas en emuladores (API 31/33/36) ni aprobación C-ANDROID.
-9. La bitácora, `AGENTS.md` y algunos textos del contexto sobrestiman el estado (“calibrado”, timing exacto, hardware como bloqueo inmediato).
+8. El shell Capacitor 8.5.2 está preparado y sincronizado a nivel de proyecto (`capacitor.config.json` y `android/`), pero no existe aún compilación de APK, manifest fusionado inspeccionado, pruebas en emuladores (API 31/33/36) ni aprobación C-ANDROID.
+9. Algunos textos históricos y mensajes de pruebas todavía sobrestiman el estado (“calibrado”, timing exacto o “flujo táctil real”); las fuentes activas deben mantener explícitas las limitaciones.
 
 ### 2.3 Evidencia automatizada reproducida en este checkpoint
 
@@ -76,7 +76,7 @@ Defectos que impiden aprobarla:
 
 ### 2.4 Trabajo atribuido a Antigravity/Luna y evaluación independiente
 
-El checkpoint `1428971` incorporó PWA/offline, anonimización, telemetría, persistencia, pruebas, responsive inicial y nuevos sprites de ballena. El código, los diffs, las pruebas y las capturas fueron revisados directamente en este checkpoint; no se aceptó el reporte de éxito como sustituto. El trabajo es aprovechable, pero dejó las brechas estructurales y de QA enumeradas arriba. Todo cambio producido durante el periodo Luna queda sujeto a los gates `C-ARCH`, `C-VS` y `C-ANDROID` antes de decisiones arquitectónicas mayores o expansión masiva.
+El checkpoint `1428971` incorporó PWA/offline, anonimización, telemetría, persistencia, pruebas, responsive inicial y nuevos sprites de ballena. El código, los diffs, las pruebas y las capturas fueron revisados directamente; no se aceptó el reporte de éxito como sustituto. La revisión Sol del 18-09-2026 aprobó `C-ARCH` y mantuvo bloqueados `C-UX`, `C-ANDROID` y `C-VS` hasta cerrar las brechas estructurales y de QA enumeradas arriba.
 
 ## 3. Arquitectura aprobada
 
@@ -259,10 +259,10 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | B-002 | B | DONE | Crear inventario de evidencias con commit, fecha, entorno y qué demuestra/no demuestra cada captura o JSON. | — |
 | A-101 | A | DONE | Extraer navegación, supervisor, diario y juego de `app.js` a módulos ES manteniendo comportamiento y globals solo como adaptadores transitorios documentados. | B-001 |
 | A-101B | A | DONE | Corregir regresiones post-refactor: precache de módulos ES y versionado SW, handler único de resultado/reintento, cleanup de temporizador, reentrada tras victoria, pausa reversible del diario y aislamiento de polaroids por perfil. Verificado con 25/25, build y E2E real. | A-101 |
-| A-102 | A | BLOCKED | Separar modelo/update/input/render del motor Ballenas e inyectar clock, RNG y scheduler rAF; añadir contrato `GameModule`. Sin rediseño visual. | A-101 |
+| A-102 | A | READY | Separar modelo/update/input/render del motor Ballenas e inyectar clock, RNG y scheduler rAF; añadir contrato `GameModule`. Sin rediseño visual. La dirección fue autorizada por `C-ARCH`; no crear aún otros minijuegos. | C-ARCH |
 | A-103 | A | BLOCKED | Añadir tests deterministas de Ballenas: spawn/onset/hitbox/HIT/COMMISSION/OMISSION/EMPTY_TAP, pausa, cleanup y cinco configuraciones. | A-102 |
 | B-103 | B | DONE | Revisar diff estructural, ejecutar pruebas y confirmar equivalencia visual con capturas antes/después. Se detectaron y corrigieron los defectos A-101B; la revisión no sustituye el gate Sol de arquitectura. | A-101B |
-| C-ARCH | C | TODO | Sol decide si la modularización es suficiente para escalar y si se mantiene JavaScript ES modules sin framework adicional. | B-103 |
+| C-ARCH | C | DONE | **APPROVED por Sol (18-09-2026):** mantener web-first + Canvas 2D + Capacitor 8 y módulos ES nativos, sin añadir framework ni segundo renderer. La dirección es correcta, pero el motor Ballenas de 3.335 líneas todavía no es una base escalable; A-102/A-103 son obligatorios antes de extender contenido. | B-103 |
 
 ### P1 — Elevar la vertical slice a calidad profesional
 
@@ -270,39 +270,42 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 |---|---|---|---|---|
 | A-111 | A | DONE | Separar interfaz infantil y consola de supervisor; retirar calibración/selector clínico del HUD del niño y prevenir acceso accidental. Portal protegido por pulsación mantenida, reset al salir y E2E/30 pruebas verificadas. | A-101 |
 | A-112 | A | DONE | Rediseñar HUD de Ballenas con menor carga cognitiva, jerarquía estructurada en 3 clusters (misión, consigna compacta y controles), targets táctiles >= 48 CSS px y estados :hover/:active/:focus-visible. Verificado con 32/32 tests, build y E2E assertions. | A-111 |
+| A-112C | A | READY | Corregir la composición compacta del mapa: eliminar el solapamiento visible entre tarjetas de estaciones en 1024×768, sustituir `24 Estrellas` fijo por progreso real del perfil y añadir aserciones geométricas/visuales que fallen ante intersecciones o contenido ficticio. | A-112 |
 | A-113 | A | BLOCKED | Unificar viewport/canvas/safe-area, eliminar desacople 1920×1080 y soportar la matriz VS-03 sin diseño específico para TECNO. | A-102 |
 | A-114 | A | BLOCKED | Ampliar E2E y regresión visual: matriz completa, DPR, insets, geometría, touch targets y canvas mapping. | A-113 |
-| A-115 | A | BLOCKED | Sustituir el atajo E2E global/teclado por API de QA explícita y captura pointer real; cubrir resultados correctos e incorrectos. | A-103 |
+| A-115 | A | BLOCKED | Sustituir el atajo E2E global/teclado por una API de QA explícita y eventos pointer sobre coordenadas reales; cubrir HIT, COMMISSION, OMISSION y EMPTY_TAP, y completar al menos un nivel con su `targetGoal` normal. El E2E no puede anunciar “táctil real” mientras use barra espaciadora. | A-103 |
 | A-116 | A | BLOCKED | Corregir semántica/documentación de onset y conectar motor→telemetría→persistencia con prueba de integración. | A-103 |
-| A-117 | A | BLOCKED | Implementar exportación local JSON/CSV, schema, aviso de fallo y política de retención/borrado sin PII. | A-101 |
+| A-117 | A | READY | Implementar exportación local JSON/CSV, schema, aviso de fallo y política de retención/borrado sin PII. | A-101 |
 | A-118 | A | BLOCKED | Implementar lifecycle robusto para audio, timers, rAF, visibility y reanudación; añadir pruebas. | A-102 |
 | A-119 | A | DONE | Auditar assets runtime, históricos y documentales; registrar procedencia, licencia, dimensiones, peso, uso y remediación en `artifacts/audit/ASSET_INVENTORY.md`. | — |
 | A-119A | A | DONE | Retirar del payload productivo los cuatro mockups inertes (`ambulance_gameplay.jpg`, `animals_gameplay.jpg`, `aquarium_gameplay.jpg`, `whale_watching_gameplay.jpg`) y sus entradas de precache, preservando copia histórica recuperable fuera de `app_estudiante/assets/`. Verificar build, tamaño y offline. | A-119 |
 | A-119B | A | DONE | Sustituir los tres fondos runtime `HARD_BLOCK_LICENSE` por SVG propios trazables, archivar JPG históricos fuera del payload y conservar dirección visual. Verificado con capturas, 30/30, build 1.39 MB y E2E a 60 FPS. | A-119A |
 | A-120 | A | DONE | Robustecer actualización offline y fallos de recursos; diferenciar estrategia PWA de assets empaquetados en Capacitor. Verificado con 28/28, build y E2E real; SW v1.0.5 aísla y purga caches Neuroaventura antiguas. | A-101B |
-| B-121 | B | DONE | Suite completa, build y E2E real ejecutados; se inspeccionaron las capturas y se detectó/corrigió A-112B (consigna HUD recortada). No quedan defectos críticos/altos abiertos en el alcance A-112..A-120; las brechas de matriz Android y touch real siguen en sus tareas dedicadas. | A-112..A-120 |
-| C-UX | C | TODO | Sol revisa dirección visual, carga cognitiva, protección infantil y fidelidad metodológica antes del gate integral. | B-121 |
+| B-121 | B | DONE | Suite, build y E2E ejecutados e imágenes inspeccionadas. A-112B corrigió la consigna del HUD; la revisión Sol posterior detectó un solapamiento de tarjetas en 1024×768 y progreso ficticio `24 Estrellas`, trasladados a A-112C. | A-112..A-120 |
+| B-122 | B | BLOCKED | Repetir revisión visual/geométrica infantil en toda VS-03 y verificar que mapa, gameplay y resultados no presentan solapamientos, recortes, progreso ficticio ni controles menores de 48×48 CSS px. | A-112C, A-114, A-115 |
+| C-UX | C | BLOCKED | **NOT_APPROVED por Sol (18-09-2026):** la dirección visual, el HUD de Ballenas y la separación niño/supervisor son aptos; el gate reabre tras B-122 porque 1024×768 muestra tarjetas solapadas y todavía no existe evidencia de gameplay en toda VS-03 ni touch representativo. | B-122 |
 
 ### P2 — Capacitor y Android temprano
 
 | ID | Clase | Estado | Tarea y salida verificable | Depende de |
 |---|---|---|---|---|
-| A-201 | A | IN_PROGRESS | Incorporar Capacitor 8.5.2 fijado exacto, config con `webDir=dist`, proyecto `android/` generado y sincronizado, scripts npm (`cap`, `cap:sync`, `cap:open`, `cap:build`, `cap:run`). `minSdkVersion=31`, `compileSdkVersion=36`, `targetSdkVersion=36`, orientación `sensorLandscape`. Permiso INTERNET eliminado por autonomía offline y sin servicios de red; cero secretos ni permisos innecesarios. `cap sync android` verificado; `assembleDebug` pendiente porque este host no tiene JDK/JAVA_HOME. | A-101B |
-| A-202 | A | BLOCKED | Configurar minSdk 31, compile/target 36, identificador, landscape preferido, System Bars/insets y cero permisos innecesarios. | A-201 |
-| A-203 | A | BLOCKED | Crear adaptador de plataforma para back, pause/resume, orientación e información de insets sin contaminar juegos. | A-201, A-118 |
-| A-204 | A | BLOCKED | Automatizar build debug, instalación y smoke tests en emuladores API 31, API 33 y API 36. | A-202, A-203 |
+| B-200 | B | READY | Preparar toolchain reproducible sin tocar producto: JDK 21, Android SDK/platform-tools/emulator, build-tools y plataformas/system images API 31, 33 y 36; registrar versiones y rutas locales sin versionar `local.properties`. | — |
+| A-201 | A | DONE | Scaffold Capacitor 8.5.2 exacto, `webDir=dist`, proyecto `android/`, scripts npm, `cap sync android`, min API 31, compile/target 36, `sensorLandscape`, cero permisos y cero secretos verificados. La compilación Gradle pertenece a A-204; este host carece hoy de JDK/SDK. | A-101B |
+| A-202 | A | READY | Completar hardening nativo sin hardware: configurar y probar SystemBars/insets (`viewport-fit=cover` + política explícita de Capacitor 8), edge-to-edge estable, manifest efectivo, back-up/extracción de datos coherentes con privacidad infantil y cero permisos innecesarios. | A-201 |
+| A-203 | A | BLOCKED | Crear adaptador de plataforma para Back, pause/resume, orientación, proceso recreado e información de insets sin contaminar juegos. | A-202, A-118 |
+| A-204 | A | BLOCKED | Automatizar `npm ci → test → build → cap sync → Gradle test/lint/assembleDebug`, instalación y smoke tests en emuladores API 31, **API 33** y API 36. | B-200, A-202, A-203 |
 | A-205 | A | BLOCKED | Añadir captura de frametime, memoria, errores WebView y sesiones prolongadas por resolución/API. | A-204 |
-| B-206 | B | TODO | Verificar Gradle/manifest efectivos, APK, resultados de emulador y ausencia de secretos/artefactos indebidos. | A-205 |
-| C-ANDROID | C | TODO | Sol revisa límites web/native, lifecycle, persistencia y resultados API 31/33/36; decide si existe evidencia para mantener Capacitor. | B-206 |
+| B-206 | B | BLOCKED | Verificar Gradle/manifest efectivos, APK, resultados API 31/33/36, instalación offline y ausencia de secretos/artefactos indebidos. | A-205 |
+| C-ANDROID | C | BLOCKED | **EVIDENCE_GATE_NOT_PASSED por Sol (18-09-2026):** se mantiene Capacitor como arquitectura, pero no se aprueba Android hasta disponer de JDK/SDK, APK reproducible y resultados de emuladores API 31/33/36. La tablet física no forma parte de este gate. | B-206 |
 
 ### P3 — Gate de extensión
 
 | ID | Clase | Estado | Tarea y salida verificable | Depende de |
 |---|---|---|---|---|
-| B-301 | B | TODO | Construir matriz de cumplimiento VS-01..VS-10 con enlaces a tests, capturas, informes y commits; ningún “pasa” sin evidencia. | C-ARCH, C-UX, C-ANDROID |
-| A-302 | A | TODO | Corregir todos los defectos críticos/altos y regresiones detectados por tester/reviewer/Codex. | B-301 |
-| B-303 | B | TODO | Repetir pruebas desde checkout limpio, revisar diff final y confirmar que no se expandió contenido prematuramente. | A-302 |
-| C-VS | C | TODO | **Gate Sol:** aprobar o rechazar la vertical slice para extensión. Requiere VS-01..VS-10 en verde; no requiere todavía una tablet física. | B-303 |
+| B-301 | B | BLOCKED | Construir matriz de cumplimiento VS-01..VS-10 con enlaces a tests, capturas, informes y commits; ningún “pasa” sin evidencia. | C-ARCH, C-UX, C-ANDROID |
+| A-302 | A | BLOCKED | Corregir todos los defectos críticos/altos y regresiones detectados por tester/reviewer/Codex. | B-301 |
+| B-303 | B | BLOCKED | Repetir pruebas desde checkout limpio, revisar diff final y confirmar que no se expandió contenido prematuramente. | A-302 |
+| C-VS | C | BLOCKED | **VERTICAL_SLICE_NOT_APPROVED por Sol (18-09-2026):** no extender estaciones 2–4. Reabrir solo después de C-UX y C-ANDROID aprobados, A-102..A-118 aplicables cerradas y VS-01..VS-10 respaldados por evidencia. No requiere tablet física. | B-303 |
 
 ### P4 — Extensión incremental del producto (solo después de C-VS)
 
@@ -338,6 +341,45 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | D-LATENCY | D | BLOCKED | Medir latencia física end-to-end con método externo reproducible; cuantificar offset/jitter y decidir si afecta interpretación de TR. | C-RELEASE |
 | D-PILOT | D | BLOCKED | Sesión supervisada de usabilidad con protocolo aprobado y sin datos identificables en fixtures/capturas; registrar incidencias, no inferir eficacia clínica. | D-TECNO, D-TABLET |
 | C-FIELD | C | BLOCKED | Sol evalúa evidencia D-* y autoriza o rechaza uso de campo. | D-PILOT, D-LATENCY |
+
+## 6.1 Gate estratégico Sol — 18-09-2026
+
+### Decisiones
+
+- **C-ARCH — APPROVED.** Se confirma web-first + Canvas 2D + Capacitor 8.5.2. La PWA existente es la base con mejor calidad, velocidad de iteración y automatización; migrar a Godot/Unity añadiría riesgo sin resolver UX, telemetría o Android. Se mantienen JavaScript y módulos ES sin framework. Esta aprobación no autoriza copiar el motor monolítico a otros juegos: `whale_canvas_engine.js` (3.335 líneas), los globals transitorios y los tests contractuales basados en texto deben reducirse mediante A-102/A-103.
+- **C-UX — NOT_APPROVED.** El flujo 1280×800 es coherente, luminoso y apropiado para niños; el HUD tiene jerarquía clara, consigna completa, separación niño/supervisor y targets verificados de 48 px. Sin embargo, la evidencia 1024×768 muestra solapamiento entre las tarjetas de Acuario y Selva, el mapa presenta `24 Estrellas` fijo para un perfil nuevo y no hay gameplay capturado/medido en la matriz completa. Los tests actuales no detectan estas regresiones.
+- **C-ANDROID — EVIDENCE_GATE_NOT_PASSED.** El scaffold, identificador, SDKs declarados, orientación y separación PWA/Capacitor son correctos. Capacitor 8.5.2 instalado exige Java 21 en su módulo Android; su baseline es min API 24 y compile/target 36, mientras el producto mantiene justificadamente min API 31. En este host no existen `java`, `JAVA_HOME`, Android SDK, `adb` ni emulador, por lo que no hay APK ni manifest fusionado ni ejecución API 31/33/36. También falta fijar SystemBars/insets y revisar `android:allowBackup="true"` frente a la política de datos infantiles.
+- **C-VS — VERTICAL_SLICE_NOT_APPROVED.** Los tests 32/32, build de 1,40 MB y smoke E2E a 60 FPS demuestran una base funcional, no los gates profesionales completos. El mensaje E2E “flujo táctil real” es inexacto: el nivel se completa con `targetGoal = 1` y barra espaciadora. No se autoriza extender las estaciones 2–4.
+
+### Revisión de commits Luna + Antigravity
+
+- `512a759`/`476e4ac`: extracción modular útil y correcciones de lifecycle básicas aceptables; permanecen acoplamiento global y motor monolítico.
+- `cad8fd6`: separación PWA/Capacitor y hardening de caché aceptables.
+- `5a45bc1`: separación niño/supervisor aceptable; el acceso supervisor protegido no aparece en el flujo infantil ordinario.
+- `8d75227`: reemplazo de fondos sin procedencia por SVG propios aceptable; el cache raster evita la regresión de rendimiento observada durante la iteración.
+- `4fdbe39`/`53fd215`: scaffold Android coherente, pero no equivale a una aplicación Android validada.
+- `7257a66`/`51c2061`: HUD claramente mejorado y targets alineados a 48 px; no corrigen la composición del mapa compacto ni amplían la matriz responsive.
+
+### Condiciones verificables para reabrir C-VS
+
+1. A-102/A-103: motor Ballenas separable y determinista, con pruebas reales de spawn, onset, hit-testing, outcomes, pausa y cleanup.
+2. A-112C/A-113/A-114: cero solapamientos/recortes y coordenadas canvas correctas en toda VS-03, DPR e insets; incluir gameplay, no solo el mapa, en 1024×768 y 2460×1080.
+3. A-115: eventos pointer reales y nivel normal; corregir el texto de salida del E2E para que describa exactamente lo probado.
+4. A-116: onset descrito honestamente y prueba motor→telemetría→IndexedDB; no afirmar visibilidad física exacta.
+5. A-117/A-118: exportación/retención/borrado sin PII y lifecycle completo para audio, timers, rAF, visibility y resume.
+6. A-202..A-206: APK debug reproducible, manifest efectivo y smoke/performance en emuladores API 31, 33 y 36, incluido cold start offline.
+7. VS-08: mediciones de 2 minutos en navegador, 5 minutos por emulador y 20 minutos automatizados sin crecimiento sostenido de memoria ni recursos acumulados.
+8. B-301/B-303: matriz VS-01..VS-10 en verde y reproducción desde checkout limpio. La tablet y la latencia física continúan en D-* y no bloquean este gate.
+
+### Pipeline Android pendiente sin hardware físico
+
+1. Instalar JDK 21 y definir `JAVA_HOME`; instalar Android command-line tools, platform-tools, emulator, build-tools 36, plataformas y system images x86_64/Google APIs 31, 33 y 36; aceptar licencias. Nada de esto requiere tablet.
+2. Ejecutar `npm ci`, `npm test`, `npm run build` y `npx cap sync android`.
+3. Ejecutar `android\gradlew.bat clean test lint assembleDebug` y conservar logs/versiones. Inspeccionar el manifest fusionado para min/target SDK, orientación, backup/extracción y permisos efectivos.
+4. Crear AVDs API 31, **API 33** y API 36 con perfiles representativos de tablet/phone landscape; instalar con `adb install -r` y verificar inicio offline.
+5. Automatizar Back, background/foreground, process recreation, SystemBars/insets, rotación/barrera portrait, audio, IndexedDB, cold/warm start y navegación completa.
+6. Capturar `logcat`, `dumpsys gfxinfo`, `dumpsys meminfo`, ANR/crash y artefactos JSON por API/resolución/DPR; ejecutar sesiones de 5 y 20 minutos.
+7. Reservar para hardware físico únicamente tacto/latencia end-to-end, vibración y audio reales, ergonomía/distancia de uso, cutouts OEM, temperatura y estabilidad prolongada en TECNO/tablet.
 
 ## 7. Estrategia de pruebas requerida
 
