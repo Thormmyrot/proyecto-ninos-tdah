@@ -69,7 +69,7 @@ La suite automatizada que valida el estado del proyecto se compone de dos nivele
 2. **Compilación Estática Reproducible (`node scripts/build_static.js`):**
    - Valida la existencia de 19 archivos esenciales.
    - Audita la ausencia estricta de dependencias y URLs externas (Cero CDNs runtime, validación offline).
-   - Genera distribución reproducible en `dist/` (24 archivos, 3.65 MB total).
+   - Genera distribución reproducible en `dist/` (24 archivos, 1.39 MB total) tras A-119B.
 
 3. **Smoke Test de Integración E2E (`node tests/e2e/smoke_e2e.js`):**
    - Automatiza el flujo completo en Chrome headless: Splash ➔ Login ➔ Onboarding ➔ Mapa ➔ Juego ➔ Resultado ➔ Retorno ➔ Breakpoint 1024×768 ➔ Barrera Portrait 768×1024 ➔ Recarga offline con Service Worker.

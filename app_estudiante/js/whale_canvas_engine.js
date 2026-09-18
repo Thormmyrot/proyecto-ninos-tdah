@@ -196,16 +196,23 @@ class WhaleCanvasEngine {
     this.isPaused = false;
     this.animId = null;
 
-    // Cargar imagen de fondo oficial: Vista desde la embarcación en mar adentro
+    // Cargar ilustración vectorial oficial de fondo: Vista desde la embarcación en mar adentro
     this.bgImage = new Image();
     this.bgLoaded = false;
+    this.bgImageLoaded = false;
+    this.bgCanvas = null;
+    this.bgBowCanvas = null;
     this.bgImage.onload = () => {
-      this.bgLoaded = true;
+      this.bgImageLoaded = true;
+      this.updateCachedBackgroundBitmaps();
     };
     this.bgImage.onerror = () => {
+      this.bgImageLoaded = false;
       this.bgLoaded = false;
+      this.bgCanvas = null;
+      this.bgBowCanvas = null;
     };
-    this.bgImage.src = 'assets/whale_boat_open_sea_bg.jpg';
+    this.bgImage.src = 'assets/whale_boat_open_sea_bg.svg';
 
     // Sprite ilustrado de producción. El modelado procedural se conserva como
     // fallback para que una carga fallida nunca bloquee el gameplay.
@@ -428,6 +435,50 @@ class WhaleCanvasEngine {
     this.height = window.innerHeight;
     this.canvas.width = this.width;
     this.canvas.height = this.height;
+    this.updateCachedBackgroundBitmaps();
+  }
+
+  updateCachedBackgroundBitmaps() {
+    if (!this.bgImageLoaded || !this.width || !this.height) return;
+
+    try {
+      // 1. Bitmap pre-rasterizado para fondo completo (evita re-evaluar 117 formas SVG por frame)
+      if (!this.bgCanvas && typeof document !== 'undefined') {
+        this.bgCanvas = document.createElement('canvas');
+      }
+      if (this.bgCanvas) {
+        this.bgCanvas.width = this.width;
+        this.bgCanvas.height = this.height;
+        const bgCtx = this.bgCanvas.getContext('2d');
+        if (bgCtx) {
+          bgCtx.drawImage(this.bgImage, 0, 0, this.width, this.height);
+        }
+      }
+
+      // 2. Bitmap pre-cortado de la proa para oclusión en primer plano (cero clip por frame)
+      if (!this.bgBowCanvas && typeof document !== 'undefined') {
+        this.bgBowCanvas = document.createElement('canvas');
+      }
+      if (this.bgBowCanvas) {
+        this.bgBowCanvas.width = this.width;
+        this.bgBowCanvas.height = this.height;
+        const bowCtx = this.bgBowCanvas.getContext('2d');
+        if (bowCtx) {
+          bowCtx.save();
+          bowCtx.beginPath();
+          bowCtx.moveTo(this.width * 0.50, this.height * 0.504);
+          bowCtx.lineTo(this.width * 0.835, this.height);
+          bowCtx.lineTo(this.width * 0.165, this.height);
+          bowCtx.closePath();
+          bowCtx.clip();
+          bowCtx.drawImage(this.bgImage, 0, 0, this.width, this.height);
+          bowCtx.restore();
+        }
+      }
+      this.bgLoaded = true;
+    } catch (e) {
+      this.bgLoaded = true;
+    }
   }
 
   start() {
@@ -1615,8 +1666,10 @@ class WhaleCanvasEngine {
   render() {
     this.ctx.clearRect(0, 0, this.width, this.height);
 
-    // 1. Fondo Oficial: Embarcación de Expedición en Mar Adentro
-    if (this.bgLoaded) {
+    // 1. Fondo Oficial: Embarcación de Expedición en Mar Adentro (Pre-rasterizado 60 FPS)
+    if (this.bgCanvas) {
+      this.ctx.drawImage(this.bgCanvas, 0, 0);
+    } else if (this.bgLoaded && this.bgImage) {
       this.ctx.drawImage(this.bgImage, 0, 0, this.width, this.height);
     } else {
       const skyGrad = this.ctx.createLinearGradient(0, 0, 0, this.height * 0.45);
@@ -2196,9 +2249,13 @@ class WhaleCanvasEngine {
   // OCLUSIÓN DE PROA Y CUBIERTA DEL BARCO (SIEMPRE EN PRIMER PLANO)
   // =========================================================================
   renderBoatBowForeground() {
-    if (!this.bgLoaded) return;
+    if (this.bgBowCanvas) {
+      this.ctx.drawImage(this.bgBowCanvas, 0, 0);
+      return;
+    }
+    if (!this.bgLoaded || !this.bgImage) return;
     this.ctx.save();
-    // Polígono de la proa del barco según la perspectiva de la imagen original
+    // Polígono de la proa del barco según la perspectiva de la imagen vectorial oficial
     this.ctx.beginPath();
     this.ctx.moveTo(this.width * 0.50, this.height * 0.504);
     this.ctx.lineTo(this.width * 0.835, this.height);

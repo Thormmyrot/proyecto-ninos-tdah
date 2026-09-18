@@ -39,9 +39,9 @@ const CORE_SHELL_ASSETS = [
 const OPTIONAL_ASSETS = [
   './assets/icon-192.png',
   './assets/icon-512.png',
-  './assets/neuroaventura_island_map.jpg',
-  './assets/whale_boat_open_sea_bg.jpg',
-  './assets/whale_lookout_clean_bg.jpg',
+  './assets/neuroaventura_island_map.svg',
+  './assets/whale_lookout_clean_bg.svg',
+  './assets/whale_boat_open_sea_bg.svg',
   './assets/whale-humpback-sprite-v2.png',
   './assets/whale-humpback-fluke-v2.png',
   './assets/whale-humpback-pectoral-v2.png'

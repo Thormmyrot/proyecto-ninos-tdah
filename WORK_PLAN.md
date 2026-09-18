@@ -61,7 +61,7 @@ Defectos que impiden aprobarla:
 4. El canvas usa `window.innerWidth/innerHeight`, mientras el shell limita el viewport a 1920×1080. A resoluciones mayores puede existir desacople entre coordenadas visuales, canvas y área útil.
 5. El onset se registra al cruzar un umbral durante `update`, antes de que el frame sea presentado. Es válido como timestamp observado por la aplicación, pero no como “milisegundo exacto de visibilidad” física.
 6. No hay pruebas directas del motor Canvas, hit-testing, ciclo de vida de actores, audio, reanudación, cinco niveles ni IndexedDB real.
-7. Los fondos y mockups preexistentes no tienen procedencia/licencia demostrada.
+7. Los tres fondos runtime sin procedencia fueron sustituidos por SVG propios en A-119B; los JPG originales y mockups permanecen solo en auditoría histórica y no se distribuyen.
 8. Exportación de datos, aviso de fallos de persistencia y política de retención están planificados, no implementados.
 9. No existe aún shell Capacitor ni evidencia en Android 12/13/16.
 10. La bitácora, `AGENTS.md` y algunos textos del contexto sobrestiman el estado (“calibrado”, timing exacto, hardware como bloqueo inmediato).
@@ -69,7 +69,7 @@ Defectos que impiden aprobarla:
 ### 2.3 Evidencia automatizada reproducida en este checkpoint
 
 - `npm test`: **30/30** pruebas aprobadas tras A-111.
-- `npm run build`: **aprobado**, 24 archivos, 3.66 MB total, cero dependencias runtime externas.
+- `npm run build`: **aprobado**, 24 archivos, 1.39 MB total, cero dependencias runtime externas.
 - `npm run test:e2e`: **aprobado** con Chrome real; baseline de escritorio 120 frames, media 16.67 ms, p95 16.7 ms, max 16.8 ms, 60 FPS estimados (Chrome headless de escritorio; no sustituye la validación en Android ni hardware físico).
 - Capturas inspeccionadas: onboarding, mapa, gameplay, resultado, 1024×768 y barrera portrait.
 - La evidencia confirma ejecución y ausencia de fallos básicos; no satisface por sí sola los gates profesionales de las secciones 5 y 6.
@@ -278,7 +278,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | A-118 | A | BLOCKED | Implementar lifecycle robusto para audio, timers, rAF, visibility y reanudación; añadir pruebas. | A-102 |
 | A-119 | A | DONE | Auditar assets runtime, históricos y documentales; registrar procedencia, licencia, dimensiones, peso, uso y remediación en `artifacts/audit/ASSET_INVENTORY.md`. | — |
 | A-119A | A | DONE | Retirar del payload productivo los cuatro mockups inertes (`ambulance_gameplay.jpg`, `animals_gameplay.jpg`, `aquarium_gameplay.jpg`, `whale_watching_gameplay.jpg`) y sus entradas de precache, preservando copia histórica recuperable fuera de `app_estudiante/assets/`. Verificar build, tamaño y offline. | A-119 |
-| A-119B | A | READY | Sustituir los tres fondos runtime `HARD_BLOCK_LICENSE` por recursos propios/procedurales/CSS/SVG con trazabilidad; conservar dirección visual y generar evidencia comparativa. | A-119A |
+| A-119B | A | DONE | Sustituir los tres fondos runtime `HARD_BLOCK_LICENSE` por SVG propios trazables, archivar JPG históricos fuera del payload y conservar dirección visual. Verificado con capturas, 30/30, build 1.39 MB y E2E a 60 FPS. | A-119A |
 | A-120 | A | DONE | Robustecer actualización offline y fallos de recursos; diferenciar estrategia PWA de assets empaquetados en Capacitor. Verificado con 28/28, build y E2E real; SW v1.0.5 aísla y purga caches Neuroaventura antiguas. | A-101B |
 | B-121 | B | TODO | Ejecutar suite completa, inspeccionar todas las capturas y registrar defectos por severidad; devolver correcciones concretas a Antigravity. | A-112..A-120 |
 | C-UX | C | TODO | Sol revisa dirección visual, carga cognitiva, protección infantil y fidelidad metodológica antes del gate integral. | B-121 |

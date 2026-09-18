@@ -298,7 +298,7 @@ body {
    PANTALLA 3: ONBOARDING NARRATIVO (CAPITÁN PELÍCANO)
    ========================================================================== */
 #screen-narrative {
-  background: url('../assets/whale_lookout_clean_bg.jpg') center/cover no-repeat;
+  background: url('../assets/whale_lookout_clean_bg.svg') center/cover no-repeat;
   flex-direction: column;
   justify-content: flex-end;
   padding: 40px;
@@ -368,7 +368,7 @@ body {
    PANTALLA 4: MAPA DE LA ISLA (HUB PRINCIPAL & CIRCUITO SOLEADO)
    ========================================================================== */
 #screen-map {
-  background: url('../assets/neuroaventura_island_map.jpg') center/cover no-repeat;
+  background: url('../assets/neuroaventura_island_map.svg') center/cover no-repeat;
   flex-direction: column;
   justify-content: space-between;
   padding: 24px 36px;

@@ -1,0 +1,340 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1376 768" width="1376" height="768" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- Gradiente de Océano Pacífico Tropical -->
+    <linearGradient id="mapOcean" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="35%" stop-color="#0ea5e9"/>
+      <stop offset="70%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+
+    <!-- Aguas Someras / Lagunas Costeras Turquesas -->
+    <linearGradient id="shallowWater" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.4"/>
+    </linearGradient>
+
+    <!-- Arena de Playa Dorada -->
+    <linearGradient id="mapSand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="40%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+
+    <!-- Terreno de Isla y Colinas -->
+    <linearGradient id="islandGrass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#86efac"/>
+      <stop offset="30%" stop-color="#4ade80"/>
+      <stop offset="75%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#16a34a"/>
+    </linearGradient>
+
+    <!-- Selva Tropical Profunda -->
+    <linearGradient id="deepJungle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#16a34a"/>
+      <stop offset="50%" stop-color="#15803d"/>
+      <stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+
+    <!-- Roca Basáltica Volcánica -->
+    <linearGradient id="basaltRock" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="60%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+
+    <!-- Carretera de Rescate -->
+    <linearGradient id="roadAsphalt" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="50%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+
+    <!-- Sombra de la Isla -->
+    <filter id="islandShadow" x="-5%" y="-5%" width="115%" height="115%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#0369a1" flood-opacity="0.35"/>
+    </filter>
+
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+
+  <!-- 1. FONDO DE OCÉANO PACÍFICO -->
+  <rect width="1376" height="768" fill="url(#mapOcean)"/>
+
+  <!-- Ondas y corrientes marinas -->
+  <g stroke="#ffffff" stroke-linecap="round" opacity="0.25">
+    <path d="M 60,80 C 140,75 220,85 300,80" stroke-width="2"/>
+    <path d="M 180,140 C 260,135 340,145 420,140" stroke-width="2"/>
+    <path d="M 1120,80 C 1200,75 1280,85 1350,80" stroke-width="2"/>
+    <path d="M 1200,160 C 1260,155 1320,165 1360,160" stroke-width="2"/>
+    <path d="M 40,320 C 120,315 180,325 240,320" stroke-width="2"/>
+    <path d="M 1220,420 C 1280,415 1330,425 1360,420" stroke-width="2"/>
+    <path d="M 60,680 C 140,675 220,685 300,680" stroke-width="2"/>
+    <path d="M 540,720 C 640,715 740,725 840,720" stroke-width="2"/>
+    <path d="M 1100,710 C 1180,705 1260,715 1340,710" stroke-width="2"/>
+  </g>
+
+  <!-- Pequeños islotes exteriores -->
+  <g filter="url(#islandShadow)">
+    <!-- Islote noroeste -->
+    <ellipse cx="140" cy="190" rx="60" ry="38" fill="url(#mapSand)"/>
+    <ellipse cx="138" cy="188" rx="48" ry="28" fill="url(#islandGrass)"/>
+    <!-- Islote sureste -->
+    <ellipse cx="1270" cy="650" rx="55" ry="34" fill="url(#mapSand)"/>
+    <ellipse cx="1268" cy="648" rx="42" ry="24" fill="url(#islandGrass)"/>
+    <!-- Roca solitaria este -->
+    <polygon points="1290,360 1315,340 1330,370 1285,375" fill="url(#basaltRock)"/>
+  </g>
+
+  <!-- 2. AURA DE AGUAS SOMERAS (Litoral de arena/arrecife) -->
+  <path d="M 100,500 C 60,340 180,180 320,130 C 460,80 620,90 740,120 C 880,80 1060,100 1200,180 C 1320,260 1320,440 1260,540 C 1200,640 1060,720 900,720 C 760,730 620,740 480,710 C 340,730 200,680 130,600 Z"
+        fill="url(#shallowWater)" filter="url(#softGlow)"/>
+
+  <!-- 3. PLAYA DE ARENA DORADA (Base de la Isla Principal) -->
+  <path id="islandBeach" d="M 120,490 C 80,350 190,200 330,150 C 460,100 610,110 730,140 C 860,100 1040,120 1170,190 C 1280,270 1290,430 1230,520 C 1170,620 1040,700 890,700 C 750,710 610,720 470,690 C 340,710 210,660 140,590 Z"
+        fill="url(#mapSand)" filter="url(#islandShadow)"/>
+
+  <!-- 4. RELIEVE DE TIERRA Y COLINAS VERDES -->
+  <path id="islandLand" d="M 145,480 C 110,360 210,220 340,170 C 460,125 600,130 715,160 C 840,125 1010,140 1140,210 C 1240,280 1250,420 1195,500 C 1140,595 1015,670 875,675 C 740,685 605,695 475,665 C 350,685 230,640 165,570 Z"
+        fill="url(#islandGrass)"/>
+
+  <!-- Meseta central y elevaciones -->
+  <path d="M 280,360 C 320,240 440,190 580,210 C 700,180 840,220 920,300 C 980,380 940,490 850,540 C 740,580 580,560 480,540 C 380,560 270,480 280,360 Z"
+        fill="#22c55e" opacity="0.6"/>
+
+  <!-- =========================================================================
+       ZONA 1 (ARRIBA A LA DERECHA): MIRADOR DE BALLENAS
+       ========================================================================= -->
+  <!-- Faro náutico Galápagos -->
+  <g transform="translate(1190, 310)">
+    <!-- Base de roca del faro -->
+    <polygon points="-30,60 30,60 20,40 -20,40" fill="url(#basaltRock)"/>
+    <!-- Torre cónica con rayas rojas y blancas -->
+    <polygon points="-16,40 16,40 10,-35 -10,-35" fill="#ffffff" stroke="#991b1b" stroke-width="1.5"/>
+    <polygon points="-14,22 14,22 12,5 -12,5" fill="#dc2626"/>
+    <polygon points="-11,-12 11,-12 10,-28 -10,-28" fill="#dc2626"/>
+    <!-- Linterna y cúpula -->
+    <rect x="-12" y="-45" width="24" height="10" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5"/>
+    <path d="M -12,-45 Q 0,-62 12,-45 Z" fill="#dc2626" stroke="#991b1b" stroke-width="1.5"/>
+    <!-- Rayos de luz del faro -->
+    <polygon points="12,-40 140,-80 150,-20 12,-38" fill="#fef08a" opacity="0.35"/>
+  </g>
+
+  <!-- Gran Ballena Jorobada en la Bahía Noreste -->
+  <g transform="translate(1130, 200)">
+    <!-- Lomo y aleta dorsal emergiendo -->
+    <path d="M -70,25 C -50,-15 10,-35 65,-15 C 80,-10 95,5 110,25 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+    <polygon points="15,-28 25,-48 35,-25" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
+    <!-- Vientre claro -->
+    <path d="M -50,22 C -30,0 20,-12 60,0 C 70,5 80,15 90,22 Z" fill="#94a3b8" opacity="0.7"/>
+    <!-- Cola / Fluke de ballena alzándose en el agua -->
+    <g transform="translate(95, -10)">
+      <path d="M 0,20 Q 20,-10 35,-40 Q 55,-60 85,-45 Q 60,-30 45,0 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+      <path d="M 35,-40 Q 15,-60 -15,-45 Q 10,-30 25,0 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+    </g>
+    <!-- Salpicadura y espuma marina alrededor de la ballena -->
+    <ellipse cx="20" cy="26" rx="90" ry="12" fill="#ffffff" opacity="0.65"/>
+    <ellipse cx="20" cy="26" rx="75" ry="8" fill="#bae6fd" opacity="0.8"/>
+    <!-- Geiser de respiración -->
+    <path d="M -25,-25 Q -30,-70 -50,-90 Q -25,-85 -20,-30 Z" fill="#e0f2fe" opacity="0.75"/>
+    <path d="M -20,-25 Q -15,-75 0,-95 Q -10,-85 -15,-30 Z" fill="#ffffff" opacity="0.85"/>
+  </g>
+
+  <!-- Barco de avistamiento en el mar de Station 1 -->
+  <g transform="translate(1270, 310)">
+    <!-- Casco -->
+    <path d="M -30,10 L 30,10 L 22,25 L -22,25 Z" fill="#ffffff" stroke="#0369a1" stroke-width="2"/>
+    <path d="M -22,25 L 22,25 L 18,30 L -18,30 Z" fill="#0284c7"/>
+    <!-- Cabina -->
+    <rect x="-14" y="-5" width="24" height="15" fill="#f8fafc" stroke="#64748b" stroke-width="1.5" rx="2"/>
+    <rect x="-10" y="-1" width="8" height="6" fill="#38bdf8"/>
+    <rect x="0" y="-1" width="8" height="6" fill="#38bdf8"/>
+    <!-- Mástil y bandera -->
+    <line x1="-2" y1="-5" x2="-2" y2="-20" stroke="#78350f" stroke-width="2"/>
+    <polygon points="-2,-20 12,-15 -2,-10" fill="#f59e0b"/>
+  </g>
+
+  <!-- =========================================================================
+       ZONA 2 (ABAJO A LA DERECHA): SELVA DE LOS ANIMALES
+       ========================================================================= -->
+  <!-- Masa de jungla tropical densa -->
+  <path d="M 680,480 C 720,410 850,420 980,460 C 1080,490 1140,560 1120,640 C 1090,690 980,680 880,680 C 780,680 670,640 660,560 C 650,520 670,490 680,480 Z"
+        fill="url(#deepJungle)"/>
+
+  <!-- Palmeras y copas de árboles de la selva -->
+  <g fill="#15803d">
+    <circle cx="730" cy="490" r="28"/>
+    <circle cx="780" cy="470" r="34"/>
+    <circle cx="840" cy="460" r="38"/>
+    <circle cx="910" cy="470" r="34"/>
+    <circle cx="970" cy="490" r="30"/>
+    <circle cx="1040" cy="520" r="32"/>
+    <circle cx="1080" cy="570" r="30"/>
+    <circle cx="1050" cy="630" r="28"/>
+    <circle cx="990" cy="660" r="26"/>
+    <circle cx="920" cy="670" r="32"/>
+    <circle cx="850" cy="670" r="35"/>
+    <circle cx="780" cy="650" r="32"/>
+    <circle cx="720" cy="620" r="28"/>
+    <circle cx="690" cy="560" r="26"/>
+  </g>
+  <g fill="#22c55e" opacity="0.6">
+    <circle cx="785" cy="465" r="24"/>
+    <circle cx="845" cy="455" r="26"/>
+    <circle cx="905" cy="465" r="22"/>
+    <circle cx="855" cy="660" r="24"/>
+  </g>
+
+  <!-- Cascada y laguna de agua dulce -->
+  <g transform="translate(1080, 520)">
+    <!-- Rocas de la cascada -->
+    <path d="M -40,10 Q -20,-25 10,-20 Q 35,-15 45,15 Q 10,35 -40,10 Z" fill="url(#basaltRock)"/>
+    <!-- Caída de agua -->
+    <path d="M -8,-15 C -12,20 -15,45 -18,70 L 8,70 C 5,45 2,20 -2,-15 Z" fill="#bae6fd" opacity="0.9"/>
+    <path d="M -5,-15 L -10,70" stroke="#ffffff" stroke-width="2"/>
+    <path d="M 0,-15 L 0,70" stroke="#ffffff" stroke-width="2"/>
+    <path d="M 4,-15 L 2,70" stroke="#ffffff" stroke-width="2"/>
+    <!-- Piscina natural / Laguna -->
+    <ellipse cx="-5" cy="74" rx="35" ry="16" fill="#38bdf8" stroke="#ffffff" stroke-width="2"/>
+    <!-- Cabaña del Guardaparque -->
+    <g transform="translate(-70, 70)">
+      <rect x="0" y="0" width="36" height="26" fill="#78350f" stroke="#451a03" stroke-width="1.5"/>
+      <polygon points="-4,0 18,-18 40,0" fill="#15803d" stroke="#14532d" stroke-width="1.5"/>
+      <rect x="12" y="10" width="12" height="16" fill="#fde047"/>
+    </g>
+  </g>
+
+  <!-- =========================================================================
+       ZONA 3 (ARRIBA AL CENTRO-IZQUIERDA): RUTA DE RESCATE
+       ========================================================================= -->
+  <!-- Colina volcánica norte -->
+  <path d="M 320,240 Q 420,130 520,150 Q 640,140 700,240 Z" fill="url(#basaltRock)" opacity="0.8"/>
+  <path d="M 360,230 Q 430,155 510,165 Q 610,160 660,230 Z" fill="#64748b" opacity="0.5"/>
+
+  <!-- Hospital / Centro Veterinario de Fauna Marina -->
+  <g transform="translate(560, 210)">
+    <!-- Edificio principal -->
+    <rect x="-35" y="-20" width="70" height="42" fill="#f8fafc" stroke="#0284c7" stroke-width="2" rx="4"/>
+    <polygon points="-40,-20 0,-42 40,-20" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>
+    <!-- Cruz roja de rescate -->
+    <rect x="-8" y="-12" width="16" height="22" fill="#ef4444" rx="2"/>
+    <rect x="-15" y="-5" width="30" height="8" fill="#ef4444" rx="2"/>
+    <!-- Ventanas -->
+    <rect x="-28" y="4" width="12" height="12" fill="#bae6fd" stroke="#0284c7" stroke-width="1"/>
+    <rect x="16" y="4" width="12" height="12" fill="#bae6fd" stroke="#0284c7" stroke-width="1"/>
+  </g>
+
+  <!-- Autopista / Carretera sinuosa de asfalto -->
+  <g stroke="url(#roadAsphalt)" stroke-linecap="round" fill="none">
+    <path d="M 310,400 C 260,330 290,240 400,220 C 510,200 620,280 670,360 C 710,420 680,480 620,510" stroke-width="26"/>
+    <!-- Línea divisoria blanca discontinua -->
+    <path d="M 310,400 C 260,330 290,240 400,220 C 510,200 620,280 670,360 C 710,420 680,480 620,510" stroke="#f8fafc" stroke-width="3" stroke-dasharray="10 8"/>
+  </g>
+
+  <!-- Ambulancia de Rescate de Animales -->
+  <g transform="translate(420, 212) rotate(-15)">
+    <rect x="-18" y="-10" width="36" height="20" fill="#ffffff" stroke="#dc2626" stroke-width="1.5" rx="3"/>
+    <rect x="8" y="-8" width="8" height="16" fill="#38bdf8"/>
+    <rect x="-12" y="-3" width="14" height="6" fill="#ef4444"/>
+    <rect x="-8" y="-7" width="6" height="14" fill="#ef4444"/>
+    <!-- Sirena azul -->
+    <circle cx="0" cy="-12" r="3" fill="#0284c7"/>
+  </g>
+
+  <!-- =========================================================================
+       ZONA 4 (ABAJO A LA IZQUIERDA): ACUARIO MARINO Y ARRECIFE
+       ========================================================================= -->
+  <!-- Muelle de madera principal -->
+  <g transform="translate(190, 560)">
+    <!-- Tablas y pilotes del muelle -->
+    <rect x="20" y="10" width="120" height="28" fill="#a16207" stroke="#451a03" stroke-width="2" rx="2"/>
+    <rect x="70" y="38" width="24" height="60" fill="#a16207" stroke="#451a03" stroke-width="2" rx="2"/>
+    <!-- Pilotes cilíndricos clavados en el agua -->
+    <g fill="#451a03">
+      <circle cx="30" cy="42" r="5"/>
+      <circle cx="130" cy="42" r="5"/>
+      <circle cx="75" cy="100" r="5"/>
+      <circle cx="90" cy="100" r="5"/>
+    </g>
+
+    <!-- Bote atracado -->
+    <path d="M 98,60 L 140,60 L 132,85 L 102,85 Z" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+    <rect x="108" y="65" width="16" height="12" fill="#0284c7"/>
+  </g>
+
+  <!-- Cúpulas Geodésicas de Cristal del Acuario -->
+  <!-- Cúpula 1 (Delfines) -->
+  <g transform="translate(290, 520)">
+    <circle cx="0" cy="0" r="44" fill="#67e8f9" stroke="#0284c7" stroke-width="3" opacity="0.85"/>
+    <path d="M -44,0 A 44,44 0 0,1 44,0 Z" fill="#bae6fd" opacity="0.6"/>
+    <!-- Retícula geodésica -->
+    <ellipse cx="0" cy="0" rx="44" ry="18" fill="none" stroke="#0284c7" stroke-width="1.2" opacity="0.5"/>
+    <line x1="0" y1="-44" x2="0" y2="44" stroke="#0284c7" stroke-width="1.2" opacity="0.5"/>
+    <!-- Silueta de delfín nadando dentro -->
+    <path d="M -16,8 Q 0,-8 18,-4 Q 10,2 14,8 Q 0,4 -16,8 Z" fill="#0369a1"/>
+  </g>
+
+  <!-- Cúpula 2 (Tortugas y Arrecife) -->
+  <g transform="translate(210, 480)">
+    <circle cx="0" cy="0" r="36" fill="#67e8f9" stroke="#059669" stroke-width="3" opacity="0.85"/>
+    <ellipse cx="0" cy="0" rx="36" ry="14" fill="none" stroke="#059669" stroke-width="1.2" opacity="0.5"/>
+    <!-- Silueta de tortuga marina -->
+    <ellipse cx="0" cy="2" rx="10" ry="7" fill="#047857"/>
+    <circle cx="12" cy="2" r="3" fill="#047857"/>
+  </g>
+
+  <!-- Cúpula 3 (Tiburones de Galápagos) -->
+  <g transform="translate(170, 410)">
+    <circle cx="0" cy="0" r="30" fill="#67e8f9" stroke="#0284c7" stroke-width="2.5" opacity="0.85"/>
+    <!-- Silueta de tiburón -->
+    <path d="M -12,4 Q 0,-4 14,-2 Q 6,2 10,6 Z" fill="#334155"/>
+  </g>
+
+  <!-- Edificio principal de Investigación Marina -->
+  <g transform="translate(360, 530)">
+    <rect x="0" y="0" width="75" height="48" fill="#f8fafc" stroke="#0284c7" stroke-width="2" rx="4"/>
+    <rect x="10" y="-12" width="55" height="14" fill="#0284c7" rx="2"/>
+    <!-- Puerta y cristalera -->
+    <rect x="26" y="16" width="24" height="32" fill="#38bdf8" stroke="#0284c7" stroke-width="1.5"/>
+    <line x1="38" y1="16" x2="38" y2="48" stroke="#ffffff" stroke-width="1.5"/>
+  </g>
+
+  <!-- =========================================================================
+       5. CIRCUITO DE SENDEROS DE ARENA INTERCONECTADOS (1 -> 2 -> 3 -> 4)
+       ========================================================================= -->
+  <g stroke="#f59e0b" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round" fill="none" opacity="0.85">
+    <!-- Sendero Estación 1 (Faro/Ballenas) -> Estación 2 (Selva) -->
+    <path d="M 1110,270 C 1090,340 1060,400 1020,450 C 990,490 980,540 960,570"/>
+    <!-- Sendero Estación 2 (Selva) -> Estación 3 (Rescate) -->
+    <path d="M 880,520 C 820,440 760,390 680,350 C 640,320 580,310 520,300"/>
+    <!-- Sendero Estación 3 (Rescate) -> Estación 4 (Acuario) -->
+    <path d="M 460,320 C 400,360 380,410 350,460 C 330,490 300,530 260,540"/>
+    <!-- Cierre del circuito: Estación 4 (Acuario) -> Estación 1 (Ballenas) por la costa norte -->
+    <path d="M 370,470 C 460,420 560,380 720,330 C 880,280 1000,260 1080,250" stroke="#0284c7" opacity="0.5"/>
+  </g>
+
+  <!-- Huellas de animales y niños a lo largo de senderos -->
+  <g fill="#d97706" opacity="0.6">
+    <ellipse cx="1060" cy="380" rx="3" ry="4" transform="rotate(20 1060 380)"/>
+    <ellipse cx="1066" cy="388" rx="3" ry="4" transform="rotate(20 1066 388)"/>
+    <ellipse cx="1040" cy="420" rx="3" ry="4" transform="rotate(30 1040 420)"/>
+    <ellipse cx="1046" cy="428" rx="3" ry="4" transform="rotate(30 1046 428)"/>
+    <ellipse cx="760" cy="410" rx="3" ry="4" transform="rotate(-40 760 410)"/>
+    <ellipse cx="754" cy="418" rx="3" ry="4" transform="rotate(-40 754 418)"/>
+  </g>
+
+  <!-- 6. ROSA DE LOS VIENTOS NÁUTICA (NORTE / GALÁPAGOS) -->
+  <g transform="translate(1300, 90)">
+    <circle cx="0" cy="0" r="28" fill="#ffffff" stroke="#0284c7" stroke-width="2" opacity="0.9"/>
+    <!-- Puntas cardinales -->
+    <polygon points="0,-24 5,-6 0,-2 -5,-6" fill="#ef4444"/>
+    <polygon points="0,24 5,6 0,2 -5,6" fill="#0284c7"/>
+    <polygon points="24,0 6,5 2,0 6,-5" fill="#0284c7"/>
+    <polygon points="-24,0 -6,5 -2,0 -6,-5" fill="#0284c7"/>
+    <circle cx="0" cy="0" r="3" fill="#f59e0b"/>
+    <text x="0" y="-28" font-family="'Fredoka', sans-serif" font-size="11" font-weight="bold" fill="#ef4444" text-anchor="middle">N</text>
+  </g>
+</svg>

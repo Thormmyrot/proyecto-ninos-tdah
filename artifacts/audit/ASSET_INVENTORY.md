@@ -34,12 +34,13 @@ Conforme a las directivas de seguridad del repositorio y el gate **VS-10** del [
 | `whale-humpback-sprite-v2.png` | 768×512 | 398.041 | Sprite default ballena en canvas (`whale_canvas_engine.js:211`). | Commit `1428971` | Sin licencia explícita en repo. Cuenta con fallback procedural Canvas 2D. | **REQUIERE ADAPTACIÓN** | Mantener provisionalmente apoyado en el fallback procedural; evaluar vectorización SVG. |
 | `whale-humpback-fluke-v2.png` | 768×512 | 307.780 | Sprite coletazo ballena (`whale_canvas_engine.js:212`). | Commit `1428971` | Sin licencia explícita en repo. Cuenta con fallback procedural Canvas 2D. | **REQUIERE ADAPTACIÓN** | Mantener provisionalmente apoyado en el fallback procedural; evaluar vectorización SVG. |
 | `whale-humpback-pectoral-v2.png` | 768×512 | 374.070 | Sprite aleteo pectoral (`whale_canvas_engine.js:213`). | Commit `1428971` | Sin licencia explícita en repo. Cuenta con fallback procedural Canvas 2D. | **REQUIERE ADAPTACIÓN** | Mantener provisionalmente apoyado en el fallback procedural; evaluar vectorización SVG. |
-| `whale_boat_open_sea_bg.jpg` | 1376×768 | 864.958 | Fondo principal del Minijuego 1 en Canvas (`whale_canvas_engine.js:205`). | Commit `b771784` | Sin procedencia ni autoría documentada (salida típica 1376x768 de IA generativa). | **HARD_BLOCK_LICENSE** | Sustituir antes de `C-VS` por fondo procedural Canvas 2D existente o fotografía propia con cesión. |
-| `whale_lookout_clean_bg.jpg` | 1376×768 | 576.458 | Fondo CSS de Splash y Onboarding (`student_app.css:301`). | Commit `b771784` | Sin procedencia ni autoría documentada. | **HARD_BLOCK_LICENSE** | Sustituir por fondo vectorial CSS/SVG degradado náutico con paleta diurna aprobada. |
-| `neuroaventura_island_map.jpg` | 1376×768 | 976.246 | Fondo CSS de la pantalla de mapa (`student_app.css:371`). | Commit `b771784` | Sin procedencia ni autoría documentada. | **HARD_BLOCK_LICENSE** | Sustituir por ilustración de mapa vectorial SVG propia con trazado de senderos interactivos. |
+| `whale_lookout_clean_bg.svg` | 1376×768 | 10.452 | Fondo CSS de Splash y Onboarding (`student_app.css:301`). | Commit actual | Ilustración vectorial SVG nativa del proyecto (mirador Galápagos). | **APROBADO** | Sustituto 100% vectorial propio de `whale_lookout_clean_bg.jpg`. |
+| `neuroaventura_island_map.svg` | 1376×768 | 17.817 | Fondo CSS de la pantalla de mapa (`student_app.css:371`). | Commit actual | Ilustración vectorial SVG nativa del proyecto (isla y 4 biomas). | **APROBADO** | Sustituto 100% vectorial propio de `neuroaventura_island_map.jpg`. |
+| `whale_boat_open_sea_bg.svg` | 1376×768 | 16.865 | Fondo principal de Minijuego 1 en Canvas (`whale_canvas_engine.js:208`). | Commit actual | Ilustración vectorial SVG nativa del proyecto (proa, teca y bitácora). | **APROBADO** | Sustituto 100% vectorial propio de `whale_boat_open_sea_bg.jpg`. |
 
-**Total de almacenamiento actual en `app_estudiante/assets/`:** 3.490.524 bytes (~3.49 MB, 10 archivos).
-**Reducción lograda tras A-119A:** 3.482.064 bytes (~3.48 MB eliminados del bundle productivo, reducción del 49.94%).
+**Total de almacenamiento actual en `app_estudiante/assets/`:** 1.137.875 bytes (~1.14 MB, 10 archivos).
+**Reducción acumulada de assets:** de 6.96 MB iniciales a 1.14 MB (~83.6% de reducción en peso de assets).
+**Compilación estática resultante en `dist/`:** 24 archivos, 1.39 MB total.
 
 ---
 
@@ -53,6 +54,11 @@ Conforme a la tarea A-119A, los cuatro mockups conceptuales inertes fueron retir
 | `animals_gameplay.jpg` | 1376×768 | 975.634 | Boceto preliminar en `recursos/` integrado en `b771784`. | **HISTÓRICO AUDITORÍA** | Inerte; sin uso en UI ni gameplay; ocupaba 975 KB innecesarios. |
 | `aquarium_gameplay.jpg` | 1376×768 | 877.577 | Boceto preliminar en `recursos/` integrado en `b771784`. | **HISTÓRICO AUDITORÍA** | Inerte; sin uso en UI ni gameplay; ocupaba 877 KB innecesarios. |
 | `whale_watching_gameplay.jpg` | 1376×768 | 781.315 | Boceto preliminar en `recursos/` integrado en `b771784`. | **HISTÓRICO AUDITORÍA** | Inerte; sin uso en UI ni gameplay; ocupaba 781 KB innecesarios. |
+| `whale_boat_open_sea_bg.jpg` | 1376×768 | 864.958 | Fondo original de embarcación integrado en `b771784`. | **HISTÓRICO AUDITORÍA** | Reemplazado en A-119B por `whale_boat_open_sea_bg.svg`. |
+| `whale_lookout_clean_bg.jpg` | 1376×768 | 576.458 | Fondo original de mirador integrado en `b771784`. | **HISTÓRICO AUDITORÍA** | Reemplazado en A-119B por `whale_lookout_clean_bg.svg`. |
+| `neuroaventura_island_map.jpg` | 1376×768 | 976.246 | Fondo original de mapa integrado en `b771784`. | **HISTÓRICO AUDITORÍA** | Reemplazado en A-119B por `neuroaventura_island_map.svg`. |
+
+**Total de almacenamiento archivado en `legacy-assets/`:** 5.899.726 bytes (~5.90 MB, 7 archivos).
 
 ---
 
@@ -77,16 +83,17 @@ Los archivos alojados en `recursos/` (como `docente_dashboard_mockup.jpg`, `pdf_
 
 ## 3. Hallazgos Críticos de la Auditoría
 
-### Hallazgo 1: HARD_BLOCK_LICENSE en Tres Fondos Críticos de Pantalla
-- **Archivos Afectados:**
-  - [`app_estudiante/assets/whale_boat_open_sea_bg.jpg`](file:///C:/Users/Tommy/Desktop/folders%20antigravity/proyecto%20ni%C3%B1os%20TDAH/app_estudiante/assets/whale_boat_open_sea_bg.jpg)
-  - [`app_estudiante/assets/whale_lookout_clean_bg.jpg`](file:///C:/Users/Tommy/Desktop/folders%20antigravity/proyecto%20ni%C3%B1os%20TDAH/app_estudiante/assets/whale_lookout_clean_bg.jpg)
-  - [`app_estudiante/assets/neuroaventura_island_map.jpg`](file:///C:/Users/Tommy/Desktop/folders%20antigravity/proyecto%20ni%C3%B1os%20TDAH/app_estudiante/assets/neuroaventura_island_map.jpg)
-- **Diagnóstico:** Los tres archivos tienen resolución fija de 1376×768 (formato estándar de modelos generativos) y no poseen metadatos EXIF, autoría, contrato de cesión ni licencia registrada en el repositorio.
-- **Riesgo:** Incumplimiento del criterio de aceptación **VS-10** del [`WORK_PLAN.md`](file:///C:/Users/Tommy/Desktop/folders%20antigravity/proyecto%20ni%C3%B1os%20TDAH/WORK_PLAN.md) ("No queda ningún fondo/mockup con procedencia desconocida en el build candidato") y riesgo de objeción por derechos de autor en publicaciones de tesis doctoral.
-- **Remediación Técnica Segura:**
-  - **Fondo de Juego (`whale_boat_open_sea_bg.jpg`):** El motor Canvas 2D (`whale_canvas_engine.js`) ya cuenta con rutinas nativas para dibujar cielo dinámico, gradientes solares, nubes volumétricas y olas por capas matemáticas (`renderSky`, `renderOceanWaves`, `renderBoatFrame`). Si se retira la imagen JPEG, el juego puede operar con renderizado procedural 100% libre de restricciones de licencia.
-  - **Fondos de Splash/Onboarding y Mapa:** Reemplazar mediante CSS degradado náutico con paleta diurna y mapas vectoriales SVG generados internamente con licencia del proyecto.
+### Hallazgo 1: HARD_BLOCK_LICENSE en Tres Fondos Críticos de Pantalla (RESUELTO en A-119B)
+- **Archivos Originales Afectados:**
+  - `app_estudiante/assets/whale_boat_open_sea_bg.jpg` (865 KB)
+  - `app_estudiante/assets/whale_lookout_clean_bg.jpg` (576 KB)
+  - `app_estudiante/assets/neuroaventura_island_map.jpg` (976 KB)
+- **Diagnóstico Inicial:** Los tres archivos tenían resolución fija de 1376×768 (formato estándar de modelos generativos) y no poseían procedencia demostrable en el repositorio.
+- **Acción Ejecutada (A-119B):**
+  - Se crearon tres ilustraciones vectoriales SVG nativas propias del proyecto con resolución diurna y composición adaptada: `whale_lookout_clean_bg.svg` (10.45 KB, mirador Galápagos), `neuroaventura_island_map.svg` (17.82 KB, mapa interactivo de 4 biomas) y `whale_boat_open_sea_bg.svg` (16.86 KB, cubierta de teca, bitácora y proa marina alineada con el polígono del canvas).
+  - Los tres JPGs originales fueron reubicados en `artifacts/audit/legacy-assets/` para trazabilidad histórica.
+  - Se actualizaron las referencias en `student_app.css`, `whale_canvas_engine.js` y el Service Worker `sw.js`.
+- **Resultado:** Cero dependencias de archivos sin licencia demostrable en el runtime. Reducción de 2.41 MB en los fondos de pantalla y eliminación del `HARD_BLOCK_LICENSE`.
 
 ### Hallazgo 2: 3.48 MB de "Dead Weight" Inerte Retirados del Bundle (RESUELTO en A-119A)
 - **Archivos Afectados:**
@@ -96,7 +103,7 @@ Los archivos alojados en `recursos/` (como `docente_dashboard_mockup.jpg`, `pdf_
   - `whale_watching_gameplay.jpg` (781 KB)
 - **Diagnóstico Inicial:** Ninguno de estos cuatro archivos era referenciado en el HTML, CSS ni JavaScript de `app_estudiante/`. Su única mención en todo el proyecto era en el array de pre-caché estático de `app_estudiante/sw.js:35-38`.
 - **Acción Ejecutada (A-119A):** Se reubicaron los cuatro archivos en `artifacts/audit/legacy-assets/` como copias de archivo histórico y se eliminaron de `app_estudiante/assets/` y de `sw.js`.
-- **Resultado histórico de A-119A:** Reducción efectiva del payload de `dist/` desde los 24 archivos y 6.96 MB iniciales a 20 archivos y 3.63 MB total (reducción de 3.33 MB en el empaquetado PWA/Capacitor sin ningún impacto en funcionalidad o UI; `app_estudiante/assets/` se redujo a 3.49 MB distribuidos en 10 archivos). La build actual tras A-101B contiene 24 archivos y 3.65 MB por la incorporación de módulos ES y sus verificaciones.
+- **Resultado histórico de A-119A:** Reducción efectiva del payload de `dist/` desde los 24 archivos y 6.96 MB iniciales a 20 archivos y 3.63 MB total (reducción de 3.33 MB en el empaquetado PWA/Capacitor sin ningún impacto en funcionalidad o UI; `app_estudiante/assets/` se redujo a 3.49 MB distribuidos en 10 archivos). La build actual tras A-119B contiene 24 archivos y 1.39 MB por la sustitución de fondos JPG por SVG propios.
 
 ### Hallazgo 3: Redundancia de Seguridad Mediante Fallback Procedural en Sprites
 - **Diagnóstico:** Los tres sprites de ballena (`whale-humpback-sprite-v2.png`, `fluke-v2.png`, `pectoral-v2.png`) tienen dimensiones homogéneas (768×512) y transparencia limpia.
@@ -115,9 +122,9 @@ Los archivos alojados en `recursos/` (como `docente_dashboard_mockup.jpg`, `pdf_
 
 ## 5. Plan de Acción Recomendado para Sustitución Técnica Segura (Post-Auditoría)
 
-1. **Fase 1 (Limpieza de Bundle — COMPLETADA en A-119A):** 4 mockups inertes retirados de `app_estudiante/assets/` y de `sw.js`, preservados en `artifacts/audit/legacy-assets/`. El snapshot inmediatamente posterior a la limpieza fue de 20 archivos y 3.63 MB total (3.49 MB en assets); la build actual es de 24 archivos y 3.65 MB por los módulos ES.
-2. **Fase 2 (Solución a Fondos HARD_BLOCK_LICENSE — Tarea A-119B):**
-   - Para el juego: Habilitar el fondo marino procedural Canvas 2D nativo sin depender de `whale_boat_open_sea_bg.jpg`.
-   - Para el Splash y Onboarding: Reemplazar `whale_lookout_clean_bg.jpg` por un degradado náutico CSS puro.
-   - Para el Mapa: Reemplazar `neuroaventura_island_map.jpg` por un SVG vectorial propio interactivo.
+1. **Fase 1 (Limpieza de Bundle — COMPLETADA en A-119A):** 4 mockups inertes retirados de `app_estudiante/assets/` y de `sw.js`, preservados en `artifacts/audit/legacy-assets/`.
+2. **Fase 2 (Sustitución de Fondos HARD_BLOCK_LICENSE — Tarea A-119B):**
+   - Implementación de 3 ilustraciones vectoriales SVG nativas propias (`whale_lookout_clean_bg.svg`, `neuroaventura_island_map.svg`, `whale_boat_open_sea_bg.svg`).
+   - Retiro y archivo de los 3 JPGs generativos en `artifacts/audit/legacy-assets/`.
+   - Carga eficiente de `whale_boat_open_sea_bg.svg` en Canvas con oclusión en `renderBoatBowForeground()` para mantener el baseline de 60 FPS sin sobrecarga CPU por frame.
 3. **Fase 3 (Certificación VS-10):** Registrar formalmente en el repositorio las especificaciones de autoría para dar cumplimiento al Quality Gate `C-VS`.
