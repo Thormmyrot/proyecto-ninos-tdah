@@ -614,6 +614,10 @@ class WhaleCanvasEngine extends BaseGameModule {
     this.popups = [];
     this.confetti = [];
     this.lensSplashes = [];
+    this.polaroids = [];
+    this.clinicalLogs = [];
+    this.actorCanvas = null;
+    this.actorCtx = null;
   }
 
   loop(currentTime) {
@@ -935,6 +939,7 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.distractors.push({
         id: this.random(),
         type: 'booby',
+        onsetTimestamp: null,
         flockId: flockId,
         flockIndex: k,
         z: z + (k * 0.02),
@@ -966,6 +971,7 @@ class WhaleCanvasEngine extends BaseGameModule {
         id: this.random(),
         type: 'iguana',
         mode: 'swimming',
+        onsetTimestamp: null,
         z: z,
         scale: 0.82 * z * scaleMult,
         facing: dir,
@@ -986,6 +992,7 @@ class WhaleCanvasEngine extends BaseGameModule {
         id: this.random(),
         type: 'iguana',
         mode: 'basking',
+        onsetTimestamp: null,
         z: 1.0,
         scale: 0.85 * scaleMult,
         facing: isLeft ? 1 : -1,
@@ -1012,6 +1019,7 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.distractors.push({
         id: this.random(),
         type: 'turtle',
+        onsetTimestamp: null,
         z: z,
         scale: 0.80 * z * scaleMult,
         facing: dir,
@@ -1033,6 +1041,7 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.distractors.push({
         id: this.random(),
         type: 'dolphin',
+        onsetTimestamp: null,
         z: z,
         scale: 0.8 * z * scaleMult,
         startX: startX,
@@ -1056,6 +1065,7 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.distractors.push({
         id: this.random(),
         type: 'crab',
+        onsetTimestamp: null,
         z: 1.0,
         scale: 0.75 * scaleMult,
         x: x,
@@ -1072,6 +1082,7 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.distractors.push({
         id: this.random(),
         type: 'octopus',
+        onsetTimestamp: null,
         z: 0.85,
         scale: 0.8,
         x: x,
@@ -1088,6 +1099,7 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.distractors.push({
         id: this.random(),
         type: 'seagull',
+        onsetTimestamp: null,
         z: z,
         scale: 0.9 * z,
         x: dir === 1 ? -140 : this.width + 140,
@@ -1325,6 +1337,9 @@ class WhaleCanvasEngine extends BaseGameModule {
   // DISPARO FOTOGRÁFICO DIRECTO ("TAP-TO-SHOOT") CON DETECCIÓN MULTI-OBJETIVO
   // =========================================================================
   processTapAt(clickX, clickY) {
+    if (!this.isRunning || this.isPaused || this.isDestroyed) {
+      return { success: false, type: this.isPaused ? 'paused' : (this.isDestroyed ? 'destroyed' : 'inactive') };
+    }
     if (this.isLevelWon) return { success: false, type: 'won' };
 
     // Activar Iris Mecánico de 6 Aspas y Flash
@@ -1590,7 +1605,7 @@ class WhaleCanvasEngine extends BaseGameModule {
     if (window.audioEngine) window.audioEngine.playVictoryFanfare();
 
     this.victoryTimeout = this.scheduler.setTimeout(() => {
-      if (this.isDestroyed) return;
+      if (!this.isRunning || this.isDestroyed) return;
       if (this.callbacks.onLevelComplete) {
         this.callbacks.onLevelComplete(this.currentLevel, this.score, {
           photos: this.levelPhotos,
@@ -1975,13 +1990,23 @@ class WhaleCanvasEngine extends BaseGameModule {
   // y se tiñen por debajo de waterY mediante 'source-atop' sin tocar jamás el fondo marino.
   renderMarineAnimalUnified(actor, drawFn) {
     if (!this.actorCanvas) {
-      this.actorCanvas = document.createElement('canvas');
-      this.actorCanvas.width = 900;
-      this.actorCanvas.height = 700;
-      this.actorCtx = this.actorCanvas.getContext('2d');
+      if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        this.actorCanvas = document.createElement('canvas');
+        this.actorCanvas.width = 900;
+        this.actorCanvas.height = 700;
+        this.actorCtx = this.actorCanvas.getContext('2d');
+      } else if (typeof OffscreenCanvas !== 'undefined') {
+        this.actorCanvas = new OffscreenCanvas(900, 700);
+        this.actorCtx = this.actorCanvas.getContext('2d');
+      } else if (this.canvas && typeof this.canvas.getContext === 'function') {
+        this.actorCanvas = this.canvas;
+        this.actorCtx = this.ctx;
+      }
     }
     const origCtx = this.ctx;
-    this.ctx = this.actorCtx;
+    if (this.actorCtx) {
+      this.ctx = this.actorCtx;
+    }
     this.ctx.clearRect(0, 0, 900, 700);
 
     this.ctx.save();
@@ -2021,7 +2046,9 @@ class WhaleCanvasEngine extends BaseGameModule {
 
     // Restaurar contexto del canvas principal y estampar
     this.ctx = origCtx;
-    this.ctx.drawImage(this.actorCanvas, actor.x - 450, actor.y - 350);
+    if (this.actorCanvas && this.actorCanvas !== this.canvas) {
+      this.ctx.drawImage(this.actorCanvas, actor.x - 450, actor.y - 350);
+    }
   }
 
   // =========================================================================

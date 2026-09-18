@@ -9,3 +9,4 @@ await import('./telemetry_engine.test.js');
 await import('./storage_repository.test.js');
 await import('./session_state.test.js');
 await import('./app_modules.test.js');
+await import('./whale_model_deterministic.test.js');

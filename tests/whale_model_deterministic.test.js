@@ -1,0 +1,1084 @@
+/**
+ * Neuroaventura: Suite de Pruebas Deterministas del Modelo Ballenas (Tarea A-103)
+ *
+ * Cubre exhaustivamente y sin simulaciones engañosas:
+ * 1. Inyección y seams del contrato GameModule (SystemClock, SystemRNG, SystemScheduler).
+ * 2. Las 5 configuraciones de nivel (Aguas Mansas, Brisa de Galápagos, Arrecife de Lava y Coral,
+ *    Santuario Marino, Tormenta de Fauna Galápagos), transiciones, live tuning y clamping.
+ * 3. Spawn y Onset de Go (Ballenas) y No-Go (Distractores): pre-breach, umbral de visibilidad
+ *    (alpha >= 0.05), entrada al viewport y registro milimétrico de marcas temporales.
+ * 4. Hit-testing geométrico: hitboxes escalados por profundidad Z, pruebas en el borde interno y
+ *    externo del radio, resolución de distancias múltiples y prioridad Go sobre No-Go.
+ * 5. Outcomes clínicos completos:
+ *    - HIT (acierto, TR medido, clínica, bonus de profundidad, meta de nivel y victoria).
+ *    - COMMISSION (falsa alarma No-Go, reseteo de calma y penalización acotada).
+ *    - OMISSION (omisión Go al sumergirse, conteo único, reseteo de calma).
+ *    - EMPTY_TAP (disparo en agua vacía, sin penalización, reseteo de calma).
+ * 6. Pausa determinista: invariancia de estado, detención de timers y actores, bloqueo de eventos pointer
+ *    y reanudación suave sincronizando lastTime sin salto de delta.
+ * 7. Limpieza y ciclo de vida (start, pause, resume, stop, destroy): idempotencia, cancelación de
+ *    cuadros/temporizadores, desregistro de listeners y vaciado de referencias en memoria.
+ * 8. Integración con TelemetryEngine y StorageRepository validando contratos de telemetría Go/No-Go.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+// El motor histórico usa el adaptador window para servicios globales; el runtime
+// de navegador ya lo proporciona y el fixture lo modela explícitamente en Node.
+globalThis.window = globalThis.window || globalThis;
+
+// Carga de dependencias del modelo y contratos
+await import('../app_estudiante/js/game_module.js');
+await import('../app_estudiante/js/telemetry_engine.js');
+await import('../app_estudiante/js/whale_canvas_engine.js');
+
+const EngineClass = globalThis.WhaleCanvasEngine;
+const WHALE_LEVELS = globalThis.WHALE_LEVELS;
+const TelemetryEngine = globalThis.TelemetryEngine;
+
+/**
+ * Reloj determinista con control explícito de avance.
+ */
+class DeterministicClock {
+  constructor(initialMs = 1000) {
+    this.currentMs = initialMs;
+  }
+  now() {
+    return this.currentMs;
+  }
+  advance(ms) {
+    this.currentMs += ms;
+    return this.currentMs;
+  }
+  set(ms) {
+    this.currentMs = ms;
+    return this.currentMs;
+  }
+}
+
+/**
+ * Generador pseudoaleatorio determinista alimentado por cola programable o secuencia fija.
+ */
+class DeterministicRNG {
+  constructor(sequence = [0.5]) {
+    this.sequence = Array.isArray(sequence) ? [...sequence] : [sequence];
+    this.index = 0;
+    this.callCount = 0;
+  }
+  random() {
+    this.callCount++;
+    if (this.sequence.length === 0) return 0.5;
+    const val = this.sequence[this.index % this.sequence.length];
+    this.index++;
+    return val;
+  }
+  setSequence(newSeq) {
+    this.sequence = Array.isArray(newSeq) ? [...newSeq] : [newSeq];
+    this.index = 0;
+  }
+}
+
+/**
+ * Planificador determinista de cuadros y temporizadores con seguimiento de identificadores.
+ */
+class DeterministicScheduler {
+  constructor() {
+    this.frames = new Map();
+    this.cancelledFrames = [];
+    this.timers = new Map();
+    this.cancelledTimers = [];
+    this.frameSeq = 0;
+    this.timerSeq = 0;
+  }
+  requestFrame(cb) {
+    const id = ++this.frameSeq;
+    this.frames.set(id, cb);
+    return id;
+  }
+  cancelFrame(id) {
+    this.cancelledFrames.push(id);
+    this.frames.delete(id);
+  }
+  setTimeout(cb, ms) {
+    const id = ++this.timerSeq;
+    this.timers.set(id, { cb, ms, id });
+    return id;
+  }
+  clearTimeout(id) {
+    this.cancelledTimers.push(id);
+    this.timers.delete(id);
+  }
+  setInterval(cb, ms) {
+    const id = ++this.timerSeq;
+    this.timers.set(id, { cb, ms, id, interval: true });
+    return id;
+  }
+  clearInterval(id) {
+    this.cancelledTimers.push(id);
+    this.timers.delete(id);
+  }
+
+  /**
+   * Ejecuta los cuadros pendientes con la marca de tiempo provista.
+   */
+  flushFrames(timeMs) {
+    const current = Array.from(this.frames.entries());
+    this.frames.clear();
+    for (const [_id, cb] of current) {
+      cb(timeMs);
+    }
+  }
+
+  /**
+   * Ejecuta y remueve todos los temporizadores programados.
+   */
+  flushTimers() {
+    const current = Array.from(this.timers.entries());
+    this.timers.clear();
+    for (const [_id, item] of current) {
+      item.cb();
+    }
+  }
+}
+
+/**
+ * Construye un Canvas falso robusto para pruebas con Proxy 2D Context y listeners DOM.
+ */
+function createFakeCanvas(width = 1200, height = 700) {
+  const pointerListeners = new Set();
+  const fakeGradient = { addColorStop: () => {} };
+  const fakeCtx = new Proxy({}, {
+    get: (_target, prop) => {
+      if (prop === 'createLinearGradient' || prop === 'createRadialGradient') {
+        return () => fakeGradient;
+      }
+      if (prop === 'measureText') {
+        return () => ({ width: 50, actualBoundingBoxAscent: 10, actualBoundingBoxDescent: 2 });
+      }
+      return () => {};
+    },
+    set: () => true
+  });
+
+  const canvas = {
+    width,
+    height,
+    getContext: (type) => (type === '2d' ? fakeCtx : null),
+    addEventListener: (evt, handler) => {
+      if (evt === 'pointerdown') pointerListeners.add(handler);
+    },
+    removeEventListener: (evt, handler) => {
+      if (evt === 'pointerdown') pointerListeners.delete(handler);
+    },
+    dispatchEvent: (event) => {
+      if (event.type === 'pointerdown') {
+        for (const handler of pointerListeners) {
+          handler(event);
+        }
+      }
+    },
+    getBoundingClientRect: () => ({
+      left: 0,
+      top: 0,
+      width,
+      height,
+      right: width,
+      bottom: height
+    }),
+    pointerListeners
+  };
+
+  return { canvas, fakeCtx, pointerListeners };
+}
+
+/**
+ * Repositorio de almacenamiento simulado para pruebas de integración de telemetría.
+ */
+class MockStorageRepository {
+  constructor() {
+    this.savedEvents = [];
+  }
+  saveEvent(evt) {
+    this.savedEvents.push(evt);
+    return true;
+  }
+  clear() {
+    this.savedEvents = [];
+  }
+}
+
+// ============================================================================
+// SUITE 1: Seams GameModule, Clock, RNG y Scheduler
+// ============================================================================
+
+test('A-103 Seams: Instanciación e inyección determinista de Clock, RNG y Scheduler', () => {
+  const clock = new DeterministicClock(2500);
+  const rng = new DeterministicRNG([0.33, 0.66]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas, pointerListeners } = createFakeCanvas();
+
+  const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+
+  // 1. Verificación de herencia y seams inyectados
+  assert.equal(engine.clock, clock, 'clock debe ser la instancia inyectada');
+  assert.equal(engine.rng, rng, 'rng debe ser la instancia inyectada');
+  assert.equal(engine.scheduler, scheduler, 'scheduler debe ser la instancia inyectada');
+  assert.equal(engine.now(), 2500, 'engine.now() delega en clock.now()');
+  rng.setSequence([0.33, 0.66]);
+  assert.equal(engine.random(), 0.33, 'engine.random() delega en rng.random()');
+  assert.equal(engine.random(), 0.66, 'engine.random() avanza en la secuencia programada');
+
+  // 2. Estado inicial estricto
+  assert.equal(engine.isRunning, false, 'isRunning inicial debe ser false');
+  assert.equal(engine.isPaused, false, 'isPaused inicial debe ser false');
+  assert.equal(engine.isDestroyed, false, 'isDestroyed inicial debe ser false');
+  assert.equal(engine.animId, null, 'animId inicial debe ser null');
+  assert.equal(pointerListeners.size, 1, 'Debe registrarse 1 listener pointerdown en el canvas');
+
+  // 3. Destrucción segura
+  engine.destroy();
+  assert.equal(engine.isDestroyed, true);
+  assert.equal(pointerListeners.size, 0, 'destroy() debe retirar el listener pointerdown');
+});
+
+// ============================================================================
+// SUITE 2: Las Cinco Configuraciones de Nivel (1 a 5)
+// ============================================================================
+
+test('A-103 Niveles: Las 5 configuraciones cumplen parámetros clínicos y progresión de dificultad', () => {
+  assert.ok(Array.isArray(WHALE_LEVELS), 'WHALE_LEVELS debe ser un arreglo');
+  assert.equal(WHALE_LEVELS.length, 5, 'Debe haber exactamente 5 niveles configurados');
+
+  // Comprobar Niveles 1 al 5
+  const [lvl1, lvl2, lvl3, lvl4, lvl5] = WHALE_LEVELS;
+
+  // Nivel 1: Aguas Mansas (Calma absoluta, sin distractores concurrentes)
+  assert.equal(lvl1.level, 1);
+  assert.equal(lvl1.name, 'Aguas Mansas');
+  assert.equal(lvl1.targetGoal, 5);
+  assert.equal(lvl1.maxWhales, 1);
+  assert.equal(lvl1.maxDistractors, 0, 'Nivel 1 no debe tener distractores');
+  assert.equal(lvl1.whaleDuration, 3.5, 'Ventana de exposición más generosa en Nivel 1');
+  assert.equal(lvl1.countdownTime, 120);
+
+  // Nivel 2: Brisa de Galápagos (Introduce piquero patas azules)
+  assert.equal(lvl2.level, 2);
+  assert.equal(lvl2.name, 'Brisa de Galápagos');
+  assert.equal(lvl2.targetGoal, 6);
+  assert.equal(lvl2.maxWhales, 1);
+  assert.equal(lvl2.maxDistractors, 3);
+  assert.deepEqual(lvl2.distractorTypes, ['booby']);
+  assert.equal(lvl2.whaleDuration, 3.2);
+
+  // Nivel 3: Arrecife de Lava y Coral (Tortugas y cangrejos, concurrencia de 2 ballenas)
+  assert.equal(lvl3.level, 3);
+  assert.equal(lvl3.name, 'Arrecife de Lava y Coral');
+  assert.equal(lvl3.targetGoal, 7);
+  assert.equal(lvl3.maxWhales, 2);
+  assert.equal(lvl3.maxDistractors, 5);
+  assert.ok(lvl3.distractorTypes.includes('turtle'));
+  assert.ok(lvl3.distractorTypes.includes('crab'));
+  assert.equal(lvl3.whaleDuration, 2.8);
+
+  // Nivel 4: Santuario Marino (Iguanas marinas nadadoras/basking, 7 distractores)
+  assert.equal(lvl4.level, 4);
+  assert.equal(lvl4.name, 'Santuario Marino');
+  assert.equal(lvl4.targetGoal, 8);
+  assert.equal(lvl4.maxWhales, 2);
+  assert.equal(lvl4.maxDistractors, 7);
+  assert.ok(lvl4.distractorTypes.includes('iguana'));
+  assert.equal(lvl4.whaleDuration, 2.4);
+
+  // Nivel 5: Tormenta de Fauna Galápagos (Desafío supremo, hasta 10 distractores, 3 ballenas simultáneas)
+  assert.equal(lvl5.level, 5);
+  assert.equal(lvl5.name, 'Tormenta de Fauna Galápagos');
+  assert.equal(lvl5.targetGoal, 10);
+  assert.equal(lvl5.maxWhales, 3);
+  assert.equal(lvl5.maxDistractors, 10);
+  assert.equal(lvl5.whaleDuration, 2.0, 'Ventana de exposición más rápida en Nivel 5');
+  assert.equal(lvl5.actorSpeed, 1.75);
+  assert.equal(lvl5.countdownTime, 80);
+
+  // Verificación de monotonía en dificultad
+  for (let i = 0; i < 4; i++) {
+    assert.ok(WHALE_LEVELS[i].targetGoal < WHALE_LEVELS[i + 1].targetGoal, 'targetGoal debe crecer progresivamente');
+    assert.ok(WHALE_LEVELS[i].whaleDuration >= WHALE_LEVELS[i + 1].whaleDuration, 'whaleDuration debe decrecer o mantenerse');
+    assert.ok(WHALE_LEVELS[i].maxDistractors <= WHALE_LEVELS[i + 1].maxDistractors, 'maxDistractors debe ser no decreciente');
+  }
+});
+
+test('A-103 Niveles: setLevel() conmuta niveles, limpia actores, dispara callbacks y aplica clamping', () => {
+  const clock = new DeterministicClock(1000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas } = createFakeCanvas();
+
+  const levelChanges = [];
+  const engine = new EngineClass(canvas, {
+    onLevelChange: (lvl, cfg) => {
+      levelChanges.push({ lvl, name: cfg.name, targetGoal: cfg.targetGoal });
+    }
+  }, { clock, rng, scheduler });
+
+  // 1. Conmutar a cada nivel 1..5
+  for (let l = 1; l <= 5; l++) {
+    engine.setLevel(l);
+    assert.equal(engine.currentLevel, l);
+    assert.equal(engine.levelConfig.level, l);
+    assert.equal(engine.levelPhotos, 0, 'setLevel debe resetear levelPhotos a 0');
+    assert.equal(engine.isLevelWon, false, 'setLevel debe resetear isLevelWon a false');
+    assert.equal(engine.whales.length, 0, 'setLevel debe limpiar ballenas previas');
+    assert.equal(engine.distractors.length, 0, 'setLevel debe limpiar distractores previos');
+  }
+  assert.equal(levelChanges.length, 5, 'Debe haber disparado onLevelChange en cada conmutación');
+
+  // 2. Clamping por debajo de 1 y por encima de 5
+  engine.setLevel(0);
+  assert.equal(engine.currentLevel, 1, 'setLevel(0) debe clampear a nivel 1');
+
+  engine.setLevel(-10);
+  assert.equal(engine.currentLevel, 1, 'setLevel(-10) debe clampear a nivel 1');
+
+  engine.setLevel(6);
+  assert.equal(engine.currentLevel, 5, 'setLevel(6) debe clampear a nivel 5');
+
+  engine.setLevel(99);
+  assert.equal(engine.currentLevel, 5, 'setLevel(99) debe clampear a nivel 5');
+
+  engine.destroy();
+});
+
+// ============================================================================
+// SUITE 3: Spawn y Onset Determinista (Whale Go y Distractor No-Go)
+// ============================================================================
+
+test('A-103 Spawn y Onset: Ballena Jorobada (Go Target) cumple pre-breach y umbral de onset clínico', () => {
+  const clock = new DeterministicClock(1000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas } = createFakeCanvas();
+
+  const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+  engine.setLevel(1);
+  engine.start();
+
+  // Spawneo manual controlado
+  engine.spawnWhale();
+  assert.equal(engine.whales.length, 1);
+  const w = engine.whales[0];
+
+  // Fase 1: Pre-breach (anticipación subacuática de burbujas, no visible ni interactuable)
+  assert.equal(w.isPreBreach, true, 'Debe iniciar en isPreBreach = true');
+  assert.equal(w.preBreachTime, 0.55, 'Tiempo de preBreach establecido');
+  assert.equal(w.onsetTimestamp, null, 'No debe tener onset en pre-breach');
+  assert.equal(w.hitCaptured, false);
+
+  // Intento de disparo durante pre-breach: debe ser ignorado por no haber emergido
+  const preBreachTap = engine.processTapAt(w.x, w.y);
+  assert.equal(preBreachTap.success, false);
+  assert.equal(preBreachTap.type, 'empty', 'Toque durante preBreach se evalúa como mar en calma');
+  assert.equal(w.hitCaptured, false);
+
+  // Fase 2: Simular paso de tiempo hasta terminar pre-breach (0.55s)
+  clock.advance(550);
+  engine.updateWhales(0.55);
+
+  assert.equal(w.isPreBreach, false, 'preBreachTime agotado, ballena emerge a superficie');
+  assert.equal(w.progress, 0);
+
+  // Fase 3: Cruce del umbral de visibilidad (alpha >= 0.05)
+  // Con duration base ~3.5 / 0.85 = ~4.11s, tras dt = 0.05s:
+  // p = 0.05 / 4.11 = 0.0121, alpha = 0.0121 / 0.12 = 0.101 >= 0.05
+  clock.advance(50); // Clock ahora está en 1600 ms
+  engine.updateWhales(0.05);
+
+  assert.ok(w.alpha >= 0.05, `Alpha (${w.alpha}) debe cruzar umbral de visibilidad 0.05`);
+  assert.equal(w.onsetTimestamp, 1600, 'onsetTimestamp debe registrar el tiempo exacto del reloj al cruzar umbral');
+
+  // En cuadros subsecuentes, onsetTimestamp debe mantenerse estable (no sobreescribirse)
+  clock.advance(100);
+  engine.updateWhales(0.10);
+  assert.equal(w.onsetTimestamp, 1600, 'onsetTimestamp no debe modificarse en cuadros posteriores');
+
+  engine.destroy();
+});
+
+test('A-103 Spawn y Onset: Distractores No-Go adquieren onset únicamente al ingresar en el viewport', () => {
+  const clock = new DeterministicClock(2000);
+  const rng = new DeterministicRNG([0.1]); // Provoca dir = -1 o spawneo controlado
+  const scheduler = new DeterministicScheduler();
+  const { canvas } = createFakeCanvas(1200, 700);
+
+  const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+  engine.setLevel(2); // Level 2 spawns 'booby'
+  engine.start();
+
+  // Spawneo controlado de piquero
+  engine.spawnDistractor('booby');
+  assert.ok(engine.distractors.length >= 1, 'Debe haber spawneado bandada de boobies');
+
+  const booby = engine.distractors[0];
+  // Piquero inicia fuera de pantalla (por ejemplo x = -140 o x = width + 140)
+  assert.ok(booby.x < 0 || booby.x > engine.width, 'Piquero inicia fuera de la pantalla');
+  assert.equal(booby.onsetTimestamp, null, 'Distractor fuera de pantalla no tiene onsetTimestamp');
+
+  // Tocarlo fuera de pantalla no debe contar como comisión
+  const tapOffscreen = engine.processTapAt(booby.x, booby.y);
+  assert.equal(tapOffscreen.type, 'empty', 'Toque fuera de pantalla o sin onset se descarta como agua');
+  assert.equal(engine.commissions, 0);
+
+  // Mover manualmente el distractor dentro del viewport con alpha suficiente
+  booby.x = 200;
+  booby.y = 150;
+  clock.advance(300); // 2300 ms
+  engine.updateDistractors(0.016);
+
+  assert.equal(booby.onsetTimestamp, 2300, 'Distractor dentro del viewport adquiere onset exacto del reloj');
+
+  engine.destroy();
+});
+
+// ============================================================================
+// SUITE 4: Hit-Testing Geométrico y Prioridad Go sobre No-Go
+// ============================================================================
+
+test('A-103 Hit-Testing: Geometría de hitboxes por profundidad Z, tolerancia radial y prioridad Go', () => {
+  const clock = new DeterministicClock(3000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas } = createFakeCanvas(1200, 700);
+
+  const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+  engine.setLevel(3);
+  engine.start();
+
+  // 1. Hitbox de Ballena (hitRadius = 175 * w.scale)
+  engine.spawnWhale();
+  const w = engine.whales[0];
+  w.isPreBreach = false;
+  w.progress = 0.2;
+  w.alpha = 1.0;
+  w.onsetTimestamp = 3000;
+  w.x = 500;
+  w.y = 400;
+  const whaleRadius = 175 * w.scale;
+
+  // Click estrictamente fuera del radio de la ballena (+20 px más allá del radio)
+  const tapMiss = engine.processTapAt(w.x + whaleRadius + 20, w.y);
+  assert.equal(tapMiss.success, false);
+  assert.equal(tapMiss.type, 'empty', 'Click fuera del hitRadius debe ser EMPTY_TAP');
+  assert.equal(engine.totalHits, 0);
+
+  // Click estrictamente dentro del radio de la ballena (al 80% del radio)
+  const tapHit = engine.processTapAt(w.x + whaleRadius * 0.8, w.y);
+  assert.equal(tapHit.success, true);
+  assert.equal(tapHit.type, 'hit', 'Click dentro del hitRadius debe ser HIT');
+  assert.equal(engine.totalHits, 1);
+
+  // 2. Prioridad Go (Ballena) frente a No-Go (Distractor) superpuestos en las mismas coordenadas
+  engine.whales = [];
+  engine.distractors = [];
+
+  // Spawn ballena y distractor en el mismo punto exacto (600, 350)
+  const sharedX = 600;
+  const sharedY = 350;
+
+  const targetWhale = {
+    x: sharedX,
+    y: sharedY,
+    scale: 1.0,
+    z: 0.8,
+    isPreBreach: false,
+    hitCaptured: false,
+    onsetTimestamp: 3100,
+    progress: 0.3,
+    behavior: 'breach'
+  };
+  const overlappingDistractor = {
+    type: 'turtle',
+    x: sharedX,
+    y: sharedY,
+    scale: 1.0,
+    z: 0.8,
+    alpha: 1.0,
+    progress: 0.3,
+    onsetTimestamp: 3100
+  };
+
+  engine.whales.push(targetWhale);
+  engine.distractors.push(overlappingDistractor);
+
+  const priorityTap = engine.processTapAt(sharedX, sharedY);
+  assert.equal(priorityTap.success, true);
+  assert.equal(priorityTap.type, 'hit', 'El target Go debe tener prioridad estricta sobre el distractor No-Go');
+  assert.equal(targetWhale.hitCaptured, true);
+  assert.equal(engine.commissions, 0, 'No debe disparar comisión al capturar ballena sobre distractor');
+
+  // 3. Resolución multi-ballena: selecciona la ballena más cercana al punto de impacto
+  engine.whales = [];
+  const whaleA = { x: 300, y: 400, scale: 1.0, z: 0.8, isPreBreach: false, hitCaptured: false, onsetTimestamp: 3200, progress: 0.4, behavior: 'fluke_dive' };
+  const whaleB = { x: 450, y: 400, scale: 1.0, z: 0.8, isPreBreach: false, hitCaptured: false, onsetTimestamp: 3200, progress: 0.4, behavior: 'breach' };
+  engine.whales.push(whaleA, whaleB);
+
+  // Click en (440, 400), mucho más cerca de B (10 px) que de A (140 px)
+  const multiTap = engine.processTapAt(440, 400);
+  assert.equal(multiTap.success, true);
+  assert.equal(whaleB.hitCaptured, true, 'Debe capturar la ballena B por menor distancia euclidiana');
+  assert.equal(whaleA.hitCaptured, false, 'Ballena A no debe ser capturada');
+
+  engine.destroy();
+});
+
+// ============================================================================
+// SUITE 5: Outcomes Clínicos: HIT, COMMISSION, OMISSION y EMPTY_TAP
+// ============================================================================
+
+test('A-103 Outcome HIT: Cálculo exacto de TR, bonificación clínica, streak y victoria de nivel', () => {
+  const clock = new DeterministicClock(1000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas } = createFakeCanvas(1200, 700);
+
+  let onHitPayload = null;
+  let victoryPayload = null;
+
+  const engine = new EngineClass(canvas, {
+    onHit: (score, hits, photos, goal, streak) => {
+      onHitPayload = { score, hits, photos, goal, streak };
+    },
+    onLevelComplete: (lvl, finalScore, meta) => {
+      victoryPayload = { lvl, finalScore, meta };
+    }
+  }, { clock, rng, scheduler });
+
+  engine.setLevel(1);
+  engine.levelConfig.targetGoal = 2; // Meta corta para probar victoria
+  engine.start();
+
+  // Configurar ballena activa con onset a los 1000 ms
+  const w1 = {
+    x: 400,
+    y: 350,
+    scale: 1.0,
+    z: 0.5, // z < 0.6 otorga bonus de profundidad (+6)
+    isPreBreach: false,
+    hitCaptured: false,
+    onsetTimestamp: 1000,
+    progress: 0.25,
+    behavior: 'breach' // 20 puntos base
+  };
+  engine.whales.push(w1);
+
+  // Disparo exacto a los 1385 ms (TR esperado = 385 ms)
+  clock.set(1385);
+  const hitResult = engine.processTapAt(400, 350);
+
+  // Verificaciones del hit 1
+  assert.equal(hitResult.success, true);
+  assert.equal(hitResult.type, 'hit');
+  assert.equal(w1.hitCaptured, true);
+  assert.equal(engine.totalHits, 1);
+  assert.equal(engine.levelPhotos, 1);
+  assert.equal(engine.calmStreak, 1);
+
+  // Puntos: 20 base + 6 (enfoque lejano z < 0.6) + 5 (diana directa dist < 70) = 31 pts
+  assert.equal(engine.score, 31);
+  assert.deepEqual(onHitPayload, {
+    score: 31,
+    hits: 1,
+    photos: 1,
+    goal: 2,
+    streak: 1
+  });
+
+  // Registro clínico
+  assert.equal(engine.clinicalLogs.length, 1);
+  assert.equal(engine.clinicalLogs[0].tr, 385, 'TR clínico debe ser exactamente 385 ms');
+  assert.equal(engine.clinicalLogs[0].behavior, 'breach');
+
+  // Intento de re-disparo sobre la misma ballena ya capturada
+  const reHit = engine.processTapAt(400, 350);
+  assert.equal(reHit.type, 'empty', 'Re-disparo a ballena ya capturada se ignora');
+  assert.equal(engine.totalHits, 1, 'totalHits no debe duplicarse');
+
+  // Hit 2 para alcanzar targetGoal y disparar victoria
+  const w2 = {
+    x: 600,
+    y: 350,
+    scale: 1.0,
+    z: 0.8,
+    isPreBreach: false,
+    hitCaptured: false,
+    onsetTimestamp: 1500,
+    progress: 0.3,
+    behavior: 'fluke_dive'
+  };
+  engine.whales.push(w2);
+  clock.set(1850);
+  engine.processTapAt(600, 350);
+
+  assert.equal(engine.levelPhotos, 2, 'Alcanzó targetGoal');
+  assert.equal(engine.isLevelWon, true, 'isLevelWon debe activarse');
+  assert.ok(engine.victoryTimeout !== null, 'victoryTimeout debe programarse con el scheduler');
+
+  // Ejecutar temporizador de victoria (1200ms)
+  scheduler.flushTimers();
+  assert.ok(victoryPayload !== null, 'onLevelComplete debe haberse invocado');
+  assert.equal(victoryPayload.lvl, 1);
+  assert.equal(victoryPayload.meta.photos, 2);
+  assert.equal(victoryPayload.meta.nextLevel, 2);
+
+  // Posterior a la victoria, cualquier toque retorna 'won'
+  const wonTap = engine.processTapAt(500, 300);
+  assert.equal(wonTap.type, 'won');
+
+  engine.destroy();
+});
+
+test('A-103 Outcome COMMISSION: Detección No-Go, penalización y rotura de calmStreak', () => {
+  const clock = new DeterministicClock(1000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas } = createFakeCanvas(1200, 700);
+
+  let commissionReported = null;
+
+  const engine = new EngineClass(canvas, {
+    onCommission: (type, score) => {
+      commissionReported = { type, score };
+    }
+  }, { clock, rng, scheduler });
+
+  engine.setLevel(2);
+  engine.start();
+
+  // Establecer racha y puntuación previa
+  engine.score = 10;
+  engine.calmStreak = 4;
+
+  const distractor = {
+    type: 'booby',
+    x: 400,
+    y: 200,
+    scale: 1.0,
+    z: 0.8,
+    alpha: 1.0,
+    progress: 0.4,
+    onsetTimestamp: 1000
+  };
+  engine.distractors.push(distractor);
+
+  // Click sobre el piquero
+  const tap = engine.processTapAt(400, 200);
+
+  assert.equal(tap.success, false);
+  assert.equal(tap.type, 'commission');
+  assert.equal(engine.commissions, 1, 'commissions debe incrementarse a 1');
+  assert.equal(engine.calmStreak, 0, 'calmStreak debe reiniciarse a 0 tras comisión');
+  assert.equal(engine.score, 8, 'Puntuación penalizada en 2 puntos (10 - 2 = 8)');
+  assert.deepEqual(commissionReported, { type: 'booby', score: 8 });
+
+  // Penalización con puntuación baja no debe dar números negativos
+  engine.score = 1;
+  engine.processTapAt(400, 200);
+  assert.equal(engine.score, 0, 'Puntuación nunca debe descender de 0');
+
+  engine.destroy();
+});
+
+test('A-103 Outcome OMISSION: Ballena que se sumerge sin disparo cuenta exactamente una omisión', () => {
+  const clock = new DeterministicClock(1000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas } = createFakeCanvas(1200, 700);
+
+  let omissionsReported = 0;
+
+  const engine = new EngineClass(canvas, {
+    onOmission: () => {
+      omissionsReported++;
+    }
+  }, { clock, rng, scheduler });
+
+  engine.setLevel(1);
+  engine.start();
+  engine.calmStreak = 3;
+
+  // Ballena visible en superficie
+  const whale = {
+    id: 1,
+    x: 500,
+    y: 350,
+    waterY: 350,
+    scale: 1.0,
+    z: 0.8,
+    isPreBreach: false,
+    hitCaptured: false,
+    omissionCounted: false,
+    returnedToWater: false,
+    onsetTimestamp: 1000,
+    progress: 0.95,
+    duration: 3.0,
+    behavior: 'breach'
+  };
+  engine.whales.push(whale);
+
+  // Cuadro que hace cruzar progress >= 1.0 (retorno al agua)
+  // dt = 0.2s -> progress pasa a 0.95 + (0.2 / 3.0) = 1.016 >= 1.0
+  clock.advance(200);
+  engine.updateWhales(0.2);
+
+  assert.equal(whale.returnedToWater, true, 'Debe marcar returnedToWater');
+  assert.equal(whale.omissionCounted, true, 'Debe marcar omissionCounted');
+  assert.equal(engine.omissions, 1, 'omissions debe incrementarse en 1');
+  assert.equal(engine.calmStreak, 0, 'calmStreak debe reiniciarse a 0');
+  assert.equal(omissionsReported, 1, 'Callback onOmission debe invocarse');
+
+  // En cuadros subsecuentes donde progress sigue avanzando hacia 1.35, NO debe volver a contarse
+  clock.advance(200);
+  engine.updateWhales(0.2);
+  assert.equal(engine.omissions, 1, 'omissions no debe contarse más de una vez');
+  assert.equal(omissionsReported, 1);
+
+  // Caso: Si la ballena ya había sido capturada (hitCaptured = true), no debe generar omisión al sumergirse
+  const capturedWhale = {
+    id: 2,
+    x: 600,
+    y: 350,
+    waterY: 350,
+    scale: 1.0,
+    z: 0.8,
+    isPreBreach: false,
+    hitCaptured: true,
+    omissionCounted: false,
+    returnedToWater: false,
+    onsetTimestamp: 1000,
+    progress: 0.98,
+    duration: 3.0,
+    behavior: 'fluke_dive'
+  };
+  engine.whales.push(capturedWhale);
+  clock.advance(200);
+  engine.updateWhales(0.2);
+
+  assert.equal(capturedWhale.returnedToWater, true);
+  assert.equal(capturedWhale.omissionCounted, false, 'No debe contar omisión en ballena ya fotografiada');
+  assert.equal(engine.omissions, 1, 'Total de omisiones permanece inalterado');
+
+  engine.destroy();
+});
+
+test('A-103 Outcome EMPTY_TAP: Toque en agua sin actores rompe racha sin penalizar puntaje', () => {
+  const clock = new DeterministicClock(1000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas } = createFakeCanvas(1200, 700);
+
+  let missScoreReported = null;
+
+  const engine = new EngineClass(canvas, {
+    onMiss: (score) => {
+      missScoreReported = score;
+    }
+  }, { clock, rng, scheduler });
+
+  engine.setLevel(1);
+  engine.start();
+
+  engine.score = 25;
+  engine.calmStreak = 5;
+  engine.whales = [];
+  engine.distractors = [];
+
+  const tap = engine.processTapAt(700, 400);
+
+  assert.equal(tap.success, false);
+  assert.equal(tap.type, 'empty');
+  assert.equal(engine.score, 25, 'Score no debe descontarse por disparar en agua vacía');
+  assert.equal(engine.calmStreak, 0, 'calmStreak debe restablecerse a 0');
+  assert.equal(engine.totalHits, 0);
+  assert.equal(engine.commissions, 0);
+  assert.equal(engine.omissions, 0);
+  assert.equal(missScoreReported, 25);
+
+  engine.destroy();
+});
+
+// ============================================================================
+// SUITE 6: Pausa Determinista, Bloqueo de Entrada y Sincronización Temporal
+// ============================================================================
+
+test('A-103 Pausa: Congela progreso de juego y actores, bloquea entrada y reanuda sincronizado', () => {
+  const clock = new DeterministicClock(1000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas, pointerListeners } = createFakeCanvas(1200, 700);
+
+  const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+  engine.setLevel(1);
+  engine.start();
+
+  // Configurar ballena en movimiento
+  const whale = {
+    x: 400,
+    y: 350,
+    scale: 1.0,
+    z: 0.8,
+    isPreBreach: false,
+    hitCaptured: false,
+    onsetTimestamp: 1000,
+    progress: 0.30,
+    duration: 3.0,
+    behavior: 'breach',
+    waterY: 350,
+    startX: 200,
+    targetX: 800
+  };
+  engine.whales.push(whale);
+
+  // 1. Activar pausa e idempotencia
+  engine.pause();
+  assert.equal(engine.isPaused, true);
+  engine.pause();
+  assert.equal(engine.isPaused, true, 'pause() repetido es idempotente');
+
+  // 2. Simular cuadro durante la pausa (500 ms después)
+  const initialGameTime = engine.gameTime;
+  const initialProgress = whale.progress;
+  clock.advance(500);
+  scheduler.flushFrames(clock.now());
+
+  assert.equal(engine.gameTime, initialGameTime, 'gameTime no debe avanzar en pausa');
+  assert.equal(whale.progress, initialProgress, 'Progreso de la ballena debe permanecer congelado en pausa');
+
+  // 3. Bloqueo de entrada en pausa vía listener pointerdown
+  const mockPointerEvent = {
+    clientX: 400,
+    clientY: 350,
+    type: 'pointerdown'
+  };
+  for (const listener of pointerListeners) {
+    listener(mockPointerEvent);
+  }
+  assert.equal(whale.hitCaptured, false, 'Listener pointerdown no debe procesar disparos en pausa');
+
+  // Bloqueo de entrada vía processTapAt directo
+  const directTapInPause = engine.processTapAt(400, 350);
+  assert.equal(directTapInPause.success, false);
+  assert.equal(directTapInPause.type, 'paused', 'processTapAt en pausa retorna type: "paused"');
+  assert.equal(whale.hitCaptured, false);
+
+  // Bloqueo de entrada vía takePhoto
+  const takePhotoInPause = engine.takePhoto();
+  assert.equal(takePhotoInPause.success, false);
+  assert.equal(takePhotoInPause.type, 'paused');
+
+  // 4. Reanudación e idempotencia
+  clock.advance(2000); // 2 segundos en pausa
+  engine.resume();
+  assert.equal(engine.isPaused, false);
+  assert.equal(engine.lastTime, clock.now(), 'resume() debe sincronizar lastTime con el reloj actual');
+
+  engine.resume();
+  assert.equal(engine.isPaused, false, 'resume() repetido es idempotente');
+
+  // Primer cuadro tras reanudar: dt debe calcularse desde lastTime sincronizado, sin salto artificial
+  clock.advance(16);
+  scheduler.flushFrames(clock.now());
+
+  assert.ok(engine.gameTime > initialGameTime, 'gameTime debe reanudar su avance');
+  assert.ok(engine.gameTime - initialGameTime < 0.1, 'El delta de avance debe ser el de un cuadro (~16ms), sin saltos');
+
+  engine.destroy();
+});
+
+// ============================================================================
+// SUITE 7: Cleanup y Ciclo de Vida Completo (Idempotencia y Recursos)
+// ============================================================================
+
+test('A-103 Lifecycle: start, stop y destroy son idempotentes, cancelan frames y limpian estado', () => {
+  const clock = new DeterministicClock(1000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas, pointerListeners } = createFakeCanvas(1200, 700);
+
+  const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+
+  // 1. start() e idempotencia
+  engine.start();
+  assert.equal(engine.isRunning, true);
+  const frame1 = engine.animId;
+  assert.ok(frame1 !== null);
+
+  engine.start();
+  assert.equal(engine.animId, frame1, 'start() subsecuente no debe generar un nuevo animId');
+
+  // Poblar arrays de simulación
+  engine.whales.push({ id: 1 });
+  engine.distractors.push({ id: 2 });
+  engine.particles.push({ x: 0 });
+  engine.polaroids.push({ id: 3 });
+  engine.clinicalLogs.push({ tr: 200 });
+
+  // 2. Programar victoria para validar cancelación de timeout en stop()
+  engine.triggerLevelVictory();
+  assert.ok(engine.victoryTimeout !== null);
+  const victoryId = engine.victoryTimeout;
+
+  // 3. stop() e idempotencia
+  engine.stop();
+  assert.equal(engine.isRunning, false);
+  assert.equal(engine.animId, null);
+  assert.equal(engine.victoryTimeout, null);
+  assert.ok(scheduler.cancelledFrames.includes(frame1), 'stop() cancela animId en scheduler');
+  assert.ok(scheduler.cancelledTimers.includes(victoryId), 'stop() cancela victoryTimeout en scheduler');
+
+  engine.stop();
+  assert.equal(engine.isRunning, false, 'stop() repetido es seguro');
+
+  // 4. destroy() e idempotencia
+  assert.equal(pointerListeners.size, 1);
+  engine.destroy();
+  assert.equal(engine.isDestroyed, true);
+  assert.equal(pointerListeners.size, 0, 'destroy() desvincula el listener pointerdown');
+
+  // Vaciado de colecciones de memoria
+  assert.equal(engine.whales.length, 0, 'destroy() vacía whales');
+  assert.equal(engine.distractors.length, 0, 'destroy() vacía distractores');
+  assert.equal(engine.particles.length, 0, 'destroy() vacía particles');
+  assert.equal(engine.polaroids.length, 0, 'destroy() vacía polaroids');
+  assert.equal(engine.clinicalLogs.length, 0, 'destroy() vacía clinicalLogs');
+
+  engine.destroy();
+  assert.equal(engine.isDestroyed, true, 'destroy() repetido es idempotente');
+
+  // Intentos de operar motor destruido deben ser no-ops seguros
+  engine.start();
+  assert.equal(engine.isRunning, false, 'start() sobre motor destruido no tiene efecto');
+
+  engine.pause();
+  assert.equal(engine.isPaused, false, 'pause() sobre motor destruido no tiene efecto');
+
+  engine.resume();
+  assert.equal(engine.isPaused, false, 'resume() sobre motor destruido no tiene efecto');
+
+  const destroyedTap = engine.processTapAt(200, 200);
+  assert.equal(destroyedTap.success, false);
+  assert.equal(destroyedTap.type, 'destroyed');
+});
+
+// ============================================================================
+// SUITE 8: Integración Telemetría (TelemetryEngine + StorageRepository)
+// ============================================================================
+
+test('A-103 Telemetría: Registra eventos de ensayo para HIT, COMMISSION, OMISSION y EMPTY_TAP con esquema válido', () => {
+  const clock = new DeterministicClock(5000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas } = createFakeCanvas(1200, 700);
+
+  const mockStorage = new MockStorageRepository();
+
+  // Inyectar en el entorno global para que WhaleCanvasEngine los resuelva
+  const win = (typeof window !== 'undefined' ? window : (globalThis.window || globalThis));
+  win.TelemetryEngine = TelemetryEngine;
+  win.StorageRepository = mockStorage;
+  win.sessionState = { sessionId: 'SES_TEST_A103' };
+  globalThis.TelemetryEngine = TelemetryEngine;
+  globalThis.StorageRepository = mockStorage;
+  globalThis.sessionState = win.sessionState;
+
+  const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+  engine.setLevel(1);
+  engine.start();
+
+  // 1. Ensayo HIT
+  const whale = {
+    x: 300,
+    y: 300,
+    scale: 1.0,
+    z: 0.8,
+    isPreBreach: false,
+    hitCaptured: false,
+    onsetTimestamp: 5000,
+    progress: 0.2,
+    behavior: 'breach'
+  };
+  engine.whales.push(whale);
+  clock.set(5340); // TR = 340ms
+  engine.processTapAt(300, 300);
+
+  // 2. Ensayo COMMISSION
+  const distractor = {
+    type: 'booby',
+    x: 600,
+    y: 250,
+    scale: 1.0,
+    z: 0.8,
+    alpha: 1.0,
+    progress: 0.3,
+    onsetTimestamp: 5400
+  };
+  engine.distractors.push(distractor);
+  clock.set(5600);
+  engine.processTapAt(600, 250);
+
+  // 3. Ensayo EMPTY_TAP
+  clock.set(5800);
+  engine.processTapAt(800, 600);
+
+  // 4. Ensayo OMISSION
+  const omittedWhale = {
+    id: 99,
+    x: 400,
+    y: 350,
+    waterY: 350,
+    scale: 1.0,
+    z: 0.8,
+    isPreBreach: false,
+    hitCaptured: false,
+    omissionCounted: false,
+    returnedToWater: false,
+    onsetTimestamp: 5000,
+    progress: 0.96,
+    duration: 2.0,
+    behavior: 'fluke_dive'
+  };
+  engine.whales.push(omittedWhale);
+  clock.advance(100);
+  engine.updateWhales(0.1); // progress pasa de 1.0 -> genera omisión
+
+  // Verificación de los 4 eventos persistidos en StorageRepository
+  assert.equal(mockStorage.savedEvents.length, 4, 'Deben haberse registrado 4 eventos de ensayo');
+
+  const [evtHit, evtComm, evtEmpty, evtOmiss] = mockStorage.savedEvents;
+
+  // Verificación evento HIT
+  assert.equal(evtHit.sessionId, 'SES_TEST_A103');
+  assert.equal(evtHit.game, 'BALLENAS_CPT');
+  assert.equal(evtHit.action, 'TAP');
+  assert.equal(evtHit.isTarget, true);
+  assert.equal(evtHit.outcome, 'HIT');
+  assert.equal(evtHit.rawReactionTimeMs, 340);
+  assert.equal(evtHit.schemaVersion, '1.0.0');
+
+  // Verificación evento COMMISSION
+  assert.equal(evtComm.action, 'TAP');
+  assert.equal(evtComm.isTarget, false);
+  assert.equal(evtComm.outcome, 'COMMISSION');
+  assert.equal(evtComm.stimulusType, 'booby');
+
+  // Verificación evento EMPTY_TAP
+  assert.equal(evtEmpty.action, 'TAP');
+  assert.equal(evtEmpty.stimulusType, 'WATER_EMPTY');
+  assert.equal(evtEmpty.isTarget, false);
+
+  // Verificación evento OMISSION
+  assert.equal(evtOmiss.action, 'NO_ACTION');
+  assert.equal(evtOmiss.isTarget, true);
+  assert.equal(evtOmiss.outcome, 'OMISSION');
+  assert.equal(evtOmiss.stimulusType, 'fluke_dive');
+
+  engine.destroy();
+});
