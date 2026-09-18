@@ -241,7 +241,6 @@ test('A-103 Seams: Instanciación e inyección determinista de Clock, RNG y Sche
   assert.equal(engine.isDestroyed, true);
   assert.equal(pointerListeners.size, 0, 'destroy() debe retirar el listener pointerdown');
 });
-
 // ============================================================================
 // SUITE 2: Las Cinco Configuraciones de Nivel (1 a 5)
 // ============================================================================
@@ -1419,4 +1418,134 @@ test('A-118 Lifecycle: Desregistro de listeners en document/canvas al destruir e
   } finally {
     globalThis.document = originalDoc;
   }
+});
+
+// ============================================================================
+// SUITE 10: Seam Explícito de QA y Eventos PointerEvent (Tarea A-115)
+// ============================================================================
+
+test('A-115 QA Seam: createQASeam provee mapeo de coordenadas reales, metas normales y simulación precisa', () => {
+  const clock = new DeterministicClock(1000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas } = createFakeCanvas(1200, 700);
+
+  const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+  assert.ok(engine.qa, 'engine.qa debe existir tras inicialización');
+
+  // 1. Mapeo de coordenadas lógicas <-> cliente (rect: left=0, top=0, width=1200, height=700)
+  const clientPt = engine.qa.toClientCoordinates(600, 350);
+  assert.equal(clientPt.clientX, 600);
+  assert.equal(clientPt.clientY, 350);
+
+  const canvasPt = engine.qa.toCanvasCoordinates(600, 350);
+  assert.equal(canvasPt.canvasX, 600);
+  assert.equal(canvasPt.canvasY, 350);
+
+  // 2. Métricas y targetGoal normal
+  engine.setLevel(1);
+  const metrics1 = engine.qa.getMetrics();
+  assert.equal(metrics1.currentLevel, 1);
+  assert.equal(metrics1.targetGoal, 5, 'Nivel 1 conserva targetGoal normal de 5');
+  assert.equal(metrics1.totalHits, 0);
+  assert.equal(metrics1.commissions, 0);
+  assert.equal(metrics1.omissions, 0);
+
+  // 3. Spawneo de ballena inmediato y detección interactiva
+  const spawnedWhale = engine.qa.spawnWhale({ immediate: true });
+  assert.ok(spawnedWhale.id);
+  assert.ok(typeof spawnedWhale.clientX === 'number');
+  assert.ok(typeof spawnedWhale.clientY === 'number');
+
+  const targets = engine.qa.getInteractiveTargets();
+  assert.equal(targets.whales.length, 1);
+  assert.equal(targets.whales[0].isInteractive, true, 'Ballena spawneda con immediate: true debe ser interactiva');
+  assert.ok(targets.emptyWater && typeof targets.emptyWater.clientX === 'number');
+
+  // 4. Spawneo de distractor inmediato
+  const spawnedDistractor = engine.qa.spawnDistractor('booby', { immediate: true });
+  assert.ok(spawnedDistractor.id);
+  assert.equal(spawnedDistractor.type, 'booby');
+
+  const targetsAfterDist = engine.qa.getInteractiveTargets();
+  assert.equal(targetsAfterDist.distractors.length, 1);
+  assert.equal(targetsAfterDist.distractors[0].isInteractive, true);
+
+  // 5. Simulación determinista de OMISSION
+  const omitted = engine.qa.simulateOmission();
+  assert.equal(omitted, true, 'simulateOmission debe retornar true');
+  assert.equal(engine.omissions, 1, 'omissions debe incrementarse a 1');
+  assert.equal(engine.calmStreak, 0);
+
+  engine.destroy();
+});
+
+test('A-115 QA Seam + PointerEvent: eventos simulados en canvas ejecutan HIT, COMMISSION y EMPTY_TAP sobre coordenadas reales', () => {
+  const clock = new DeterministicClock(1000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas, pointerListeners } = createFakeCanvas(1200, 700);
+
+  let hitsReported = 0;
+  let commissionsReported = 0;
+  let missesReported = 0;
+
+  const engine = new EngineClass(canvas, {
+    onHit: () => { hitsReported++; },
+    onCommission: () => { commissionsReported++; },
+    onMiss: () => { missesReported++; }
+  }, { clock, rng, scheduler });
+
+  engine.setLevel(1);
+  engine.start();
+
+  // Helper para simular PointerEvent en el canvas como en un navegador real
+  function simulatePointer(clientX, clientY) {
+    const fakeEvent = {
+      type: 'pointerdown',
+      clientX,
+      clientY,
+      bubbles: true,
+      cancelable: true
+    };
+    for (const listener of pointerListeners) {
+      listener(fakeEvent);
+    }
+  }
+
+  // 1. EMPTY_TAP: disparo sobre agua vacía
+  const empty = engine.qa.getInteractiveTargets().emptyWater;
+  simulatePointer(empty.clientX, empty.clientY);
+  assert.equal(missesReported, 1, 'Debe disparar callback onMiss');
+  assert.equal(engine.totalHits, 0);
+  assert.equal(engine.commissions, 0);
+  assert.equal(engine.calmStreak, 0);
+
+  // 2. COMMISSION: distractor spawneado y clickeado sobre sus coordenadas
+  const booby = engine.qa.spawnDistractor('booby', { immediate: true });
+  simulatePointer(booby.clientX, booby.clientY);
+  assert.equal(commissionsReported, 1, 'Debe disparar callback onCommission');
+  assert.equal(engine.commissions, 1);
+  assert.equal(engine.calmStreak, 0);
+
+  // 3. HIT: ballena spawneada y clickeada sobre sus coordenadas reales
+  const whale = engine.qa.spawnWhale({ immediate: true });
+  simulatePointer(whale.clientX, whale.clientY);
+  assert.equal(hitsReported, 1, 'Debe disparar callback onHit');
+  assert.equal(engine.totalHits, 1);
+  assert.equal(engine.levelPhotos, 1);
+  assert.equal(engine.calmStreak, 1);
+
+  // 4. Completar nivel 1 con su targetGoal normal (5 fotos en total)
+  for (let i = 2; i <= 5; i++) {
+    const w = engine.qa.spawnWhale({ immediate: true });
+    simulatePointer(w.clientX, w.clientY);
+    assert.equal(engine.levelPhotos, i);
+    assert.equal(engine.totalHits, i);
+  }
+
+  assert.equal(engine.isLevelWon, true, 'isLevelWon debe ser true al alcanzar 5 fotos normales');
+  assert.equal(engine.levelPhotos, 5);
+
+  engine.destroy();
 });

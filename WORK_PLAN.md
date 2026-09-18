@@ -273,7 +273,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | A-112C | A | DONE | Corregida la composición compacta del mapa en 1024×768, progreso real en `#mapStars` y aserciones geométricas/visuales contra intersecciones o contenido ficticio. Evidencia y detalle en 6.2. | A-112 |
 | A-113 | A | DONE | Viewport/canvas/safe-area responsive, mapping lógico con DPR, orientación portrait rechazada y listener de resize/orientation integrados; eliminado límite fijo 1920×1080. Verificado con 53/53, build 1.43 MB, prueba DPR y E2E real sin regresiones. | A-102 |
 | A-114 | A | READY | Ampliar E2E y regresión visual: matriz completa, DPR, insets, geometría, touch targets y canvas mapping. | A-113 |
-| A-115 | A | READY | Sustituir el atajo E2E global/teclado por una API de QA explícita y eventos pointer sobre coordenadas reales; cubrir HIT, COMMISSION, OMISSION y EMPTY_TAP, y completar al menos un nivel con su `targetGoal` normal. El E2E no puede anunciar “táctil real” mientras use barra espaciadora. | A-103 |
+| A-115 | A | DONE | API QA explícita (`getWhaleGameQA`/`engine.qa`) y eventos PointerEvent simulados sobre coordenadas reales del canvas; E2E cubre HIT, COMMISSION, OMISSION y EMPTY_TAP y completa Nivel 1 con `targetGoal` normal de 5. El texto distingue simulación PointerEvent de tacto físico. Ver evidencia 6.8. | A-103 |
 | A-116 | A | READY | Corregir semántica/documentación de onset y conectar motor→telemetría→persistencia con prueba de integración. | A-103 |
 | A-117 | A | DONE | Exportación local JSON/CSV determinista versionada, validador/reimportación, retención/borrado y E2E de portal supervisor cerrado sin PII. | A-101 |
 | A-117B | A | DONE | Contrato determinista y validación/reimportación implementados; `exportedAt` variable eliminado y pruebas 36/36 más E2E de contrato pasan. | A-117 |
@@ -413,7 +413,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 3. **A-103 (A/Antigravity tester) — DONE:** pruebas deterministas del modelo y outcomes integradas; 52/52 y E2E sin regresiones.
 4. **A-113 (A/Antigravity developer) — DONE:** viewport/canvas/insets responsive y mapping DPR integrados; 53/53 y E2E sin regresiones.
 5. **A-118 (A/Antigravity developer) — DONE:** lifecycle de audio, timers, rAF, visibility y reanudación sobre los seams de A-102; ver evidencia 6.7.
-6. **A-115 y A-116 (A/Antigravity tester + reviewer) — READY:** pointer real, escenarios HIT/COMMISSION/OMISSION/EMPTY_TAP, nivel normal y cadena onset → telemetría → persistencia.
+6. **A-115 (A/Antigravity tester + reviewer) — DONE:** pointer simulado sobre coordenadas reales, cuatro outcomes y Nivel 1 con meta normal; ver evidencia 6.8. **A-116 (A/Antigravity tester + reviewer) — READY:** cadena onset → telemetría → persistencia.
 7. **A-114 (A/Antigravity tester, tras A-113 y preferiblemente A-115):** matriz visual completa, DPR, geometría, targets y mapping con entrada pointer representativa.
 8. **B-122 (B/Luna):** repetir inspección visual/geométrica infantil al completar A-114/A-115; preparar evidencia para C-UX.
 9. **B-200 en carril paralelo (B/Luna, solo tras autorización):** instalar/configurar toolchain fuera del workspace y AVD API 31/33/36 sin detener la cola web.
@@ -483,6 +483,14 @@ La corrección mínima aprobada es **operativa y reversible**: para A-117C y A-1
 - `npm run test:e2e`: **PASS fuera del sandbox con Chrome real**; flujo responsive/offline, portal supervisor y gameplay siguen operativos; medición **60 FPS estimados, 16.67 ms media, 16.8 ms p95** en Chrome desktop.
 - Revisión Codex del diff: A-118 conserva inyección de clock/RNG/scheduler, registra un único listener de visibilidad por motor, libera listeners/timers en `destroy()`, detiene audio inmediatamente en background/stop y reanuda con `lastTime` sincronizado. Se corrigió además el guard de `document` para que el coordinador no dependa de optional chaining sobre un identificador no declarado.
 - Esta evidencia no sustituye validación Android ni hardware físico; B-200 continúa en carril paralelo.
+
+### Evidencia A-115 — 18-09-2026
+
+- `npm test`: **63/63**; añade contratos del seam `getWhaleGameQA`/`engine.qa`, mapeo lógico↔cliente, metas normales y PointerEvent simulado para HIT, COMMISSION, EMPTY_TAP y OMISSION.
+- `npm run test:e2e`: **PASS fuera del sandbox con Chrome real**. El flujo usa exclusivamente eventos `PointerEvent` simulados sobre coordenadas reales del canvas; valida los cuatro outcomes y completa Nivel 1 con `targetGoal=5` sin reducir la meta. La salida declara explícitamente que no es tacto físico.
+- `npm run build`: **PASS**, 25 archivos, **1.44 MB**. Rendimiento E2E: **60 FPS estimados, 16.66 ms media, 16.7 ms p95** en Chrome desktop.
+- Se corrigió durante la verificación el seam QA del distractor para ubicarlo en agua libre y mantener su posición durante la ventana del PointerEvent, evitando que un Go activo intercepte la comisión.
+- Esta evidencia cubre automatización PointerEvent; no sustituye validación táctil Android/hardware.
 
 ## 7. Estrategia de pruebas requerida
 

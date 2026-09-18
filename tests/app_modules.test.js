@@ -69,7 +69,6 @@ test('Navigation Module - Contratos y funciones de accesibilidad', () => {
   listeners['keydown']({ key: 'Tab', preventDefault: () => {} });
   assert.equal(invoked, 3);
 });
-
 test('A-112C: mapa usa progreso real y layout compacto con estaciones acotadas', () => {
   const html = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/index.html'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/css/student_app.css'), 'utf8');
@@ -926,4 +925,13 @@ test('A-118 WhaleGameCoordinator: cleanupWhaleGameControls libera listeners de r
     globalThis.window.addEventListener = origAdd;
     globalThis.window.removeEventListener = origRemove;
   }
+});
+
+test('A-115 QA Seam: WhaleGameCoordinator y App exponen getWhaleGameQA de forma acotada y tipada', () => {
+  assert.equal(typeof gameCoord.getWhaleGameQA, 'function', 'getWhaleGameQA debe ser una función en whale_game_coordinator');
+  assert.equal(typeof app.getWhaleGameQA, 'function', 'getWhaleGameQA debe ser re-exportada en app');
+
+  // Inicialmente sin motor activo debe retornar null
+  assert.equal(gameCoord.getWhaleGameQA(), null);
+  assert.equal(app.getWhaleGameQA(), null);
 });

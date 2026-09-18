@@ -94,6 +94,22 @@ async function waitForDownload(dir, pattern, timeoutMs = 6000) {
   throw new Error(`Timeout esperando descarga que coincida con ${pattern} en ${dir}`);
 }
 
+async function dispatchCanvasPointer(page, clientX, clientY) {
+  return page.evaluate(({ x, y }) => {
+    const canvas = document.getElementById('whale-game-canvas');
+    if (!canvas) throw new Error('Elemento #whale-game-canvas no encontrado en el DOM');
+    const event = new PointerEvent('pointerdown', {
+      clientX: Math.round(x),
+      clientY: Math.round(y),
+      bubbles: true,
+      cancelable: true,
+      pointerType: 'touch',
+      isPrimary: true
+    });
+    canvas.dispatchEvent(event);
+  }, { x: clientX, y: clientY });
+}
+
 const server = createDevServer();
 await new Promise((resolve) => server.listen(PORT, '127.0.0.1', resolve));
 
@@ -375,7 +391,7 @@ try {
       const sorted = [...intervals].sort((a, b) => a - b);
       const meanMs = intervals.reduce((sum, value) => sum + value, 0) / intervals.length;
       resolve({
-        sample: 'Chrome headless de escritorio; no sustituye la tablet física',
+        sample: 'Chrome headless de escritorio con PointerEvent simulados; no sustituye la tablet física ni tacto físico real',
         frames: intervals.length,
         meanFrameMs: Number(meanMs.toFixed(2)),
         p95FrameMs: Number(sorted[Math.floor(sorted.length * 0.95)].toFixed(2)),
@@ -389,19 +405,103 @@ try {
   assert.ok(frameMetrics.p95FrameMs < 35, `P95 de frametime excesivo: ${frameMetrics.p95FrameMs} ms`);
   fs.writeFileSync(path.join(RUN_DIR, PERFORMANCE_REPORT), `${JSON.stringify(frameMetrics, null, 2)}\n`);
 
-  // La meta se reduce solo dentro de esta ejecucion de QA. La captura se
-  // realiza mediante la entrada publica de teclado y el motor real.
-  await page.evaluate(() => {
-    whaleGame.levelConfig.targetGoal = 1;
+  // A-115: Sustituir atajos de teclado y reducción artificial de meta por la API de QA
+  // explícita y eventos PointerEvent simulados sobre coordenadas reales del canvas (no tacto físico).
+  // Se validan los cuatro outcomes clínicos: EMPTY_TAP, COMMISSION, OMISSION y HIT,
+  // y se completa el nivel 1 con su targetGoal normal (5 fotos, sin reducción artificial).
+  const initialMetrics = await page.evaluate(() => {
+    const qa = window.whaleGame?.qa || window.getWhaleGameQA?.();
+    return qa ? qa.getMetrics() : null;
   });
-  const completionDeadline = Date.now() + 12_000;
-  while (Date.now() < completionDeadline) {
-    await page.keyboard.press('Space');
-    const complete = await page.$eval('#modalLevelComplete', (modal) => modal.classList.contains('show'));
-    if (complete) break;
-    await new Promise((resolve) => setTimeout(resolve, 180));
+  assert.ok(initialMetrics, 'El seam explícito de QA debe estar disponible en window.whaleGame.qa');
+  assert.equal(initialMetrics.currentLevel, 1, 'Debe iniciar en Nivel 1');
+  assert.equal(initialMetrics.targetGoal, 5, 'El Nivel 1 debe conservar su targetGoal normal de 5 fotos (sin reducción artificial)');
+  assert.equal(initialMetrics.totalHits, 0, 'No debe tener aciertos iniciales');
+  assert.equal(initialMetrics.commissions, 0, 'No debe tener comisiones iniciales');
+  assert.equal(initialMetrics.omissions, 0, 'No debe tener omisiones iniciales');
+
+  // 1. Escenario EMPTY_TAP: evento PointerEvent simulado sobre coordenadas reales de agua vacía en el canvas
+  const emptyCoords = await page.evaluate(() => {
+    return window.whaleGame.qa.getInteractiveTargets().emptyWater;
+  });
+  assert.ok(emptyCoords && typeof emptyCoords.clientX === 'number', 'Debe obtener coordenadas cliente válidas para agua vacía');
+  await dispatchCanvasPointer(page, emptyCoords.clientX, emptyCoords.clientY);
+  await new Promise((resolve) => setTimeout(resolve, 250));
+
+  const afterEmptyMetrics = await page.evaluate(() => window.whaleGame.qa.getMetrics());
+  assert.equal(afterEmptyMetrics.totalHits, 0, 'EMPTY_TAP no debe incrementar aciertos');
+  assert.equal(afterEmptyMetrics.commissions, 0, 'EMPTY_TAP no debe incrementar comisiones');
+  assert.equal(afterEmptyMetrics.calmStreak, 0, 'EMPTY_TAP debe reiniciar la racha de calma a 0');
+
+  // 2. Escenario COMMISSION: spawn de distractor No-Go ('booby') y PointerEvent simulado sobre sus coordenadas reales
+  const distractorTarget = await page.evaluate(() => {
+    return window.whaleGame.qa.spawnDistractor('booby', { immediate: true });
+  });
+  assert.ok(distractorTarget && typeof distractorTarget.clientX === 'number', 'Debe generar distractor No-Go con coordenadas reales');
+  await dispatchCanvasPointer(page, distractorTarget.clientX, distractorTarget.clientY);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+
+  const afterCommissionMetrics = await page.evaluate(() => window.whaleGame.qa.getMetrics());
+  assert.equal(afterCommissionMetrics.commissions, 1, 'COMMISSION debe registrar exactamente 1 comisión tras tocar distractor');
+  assert.equal(afterCommissionMetrics.calmStreak, 0, 'COMMISSION debe reiniciar la racha de calma a 0');
+
+  // 3. Escenario OMISSION: ballena Go no capturada que se sumerge y registra omisión en telemetría
+  await page.evaluate(() => {
+    window.whaleGame.qa.simulateOmission();
+  });
+  await new Promise((resolve) => setTimeout(resolve, 250));
+
+  const afterOmissionMetrics = await page.evaluate(() => window.whaleGame.qa.getMetrics());
+  assert.equal(afterOmissionMetrics.omissions, 1, 'OMISSION debe registrar exactamente 1 omisión al sumergirse sin captura');
+  assert.equal(afterOmissionMetrics.calmStreak, 0, 'OMISSION debe reiniciar la racha de calma a 0');
+
+  // 4. Escenario HIT y superación de nivel con su targetGoal normal (5 fotos en Nivel 1)
+  // Cada disparo es un evento PointerEvent simulado sobre las coordenadas reales (clientX, clientY) de una ballena activa
+  const requiredPhotos = initialMetrics.targetGoal; // 5 fotos normales
+  assert.equal(requiredPhotos, 5, 'Nivel 1 exige exactamente 5 fotos normales');
+
+  for (let photoIndex = 1; photoIndex <= requiredPhotos; photoIndex++) {
+    const whaleTarget = await page.evaluate(() => {
+      const qa = window.whaleGame.qa;
+      let interactive = qa.getInteractiveTargets().whales.find(w => w.isInteractive);
+      if (!interactive) {
+        qa.spawnWhale({ immediate: true });
+        interactive = qa.getInteractiveTargets().whales.find(w => w.isInteractive);
+      }
+      return interactive;
+    });
+    assert.ok(whaleTarget && typeof whaleTarget.clientX === 'number', `Debe existir ballena interactiva para la foto ${photoIndex}`);
+
+    // Disparar evento PointerEvent simulado en el canvas sobre las coordenadas reales de la ballena
+    await dispatchCanvasPointer(page, whaleTarget.clientX, whaleTarget.clientY);
+    await new Promise((resolve) => setTimeout(resolve, 350));
+
+    const currentMetrics = await page.evaluate(() => window.whaleGame.qa.getMetrics());
+    assert.equal(currentMetrics.levelPhotos, photoIndex, `Fotos acumuladas deben ser ${photoIndex}`);
+    assert.equal(currentMetrics.totalHits, photoIndex, `Aciertos acumulados deben ser ${photoIndex}`);
   }
-  await page.waitForSelector('#modalLevelComplete.show', { timeout: 3000 });
+
+  // Esperar a que el motor dispare la victoria y despliegue el modal de nivel completado
+  await page.waitForSelector('#modalLevelComplete.show', { timeout: 4500 });
+  const completeStats = await page.evaluate(() => {
+    const modal = document.getElementById('modalLevelComplete');
+    const photosText = document.getElementById('levelCompletePhotos')?.textContent || '';
+    const scoreText = document.getElementById('levelCompleteScore')?.textContent || '';
+    return {
+      shown: modal?.classList.contains('show'),
+      photosText,
+      scoreText,
+      metrics: window.whaleGame.qa.getMetrics()
+    };
+  });
+  assert.equal(completeStats.shown, true, 'El modal de nivel completado debe desplegarse tras alcanzar la meta normal');
+  assert.equal(completeStats.metrics.isLevelWon, true, 'isLevelWon debe ser true al completar el nivel');
+  assert.equal(completeStats.metrics.levelPhotos, 5, 'Nivel 1 completado exactamente con sus 5 fotos normales');
+  assert.equal(completeStats.metrics.totalHits, 5, '5 aciertos registrados');
+  assert.equal(completeStats.metrics.commissions, 1, '1 comisión registrada');
+  assert.equal(completeStats.metrics.omissions, 1, '1 omisión registrada');
+  assert.match(completeStats.photosText, /5\s*\/\s*5/, 'El modal debe mostrar 5 / 5 fotos normales');
+
   await screenshot(page, SCREENSHOTS.result);
 
   await page.tap('#btnLevelExitToMap');
@@ -454,7 +554,7 @@ try {
   }
   fs.copyFileSync(path.join(RUN_DIR, PERFORMANCE_REPORT), path.join(ARTIFACTS_DIR, PERFORMANCE_REPORT));
 
-  console.log(`[E2E PASS] Flujo responsive/offline y gesto supervisor mediante PointerEvent simulado, resultado y retorno validados con ${path.basename(executablePath)}.`);
+  console.log(`[E2E PASS] Flujo responsive/offline, interacción de gameplay y gesto supervisor mediante eventos PointerEvent simulados sobre coordenadas reales del canvas (no tacto físico), con cobertura de HIT, COMMISSION, OMISSION, EMPTY_TAP y nivel 1 completado con su targetGoal normal (5 fotos) validados con ${path.basename(executablePath)}.`);
   console.log(`[PERF DESKTOP] ${frameMetrics.estimatedFps} FPS estimados; media ${frameMetrics.meanFrameMs} ms; p95 ${frameMetrics.p95FrameMs} ms.`);
 } finally {
   if (browser) await browser.close();

@@ -473,7 +473,230 @@ class WhaleCanvasEngine extends BaseGameModule {
       document.addEventListener('visibilitychange', this._boundVisibilityHandler);
     }
 
+    this.qa = this.createQASeam();
     this.resize();
+  }
+
+  /**
+   * Seam / API explícita de QA para pruebas de integración y automatización E2E (Tarea A-115).
+   *
+   * Permite interactuar mediante eventos PointerEvent sobre coordenadas reales del canvas,
+   * inspeccionar objetivos interactivos, registrar métricas y acelerar escenarios de prueba
+   * sin recurrir a atajos de teclado ni alterar reglas de juego o metas (targetGoal) en caliente.
+   *
+   * AVISO DE AUDITORÍA: Las interacciones emitidas a través de este seam simulan eventos PointerEvent
+   * en el canvas; no constituyen ni deben reportarse como tacto físico en dispositivos reales.
+   */
+  createQASeam() {
+    return {
+      toClientCoordinates: (canvasX, canvasY) => {
+        if (!this.canvas || typeof this.canvas.getBoundingClientRect !== 'function') {
+          return { clientX: Math.round(canvasX), clientY: Math.round(canvasY) };
+        }
+        const rect = this.canvas.getBoundingClientRect();
+        const scaleX = rect.width > 0 ? (this.width / rect.width) : 1;
+        const scaleY = rect.height > 0 ? (this.height / rect.height) : 1;
+        return {
+          clientX: Math.round(rect.left + (canvasX / scaleX)),
+          clientY: Math.round(rect.top + (canvasY / scaleY))
+        };
+      },
+
+      toCanvasCoordinates: (clientX, clientY) => {
+        if (!this.canvas || typeof this.canvas.getBoundingClientRect !== 'function') {
+          return { canvasX: clientX, canvasY: clientY };
+        }
+        const rect = this.canvas.getBoundingClientRect();
+        const scaleX = rect.width > 0 ? (this.width / rect.width) : 1;
+        const scaleY = rect.height > 0 ? (this.height / rect.height) : 1;
+        return {
+          canvasX: (clientX - rect.left) * scaleX,
+          canvasY: (clientY - rect.top) * scaleY
+        };
+      },
+
+      getInteractiveTargets: () => {
+        const toClient = (cx, cy) => this.qa.toClientCoordinates(cx, cy);
+
+        const whales = this.whales.map((w) => {
+          const radius = 175 * w.scale;
+          const { clientX, clientY } = toClient(w.x, w.y);
+          const isInteractive = !w.isPreBreach && !w.hitCaptured && w.onsetTimestamp !== null && w.progress <= 1.0;
+          return {
+            id: w.id,
+            x: w.x,
+            y: w.y,
+            z: w.z,
+            scale: w.scale,
+            radius,
+            clientX,
+            clientY,
+            progress: w.progress,
+            onsetTimestamp: w.onsetTimestamp,
+            behavior: w.behavior,
+            isInteractive
+          };
+        });
+
+        const distractors = this.distractors.map((d) => {
+          let radius = 75 * (d.scale || 1);
+          if (d.type === 'booby') radius = 80 * (d.scale || 1);
+          if (d.type === 'iguana') radius = 85 * (d.scale || 1);
+          if (d.type === 'crab') radius = 48;
+          if (d.type === 'octopus') radius = 60 * (d.scale || 1);
+          const { clientX, clientY } = toClient(d.x, d.y);
+          const isInteractive = (d.alpha === undefined || d.alpha >= 0.40) &&
+                                (d.progress === undefined || d.progress <= 1.0) &&
+                                d.onsetTimestamp !== null;
+          return {
+            id: d.id,
+            type: d.type,
+            x: d.x,
+            y: d.y,
+            z: d.z,
+            scale: d.scale,
+            radius,
+            clientX,
+            clientY,
+            progress: d.progress,
+            onsetTimestamp: d.onsetTimestamp,
+            isInteractive
+          };
+        });
+
+        let emptyCanvasX = this.width * 0.15;
+        let emptyCanvasY = this.height * 0.85;
+        const allActors = [...whales, ...distractors];
+        const isOccupied = (x, y) => allActors.some(a => Math.hypot(x - a.x, y - a.y) < (a.radius + 60));
+        if (isOccupied(emptyCanvasX, emptyCanvasY)) {
+          emptyCanvasX = this.width * 0.85;
+          emptyCanvasY = this.height * 0.85;
+        }
+        if (isOccupied(emptyCanvasX, emptyCanvasY)) {
+          emptyCanvasX = this.width * 0.50;
+          emptyCanvasY = this.height * 0.90;
+        }
+        const emptyClient = toClient(emptyCanvasX, emptyCanvasY);
+
+        return {
+          whales,
+          distractors,
+          emptyWater: {
+            canvasX: emptyCanvasX,
+            canvasY: emptyCanvasY,
+            clientX: emptyClient.clientX,
+            clientY: emptyClient.clientY
+          }
+        };
+      },
+
+      getMetrics: () => {
+        return {
+          totalHits: this.totalHits,
+          commissions: this.commissions,
+          omissions: this.omissions,
+          calmStreak: this.calmStreak,
+          score: this.score,
+          levelPhotos: this.levelPhotos,
+          targetGoal: this.levelConfig ? this.levelConfig.targetGoal : 0,
+          currentLevel: this.currentLevel,
+          isLevelWon: this.isLevelWon,
+          isRunning: this.isRunning,
+          isPaused: this.isPaused,
+          isDestroyed: this.isDestroyed
+        };
+      },
+
+      spawnWhale: (options = {}) => {
+        const immediate = options.immediate !== false;
+        this.spawnWhale();
+        const w = this.whales[this.whales.length - 1];
+        if (w && immediate) {
+          w.isPreBreach = false;
+          w.preBreachTime = 0;
+          w.progress = 0.05;
+          w.alpha = 1.0;
+          if (w.onsetTimestamp === null) {
+            w.onsetTimestamp = this.now();
+          }
+        }
+        const coords = this.qa.toClientCoordinates(w.x, w.y);
+        return {
+          id: w.id,
+          behavior: w.behavior,
+          x: w.x,
+          y: w.y,
+          z: w.z,
+          radius: 175 * w.scale,
+          clientX: coords.clientX,
+          clientY: coords.clientY
+        };
+      },
+
+      spawnDistractor: (type = 'booby', options = {}) => {
+        const immediate = options.immediate !== false;
+        this.spawnDistractor(type);
+        const d = this.distractors[this.distractors.length - 1];
+        if (d && immediate) {
+          // Colocar el distractor en agua libre, evitando que un Go activo
+          // intercepte el PointerEvent por la prioridad clínica del motor.
+          const freePoint = this.qa.getInteractiveTargets().emptyWater;
+          const freeCanvas = this.qa.toCanvasCoordinates(freePoint.clientX, freePoint.clientY);
+          d.x = freeCanvas.canvasX;
+          d.y = freeCanvas.canvasY;
+          d.baseY = d.y;
+          d.waterY = d.y;
+          d.vx = 0;
+          d.alpha = 1.0;
+          d.alpha = 1.0;
+          d.progress = 0.2;
+          if (d.onsetTimestamp === null) {
+            d.onsetTimestamp = this.now();
+          }
+        }
+        let radius = 75 * (d.scale || 1);
+        if (d.type === 'booby') radius = 80 * (d.scale || 1);
+        if (d.type === 'iguana') radius = 85 * (d.scale || 1);
+        if (d.type === 'crab') radius = 48;
+        if (d.type === 'octopus') radius = 60 * (d.scale || 1);
+        const coords = this.qa.toClientCoordinates(d.x, d.y);
+        return {
+          id: d.id,
+          type: d.type,
+          x: d.x,
+          y: d.y,
+          z: d.z,
+          radius,
+          clientX: coords.clientX,
+          clientY: coords.clientY
+        };
+      },
+
+      simulateOmission: (whaleId) => {
+        let targetWhale = null;
+        if (whaleId !== undefined && whaleId !== null) {
+          targetWhale = this.whales.find(w => w.id === whaleId);
+        } else {
+          targetWhale = this.whales.find(w => !w.hitCaptured && !w.omissionCounted);
+        }
+        if (!targetWhale) {
+          this.qa.spawnWhale({ immediate: true });
+          targetWhale = this.whales[this.whales.length - 1];
+        }
+        if (targetWhale) {
+          targetWhale.isPreBreach = false;
+          targetWhale.preBreachTime = 0;
+          targetWhale.alpha = 1.0;
+          if (targetWhale.onsetTimestamp === null) {
+            targetWhale.onsetTimestamp = this.now();
+          }
+          targetWhale.progress = 1.01;
+          this.updateWhales(0.016);
+          return true;
+        }
+        return false;
+      }
+    };
   }
 
   now() {

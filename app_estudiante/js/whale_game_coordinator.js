@@ -21,6 +21,14 @@ export function getWhaleGame() {
   return whaleGame;
 }
 
+/**
+ * Acceso al seam explícito de QA del motor de ballenas (Tarea A-115).
+ * @returns {Object|null}
+ */
+export function getWhaleGameQA() {
+  return whaleGame ? whaleGame.qa : null;
+}
+
 export function getSavedLevelPolaroids() {
   const studentId = (typeof window !== 'undefined' && window.sessionState && window.sessionState.currentStudent && window.sessionState.currentStudent.id) || 'default';
   return savedLevelPolaroidsByStudent[studentId] || {};
@@ -547,6 +555,7 @@ export function startWhaleGameSession(options = {}) {
 
     // Adaptador transitorio global para compatibilidad con suites E2E y scripts QA
     window.whaleGame = whaleGame;
+    window.getWhaleGameQA = getWhaleGameQA;
   }
 
   // Si el nivel ya fue ganado anteriormente o quedo en victoria, reiniciar limpiamente el nivel

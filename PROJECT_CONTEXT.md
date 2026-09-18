@@ -163,8 +163,8 @@ app_estudiante/
 
 ## 8. EVIDENCIA DEL CHECKPOINT DE VERTICAL SLICE (actualizada 18-09-2026)
 
-- `npm test`: **60/60 pruebas aprobadas**. Cubre telemetría, agregación de métricas, persistencia, deduplicación, progresión, aislamiento de datos por perfil anónimo, seams RNG/scheduler/lifecycle A-102, modelo determinista A-103, viewport/DPR A-113, lifecycle A-118 de visibility/audio/timers/rAF, outcomes y telemetría Go/No-Go, exportación determinista y validable, gesto supervisor A-117C, precache del Service Worker, separación PWA/Capacitor, HUD infantil A-112, protección de controles supervisor y contratos Android.
-- `npm run build`: **aprobado**, 25 archivos y 1.43 MB total, sin dependencias runtime externas.
+- `npm test`: **63/63 pruebas aprobadas**. Cubre telemetría, agregación de métricas, persistencia, deduplicación, progresión, aislamiento de datos por perfil anónimo, seams RNG/scheduler/lifecycle A-102, modelo determinista A-103, viewport/DPR A-113, lifecycle A-118 de visibility/audio/timers/rAF, QA seam y PointerEvent A-115, outcomes y telemetría Go/No-Go, exportación determinista y validable, gesto supervisor A-117C, precache del Service Worker, separación PWA/Capacitor, HUD infantil A-112, protección de controles supervisor y contratos Android.
+- `npm run build`: **aprobado**, 25 archivos y 1.44 MB total, sin dependencias runtime externas.
 - `npm run test:e2e`: **aprobado con Chrome real fuera del sandbox**. Recorre splash ➔ perfil ➔ narrativa ➔ mapa ➔ juego ➔ resultado ➔ mapa; valida 1280×800, 1024×768, barrera 768×1024, recarga offline y el portal supervisor A-117C con PointerEvent simulado y descargas JSON/CSV.
 - Evidencia visual: nueve capturas auténticas en `artifacts/vertical-slice/`. La prueba usa staging y conserva el último conjunto válido si Chrome no puede iniciarse.
 - Baseline reproducido tras A-101B durante gameplay: 120 frames, media **16.67 ms**, p95 **16.7 ms**, max **16.8 ms** y **60 FPS estimados** en Chrome headless de escritorio. Este dato no autoriza aún el gate de rendimiento en Android o hardware físico.

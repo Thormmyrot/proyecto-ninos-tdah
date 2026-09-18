@@ -24,6 +24,7 @@ import {
   stopWhaleGameSession,
   destroyWhaleGameSession,
   getWhaleGame,
+  getWhaleGameQA,
   getSavedLevelPolaroids,
   clearStudentWhaleSession,
   pauseWhaleGame,
@@ -182,6 +183,7 @@ function setupTransientGlobalAdapters() {
 
   // Acceso transitorio al motor para QA y compatibilidad
   window.getWhaleGame = getWhaleGame;
+  window.getWhaleGameQA = getWhaleGameQA;
   try {
     Object.defineProperty(window, 'whaleGame', {
       get: () => getWhaleGame(),
@@ -216,6 +218,7 @@ export {
   stopWhaleGameSession,
   destroyWhaleGameSession,
   getWhaleGame,
+  getWhaleGameQA,
   getSavedLevelPolaroids,
   clearStudentWhaleSession,
   pauseWhaleGame,
