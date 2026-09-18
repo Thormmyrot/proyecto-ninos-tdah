@@ -266,6 +266,25 @@ try {
   await page.setViewport({ width: 1024, height: 768, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await new Promise((resolve) => setTimeout(resolve, 400));
   assert.equal(await page.$eval('#portrait-barrier', (el) => getComputedStyle(el).display), 'none');
+  const compactMapGeometry = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('#screen-map .station-card')].map((card) => {
+      const rect = card.getBoundingClientRect();
+      return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+    });
+    const overlaps = cards.some((a, index) => cards.slice(index + 1).some((b) =>
+      a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top));
+    const outOfBounds = cards.some((rect) => rect.left < 0 || rect.top < 0 || rect.right > innerWidth || rect.bottom > innerHeight);
+    return {
+      count: cards.length,
+      overlaps,
+      outOfBounds,
+      stars: document.getElementById('mapStars')?.textContent || ''
+    };
+  });
+  assert.equal(compactMapGeometry.count, 4, 'El mapa compacto debe mostrar las cuatro estaciones');
+  assert.equal(compactMapGeometry.overlaps, false, 'Las tarjetas de estaciones no deben solaparse en 1024x768');
+  assert.equal(compactMapGeometry.outOfBounds, false, 'Las tarjetas de estaciones deben quedar dentro del viewport');
+  assert.match(compactMapGeometry.stars, /Estrellas/);
   await screenshot(page, SCREENSHOTS.compact);
 
   await page.setViewport({ width: 768, height: 1024, deviceScaleFactor: 1, isMobile: true, hasTouch: true });

@@ -1656,6 +1656,70 @@ select:focus-visible,
 
 /* Tablet compacta 4:3 (1024x768) */
 @media screen and (max-width: 1024px), screen and (max-height: 768px) {
+  #screen-map {
+    padding: 16px 20px;
+  }
+
+  #screen-map .map-banner-circuit {
+    width: 100%;
+    min-height: 76px;
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  #screen-map .map-banner-circuit .circuit-text {
+    min-width: 0;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  #screen-map .map-banner-circuit .circuit-text > div {
+    min-width: 0;
+  }
+
+  #screen-map .map-banner-circuit .circuit-text b,
+  #screen-map .map-banner-circuit #circuitProgressLabel {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #screen-map .map-banner-circuit > div:last-child {
+    flex-shrink: 0;
+    gap: 6px !important;
+  }
+
+  #screen-map .station-node {
+    width: min(42vw, 320px);
+  }
+
+  #screen-map .station-card {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  #screen-map .station-card > div:first-child {
+    font-size: 32px !important;
+    flex: 0 0 auto;
+  }
+
+  #screen-map .station-card h4 {
+    font-size: 15px !important;
+    line-height: 1.15;
+  }
+
+  #screen-map .station-card [id$="-status"] {
+    font-size: 10.5px !important;
+    line-height: 1.2;
+  }
+
+  #screen-map #station-1 { top: 27% !important; right: auto !important; bottom: auto !important; left: 3% !important; }
+  #screen-map #station-2 { top: 27% !important; right: 3% !important; bottom: auto !important; left: auto !important; }
+  #screen-map #station-3 { top: auto !important; right: auto !important; bottom: 8% !important; left: 3% !important; }
+  #screen-map #station-4 { top: auto !important; right: 3% !important; bottom: 8% !important; left: auto !important; }
+
   .game-top-hud {
     top: max(8px, env(safe-area-inset-top));
     left: max(10px, env(safe-area-inset-left));

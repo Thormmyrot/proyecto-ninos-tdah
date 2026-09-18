@@ -70,6 +70,20 @@ test('Navigation Module - Contratos y funciones de accesibilidad', () => {
   assert.equal(invoked, 3);
 });
 
+test('A-112C: mapa usa progreso real y layout compacto con estaciones acotadas', () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/css/student_app.css'), 'utf8');
+  const navigationSource = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/js/navigation.js'), 'utf8');
+
+  assert.match(html, /id=["']mapStars["']/);
+  assert.doesNotMatch(html, /24\s+Estrellas/);
+  assert.match(navigationSource, /mapStars/);
+  assert.match(navigationSource, /sessionState\.totalStars/);
+  assert.match(css, /#screen-map #station-1/);
+  assert.match(css, /#screen-map #station-4/);
+  assert.match(css, /#screen-map \.station-card[\s\S]*?min-width: 0/);
+});
+
 test('Field Journal Module - Integridad del esquema de 5 niveles y sellos', () => {
   assert.equal(typeof journal.initFieldJournal, 'function');
   assert.equal(typeof journal.openFieldJournal, 'function');
@@ -430,6 +444,8 @@ test('A-201 / A-201A / A-201B: Contratos de Capacitor 8 y AndroidManifest (Offli
   assert.equal(capConfig.webDir, 'dist', 'webDir debe apuntar a dist');
   assert.equal(capConfig.appId, 'ec.gob.neuroaventura.estudiante', 'appId debe coincidir con el identificador institucional');
   assert.equal(capConfig.server?.androidScheme, 'https', 'androidScheme debe ser https');
+  assert.equal(capConfig.plugins?.SystemBars?.insetsHandling, 'css', 'SystemBars debe entregar insets por CSS');
+  assert.equal(capConfig.plugins?.SystemBars?.initialViewportFitValueHint, 'cover', 'SystemBars debe usar viewport-fit=cover');
 
   // 2. Variables de SDK Android (API 31 min, API 36 compile/target)
   const variablesPath = path.resolve(ROOT_DIR, 'android', 'variables.gradle');
@@ -445,6 +461,8 @@ test('A-201 / A-201A / A-201B: Contratos de Capacitor 8 y AndroidManifest (Offli
   const manifestContent = fs.readFileSync(manifestPath, 'utf8');
   assert.ok(manifestContent.includes('android:screenOrientation="sensorLandscape"'),
     'MainActivity debe especificar android:screenOrientation="sensorLandscape"');
+  assert.ok(manifestContent.includes('android:allowBackup="false"'),
+    'La aplicacion no debe permitir backup automatico de datos infantiles');
   assert.equal(manifestContent.includes('android.permission.INTERNET'), false,
     'AndroidManifest NO debe declarar android.permission.INTERNET (operación offline estricta)');
   assert.equal(/<uses-permission/.test(manifestContent), false,

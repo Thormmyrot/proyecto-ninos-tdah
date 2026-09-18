@@ -20,6 +20,13 @@
   const DB_VERSION = 1;
   const STORE_SESSIONS = 'sessions';
   const STORE_EVENTS = 'telemetry_events';
+  const DATA_SCHEMA_VERSION = 'neuroaventura.export.v1';
+  const RETENTION_POLICY = Object.freeze({
+    automaticDeletion: false,
+    supervisorDeletion: true,
+    scope: 'perfil-anonimo-o-toda-la-instalacion',
+    note: 'Los datos permanecen localmente hasta borrado explicito del supervisor.'
+  });
 
   class StorageRepository {
     constructor() {
@@ -160,6 +167,81 @@
       }
     }
 
+    async getAllSessions() {
+      await this.init();
+      if (this.db) {
+        return new Promise((resolve) => {
+          try {
+            const tx = this.db.transaction(STORE_SESSIONS, 'readonly');
+            const request = tx.objectStore(STORE_SESSIONS).getAll();
+            request.onsuccess = () => resolve(request.result || []);
+            request.onerror = () => resolve(this._getSessionsLocalStorage());
+          } catch (e) {
+            resolve(this._getSessionsLocalStorage());
+          }
+        });
+      }
+      return this._getSessionsLocalStorage();
+    }
+
+    async exportData(format = 'json', sessionId = null) {
+      const normalized = String(format).toLowerCase();
+      if (!['json', 'csv'].includes(normalized)) {
+        return { ok: false, error: 'Formato de exportacion no soportado' };
+      }
+      try {
+        const [events, sessions] = await Promise.all([this.getAllEvents(sessionId), this.getAllSessions()]);
+        const payload = {
+          schemaVersion: DATA_SCHEMA_VERSION,
+          exportedAt: new Date().toISOString(),
+          sessionFilter: sessionId || null,
+          retentionPolicy: RETENTION_POLICY,
+          sessions: sessionId ? sessions.filter((session) => session.sessionId === sessionId) : sessions,
+          events
+        };
+        if (normalized === 'json') {
+          return { ok: true, format: normalized, mime: 'application/json', content: JSON.stringify(payload, null, 2) };
+        }
+        const columns = ['eventId', 'sessionId', 'anonChildId', 'level', 'stimulus', 'outcome', 'rawReactionTimeMs', 'onsetObservedAt', 'recordedAt'];
+        const csvCell = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`;
+        const rows = [columns.join(',')];
+        events.forEach((event) => rows.push(columns.map((column) => csvCell(event[column])).join(',')));
+        return { ok: true, format: normalized, mime: 'text/csv;charset=utf-8', content: `${rows.join('\n')}\n` };
+      } catch (error) {
+        console.error('[StorageRepository] Exportacion fallida:', error);
+        return { ok: false, error: 'No fue posible leer los datos locales para exportar' };
+      }
+    }
+
+    async clearLocalData() {
+      try {
+        await this.init();
+        if (this.db) {
+          await new Promise((resolve, reject) => {
+            const tx = this.db.transaction([STORE_SESSIONS, STORE_EVENTS], 'readwrite');
+            tx.objectStore(STORE_SESSIONS).clear();
+            tx.objectStore(STORE_EVENTS).clear();
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error || new Error('No se pudo borrar IndexedDB'));
+          });
+        }
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem('neuro_events_queue');
+          Object.keys(localStorage).filter((key) => key.startsWith('neuro_ses_') || key === 'neuro_events_queue')
+            .forEach((key) => localStorage.removeItem(key));
+        }
+        this.memoryCache.clear();
+        return { ok: true };
+      } catch (error) {
+        console.error('[StorageRepository] Borrado local fallido:', error);
+        return { ok: false, error: 'No fue posible borrar todos los datos locales' };
+      }
+    }
+
+    getRetentionPolicy() {
+      return { ...RETENTION_POLICY };
+    }
+
     // --- FALLBACKS CONTROLADOS EN LOCALSTORAGE ---
     _saveSessionLocalStorage(session) {
       try {
@@ -205,6 +287,17 @@
       } catch (e) {
         return [];
       }
+    }
+
+    _getSessionsLocalStorage() {
+      if (typeof localStorage === 'undefined') return [];
+      const sessions = [];
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (!key || !key.startsWith('neuro_ses_')) continue;
+        try { sessions.push(JSON.parse(localStorage.getItem(key))); } catch (e) { /* registro corrupto */ }
+      }
+      return sessions.filter(Boolean);
     }
   }
 

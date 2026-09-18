@@ -381,7 +381,21 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 6. Capturar `logcat`, `dumpsys gfxinfo`, `dumpsys meminfo`, ANR/crash y artefactos JSON por API/resolución/DPR; ejecutar sesiones de 5 y 20 minutos.
 7. Reservar para hardware físico únicamente tacto/latencia end-to-end, vibración y audio reales, ergonomía/distancia de uso, cutouts OEM, temperatura y estabilidad prolongada en TECNO/tablet.
 
+## 6.2 EjecuciÃ³n post-gate Sol — A-112C
+
+## 6.3 EjecuciÃ³n post-gate Sol — A-117 y A-202
+
+- **A-117: DONE (18-09-2026).** `StorageRepository` ahora expone exportaciÃ³n local JSON/CSV versionada (`neuroaventura.export.v1`), filtrable por sesiÃ³n, con polÃ­tica explÃ­cita de retenciÃ³n sin borrado automÃ¡tico, resultado controlado ante fallos y borrado local supervisor. El portal protegido incluye acciones de exportaciÃ³n y borrado. Evidencia: pruebas 35/35 y build 1.41 MB.
+- **A-202: HARDENING_DONE / BUILD_PENDING.** Capacitor SystemBars queda configurado con insets CSS, `viewport-fit=cover`, barras visibles y animaciÃ³n desactivada; el manifest desactiva `allowBackup` para no extraer datos locales infantiles; `npm run build`, pruebas y `npx cap sync android` pasan. La verificaciÃ³n del manifest fusionado y Gradle sigue pendiente de B-200 (JDK/SDK ausentes).
+- **B-200: BLOCKED_ENVIRONMENT.** El host sigue sin JDK 21, `JAVA_HOME`, Android SDK, `adb` y emulador. No se instalaron herramientas ni se modificÃ³ el producto para simularlas. El pipeline API 31/33/36 queda pendiente de un entorno Android autorizado.
+- La captura compacta y el E2E fueron regenerados tras estos cambios; la inspecciÃ³n visual sigue mostrando el mapa 1024Ã—768 sin solapamientos. A-102/A-103, A-113/A-115/A-118 y la matriz Android continÃºan bloqueando C-VS.
+
 ## 7. Estrategia de pruebas requerida
+
+- **A-112C: DONE (18-09-2026).** El mapa compacto ahora usa cuatro cuadrantes responsive con overrides explÃ­citos sobre los estilos inline histÃ³ricos; las cuatro tarjetas quedan dentro del viewport 1024Ã—768 sin intersecciones. El indicador `#mapStars` parte de cero y se sincroniza con `window.sessionState.totalStars` en `refreshMapCircuit()`, eliminando el progreso ficticio `24 Estrellas`.
+- Evidencia reproducida: `npm test` **33/33**, `npm run build` **1.40 MB**, `npm run test:e2e` **PASS** con Chrome real, rendimiento **60 FPS estimados / 16.67 ms media / 16.7 ms p95**, aserciones E2E de cuatro tarjetas, límites y ausencia de solapamiento, y captura `artifacts/vertical-slice/08_compact_1024x768.png` inspeccionada manualmente.
+- **B-122 permanece BLOCKED**: el mapa compacto ya no bloquea, pero la matriz VS-03 completa, gameplay en resoluciones adicionales y entrada pointer real siguen dependiendo de A-113/A-114/A-115.
+- La delegaciÃ³n A-102 a Antigravity fue rechazada por la polÃ­tica de seguridad del entorno antes de ejecutar el comando; no se considerÃ³ `SUCCESS` ni se exportÃ³ cÃ³digo. A-102 queda READY para la prÃ³xima ejecuciÃ³n autorizada y no se altera la arquitectura aprobada.
 
 ### Unitarias
 

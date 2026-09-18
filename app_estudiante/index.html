@@ -131,8 +131,8 @@
         </div>
 
         <div style="display: flex; gap: 10px; align-items: center;">
-          <div style="background: rgba(255,255,255,0.1); padding: 4px 14px; border-radius: 999px; font-size: 13px; color: #34d399;">
-            ⭐ 24 Estrellas
+          <div id="mapStars" aria-live="polite" style="background: rgba(255,255,255,0.1); padding: 4px 14px; border-radius: 999px; font-size: 13px; color: #34d399;">
+            ⭐ 0 Estrellas
           </div>
           <button class="btn-primary" id="btnOpenJournalMap" style="padding: 6px 14px; font-size: 13px; gap: 6px; background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 4px 12px rgba(217,119,6,0.3);">
             <span style="font-size: 15px;">📖</span> Diario de Campo
@@ -429,6 +429,9 @@
             <button class="btn-secondary" id="btnOpenLevelSelect" style="font-size: 13px; padding: 10px 16px; background: #f0f9ff; border-color: #bae6fd; color: #0369a1; font-weight: 700; gap: 6px;">
               🗺️ Selector de Nivel
             </button>
+            <button class="btn-secondary" id="btnExportDataJson" type="button" style="font-size: 13px; padding: 10px 16px;">Exportar JSON</button>
+            <button class="btn-secondary" id="btnExportDataCsv" type="button" style="font-size: 13px; padding: 10px 16px;">Exportar CSV</button>
+            <button class="btn-secondary" id="btnClearLocalData" type="button" style="font-size: 13px; padding: 10px 16px; color: #b91c1c;">Borrar datos locales</button>
           </div>
         </div>
       </div>

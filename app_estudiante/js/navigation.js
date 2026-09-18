@@ -175,6 +175,12 @@ export function refreshMapCircuit() {
   if (!window.sessionState) return;
   const circuit = window.sessionState.circuit;
 
+  const mapStars = document.getElementById('mapStars');
+  if (mapStars) {
+    const totalStars = Number(window.sessionState.totalStars) || 0;
+    mapStars.textContent = `⭐ ${totalStars} Estrellas`;
+  }
+
   [1, 2, 3, 4].forEach(num => {
     const card = document.querySelector(`#station-${num} .station-card`);
     const statusText = document.getElementById(`station-${num}-status`);

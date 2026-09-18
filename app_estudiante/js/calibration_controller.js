@@ -206,6 +206,33 @@ export function initCalibrationControls(options = {}) {
   const gateText = document.getElementById('supervisorGateText');
   let holdTimer = null;
 
+  const downloadExport = async (format) => {
+    const repository = window.StorageRepository;
+    if (!repository || typeof repository.exportData !== 'function') {
+      window.alert('No se pudo acceder al almacenamiento local.');
+      return;
+    }
+    const result = await repository.exportData(format);
+    if (!result.ok) {
+      window.alert(result.error);
+      return;
+    }
+    const blob = new Blob([result.content], { type: result.mime });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `neuroaventura-export-${new Date().toISOString().slice(0, 10)}.${format}`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  };
+
+  document.getElementById('btnExportDataJson')?.addEventListener('click', () => downloadExport('json'));
+  document.getElementById('btnExportDataCsv')?.addEventListener('click', () => downloadExport('csv'));
+  document.getElementById('btnClearLocalData')?.addEventListener('click', async () => {
+    if (!window.confirm('Borrar todos los datos locales de esta instalacion?')) return;
+    const result = await window.StorageRepository?.clearLocalData();
+    if (!result?.ok) window.alert(result?.error || 'No se pudo borrar la informacion local.');
+  });
+
   if (btnGate && actionsPanel) {
     const triggerUnlock = () => {
       actionsPanel.classList.add('unlocked');

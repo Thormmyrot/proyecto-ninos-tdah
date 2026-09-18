@@ -87,3 +87,27 @@ test('StorageRepository - Consulta y filtrado de eventos por sesión', async () 
   assert.ok(events.length >= 1);
   assert.ok(events.every(e => e.sessionId === 'SES_TEST_NODE_01'));
 });
+
+test('A-117: exportacion JSON/CSV versionada y politica de retencion explicita', async () => {
+  const json = await storageRepo.exportData('json', 'SES_TEST_NODE_01');
+  assert.equal(json.ok, true);
+  const payload = JSON.parse(json.content);
+  assert.equal(payload.schemaVersion, 'neuroaventura.export.v1');
+  assert.equal(payload.sessionFilter, 'SES_TEST_NODE_01');
+  assert.ok(Array.isArray(payload.events));
+
+  const csv = await storageRepo.exportData('csv', 'SES_TEST_NODE_01');
+  assert.equal(csv.ok, true);
+  assert.match(csv.content, /^eventId,sessionId,/);
+  assert.match(csv.content, /EVT_UNIQUE_100/);
+
+  const invalid = await storageRepo.exportData('xml');
+  assert.equal(invalid.ok, false);
+  assert.equal(storageRepo.getRetentionPolicy().automaticDeletion, false);
+});
+
+test('A-117: borrado local devuelve resultado controlado', async () => {
+  const result = await storageRepo.clearLocalData();
+  assert.equal(result.ok, true);
+  assert.equal((await storageRepo.getAllEvents()).length, 0);
+});
