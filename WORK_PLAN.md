@@ -249,14 +249,14 @@ Matriz mínima landscape:
 
 ## 6. Backlog priorizado
 
-Estados: `TODO`, `READY`, `BLOCKED`, `DONE`. Solo la dependencia indicada puede bloquear una tarea.
+Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia indicada puede bloquear una tarea.
 
 ### P0 — Alinear fuente de verdad y hacer testeable la base
 
 | ID | Clase | Estado | Tarea y salida verificable | Depende de |
 |---|---|---|---|---|
-| B-001 | B | READY | Actualizar `AGENTS.md` para declarar `app_estudiante/` como núcleo productivo, comandos npm actuales y Godot como histórico. Añadir a la bitácora un aviso de decisión supersedida sin borrar historia. | — |
-| B-002 | B | READY | Crear inventario de evidencias con commit, fecha, entorno y qué demuestra/no demuestra cada captura o JSON. | — |
+| B-001 | B | DONE | Actualizar `AGENTS.md` para declarar `app_estudiante/` como núcleo productivo, comandos npm actuales y Godot como histórico. Añadir a la bitácora un aviso de decisión supersedida sin borrar historia. | — |
+| B-002 | B | DONE | Crear inventario de evidencias con commit, fecha, entorno y qué demuestra/no demuestra cada captura o JSON. | — |
 | A-101 | A | BLOCKED | Extraer navegación, supervisor, diario y juego de `app.js` a módulos ES manteniendo comportamiento y globals solo como adaptadores transitorios documentados. | B-001 |
 | A-102 | A | BLOCKED | Separar modelo/update/input/render del motor Ballenas e inyectar clock, RNG y scheduler rAF; añadir contrato `GameModule`. Sin rediseño visual. | A-101 |
 | A-103 | A | BLOCKED | Añadir tests deterministas de Ballenas: spawn/onset/hitbox/HIT/COMMISSION/OMISSION/EMPTY_TAP, pausa, cleanup y cinco configuraciones. | A-102 |

@@ -2,28 +2,45 @@
 
 ## Project Structure & Module Organization
 
-`godot_project/` is the primary Godot 4 application. Keep reusable GDScript in `godot_project/scripts/`, scene definitions in `godot_project/scenes/`, shaders in `godot_project/shaders/`, and imported media under `godot_project/assets/`. `app_estudiante/` contains the browser prototype (`index.html`, `css/`, `js/`, and `assets/`). `recursos/` holds research, mockups, transcripts, and source documents; treat it as reference material rather than runtime code. `bitacora_informes/` contains the architecture log and its PDF-generation assets. The ignored `tools/` directory provides local Godot binaries and must not be committed.
+`app_estudiante/` es el núcleo productivo oficial del proyecto (arquitectura web-first PWA en HTML5/CSS/JavaScript + Canvas 2D, con empaquetado previsto para Android mediante Capacitor). Contiene la aplicación (`index.html`, `manifest.json`, `sw.js`), hojas de estilo (`css/`), lógica del cliente, módulos de telemetría y canvas (`js/`) y recursos multimedia (`assets/`).
+`godot_project/` se conserva como experimento histórico congelado; no es la línea de producción activa y no debe ser modificado salvo decisión formal de reversión.
+`tests/` aloja las suites de pruebas automatizadas: pruebas unitarias TAP (`tests/*.test.js`, runner `tests/run_all.js`) y pruebas E2E con navegador real (`tests/e2e/smoke_e2e.js`).
+`scripts/` provee herramientas de compilación estática reproducible (`scripts/build_static.js`) y servidor de desarrollo local (`scripts/dev_server.js`).
+`dist/` es el directorio generado por la compilación estática autocontenida y lista para PWA/Capacitor (ignorado en Git).
+`recursos/` contiene investigación, bocetos, transcripciones y documentos fuente; tratar como material de referencia y no como código en runtime.
+`bitacora_informes/` contiene la memoria técnica histórica de arquitectura y sus utilidades asociadas.
+El directorio ignorado `tools/` provee binarios locales de Godot para fines históricos y nunca debe confirmarse en Git.
 
 ## Build, Test, and Development Commands
 
-- `./ejecutar_juego_godot.bat` launches the main scene with the bundled Windows Godot editor/runtime.
-- `./tools/godot/Godot_v4.7.2-stable_win64_console.exe --headless --path ./godot_project --script res://scripts/TestAllLevels.gd` validates configuration and actor creation across all five levels.
-- `./tools/godot/Godot_v4.7.2-stable_win64_console.exe --headless --path ./godot_project --script res://scripts/TestGameSimulation.gd` runs the CPT go/no-go integration simulation.
-- `python -m http.server 8000 --directory app_estudiante` serves the browser prototype at `http://localhost:8000`.
+Flujo de desarrollo principal (Node.js / npm):
+- `npm run dev`: Inicia el servidor estático local de desarrollo con encabezados MIME correctos y control de caché en `http://localhost:8000`.
+- `npm run build`: Ejecuta la compilación estática reproducible a `dist/` validando integridad y ausencia estricta de dependencias o CDNs externas.
+- `npm run preview`: Sirve los archivos locales para previsualización con el servidor estático de desarrollo.
+- `npm test`: Ejecuta la batería de pruebas unitarias TAP (`node tests/run_all.js`: telemetría CPT, persistencia y estado de sesión).
+- `npm run test:e2e`: Ejecuta la prueba de integración E2E de la vertical slice (`node tests/e2e/smoke_e2e.js`) con Chromium real, validando flujo táctil, resultado, retorno, vistas responsivas y offline.
 
-No export preset or packaged build is currently committed; run the project directly during development.
+Comandos históricos (Godot 4 - rama congelada de referencia):
+- `./ejecutar_juego_godot.bat`: Lanza la escena principal de Godot en el entorno local de Windows.
+- `./tools/godot/Godot_v4.7.2-stable_win64_console.exe --headless --path ./godot_project --script res://scripts/TestAllLevels.gd`: Valida configuración histórica de niveles en Godot.
+- `./tools/godot/Godot_v4.7.2-stable_win64_console.exe --headless --path ./godot_project --script res://scripts/TestGameSimulation.gd`: Ejecuta simulación CPT histórica en Godot.
 
 ## Coding Style & Naming Conventions
 
-Follow Godot conventions: tabs in GDScript, `snake_case` for functions and variables, `PascalCase` for named classes/scenes, typed declarations where practical, and `res://` paths for project resources. In JavaScript and CSS, preserve the existing two-space indentation and camelCase identifiers. Keep user-facing Spanish copy and UTF-8 encoding intact. Do not edit generated `.godot/`, `.import`, or `.uid` metadata manually.
+En JavaScript y CSS (núcleo productivo): utilizar dos espacios de sangría, identificadores `camelCase`, módulos ES nativos donde aplique y separación estricta de responsabilidades (evitar introducir dependencias de frameworks o librerías externas sin gate arquitectónico previo). Mantener el español en textos de interfaz y codificación UTF-8 sin BOM.
+En GDScript (código histórico de Godot): respetar sangría con tabs, `snake_case` para variables y funciones, `PascalCase` para nodos y clases, y rutas `res://`. No editar metadatos autogenerados (`.godot/`, `.import`, `.uid`).
 
 ## Testing Guidelines
 
-Tests are assertion-based `SceneTree` scripts named `Test*.gd`. Add focused assertions when changing level rules, scoring, touch handling, or actor lifecycles. Run both headless scripts before submitting gameplay changes; a nonzero exit or assertion failure blocks the change. Manually smoke-test touch/mouse behavior and the browser prototype when UI or assets change.
+Las pruebas automatizadas principales se ejecutan con Node.js en `tests/`:
+- `npm test` valida unitariamente los algoritmos de telemetría (milisegundos reales de reacción, detección de anticipación < 150 ms, clasificación Go/No-Go), el repositorio de almacenamiento (IndexedDB con fallback a localStorage) y el aislamiento por perfil de sesión.
+- `npm run test:e2e` valida el flujo visual y de interacción en resoluciones landscape (1280x800, 1024x768), la barrera de orientación portrait y el funcionamiento offline PWA.
+- Toda modificación debe superar `npm test` y `npm run build` sin errores antes de ser aceptada.
+- Las pruebas en `godot_project/` (`Test*.gd`) se conservan únicamente como suite de referencia del experimento previo.
 
 ## Commit & Pull Request Guidelines
 
-History uses concise Spanish Conventional Commit-style subjects, such as `feat(godot4): ...` and `test(godot4): ...`; `checkpoint:` is reserved for broad integration snapshots. Keep commits scoped and imperative. Pull requests should explain behavior changes, list validation commands, link the relevant issue or design reference, and include screenshots or short recordings for visual changes. Never include real child-identifying or clinical data in fixtures, logs, screenshots, or commits.
+El historial utiliza mensajes breves en español bajo formato Conventional Commits, tales como `feat(pwa): ...`, `fix(canvas): ...`, `test(telemetry): ...` y `docs: ...`; `checkpoint:` se reserva para instantáneas amplias de integración. Mantener commits concisos e imperativos. Explicar cambios de comportamiento, listar comandos de validación ejecutados y adjuntar evidencia si hubo cambios visuales. Nunca incluir datos identificables de menores (PII) ni registros clínicos reales en fixtures, logs, capturas o commits.
 
 ## Orquestación Codex + Antigravity
 

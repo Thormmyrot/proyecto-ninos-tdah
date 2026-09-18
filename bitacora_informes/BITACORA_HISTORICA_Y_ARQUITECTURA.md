@@ -21,6 +21,15 @@
 
 ---
 
+> [!IMPORTANT]
+> **AVISO DE DECISIÓN ARQUITECTÓNICA SUPERSEDIDA (Checkpoint Estratégico - Septiembre 2026):**
+> La decisión técnica documentada históricamente en este archivo sobre migrar la aplicación del estudiante hacia Godot 4 nativo ha sido **formalmente supersedida** por la decisión de arquitectura adoptada en `PROJECT_CONTEXT.md` y ratificada en `WORK_PLAN.md`:
+> 1. **Línea de producción oficial:** Se promueve y consolida la base **web-first (`app_estudiante/`)** en HTML5 Canvas 2D + JavaScript modular + PWA, con empaquetado para tablets Android mediante **Capacitor 8**.
+> 2. **Estado de `godot_project/`:** Pasa a ser un **experimento histórico congelado** de referencia técnica; no es la línea de desarrollo activa.
+> 3. **Preservación inmutable:** Todo el texto original que sigue en esta memoria técnica se conserva íntegro sin alteraciones retrospectivas, como registro histórico del proceso de investigación, calibración psicométrica y diseño neurocognitivo.
+
+---
+
 ## 1. PROPÓSITO DE ESTE DOCUMENTO Y DIRECTIVA PARA OTRAS IA
 
 > **DIRECTIVA PARA INTELIGENCIAS ARTIFICIALES Y REVISORES EXTERNOS:**
@@ -197,7 +206,11 @@ Dibujar la fauna marina mediante fórmulas matemáticas en JavaScript (`ctx.bezi
 - El océano requiere trucos de composición en vez de shaders de GPU que refracten la luz y generen espuma dinámica.
 - En tablets Android económicas, los recolectores de basura del navegador pueden generar caídas de frames que afecten la medición en milisegundos.
 
-### La Decisión: Godot Engine 4.x (GDScript)
+### La Decisión: Godot Engine 4.x (GDScript) [ANTECEDENTE HISTÓRICO - SUPERSEDIDO]
+
+> [!NOTE]
+> *Nota de actualización (Septiembre 2026): La subsección siguiente documenta la decisión previa de migración a Godot 4. Dicha decisión ha sido formalmente supersedida: la línea productiva oficial se mantiene en `app_estudiante/` (web-first, Canvas 2D, PWA y Capacitor 8 Android), quedando `godot_project/` como experimento histórico congelado. Véanse `PROJECT_CONTEXT.md` y `WORK_PLAN.md`.*
+
 Se adopta formalmente **Godot Engine 4** como el motor de producción para la **App Nativa Móvil del Estudiante**:
 1. **Animación Profesional con Nodos Nativos:** Uso de `AnimationPlayer`, `Skeleton2D` y mallas deformables para que la ballena y los animales naden y se sumerjan con fluidez orgánica.
 2. **Shaders 2D para el Océano:** Refracción de agua marina, cáusticas solares y espuma contra el casco procesados directamente en la GPU (OpenGL ES 3.0 / Vulkan).
@@ -241,7 +254,10 @@ A continuación se documenta la matriz de calibración para el paradigma Continu
 
 ---
 
-## 7. HOJA DE RUTA: PLAN DE ACCIÓN PARA LA MIGRACIÓN A GODOT 4
+## 7. HOJA DE RUTA: PLAN DE ACCIÓN PARA LA MIGRACIÓN A GODOT 4 [HISTÓRICO CONGELADO]
+
+> [!NOTE]
+> *Nota de actualización (Septiembre 2026): La siguiente hoja de ruta de migración a Godot 4 se preserva exclusivamente como antecedente histórico cerrado. La planificación técnica activa del proyecto se rige por `WORK_PLAN.md` y `PROJECT_CONTEXT.md` bajo la arquitectura web-first PWA + Capacitor 8.*
 
 1. **Congelamiento en Git:** Etiquetar el estado actual del directorio como `v0.9.0-prototype-web-cpt-complete`.
 2. **Descarga y Preparación de Godot 4.x:**
