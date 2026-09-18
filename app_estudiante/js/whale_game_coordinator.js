@@ -1,8 +1,16 @@
-/**
- * Neuroaventura: Whale Game Coordinator
- * Modulo ES nativo para la coordinacion del Minijuego 1 (Avistamiento de Ballenas CPT),
- * ciclo de vida del motor Canvas 2D, HUD infantil, modales y temporizadores.
- */
+import {
+  GameModule,
+  SystemClock,
+  SystemRNG,
+  SystemScheduler
+} from './game_module.js';
+
+export {
+  GameModule,
+  SystemClock,
+  SystemRNG,
+  SystemScheduler
+};
 
 let whaleGame = null;
 const savedLevelPolaroidsByStudent = {};
@@ -305,18 +313,35 @@ export function selectWhaleLevel(levelNum) {
 
 /**
  * Detiene la sesion de juego activa si existe.
+ * @param {Object} [options]
+ * @param {boolean} [options.destroy] Si es true, destruye completamente la instancia del motor y libera recursos.
  */
-export function stopWhaleGameSession() {
+export function stopWhaleGameSession(options = {}) {
   if (typeof window !== 'undefined' && window.whaleGameTimerInterval) {
     clearInterval(window.whaleGameTimerInterval);
     window.whaleGameTimerInterval = null;
   }
   if (whaleGame) {
-    whaleGame.stop();
+    if (options && options.destroy && typeof whaleGame.destroy === 'function') {
+      whaleGame.destroy();
+      whaleGame = null;
+      if (typeof window !== 'undefined') {
+        window.whaleGame = null;
+      }
+    } else {
+      whaleGame.stop();
+    }
   }
   if (typeof window !== 'undefined' && typeof window.resetSupervisorGate === 'function') {
     window.resetSupervisorGate();
   }
+}
+
+/**
+ * Destruye de forma completa y segura la instancia del motor de ballenas.
+ */
+export function destroyWhaleGameSession() {
+  stopWhaleGameSession({ destroy: true });
 }
 
 /**
@@ -333,15 +358,18 @@ export function getWhaleCanvasEngineClass() {
 }
 
 /**
- * Inicia o reanuda la sesion de juego en el canvas.
+ * Inicia o reanuda la sesion de juego en el canvas con soporte para inyeccion de opciones.
+ * @param {Object} [options] Opciones inyectables (clock, rng, scheduler, engineClass)
  */
-export function startWhaleGameSession() {
+export function startWhaleGameSession(options = {}) {
   if (!whaleGame) {
-    const EngineClass = getWhaleCanvasEngineClass();
+    const EngineClass = (options && options.engineClass) || getWhaleCanvasEngineClass();
     if (!EngineClass) {
       console.error('[WhaleGameCoordinator] WhaleCanvasEngine no disponible.');
       return;
     }
+
+    const engineOptions = Object.assign({}, options);
 
     whaleGame = new EngineClass('whale-game-canvas', {
       onHit: (score, totalHits, levelPhotos, targetGoal, calmStreak) => {
@@ -452,7 +480,7 @@ export function startWhaleGameSession() {
           tray.appendChild(item);
         });
       }
-    });
+    }, engineOptions);
 
     // Adaptador transitorio global para compatibilidad con suites E2E y scripts QA
     window.whaleGame = whaleGame;

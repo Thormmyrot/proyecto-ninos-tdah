@@ -265,6 +265,258 @@ test('WhaleCanvasEngine Integration - El coordinador resuelve la clase desde glo
   assert.equal(typeof EngineClass.prototype.takePhoto, 'function');
 });
 
+test('A-102: WhaleCanvasEngine delega spawning y efectos a this.random() sin invocar Math.random runtime directamente', () => {
+  globalThis.window = globalThis.window || {};
+  const EngineClass = gameCoord.getWhaleCanvasEngineClass();
+  let customCalls = 0;
+  const mockRng = {
+    random: () => {
+      customCalls++;
+      return 0.5;
+    }
+  };
+
+  const origMathRandom = Math.random;
+  Math.random = () => {
+    throw new Error('Math.random runtime directo prohibido en metodos de WhaleCanvasEngine (A-102)');
+  };
+
+  try {
+    const fakeCanvas = { width: 1200, height: 700, getContext: () => null, addEventListener: () => {} };
+    const engine = new EngineClass(fakeCanvas, {}, { rng: mockRng });
+
+    assert.equal(engine.random(), 0.5);
+    engine.spawnWhale();
+    engine.spawnFlyingFishPair();
+    engine.spawnDistractor('booby');
+    engine.spawnDistractor('iguana');
+    engine.spawnDistractor('turtle');
+    engine.spawnDistractor('dolphin');
+    engine.spawnDistractor('crab');
+    engine.spawnDistractor('octopus');
+    engine.spawnDistractor('seagull');
+    engine.createWaterSpout(100, 100, 1.0);
+    engine.createWaterSplash(100, 100, 10, 1.0);
+    engine.addLensSplash(100, 100);
+    engine.spawnConfetti();
+
+    assert.ok(customCalls > 50, 'Debe haber usado el RNG inyectado para todo el spawning y efectos');
+  } finally {
+    Math.random = origMathRandom;
+  }
+});
+
+test('A-102: WhaleCanvasEngine integra scheduler y lifecycle inyectables (idempotencia, cancelacion y liberacion de listener)', () => {
+  globalThis.window = globalThis.window || {};
+  const EngineClass = gameCoord.getWhaleCanvasEngineClass();
+
+  // 1. Scheduler controlado con tracking de llamadas
+  const scheduledFrames = new Map();
+  const cancelledFrames = [];
+  const scheduledTimers = new Map();
+  const clearedTimers = [];
+  let frameIdSeq = 0;
+  let timerIdSeq = 0;
+
+  const mockScheduler = {
+    requestFrame: (cb) => {
+      const id = ++frameIdSeq;
+      scheduledFrames.set(id, cb);
+      return id;
+    },
+    cancelFrame: (id) => {
+      cancelledFrames.push(id);
+      scheduledFrames.delete(id);
+    },
+    setTimeout: (cb, ms) => {
+      const id = ++timerIdSeq;
+      scheduledTimers.set(id, { cb, ms });
+      return id;
+    },
+    clearTimeout: (id) => {
+      clearedTimers.push(id);
+      scheduledTimers.delete(id);
+    }
+  };
+
+  // 2. Reloj y RNG deterministas
+  let simulatedTime = 1000;
+  const mockClock = {
+    now: () => simulatedTime
+  };
+  const mockRng = {
+    random: () => 0.5
+  };
+
+  // 3. FakeCanvas minimo con soporte seguro para 2D context y listeners
+  const pointerListeners = new Set();
+  const fakeCtx = new Proxy({}, {
+    get: (_target, prop) => {
+      if (prop === 'createLinearGradient' || prop === 'createRadialGradient') {
+        return () => ({ addColorStop: () => {} });
+      }
+      if (prop === 'measureText') {
+        return () => ({ width: 50, actualBoundingBoxAscent: 10, actualBoundingBoxDescent: 2 });
+      }
+      return () => {};
+    },
+    set: () => true
+  });
+
+  const fakeCanvas = {
+    width: 1200,
+    height: 700,
+    getContext: (type) => (type === '2d' ? fakeCtx : null),
+    addEventListener: (evt, handler) => {
+      if (evt === 'pointerdown') pointerListeners.add(handler);
+    },
+    removeEventListener: (evt, handler) => {
+      if (evt === 'pointerdown') pointerListeners.delete(handler);
+    },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1200, height: 700 })
+  };
+
+  let levelCompletedCalled = false;
+  const hudCallbacks = {
+    onLevelComplete: () => { levelCompletedCalled = true; }
+  };
+
+  const engine = new EngineClass(fakeCanvas, hudCallbacks, {
+    scheduler: mockScheduler,
+    clock: mockClock,
+    rng: mockRng
+  });
+
+  // A. Verificacion de inyeccion y estado inicial
+  assert.equal(engine.scheduler, mockScheduler, 'Scheduler inyectado debe asignarse al motor');
+  assert.equal(engine.clock, mockClock, 'Clock inyectado debe asignarse al motor');
+  assert.equal(engine.rng, mockRng, 'RNG inyectado debe asignarse al motor');
+  assert.equal(pointerListeners.size, 1, 'Constructor debe registrar listener pointerdown en el canvas');
+  assert.equal(engine.isRunning, false, 'isRunning inicial debe ser false');
+  assert.equal(engine.isPaused, false, 'isPaused inicial debe ser false');
+  assert.equal(engine.isDestroyed, false, 'isDestroyed inicial debe ser false');
+  assert.equal(engine.animId, null, 'animId inicial debe ser null');
+
+  // B. Ciclo start() e idempotencia
+  engine.start();
+  assert.equal(engine.isRunning, true, 'start() activa isRunning');
+  assert.equal(engine.isPaused, false, 'start() no inicia en pausa');
+  assert.ok(engine.animId !== null, 'start() guarda animId');
+  assert.equal(frameIdSeq, 1, 'start() programa el primer frame en scheduler');
+  const initialAnimId = engine.animId;
+
+  // Idempotencia de start(): llamadas repetidas no deben reprogramar frames
+  engine.start();
+  assert.equal(frameIdSeq, 1, 'start() repetido no debe solicitar nuevos frames (idempotente)');
+  assert.equal(engine.animId, initialAnimId, 'start() repetido conserva animId');
+
+  // C. Ejecucion controlada de frame por scheduler
+  assert.ok(scheduledFrames.has(initialAnimId), 'El primer frame debe estar en scheduler');
+  const frame1 = scheduledFrames.get(initialAnimId);
+  scheduledFrames.delete(initialAnimId);
+  simulatedTime += 16;
+  frame1(simulatedTime);
+  assert.equal(frameIdSeq, 2, 'loop() en ejecucion solicita el segundo frame');
+  assert.ok(engine.animId !== null);
+
+  // D. Ciclo pause() / resume() e idempotencia
+  engine.pause();
+  assert.equal(engine.isPaused, true, 'pause() debe marcar isPaused = true');
+  assert.equal(engine.isRunning, true, 'pause() conserva isRunning = true');
+
+  // Idempotencia de pause()
+  engine.pause();
+  assert.equal(engine.isPaused, true, 'pause() repetido conserva isPaused = true');
+
+  // En pausa, ejecutar frame avanza render pero no gameTime
+  const frame2Id = engine.animId;
+  const frame2 = scheduledFrames.get(frame2Id);
+  scheduledFrames.delete(frame2Id);
+  const timeBeforePauseLoop = engine.gameTime;
+  simulatedTime += 16;
+  frame2(simulatedTime);
+  assert.equal(engine.gameTime, timeBeforePauseLoop, 'loop() pausado no incrementa gameTime');
+  assert.equal(frameIdSeq, 3, 'loop() pausado mantiene el ciclo de repintado');
+
+  // resume() e idempotencia
+  engine.resume();
+  assert.equal(engine.isPaused, false, 'resume() debe restablecer isPaused = false');
+  assert.equal(engine.isRunning, true);
+
+  engine.resume();
+  assert.equal(engine.isPaused, false, 'resume() repetido conserva isPaused = false');
+
+  // E. Timers controlados (setTimeout / clearTimeout) y stop() idempotente
+  engine.triggerLevelVictory();
+  assert.ok(engine.victoryTimeout !== null, 'triggerLevelVictory programa victoryTimeout con scheduler');
+  assert.equal(timerIdSeq, 1, 'scheduler.setTimeout fue invocado');
+  const currentVictoryId = engine.victoryTimeout;
+
+  const runningAnimId = engine.animId;
+  engine.stop();
+  assert.equal(engine.isRunning, false, 'stop() pone isRunning = false');
+  assert.equal(engine.animId, null, 'stop() anula animId');
+  assert.equal(engine.victoryTimeout, null, 'stop() anula victoryTimeout');
+  assert.ok(cancelledFrames.includes(runningAnimId), 'stop() cancela animId via scheduler.cancelFrame');
+  assert.ok(clearedTimers.includes(currentVictoryId), 'stop() cancela victoryTimeout via scheduler.clearTimeout');
+
+  // Idempotencia de stop()
+  const cancelledBeforeRepeatStop = cancelledFrames.length;
+  const clearedBeforeRepeatStop = clearedTimers.length;
+  engine.stop();
+  assert.equal(engine.isRunning, false);
+  assert.equal(cancelledFrames.length, cancelledBeforeRepeatStop, 'stop() repetido no debe invocar cancelFrame');
+  assert.equal(clearedTimers.length, clearedBeforeRepeatStop, 'stop() repetido no debe invocar clearTimeout');
+
+  // F. destroy() e idempotencia, liberacion de listeners y bloqueo de reprogramacion
+  engine.start();
+  assert.equal(engine.isRunning, true);
+  const animIdPreDestroy = engine.animId;
+  assert.equal(pointerListeners.size, 1, 'Listener de pointerdown presente antes de destroy');
+
+  engine.destroy();
+  assert.equal(engine.isDestroyed, true, 'destroy() marca isDestroyed = true');
+  assert.equal(engine.isRunning, false, 'destroy() detiene ejecucion');
+  assert.equal(engine.animId, null, 'destroy() limpia animId');
+  assert.ok(cancelledFrames.includes(animIdPreDestroy), 'destroy() cancela frame pendiente');
+  assert.equal(pointerListeners.size, 0, 'destroy() debe liberar el listener de pointerdown del canvas');
+
+  // Idempotencia de destroy()
+  assert.doesNotThrow(() => engine.destroy(), 'destroy() repetido debe ser seguro');
+  assert.equal(engine.isDestroyed, true);
+  assert.equal(pointerListeners.size, 0);
+
+  // Verificacion de que NO reprograma frames tras destruir
+  const framesAfterDestroy = frameIdSeq;
+
+  // 1) start() no reactiva ni reprograma
+  engine.start();
+  assert.equal(engine.isRunning, false, 'start() tras destroy() debe ser no-op');
+  assert.equal(frameIdSeq, framesAfterDestroy, 'start() tras destroy() no debe solicitar frames al scheduler');
+
+  // 2) pause() y resume() no alteran estado tras destroy
+  engine.pause();
+  assert.equal(engine.isPaused, false);
+  engine.resume();
+  assert.equal(engine.isPaused, false);
+
+  // 3) loop() invocado tras destroy() no reprograma frames ni renderiza
+  engine.loop(simulatedTime + 200);
+  assert.equal(frameIdSeq, framesAfterDestroy, 'loop() tras destroy() no debe reprogramar frames');
+
+  // 4) Si un timer residual fuera invocado tras destroy, no dispara callbacks de negocio
+  if (scheduledTimers.has(currentVictoryId)) {
+    scheduledTimers.get(currentVictoryId).cb();
+  }
+  assert.equal(levelCompletedCalled, false, 'Callbacks diferidos tras destroy() no deben dispararse');
+
+  // G. destroy() con canvas minimo sin removeEventListener
+  const minimalEngine = new EngineClass({ width: 800, height: 600, getContext: () => null }, {}, {
+    scheduler: mockScheduler
+  });
+  assert.doesNotThrow(() => minimalEngine.destroy(), 'destroy() debe ser tolerante si canvas no tiene removeEventListener');
+});
+
 test('A-101B: stopWhaleGameSession limpia temporizador window.whaleGameTimerInterval', () => {
   globalThis.window = globalThis.window || {};
   globalThis.window.whaleGameTimerInterval = setInterval(() => {}, 5000);
@@ -289,11 +541,12 @@ test('A-101B: Polaroids aisladas por perfil de estudiante y clearStudentWhaleSes
   assert.deepEqual(polaroids2, {}, 'NINO_02 debe tener su propio almacén de polaroids');
 });
 
-test('A-101B / A-120: Service Worker precachea los 4 modulos ES nuevos (CORE_SHELL_ASSETS) y gestiona version v1.0.5', () => {
+test('A-101B / A-102 / A-120: Service Worker precachea los modulos ES del shell (CORE_SHELL_ASSETS) y gestiona version v1.0.5', () => {
   const swPath = path.resolve(ROOT_DIR, 'app_estudiante', 'sw.js');
   const swContent = fs.readFileSync(swPath, 'utf8');
 
   assert.ok(swContent.includes('neuroaventura-shell-v1.0.5'), 'sw.js debe incrementar version a v1.0.5');
+  assert.ok(swContent.includes("'./js/game_module.js'"), 'sw.js debe precachear game_module.js en CORE_SHELL_ASSETS (A-102)');
   assert.ok(swContent.includes("'./js/navigation.js'"), 'sw.js debe precachear navigation.js');
   assert.ok(swContent.includes("'./js/whale_game_coordinator.js'"), 'sw.js debe precachear whale_game_coordinator.js');
   assert.ok(swContent.includes("'./js/field_journal.js'"), 'sw.js debe precachear field_journal.js');

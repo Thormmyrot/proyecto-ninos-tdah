@@ -183,55 +183,135 @@ const WHALE_LEVELS = [
   }
 ];
 
-class WhaleCanvasEngine {
-  constructor(canvasId, hudCallbacks) {
-    this.canvas = document.getElementById(canvasId);
-    this.ctx = this.canvas.getContext('2d');
+const DefaultClock = (typeof globalThis !== 'undefined' && globalThis.SystemClock)
+  || class {
+    now() {
+      if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+        return performance.now();
+      }
+      return Date.now();
+    }
+  };
+
+const DefaultRNG = (typeof globalThis !== 'undefined' && globalThis.SystemRNG)
+  || class {
+    random() {
+      return Math.random();
+    }
+  };
+
+const DefaultScheduler = (typeof globalThis !== 'undefined' && globalThis.SystemScheduler)
+  || class {
+    requestFrame(cb) {
+      if (typeof requestAnimationFrame === 'function') return requestAnimationFrame(cb);
+      if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+        return setTimeout(() => cb(performance.now()), 16);
+      }
+      return setTimeout(() => cb(Date.now()), 16);
+    }
+    cancelFrame(id) {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id);
+      else clearTimeout(id);
+    }
+    setTimeout(cb, ms) { return setTimeout(cb, ms); }
+    clearTimeout(id) { return clearTimeout(id); }
+    setInterval(cb, ms) { return setInterval(cb, ms); }
+    clearInterval(id) { return clearInterval(id); }
+  };
+
+const BaseGameModule = (typeof globalThis !== 'undefined' && globalThis.GameModule)
+  || class FallbackGameModule {
+    constructor(options = {}) {
+      this.options = options || {};
+      this.clock = options.clock || new DefaultClock();
+      this.rng = options.rng || new DefaultRNG();
+      this.scheduler = options.scheduler || new DefaultScheduler();
+      this.isRunning = false;
+      this.isPaused = false;
+      this.isDestroyed = false;
+    }
+    now() { return this.clock.now(); }
+    random() { return this.rng.random(); }
+    start() { if (!this.isDestroyed) { this.isRunning = true; this.isPaused = false; } }
+    stop() { this.isRunning = false; }
+    pause() { if (this.isRunning && !this.isDestroyed) this.isPaused = true; }
+    resume() { if (this.isRunning && !this.isDestroyed) this.isPaused = false; }
+    resize(width, height) {}
+    destroy() { this.stop(); this.isDestroyed = true; }
+  };
+
+class WhaleCanvasEngine extends BaseGameModule {
+  constructor(canvasId, hudCallbacks = {}, options = {}) {
+    const combinedOptions = Object.assign(
+      {},
+      (hudCallbacks && typeof hudCallbacks === 'object') ? hudCallbacks : {},
+      (options && typeof options === 'object') ? options : {}
+    );
+    super(combinedOptions);
+
+    this.canvas = typeof canvasId === 'string'
+      ? (typeof document !== 'undefined' ? document.getElementById(canvasId) : null)
+      : canvasId;
+    this.ctx = (this.canvas && typeof this.canvas.getContext === 'function')
+      ? this.canvas.getContext('2d')
+      : null;
     this.callbacks = hudCallbacks || {};
 
-    this.width = (this.canvas && this.canvas.width) || window.innerWidth || 1200;
-    this.height = (this.canvas && this.canvas.height) || window.innerHeight || 700;
+    this.width = (this.canvas && this.canvas.width) || (typeof window !== 'undefined' && window.innerWidth) || 1200;
+    this.height = (this.canvas && this.canvas.height) || (typeof window !== 'undefined' && window.innerHeight) || 700;
 
     this.isRunning = false;
     this.isPaused = false;
+    this.isDestroyed = false;
     this.animId = null;
+    this.victoryTimeout = null;
 
     // Cargar ilustración vectorial oficial de fondo: Vista desde la embarcación en mar adentro
-    this.bgImage = new Image();
-    this.bgLoaded = false;
-    this.bgImageLoaded = false;
-    this.bgCanvas = null;
-    this.bgBowCanvas = null;
-    this.bgImage.onload = () => {
-      this.bgImageLoaded = true;
-      this.updateCachedBackgroundBitmaps();
-    };
-    this.bgImage.onerror = () => {
-      this.bgImageLoaded = false;
+    if (typeof Image !== 'undefined') {
+      this.bgImage = new Image();
       this.bgLoaded = false;
+      this.bgImageLoaded = false;
       this.bgCanvas = null;
       this.bgBowCanvas = null;
-    };
-    this.bgImage.src = 'assets/whale_boat_open_sea_bg.svg';
+      this.bgImage.onload = () => {
+        this.bgImageLoaded = true;
+        this.updateCachedBackgroundBitmaps();
+      };
+      this.bgImage.onerror = () => {
+        this.bgImageLoaded = false;
+        this.bgLoaded = false;
+        this.bgCanvas = null;
+        this.bgBowCanvas = null;
+      };
+      this.bgImage.src = 'assets/whale_boat_open_sea_bg.svg';
+    } else {
+      this.bgImage = null;
+      this.bgLoaded = false;
+      this.bgImageLoaded = false;
+      this.bgCanvas = null;
+      this.bgBowCanvas = null;
+    }
 
     // Sprite ilustrado de producción. El modelado procedural se conserva como
     // fallback para que una carga fallida nunca bloquee el gameplay.
     this.whaleSprites = {};
-    const whaleSpriteFiles = {
-      default: 'assets/whale-humpback-sprite-v2.png',
-      fluke_dive: 'assets/whale-humpback-fluke-v2.png',
-      pectoral_slap: 'assets/whale-humpback-pectoral-v2.png'
-    };
-    Object.entries(whaleSpriteFiles).forEach(([pose, src]) => {
-      const sprite = new Image();
-      sprite.onload = () => {
-        this.whaleSprites[pose] = sprite;
+    if (typeof Image !== 'undefined') {
+      const whaleSpriteFiles = {
+        default: 'assets/whale-humpback-sprite-v2.png',
+        fluke_dive: 'assets/whale-humpback-fluke-v2.png',
+        pectoral_slap: 'assets/whale-humpback-pectoral-v2.png'
       };
-      sprite.onerror = () => {
-        delete this.whaleSprites[pose];
-      };
-      sprite.src = src;
-    });
+      Object.entries(whaleSpriteFiles).forEach(([pose, src]) => {
+        const sprite = new Image();
+        sprite.onload = () => {
+          this.whaleSprites[pose] = sprite;
+        };
+        sprite.onerror = () => {
+          delete this.whaleSprites[pose];
+        };
+        sprite.src = src;
+      });
+    }
 
     // Sistema de Niveles y Calibración en Vivo
     this.customTuning = this.loadPersistedTuning();
@@ -278,41 +358,52 @@ class WhaleCanvasEngine {
     // Inicializar bandada lejana en el horizonte
     for (let i = 0; i < 5; i++) {
       this.distantBirds.push({
-        x: Math.random() * 1280,
-        y: 60 + Math.random() * 60,
-        vx: 20 + Math.random() * 25,
-        phase: Math.random() * Math.PI * 2,
-        scale: 0.25 + Math.random() * 0.2
+        x: this.random() * 1280,
+        y: 60 + this.random() * 60,
+        vx: 20 + this.random() * 25,
+        phase: this.random() * Math.PI * 2,
+        scale: 0.25 + this.random() * 0.2
       });
     }
 
     // Inicializar destellos de sol en el mar
     for (let i = 0; i < 16; i++) {
       this.sunGlints.push({
-        x: Math.random(),
-        y: Math.random(),
-        phase: Math.random() * Math.PI * 2,
-        speed: 1.5 + Math.random() * 2.5
+        x: this.random(),
+        y: this.random(),
+        phase: this.random() * Math.PI * 2,
+        speed: 1.5 + this.random() * 2.5
       });
     }
 
     // Tiempos de generación
-    this.lastTime = performance.now();
+    this.lastTime = this.now();
     this.gameTime = 0;
     this.whaleSpawnTimer = 1.2;
     this.distractorSpawnTimer = 2.0;
 
     // Manejador de toques/clics directos en la pantalla
     this.handleCanvasPointer = (e) => {
-      if (!this.isRunning || this.isPaused || this.isLevelWon) return;
+      if (!this.isRunning || this.isPaused || this.isLevelWon || this.isDestroyed) return;
+      if (!this.canvas || typeof this.canvas.getBoundingClientRect !== 'function') return;
       const rect = this.canvas.getBoundingClientRect();
       const clickX = (e.clientX - rect.left) * (this.canvas.width / rect.width);
       const clickY = (e.clientY - rect.top) * (this.canvas.height / rect.height);
       this.processTapAt(clickX, clickY);
     };
-    this.canvas.addEventListener('pointerdown', this.handleCanvasPointer);
+    if (this.canvas && typeof this.canvas.addEventListener === 'function') {
+      this.canvas.addEventListener('pointerdown', this.handleCanvasPointer);
+    }
 
     this.resize();
+  }
+
+  now() {
+    return this.clock ? this.clock.now() : (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  }
+
+  random() {
+    return this.rng ? this.rng.random() : (this.rng = new DefaultRNG()).random();
   }
 
   // =========================================================================
@@ -420,21 +511,25 @@ class WhaleCanvasEngine {
   }
 
   pause() {
+    if (!this.isRunning || this.isDestroyed) return;
     this.isPaused = true;
-    if (window.audioEngine) window.audioEngine.stopOceanAmbience();
+    if (typeof window !== 'undefined' && window.audioEngine) window.audioEngine.stopOceanAmbience();
   }
 
   resume() {
+    if (this.isDestroyed || !this.isRunning) return;
     this.isPaused = false;
-    this.lastTime = performance.now();
-    if (window.audioEngine) window.audioEngine.startOceanAmbience();
+    this.lastTime = this.now();
+    if (typeof window !== 'undefined' && window.audioEngine) window.audioEngine.startOceanAmbience();
   }
 
-  resize() {
-    this.width = window.innerWidth;
-    this.height = window.innerHeight;
-    this.canvas.width = this.width;
-    this.canvas.height = this.height;
+  resize(w, h) {
+    this.width = w || (typeof window !== 'undefined' && window.innerWidth) || (this.canvas && this.canvas.width) || 1200;
+    this.height = h || (typeof window !== 'undefined' && window.innerHeight) || (this.canvas && this.canvas.height) || 700;
+    if (this.canvas) {
+      this.canvas.width = this.width;
+      this.canvas.height = this.height;
+    }
     this.updateCachedBackgroundBitmaps();
   }
 
@@ -482,28 +577,50 @@ class WhaleCanvasEngine {
   }
 
   start() {
+    if (this.isDestroyed) return;
     if (this.isRunning) return;
     this.isRunning = true;
     this.isPaused = false;
-    this.lastTime = performance.now();
+    this.lastTime = this.now();
     this.loop = this.loop.bind(this);
-    this.animId = requestAnimationFrame(this.loop);
-    if (window.audioEngine) window.audioEngine.startOceanAmbience();
+    this.animId = this.scheduler.requestFrame(this.loop);
+    if (typeof window !== 'undefined' && window.audioEngine) window.audioEngine.startOceanAmbience();
   }
 
   stop() {
     this.isRunning = false;
-    if (this.animId) {
-      cancelAnimationFrame(this.animId);
+    if (this.animId !== null && this.animId !== undefined) {
+      this.scheduler.cancelFrame(this.animId);
       this.animId = null;
     }
-    if (window.audioEngine) window.audioEngine.stopOceanAmbience();
+    if (this.victoryTimeout) {
+      this.scheduler.clearTimeout(this.victoryTimeout);
+      this.victoryTimeout = null;
+    }
+    if (typeof window !== 'undefined' && window.audioEngine) window.audioEngine.stopOceanAmbience();
+  }
+
+  destroy() {
+    this.stop();
+    this.isDestroyed = true;
+    if (this.canvas && this.handleCanvasPointer && typeof this.canvas.removeEventListener === 'function') {
+      this.canvas.removeEventListener('pointerdown', this.handleCanvasPointer);
+    }
+    this.whales = [];
+    this.distractors = [];
+    this.flyingFishes = [];
+    this.particles = [];
+    this.ripples = [];
+    this.popups = [];
+    this.confetti = [];
+    this.lensSplashes = [];
   }
 
   loop(currentTime) {
-    if (!this.isRunning) return;
-    const dt = Math.min((currentTime - this.lastTime) / 1000, 0.1);
-    this.lastTime = currentTime;
+    if (!this.isRunning || this.isDestroyed) return;
+    const currentMs = (currentTime !== undefined) ? currentTime : this.now();
+    const dt = Math.min((currentMs - this.lastTime) / 1000, 0.1);
+    this.lastTime = currentMs;
 
     if (!this.isPaused) {
       this.gameTime += dt;
@@ -511,7 +628,9 @@ class WhaleCanvasEngine {
     }
     this.render();
 
-    this.animId = requestAnimationFrame(this.loop);
+    if (this.isRunning && !this.isDestroyed) {
+      this.animId = this.scheduler.requestFrame(this.loop);
+    }
   }
 
   // =========================================================================
@@ -544,7 +663,7 @@ class WhaleCanvasEngine {
       bird.phase += dt * 3.5;
       if (bird.x > this.width + 100) {
         bird.x = -60;
-        bird.y = 60 + Math.random() * 60;
+        bird.y = 60 + this.random() * 60;
       }
     });
 
@@ -552,7 +671,7 @@ class WhaleCanvasEngine {
     this.flyingFishTimer -= dt;
     if (this.flyingFishTimer <= 0) {
       this.spawnFlyingFishPair();
-      this.flyingFishTimer = 4.0 + Math.random() * 4.5;
+      this.flyingFishTimer = 4.0 + this.random() * 4.5;
     }
     this.updateFlyingFishes(dt);
 
@@ -592,7 +711,7 @@ class WhaleCanvasEngine {
     if (this.whaleSpawnTimer <= 0) {
       this.spawnWhale();
       const range = this.levelConfig.whaleIntervalMax - this.levelConfig.whaleIntervalMin;
-      this.whaleSpawnTimer = this.levelConfig.whaleIntervalMin + Math.random() * range;
+      this.whaleSpawnTimer = this.levelConfig.whaleIntervalMin + this.random() * range;
     }
   }
 
@@ -600,7 +719,7 @@ class WhaleCanvasEngine {
     // Selección de Plano de Profundidad Z según rango de distancia configurado
     const zMin = this.levelConfig.whaleZMin || 0.45;
     const zMax = this.levelConfig.whaleZMax || 1.15;
-    const z = zMin + Math.random() * (zMax - zMin);
+    const z = zMin + this.random() * (zMax - zMin);
 
     // Selección de Comportamiento Biológico Realista:
     // 'spout_logging': Asomo de lomo y soplido en superficie (frecuente y calmado)
@@ -608,24 +727,24 @@ class WhaleCanvasEngine {
     // 'pectoral_slap': Arqueo lateral y palmada de aleta alar (lúdico)
     // 'breach': Salto horizontal pesado a ras de agua
     const behaviors = ['spout_logging', 'fluke_dive', 'pectoral_slap', 'breach'];
-    const chosenBehavior = behaviors[Math.floor(Math.random() * behaviors.length)];
+    const chosenBehavior = behaviors[Math.floor(this.random() * behaviors.length)];
 
     // Coordenada Y en el mar según profundidad física (perspectiva de horizonte a proa):
     const normZ = Math.max(0, Math.min(1, (z - 0.35) / 0.90));
-    const waterY = this.height * (0.41 + normZ * 0.17 + (Math.random() - 0.5) * 0.03);
+    const waterY = this.height * (0.41 + normZ * 0.17 + (this.random() - 0.5) * 0.03);
 
     // Dirección del nado
-    const dir = Math.random() > 0.5 ? 1 : -1;
+    const dir = this.random() > 0.5 ? 1 : -1;
     const margin = this.width * 0.14;
-    const distance = (260 + Math.random() * 160) * z;
+    const distance = (260 + this.random() * 160) * z;
 
     let startX = 0;
     let targetX = 0;
     if (dir === 1) {
-      startX = margin + Math.random() * (this.width * 0.25);
+      startX = margin + this.random() * (this.width * 0.25);
       targetX = Math.min(this.width - margin, startX + distance);
     } else {
-      startX = (this.width - margin) - Math.random() * (this.width * 0.25);
+      startX = (this.width - margin) - this.random() * (this.width * 0.25);
       targetX = Math.max(margin, startX - distance);
     }
 
@@ -634,7 +753,7 @@ class WhaleCanvasEngine {
 
     const whaleScaleMult = this.levelConfig.whaleScale || 1.0;
     const whale = {
-      id: Math.random(),
+      id: this.random(),
       behavior: chosenBehavior,
       z: z,
       scale: 1.05 * z * whaleScaleMult,
@@ -651,7 +770,7 @@ class WhaleCanvasEngine {
       spoutDone: false,
       isPreBreach: true,
       preBreachTime: 0.55,
-      startTime: performance.now(),
+      startTime: this.now(),
       onsetTimestamp: null,
       flipperPhase: 0
     };
@@ -728,7 +847,7 @@ class WhaleCanvasEngine {
         // --- FASE ACTIVA EN SUPERFICIE (Fotografiable) ---
         w.alpha = Math.min(1.0, p / 0.12);
         if (w.alpha >= 0.05 && w.onsetTimestamp === null) {
-          w.onsetTimestamp = performance.now(); // Umbral de visibilidad e interactividad clínica alcanzado
+          w.onsetTimestamp = this.now(); // Umbral de visibilidad e interactividad clínica alcanzado
         }
         w.x = w.startX + (w.targetX - w.startX) * p;
 
@@ -784,37 +903,37 @@ class WhaleCanvasEngine {
     this.distractorSpawnTimer -= dt;
     if (this.distractorSpawnTimer <= 0) {
       // En nivel 5 o 4, pueden aparecer en ráfagas de 2 o 3 juntos
-      const countToSpawn = (this.currentLevel === 5 && Math.random() > 0.4) ? 2 : 1;
+      const countToSpawn = (this.currentLevel === 5 && this.random() > 0.4) ? 2 : 1;
       for (let k = 0; k < countToSpawn; k++) {
         if (this.distractors.length < this.levelConfig.maxDistractors) {
-          const chosen = types[Math.floor(Math.random() * types.length)];
+          const chosen = types[Math.floor(this.random() * types.length)];
           this.spawnDistractor(chosen);
         }
       }
       const range = this.levelConfig.distractorIntervalMax - this.levelConfig.distractorIntervalMin;
-      this.distractorSpawnTimer = this.levelConfig.distractorIntervalMin + Math.random() * range;
+      this.distractorSpawnTimer = this.levelConfig.distractorIntervalMin + this.random() * range;
     }
   }
 
   spawnBoobyFlock() {
     const flockSize = Math.max(1, Math.min(5, this.levelConfig.birdFlockSize || 3));
-    const dir = Math.random() > 0.5 ? 1 : -1;
+    const dir = this.random() > 0.5 ? 1 : -1;
     const altMin = this.levelConfig.birdAltMin || 0.08;
     const altMax = this.levelConfig.birdAltMax || 0.35;
     const zMin = this.levelConfig.birdZMin || 0.45;
     const zMax = this.levelConfig.birdZMax || 1.05;
-    const z = zMin + Math.random() * (zMax - zMin);
-    const baseY = this.height * (altMin + Math.random() * (altMax - altMin));
-    const baseVx = dir * (160 + Math.random() * 60) * (this.levelConfig.waveSpeed * 0.85);
+    const z = zMin + this.random() * (zMax - zMin);
+    const baseY = this.height * (altMin + this.random() * (altMax - altMin));
+    const baseVx = dir * (160 + this.random() * 60) * (this.levelConfig.waveSpeed * 0.85);
     const baseScale = 0.85 * z * (this.levelConfig.scaleBooby || 1.0);
     const startX = dir === 1 ? -140 : this.width + 140;
-    const flockId = Math.random();
+    const flockId = this.random();
 
     for (let k = 0; k < flockSize; k++) {
-      const offsetX = -dir * (k * (48 + Math.random() * 18));
-      const offsetY = (k % 2 === 0 ? 1 : -1) * (k * (16 + Math.random() * 12));
+      const offsetX = -dir * (k * (48 + this.random() * 18));
+      const offsetY = (k % 2 === 0 ? 1 : -1) * (k * (16 + this.random() * 12));
       this.distractors.push({
-        id: Math.random(),
+        id: this.random(),
         type: 'booby',
         flockId: flockId,
         flockIndex: k,
@@ -825,26 +944,26 @@ class WhaleCanvasEngine {
         baseY: baseY + offsetY,
         vx: baseVx,
         facing: dir,
-        wingPhase: Math.random() * Math.PI * 2,
-        wingSpeed: 8.5 + Math.random() * 2.5,
-        glideTimer: Math.random() * 2.0,
+        wingPhase: this.random() * Math.PI * 2,
+        wingSpeed: 8.5 + this.random() * 2.5,
+        glideTimer: this.random() * 2.0,
         isGliding: false
       });
     }
-    if (window.audioEngine && Math.random() > 0.5) window.audioEngine.playSeagull();
+    if (window.audioEngine && this.random() > 0.5) window.audioEngine.playSeagull();
   }
 
   spawnMarineIguana() {
-    const isSwimming = Math.random() > 0.35;
+    const isSwimming = this.random() > 0.35;
     const scaleMult = this.levelConfig.scaleIguana || 1.0;
     if (isSwimming) {
       // Iguana Marina nadadora: cruza fluidamente de un extremo al otro de la pantalla
-      const dir = Math.random() > 0.5 ? 1 : -1;
-      const z = 0.60 + Math.random() * 0.45;
-      const waterY = this.height * (0.48 + Math.random() * 0.10);
+      const dir = this.random() > 0.5 ? 1 : -1;
+      const z = 0.60 + this.random() * 0.45;
+      const waterY = this.height * (0.48 + this.random() * 0.10);
       const startX = dir === 1 ? -140 : this.width + 140;
       this.distractors.push({
-        id: Math.random(),
+        id: this.random(),
         type: 'iguana',
         mode: 'swimming',
         z: z,
@@ -853,18 +972,18 @@ class WhaleCanvasEngine {
         x: startX,
         y: waterY,
         waterY: waterY,
-        vx: dir * (46 + Math.random() * 18),
-        tailPhase: Math.random() * Math.PI * 2,
+        vx: dir * (46 + this.random() * 18),
+        tailPhase: this.random() * Math.PI * 2,
         swimTime: 0
       });
       this.createRipples(startX, waterY, 2, z);
     } else {
       // Asomada / asoleándose en los salientes de lava volcánica
-      const isLeft = Math.random() > 0.5;
-      const x = isLeft ? (65 + Math.random() * 95) : (this.width - 160 + Math.random() * 95);
-      const y = this.height * (0.64 + Math.random() * 0.14);
+      const isLeft = this.random() > 0.5;
+      const x = isLeft ? (65 + this.random() * 95) : (this.width - 160 + this.random() * 95);
+      const y = this.height * (0.64 + this.random() * 0.14);
       this.distractors.push({
-        id: Math.random(),
+        id: this.random(),
         type: 'iguana',
         mode: 'basking',
         z: 1.0,
@@ -873,7 +992,7 @@ class WhaleCanvasEngine {
         x: x,
         y: y,
         life: 6.0,
-        sneezeTimer: 2.0 + Math.random() * 2.5
+        sneezeTimer: 2.0 + this.random() * 2.5
       });
     }
   }
@@ -886,12 +1005,12 @@ class WhaleCanvasEngine {
     } else if (type === 'turtle') {
       // Tortuga Marina: atraviesa fluidamente el océano de un lado a otro
       const scaleMult = this.levelConfig.scaleTurtle || 1.0;
-      const z = 0.60 + Math.random() * 0.40;
-      const dir = Math.random() > 0.5 ? 1 : -1;
-      const waterY = this.height * (0.47 + Math.random() * 0.10);
+      const z = 0.60 + this.random() * 0.40;
+      const dir = this.random() > 0.5 ? 1 : -1;
+      const waterY = this.height * (0.47 + this.random() * 0.10);
       const startX = dir === 1 ? -140 : this.width + 140;
       this.distractors.push({
-        id: Math.random(),
+        id: this.random(),
         type: 'turtle',
         z: z,
         scale: 0.80 * z * scaleMult,
@@ -899,20 +1018,20 @@ class WhaleCanvasEngine {
         x: startX,
         y: waterY,
         waterY: waterY,
-        vx: dir * (52 + Math.random() * 20),
+        vx: dir * (52 + this.random() * 20),
         swimTime: 0,
-        flipperPhase: Math.random() * Math.PI * 2
+        flipperPhase: this.random() * Math.PI * 2
       });
       this.createRipples(startX, waterY, 2, z);
     } else if (type === 'dolphin') {
       // Delfín: asomo en arco acrobático y posterior inmersión en profundidad
       const scaleMult = this.levelConfig.scaleDolphin || 1.0;
-      const z = 0.7 + Math.random() * 0.35;
-      const dir = Math.random() > 0.5 ? 1 : -1;
-      const waterY = this.height * (0.50 + Math.random() * 0.08);
+      const z = 0.7 + this.random() * 0.35;
+      const dir = this.random() > 0.5 ? 1 : -1;
+      const waterY = this.height * (0.50 + this.random() * 0.08);
       const startX = dir === 1 ? this.width * 0.2 : this.width * 0.8;
       this.distractors.push({
-        id: Math.random(),
+        id: this.random(),
         type: 'dolphin',
         z: z,
         scale: 0.8 * z * scaleMult,
@@ -931,11 +1050,11 @@ class WhaleCanvasEngine {
       if (window.audioEngine) window.audioEngine.playWaterSplash();
     } else if (type === 'crab') {
       const scaleMult = this.levelConfig.scaleCrab || 1.0;
-      const isLeft = Math.random() > 0.5;
-      const x = isLeft ? (50 + Math.random() * 90) : (this.width - 140 + Math.random() * 90);
-      const y = this.height * (0.64 + Math.random() * 0.16);
+      const isLeft = this.random() > 0.5;
+      const x = isLeft ? (50 + this.random() * 90) : (this.width - 140 + this.random() * 90);
+      const y = this.height * (0.64 + this.random() * 0.16);
       this.distractors.push({
-        id: Math.random(),
+        id: this.random(),
         type: 'crab',
         z: 1.0,
         scale: 0.75 * scaleMult,
@@ -947,11 +1066,11 @@ class WhaleCanvasEngine {
         walkOffset: 0
       });
     } else if (type === 'octopus') {
-      const isLeft = Math.random() > 0.5;
-      const x = isLeft ? (150 + Math.random() * 100) : (this.width - 250 + Math.random() * 100);
-      const waterY = this.height * (0.55 + Math.random() * 0.08);
+      const isLeft = this.random() > 0.5;
+      const x = isLeft ? (150 + this.random() * 100) : (this.width - 250 + this.random() * 100);
+      const waterY = this.height * (0.55 + this.random() * 0.08);
       this.distractors.push({
-        id: Math.random(),
+        id: this.random(),
         type: 'octopus',
         z: 0.85,
         scale: 0.8,
@@ -964,23 +1083,23 @@ class WhaleCanvasEngine {
       });
       this.createWaterSplash(x, waterY, 8, 0.85);
     } else if (type === 'seagull') {
-      const dir = Math.random() > 0.5 ? 1 : -1;
-      const z = 0.6 + Math.random() * 0.4;
+      const dir = this.random() > 0.5 ? 1 : -1;
+      const z = 0.6 + this.random() * 0.4;
       this.distractors.push({
-        id: Math.random(),
+        id: this.random(),
         type: 'seagull',
         z: z,
         scale: 0.9 * z,
         x: dir === 1 ? -140 : this.width + 140,
-        y: this.height * (0.12 + Math.random() * 0.22),
-        vx: dir * (180 + Math.random() * 60) * (this.levelConfig.waveSpeed * 0.85),
-        wingPhase: Math.random() * Math.PI * 2,
+        y: this.height * (0.12 + this.random() * 0.22),
+        vx: dir * (180 + this.random() * 60) * (this.levelConfig.waveSpeed * 0.85),
+        wingPhase: this.random() * Math.PI * 2,
         wingSpeed: 8,
         glideTimer: 0,
         isGliding: false,
         facing: dir
       });
-      if (window.audioEngine && Math.random() > 0.6) window.audioEngine.playSeagull();
+      if (window.audioEngine && this.random() > 0.6) window.audioEngine.playSeagull();
     }
   }
 
@@ -1024,13 +1143,13 @@ class WhaleCanvasEngine {
           d.life -= effectiveDt;
           d.sneezeTimer -= effectiveDt;
           if (d.sneezeTimer <= 0) {
-            d.sneezeTimer = 3.0 + Math.random() * 3.0;
+            d.sneezeTimer = 3.0 + this.random() * 3.0;
             for (let s = 0; s < 5; s++) {
               this.particles.push({
                 x: d.x + d.facing * 20,
                 y: d.y - 8,
-                vx: d.facing * (25 + Math.random() * 35),
-                vy: -15 - Math.random() * 20,
+                vx: d.facing * (25 + this.random() * 35),
+                vy: -15 - this.random() * 20,
                 gravity: 25,
                 size: 2.2,
                 color: 'rgba(255, 255, 255, 0.85)',
@@ -1149,14 +1268,14 @@ class WhaleCanvasEngine {
       const distractorAlpha = d.alpha === undefined ? 1 : d.alpha;
       const isInsideViewport = d.x >= 0 && d.x <= this.width && d.y >= 0 && d.y <= this.height;
       if (d.onsetTimestamp === null && distractorAlpha >= 0.05 && isInsideViewport) {
-        d.onsetTimestamp = performance.now();
+        d.onsetTimestamp = this.now();
       }
     }
   }
 
   spawnFlyingFishPair() {
-    const startX = this.width * (0.2 + Math.random() * 0.6);
-    const waterY = this.height * (0.46 + Math.random() * 0.10);
+    const startX = this.width * (0.2 + this.random() * 0.6);
+    const waterY = this.height * (0.46 + this.random() * 0.10);
     for (let i = 0; i < 2; i++) {
       this.flyingFishes.push({
         x: startX + i * 22,
@@ -1164,10 +1283,10 @@ class WhaleCanvasEngine {
         waterY: waterY + i * 6,
         y: waterY,
         progress: 0,
-        duration: 1.1 + Math.random() * 0.3,
-        distance: 120 + Math.random() * 60,
-        height: 24 + Math.random() * 14,
-        scale: 0.5 + Math.random() * 0.15,
+        duration: 1.1 + this.random() * 0.3,
+        distance: 120 + this.random() * 60,
+        height: 24 + this.random() * 14,
+        scale: 0.5 + this.random() * 0.15,
         finPhase: 0
       });
     }
@@ -1236,7 +1355,7 @@ class WhaleCanvasEngine {
 
     if (bestWhale) {
       bestWhale.hitCaptured = true;
-      const now = performance.now();
+      const now = this.now();
       const onset = bestWhale.onsetTimestamp; // Nunca fallback a startTime para hits clínicos
       const tr = Math.round(now - onset); // TR real medido desde onset de visibilidad e interactividad
 
@@ -1359,7 +1478,7 @@ class WhaleCanvasEngine {
 
       if (window.TelemetryEngine && window.StorageRepository) {
         const sid = (window.sessionState && window.sessionState.sessionId) || 'SES_DEFAULT';
-        const tapTimestamp = performance.now();
+        const tapTimestamp = this.now();
         const trialEvt = window.TelemetryEngine.createTrialEvent({
           sessionId: sid,
           trialIndex: this.totalHits + this.commissions + this.omissions,
@@ -1425,7 +1544,7 @@ class WhaleCanvasEngine {
         stimulusType: 'WATER_EMPTY',
         isTarget: false,
         onsetTimestamp: null,
-        tapTimestamp: performance.now(),
+        tapTimestamp: this.now(),
         action: 'TAP',
         hitX: clickX,
         hitY: clickY,
@@ -1470,7 +1589,8 @@ class WhaleCanvasEngine {
     this.spawnConfetti();
     if (window.audioEngine) window.audioEngine.playVictoryFanfare();
 
-    setTimeout(() => {
+    this.victoryTimeout = this.scheduler.setTimeout(() => {
+      if (this.isDestroyed) return;
       if (this.callbacks.onLevelComplete) {
         this.callbacks.onLevelComplete(this.currentLevel, this.score, {
           photos: this.levelPhotos,
@@ -1526,15 +1646,15 @@ class WhaleCanvasEngine {
     const scale = z || 1.0;
     const count = Math.round(50 * scale);
     for (let i = 0; i < count; i++) {
-      const angle = -Math.PI / 2 + (Math.random() * 0.4 - 0.2);
-      const speed = (140 + Math.random() * 200) * scale;
+      const angle = -Math.PI / 2 + (this.random() * 0.4 - 0.2);
+      const speed = (140 + this.random() * 200) * scale;
       this.particles.push({
-        x: x + (Math.random() * 16 - 8) * scale,
+        x: x + (this.random() * 16 - 8) * scale,
         y: y,
-        vx: Math.cos(angle) * speed + (Math.random() * 20 - 10),
+        vx: Math.cos(angle) * speed + (this.random() * 20 - 10),
         vy: Math.sin(angle) * speed,
         gravity: 260 * scale,
-        size: (5 + Math.random() * 7) * scale,
+        size: (5 + this.random() * 7) * scale,
         color: 'rgba(255, 255, 255, 0.95)',
         alpha: 0.95,
         fade: 0.9,
@@ -1547,15 +1667,15 @@ class WhaleCanvasEngine {
     const scale = z || 1.0;
     const total = Math.round(count * scale);
     for (let i = 0; i < total; i++) {
-      const angle = -Math.PI * (0.2 + Math.random() * 0.6);
-      const speed = (90 + Math.random() * 190) * scale;
+      const angle = -Math.PI * (0.2 + this.random() * 0.6);
+      const speed = (90 + this.random() * 190) * scale;
       this.particles.push({
-        x: x + (Math.random() * 30 - 15) * scale,
+        x: x + (this.random() * 30 - 15) * scale,
         y: y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         gravity: 320 * scale,
-        size: (4 + Math.random() * 5) * scale,
+        size: (4 + this.random() * 5) * scale,
         color: 'rgba(255, 255, 255, 0.9)',
         alpha: 0.9,
         fade: 0.85,
@@ -1581,11 +1701,11 @@ class WhaleCanvasEngine {
   addLensSplash(x, y) {
     for (let i = 0; i < 3; i++) {
       this.lensSplashes.push({
-        x: x + (Math.random() * 80 - 40),
-        y: Math.max(100, y - 60 + Math.random() * 80),
-        vy: 15 + Math.random() * 25,
-        size: 8 + Math.random() * 12,
-        life: 2.0 + Math.random() * 0.6
+        x: x + (this.random() * 80 - 40),
+        y: Math.max(100, y - 60 + this.random() * 80),
+        vy: 15 + this.random() * 25,
+        size: 8 + this.random() * 12,
+        life: 2.0 + this.random() * 0.6
       });
     }
   }
@@ -1606,13 +1726,13 @@ class WhaleCanvasEngine {
       this.confetti.push({
         x: this.width * 0.5,
         y: this.height * 0.3,
-        vx: (Math.random() - 0.5) * 500,
-        vy: -200 - Math.random() * 300,
+        vx: (this.random() - 0.5) * 500,
+        vy: -200 - this.random() * 300,
         gravity: 320,
-        size: 6 + Math.random() * 8,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        angle: Math.random() * Math.PI * 2,
-        vAngle: (Math.random() - 0.5) * 10,
+        size: 6 + this.random() * 8,
+        color: colors[Math.floor(this.random() * colors.length)],
+        angle: this.random() * Math.PI * 2,
+        vAngle: (this.random() - 0.5) * 10,
         life: 3.0
       });
     }
@@ -3325,11 +3445,26 @@ class WhaleCanvasEngine {
 if (typeof globalThis !== 'undefined') {
   globalThis.WhaleCanvasEngine = WhaleCanvasEngine;
   globalThis.WHALE_LEVELS = WHALE_LEVELS;
+  if (!globalThis.GameModule) globalThis.GameModule = BaseGameModule;
+  if (!globalThis.SystemClock) globalThis.SystemClock = DefaultClock;
+  if (!globalThis.SystemRNG) globalThis.SystemRNG = DefaultRNG;
+  if (!globalThis.SystemScheduler) globalThis.SystemScheduler = DefaultScheduler;
 }
 if (typeof window !== 'undefined') {
   window.WhaleCanvasEngine = WhaleCanvasEngine;
   window.WHALE_LEVELS = WHALE_LEVELS;
+  if (!window.GameModule) window.GameModule = BaseGameModule;
+  if (!window.SystemClock) window.SystemClock = DefaultClock;
+  if (!window.SystemRNG) window.SystemRNG = DefaultRNG;
+  if (!window.SystemScheduler) window.SystemScheduler = DefaultScheduler;
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { WhaleCanvasEngine, WHALE_LEVELS };
+  module.exports = {
+    WhaleCanvasEngine,
+    WHALE_LEVELS,
+    GameModule: (typeof globalThis !== 'undefined' && globalThis.GameModule) || BaseGameModule,
+    SystemClock: (typeof globalThis !== 'undefined' && globalThis.SystemClock) || DefaultClock,
+    SystemRNG: (typeof globalThis !== 'undefined' && globalThis.SystemRNG) || DefaultRNG,
+    SystemScheduler: (typeof globalThis !== 'undefined' && globalThis.SystemScheduler) || DefaultScheduler
+  };
 }
