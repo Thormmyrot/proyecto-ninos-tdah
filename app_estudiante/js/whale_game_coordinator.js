@@ -379,7 +379,17 @@ export function startWhaleGameSession() {
         const goalEl = document.getElementById('hudWhaleGoalProgress');
         if (goalEl) goalEl.innerText = `📸 0 / ${config.targetGoal} Fotos`;
         const instr = document.getElementById('hudWhaleInstruction');
-        if (instr) instr.innerHTML = `💡 <b>${config.name}:</b> ${config.description}`;
+        if (instr) {
+          const concisePrompts = {
+            1: '¡Toca la ballena al saltar! Evita otros animales.',
+            2: '¡Cuidado con piqueros patas azules! Solo ballenas.',
+            3: '¡Cuidado con tortugas y cangrejos! Solo ballenas.',
+            4: '¡Cuidado con las iguanas marinas! Solo ballenas.',
+            5: '¡Gran desafío! Solo fotos a ballenas.'
+          };
+          const promptText = concisePrompts[config.level] || config.description;
+          instr.innerHTML = `💡 <b>${config.name}:</b> ${promptText}`;
+        }
         syncGameTimerWithConfig(config);
       },
       onLevelComplete: (levelNum, totalScore, stats) => {

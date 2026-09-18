@@ -55,23 +55,23 @@ Fortalezas verificadas:
 
 Defectos que impiden aprobarla:
 
-1. El HUD base conserva una carga visual que requiere la iteración A-112, pero A-111 ya retiró `Calibrar` y el selector libre del flujo infantil activo y los protegió en el portal supervisor de pausa.
-2. La evidencia E2E actual es un smoke test: reduce `targetGoal` a 1 modificando el objeto global y finaliza con teclado; no demuestra captura táctil real, comisiones, omisiones ni un nivel completo con configuración normal.
-3. Solo se prueban 1280×800 y 1024×768 en landscape; faltan 1920×1200, 2560×1600, 2460×1080, densidades múltiples, safe areas y geometría anti-solapamiento.
-4. El canvas usa `window.innerWidth/innerHeight`, mientras el shell limita el viewport a 1920×1080. A resoluciones mayores puede existir desacople entre coordenadas visuales, canvas y área útil.
-5. El onset se registra al cruzar un umbral durante `update`, antes de que el frame sea presentado. Es válido como timestamp observado por la aplicación, pero no como “milisegundo exacto de visibilidad” física.
-6. No hay pruebas directas del motor Canvas, hit-testing, ciclo de vida de actores, audio, reanudación, cinco niveles ni IndexedDB real.
-7. Los tres fondos runtime sin procedencia fueron sustituidos por SVG propios en A-119B; los JPG originales y mockups permanecen solo en auditoría histórica y no se distribuyen.
-8. Exportación de datos, aviso de fallos de persistencia y política de retención están planificados, no implementados.
-9. El shell Capacitor 8.5.2 está preparado a nivel de proyecto (`capacitor.config.json` y `android/`), pero A-201 permanece en validación y no existe aún compilación de APK, pruebas en emuladores (API 31/33/36) ni aprobación C-ANDROID.
-10. La bitácora, `AGENTS.md` y algunos textos del contexto sobrestiman el estado (“calibrado”, timing exacto, hardware como bloqueo inmediato).
+1. La evidencia E2E actual es un smoke test: reduce `targetGoal` a 1 modificando el objeto global y finaliza con teclado; no demuestra captura táctil real, comisiones, omisiones ni un nivel completo con configuración normal.
+2. Solo se prueban 1280×800 y 1024×768 en landscape; faltan 1920×1200, 2560×1600, 2460×1080, densidades múltiples, safe areas y geometría anti-solapamiento.
+3. El canvas usa `window.innerWidth/innerHeight`, mientras el shell limita el viewport a 1920×1080. A resoluciones mayores puede existir desacople entre coordenadas visuales, canvas y área útil.
+4. El onset se registra al cruzar un umbral durante `update`, antes de que el frame sea presentado. Es válido como timestamp observado por la aplicación, pero no como “milisegundo exacto de visibilidad” física.
+5. No hay pruebas directas del motor Canvas, hit-testing, ciclo de vida de actores, audio, reanudación, cinco niveles ni IndexedDB real.
+6. Los tres fondos runtime sin procedencia fueron sustituidos por SVG propios en A-119B; los JPG originales y mockups permanecen solo en auditoría histórica y no se distribuyen.
+7. Exportación de datos, aviso de fallos de persistencia y política de retención están planificados, no implementados.
+8. El shell Capacitor 8.5.2 está preparado a nivel de proyecto (`capacitor.config.json` y `android/`), pero A-201 permanece en validación y no existe aún compilación de APK, pruebas en emuladores (API 31/33/36) ni aprobación C-ANDROID.
+9. La bitácora, `AGENTS.md` y algunos textos del contexto sobrestiman el estado (“calibrado”, timing exacto, hardware como bloqueo inmediato).
 
 ### 2.3 Evidencia automatizada reproducida en este checkpoint
 
-- `npm test`: **31/31** pruebas aprobadas tras A-201A/B.
+- `npm test`: **32/32** pruebas aprobadas tras A-112B y A-201A/B.
 - `npm run build`: **aprobado**, 24 archivos, 1.40 MB total, cero dependencias runtime externas.
 - `npm run test:e2e`: **aprobado** con Chrome real; baseline de escritorio 120 frames, media 16.67 ms, p95 16.7 ms, max 16.8 ms, 60 FPS estimados (Chrome headless de escritorio; no sustituye la validación en Android ni hardware físico).
 - Capturas inspeccionadas: onboarding, mapa, gameplay, resultado, 1024×768 y barrera portrait.
+- A-112B: la captura `05_whale_game_1280x800.png` muestra la consigna completa y centrada (`¡Toca la ballena cuando salte!`); los cuatro controles principales conservan targets de al menos 44 CSS px.
 - La evidencia confirma ejecución y ausencia de fallos básicos; no satisface por sí sola los gates profesionales de las secciones 5 y 6.
 
 ### 2.4 Trabajo atribuido a Antigravity/Luna y evaluación independiente
@@ -269,7 +269,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | ID | Clase | Estado | Tarea y salida verificable | Depende de |
 |---|---|---|---|---|
 | A-111 | A | DONE | Separar interfaz infantil y consola de supervisor; retirar calibración/selector clínico del HUD del niño y prevenir acceso accidental. Portal protegido por pulsación mantenida, reset al salir y E2E/30 pruebas verificadas. | A-101 |
-| A-112 | A | READY | Rediseñar HUD de Ballenas con menor carga cognitiva, jerarquía estable y estados de control completos. | A-111 |
+| A-112 | A | DONE | Rediseñar HUD de Ballenas con menor carga cognitiva, jerarquía estructurada en 3 clusters (misión, consigna compacta y controles), targets táctiles >= 44 CSS px y estados :hover/:active/:focus-visible. Verificado con 32/32 tests, build y E2E assertions. | A-111 |
 | A-113 | A | BLOCKED | Unificar viewport/canvas/safe-area, eliminar desacople 1920×1080 y soportar la matriz VS-03 sin diseño específico para TECNO. | A-102 |
 | A-114 | A | BLOCKED | Ampliar E2E y regresión visual: matriz completa, DPR, insets, geometría, touch targets y canvas mapping. | A-113 |
 | A-115 | A | BLOCKED | Sustituir el atajo E2E global/teclado por API de QA explícita y captura pointer real; cubrir resultados correctos e incorrectos. | A-103 |
@@ -280,7 +280,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | A-119A | A | DONE | Retirar del payload productivo los cuatro mockups inertes (`ambulance_gameplay.jpg`, `animals_gameplay.jpg`, `aquarium_gameplay.jpg`, `whale_watching_gameplay.jpg`) y sus entradas de precache, preservando copia histórica recuperable fuera de `app_estudiante/assets/`. Verificar build, tamaño y offline. | A-119 |
 | A-119B | A | DONE | Sustituir los tres fondos runtime `HARD_BLOCK_LICENSE` por SVG propios trazables, archivar JPG históricos fuera del payload y conservar dirección visual. Verificado con capturas, 30/30, build 1.39 MB y E2E a 60 FPS. | A-119A |
 | A-120 | A | DONE | Robustecer actualización offline y fallos de recursos; diferenciar estrategia PWA de assets empaquetados en Capacitor. Verificado con 28/28, build y E2E real; SW v1.0.5 aísla y purga caches Neuroaventura antiguas. | A-101B |
-| B-121 | B | TODO | Ejecutar suite completa, inspeccionar todas las capturas y registrar defectos por severidad; devolver correcciones concretas a Antigravity. | A-112..A-120 |
+| B-121 | B | DONE | Suite completa, build y E2E real ejecutados; se inspeccionaron las capturas y se detectó/corrigió A-112B (consigna HUD recortada). No quedan defectos críticos/altos abiertos en el alcance A-112..A-120; las brechas de matriz Android y touch real siguen en sus tareas dedicadas. | A-112..A-120 |
 | C-UX | C | TODO | Sol revisa dirección visual, carga cognitiva, protección infantil y fidelidad metodológica antes del gate integral. | B-121 |
 
 ### P2 — Capacitor y Android temprano

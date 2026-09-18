@@ -202,66 +202,73 @@
     <div class="app-screen" id="screen-game-whale">
       <canvas id="whale-game-canvas"></canvas>
 
-      <!-- HUD Superior del Juego -->
-      <div class="game-top-hud">
-        <div style="display: flex; gap: 10px;">
-          <!-- Avatar del Niño -->
-          <div class="hud-pill">
-            <span style="font-size: 22px;" id="hudKidAvatar">🐋</span>
-            <span style="font-weight: 700;" id="hudKidName">EXPLORADOR BALLENA</span>
-            <span style="color: #f59e0b;">⭐⭐⭐</span>
+      <!-- HUD Superior del Juego: Rediseñado para baja carga cognitiva TDAH (A-112) -->
+      <div class="game-top-hud" role="region" aria-label="Panel de estado de expedición">
+        <!-- Grupo Izquierdo: Misión y Progreso Lúdico Infantil -->
+        <div class="hud-cluster hud-cluster-mission">
+          <!-- Carné de Explorador -->
+          <div class="hud-pill hud-pill-player" title="Carné de explorador activo">
+            <span class="hud-icon" id="hudKidAvatar">🐋</span>
+            <span class="hud-player-name" id="hudKidName">EXPLORADOR BALLENA</span>
           </div>
 
-          <!-- Indicador Informativo del Nivel Actual (1 al 5) - Modo infantil sin selector libre expuesto -->
-          <div class="hud-pill hud-level-pill" id="hudWhaleLevelBadge" style="border: 2px solid #bae6fd; font-family: inherit; font-size: 14.5px; user-select: none;" title="Nivel de expedición actual">
+          <!-- Nivel de Expedición (Informativo, no selector interactivo) -->
+          <div class="hud-pill hud-level-pill" id="hudWhaleLevelBadge" title="Nivel de expedición actual">
             🌊 Nivel 1: Aguas Mansas
           </div>
 
-          <!-- Progreso de Fotos de la Meta del Nivel -->
-          <div class="hud-pill" style="color: #0284c7;" id="hudWhaleGoalProgress">
+          <!-- Meta de Fotos -->
+          <div class="hud-pill hud-pill-goal" id="hudWhaleGoalProgress" title="Fotos obtenidas / Meta del nivel">
             📸 0 / 5 Fotos
           </div>
 
-          <!-- Puntuación Lúdica -->
-          <div class="hud-pill" style="color: #10b981;" id="hudWhaleScore">
+          <!-- Puntos Lúdicos -->
+          <div class="hud-pill hud-pill-score" id="hudWhaleScore" title="Puntuación acumulada">
             ⭐ 0 Pts
           </div>
 
-          <!-- Racha de Calma (Combo EndeavorRx) -->
-          <div class="hud-pill" style="color: #f59e0b; font-weight: 700; display: none;" id="hudCalmStreak">
+          <!-- Racha de Calma (se activa con combo >= 2) -->
+          <div class="hud-pill hud-pill-streak" id="hudCalmStreak" title="Racha de calma sostenida" style="display: none;">
             ⭐ Calma: x0
           </div>
         </div>
 
-        <!-- Consigna TDAH Central -->
-        <div class="hud-instruction" id="hudWhaleInstruction">
-          💡 <b>Consigna:</b> ¡Toca directamente sobre la ballena en el mar para tomarle la foto! Cuidado con los otros animales.
+        <!-- Grupo Central: Consigna TDAH Compacta y No Intrusiva -->
+        <div class="hud-cluster hud-cluster-center">
+          <div class="hud-instruction" id="hudWhaleInstruction" role="status" aria-live="polite">
+            💡 <b>Misión:</b> ¡Toca la ballena cuando salte! Evita otros animales.
+          </div>
         </div>
 
-        <div style="display: flex; gap: 8px; align-items: center;">
+        <!-- Grupo Derecho: Controles y Temporizador con Touch Targets >= 44px -->
+        <div class="hud-cluster hud-cluster-actions">
           <!-- Botón de Pausa -->
-          <button class="hud-pill" id="btnPauseGame" style="cursor: pointer; background: #fef3c7; border-color: #fde047; color: #92400e; font-weight: 700; gap: 6px;" title="Pausar Expedición">
-            ⏸️ Pausa
+          <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseGame" title="Pausar Expedición (P)" aria-label="Pausar expedición">
+            <span>⏸️</span>
+            <span class="hud-btn-text">Pausa</span>
           </button>
 
-          <!-- Botón Abrir Diario de Campo y Sellos -->
-          <button class="hud-pill" id="btnOpenJournalHUD" style="cursor: pointer; background: #e0f2fe; border-color: #bae6fd; color: #0284c7; font-weight: 700; gap: 6px;" title="Abrir Diario de Campo y Sellos">
-            📖 Diario
+          <!-- Botón Diario de Campo y Sellos -->
+          <button type="button" class="hud-pill hud-btn hud-btn-journal" id="btnOpenJournalHUD" title="Abrir Diario de Campo y Sellos" aria-label="Abrir diario de campo">
+            <span>📖</span>
+            <span class="hud-btn-text">Diario</span>
           </button>
 
-          <!-- Botón Silenciar / Activar Audio -->
-          <button class="hud-pill" id="btnToggleAudio" style="cursor: pointer; padding: 8px 12px;" title="Activar/Silenciar Sonido">
+          <!-- Botón Silenciar / Activar Sonido -->
+          <button type="button" class="hud-pill hud-btn hud-btn-audio" id="btnToggleAudio" title="Activar/Silenciar Sonido" aria-label="Alternar sonido">
             🔊
           </button>
 
           <!-- Temporizador -->
-          <div class="hud-pill" style="color: #fef08a;">
-            ⏳ <span id="hudGameTimer">1:30</span>
+          <div class="hud-pill hud-pill-timer" title="Tiempo restante" role="timer" aria-live="off">
+            <span>⏳</span>
+            <span id="hudGameTimer">1:30</span>
           </div>
 
           <!-- Botón Salir al Mapa -->
-          <button class="hud-pill" id="btnExitGameToMap" style="cursor: pointer; background: rgba(244,63,94,0.2); border-color: rgba(244,63,94,0.4); color: #fca5a5;">
-            ✖ Salir
+          <button type="button" class="hud-pill hud-btn hud-btn-exit" id="btnExitGameToMap" title="Volver al mapa de la isla" aria-label="Volver al mapa">
+            <span>✖</span>
+            <span class="hud-btn-text">Salir</span>
           </button>
         </div>
       </div>

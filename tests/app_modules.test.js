@@ -296,7 +296,7 @@ test('A-111: Separacion UX Infantil vs Supervisor - Retiro de controles adultos 
   const htmlContent = fs.readFileSync(htmlPath, 'utf8');
 
   // 1. Extraer bloque de .game-top-hud
-  const hudMatch = htmlContent.match(/<div class="game-top-hud">([\s\S]*?)<\/div>\s*<!-- Bandeja de Fotos/);
+  const hudMatch = htmlContent.match(/<div class="game-top-hud"[^>]*>([\s\S]*?)<\/div>\s*<!-- Bandeja de Fotos/);
   assert.ok(hudMatch, 'Debe existir .game-top-hud en index.html');
   const hudHtml = hudMatch[1];
 
@@ -327,6 +327,54 @@ test('A-111: Separacion UX Infantil vs Supervisor - Retiro de controles adultos 
   essentialChildControls.forEach(ctrl => {
     assert.ok(hudHtml.includes(ctrl), `Control infantil esencial ${ctrl} debe estar en el HUD`);
   });
+});
+
+test('A-112: Rediseño HUD Infantil - Jerarquía en clusters, touch targets >= 44px y estados de control', () => {
+  const htmlPath = path.resolve(ROOT_DIR, 'app_estudiante', 'index.html');
+  const htmlContent = fs.readFileSync(htmlPath, 'utf8');
+  const cssPath = path.resolve(ROOT_DIR, 'app_estudiante', 'css', 'student_app.css');
+  const cssContent = fs.readFileSync(cssPath, 'utf8');
+
+  // 1. Estructura de clusters en index.html
+  assert.ok(htmlContent.includes('class="hud-cluster hud-cluster-mission"'), 'Debe existir hud-cluster-mission');
+  assert.ok(htmlContent.includes('class="hud-cluster hud-cluster-center"'), 'Debe existir hud-cluster-center');
+  assert.ok(htmlContent.includes('class="hud-cluster hud-cluster-actions"'), 'Debe existir hud-cluster-actions');
+
+  // 2. Botones interactivos con clases hud-btn y accesibilidad
+  assert.ok(htmlContent.includes('class="hud-pill hud-btn hud-btn-pause"'), 'btnPauseGame debe tener clase hud-btn');
+  assert.ok(htmlContent.includes('class="hud-pill hud-btn hud-btn-journal"'), 'btnOpenJournalHUD debe tener clase hud-btn');
+  assert.ok(htmlContent.includes('class="hud-pill hud-btn hud-btn-audio"'), 'btnToggleAudio debe tener clase hud-btn');
+  assert.ok(htmlContent.includes('class="hud-pill hud-btn hud-btn-exit"'), 'btnExitGameToMap debe tener clase hud-btn');
+
+  // 3. Reglas CSS: targets tactiles >= 44px
+  assert.ok(/min-height:\s*44px;/.test(cssContent), 'CSS debe definir min-height: 44px');
+  assert.ok(/min-width:\s*44px;/.test(cssContent), 'CSS debe definir min-width: 44px');
+  assert.ok(/\.hud-btn-audio\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;/s.test(cssContent),
+    'Botón de audio debe definir dimensiones fijas 44x44px');
+
+  // 4. Estados interactivos definidos en CSS
+  assert.ok(cssContent.includes('.hud-btn:hover'), 'CSS debe definir estado :hover para hud-btn');
+  assert.ok(cssContent.includes('.hud-btn:active'), 'CSS debe definir estado :active para hud-btn');
+  assert.ok(cssContent.includes('.hud-btn:focus-visible'), 'CSS debe definir estado :focus-visible para accesibilidad');
+
+  // 5. Consigna compacta anti-desborde
+  assert.ok(/\.hud-instruction\s*\{[^}]*text-overflow:\s*ellipsis;/s.test(cssContent),
+    '.hud-instruction debe definir text-overflow: ellipsis');
+  assert.ok(/\.hud-instruction\s*\{[^}]*white-space:\s*nowrap;/s.test(cssContent),
+    '.hud-instruction debe definir white-space: nowrap');
+
+  // 6. A-112B: Consigna fuera del flujo horizontal con ancho adecuado y texto "Toca"
+  assert.ok(/\.hud-cluster-center\s*\{[^}]*position:\s*absolute;/s.test(cssContent),
+    '.hud-cluster-center debe estar posicionado absolutamente fuera del flujo horizontal');
+  assert.ok(/\.hud-cluster-center\s*\{[^}]*left:\s*50%;/s.test(cssContent),
+    '.hud-cluster-center debe estar centrado horizontalmente al 50%');
+  assert.ok(/\.hud-cluster-center\s*\{[^}]*transform:\s*translateX\(-50%\);/s.test(cssContent),
+    '.hud-cluster-center debe usar transform translateX(-50%)');
+
+  const instructionMatch = htmlContent.match(/<div class="hud-instruction"[^>]*>([\s\S]*?)<\/div>/);
+  assert.ok(instructionMatch, 'Debe existir .hud-instruction en index.html');
+  assert.ok(instructionMatch[1].includes('Toca'),
+    'El texto de la consigna debe incluir la palabra de acción "Toca"');
 });
 
 test('A-111 / A-111B: Portal Supervisor - Acceso protegido en modal de pausa y reset al salir de gameplay', () => {

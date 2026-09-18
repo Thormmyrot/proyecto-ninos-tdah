@@ -169,21 +169,50 @@ try {
   });
   await new Promise((resolve) => setTimeout(resolve, 2200));
 
-  // A-111: Validar que el HUD del nino no contiene calibrador ni selector libre interactivo
+  // A-111 / A-112: Validar HUD infantil, ausencia de calibrador y touch targets >= 44px
   const hudCheck = await page.evaluate(() => {
     const hud = document.querySelector('.game-top-hud');
     const calibBtn = hud ? hud.querySelector('#btnOpenCalibration') : null;
     const badge = hud ? hud.querySelector('#hudWhaleLevelBadge') : null;
     const pauseBtn = hud ? hud.querySelector('#btnPauseGame') : null;
+    const journalBtn = hud ? hud.querySelector('#btnOpenJournalHUD') : null;
+    const audioBtn = hud ? hud.querySelector('#btnToggleAudio') : null;
+    const exitBtn = hud ? hud.querySelector('#btnExitGameToMap') : null;
+    const instrEl = hud ? hud.querySelector('#hudWhaleInstruction') : null;
+
+    function getDims(el) {
+      if (!el) return { w: 0, h: 0 };
+      const r = el.getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height) };
+    }
+
     return {
       hasCalibInHud: !!calibBtn,
       badgeTagName: badge ? badge.tagName : null,
-      hasPause: !!pauseBtn
+      hasPause: !!pauseBtn,
+      pauseDims: getDims(pauseBtn),
+      journalDims: getDims(journalBtn),
+      audioDims: getDims(audioBtn),
+      exitDims: getDims(exitBtn),
+      instrDims: getDims(instrEl),
+      instrText: instrEl ? (instrEl.textContent || '') : ''
     };
   });
   assert.equal(hudCheck.hasCalibInHud, false, 'El HUD infantil no debe exponer el boton de calibracion');
   assert.equal(hudCheck.badgeTagName, 'DIV', 'El badge de nivel debe ser un DIV informativo');
   assert.equal(hudCheck.hasPause, true, 'El boton de pausa infantil debe estar presente');
+  assert.ok(hudCheck.pauseDims.h >= 44 && hudCheck.pauseDims.w >= 44,
+    `Touch target de pausa debe ser >= 44x44px (actual: ${hudCheck.pauseDims.w}x${hudCheck.pauseDims.h})`);
+  assert.ok(hudCheck.journalDims.h >= 44 && hudCheck.journalDims.w >= 44,
+    `Touch target de diario debe ser >= 44x44px (actual: ${hudCheck.journalDims.w}x${hudCheck.journalDims.h})`);
+  assert.ok(hudCheck.audioDims.h >= 44 && hudCheck.audioDims.w >= 44,
+    `Touch target de audio debe ser >= 44x44px (actual: ${hudCheck.audioDims.w}x${hudCheck.audioDims.h})`);
+  assert.ok(hudCheck.exitDims.h >= 44 && hudCheck.exitDims.w >= 44,
+    `Touch target de salida debe ser >= 44x44px (actual: ${hudCheck.exitDims.w}x${hudCheck.exitDims.h})`);
+  assert.ok(hudCheck.instrDims.w > 200,
+    `El bounding box del instruction debe tener ancho > 200px (actual: ${hudCheck.instrDims.w}px)`);
+  assert.ok(hudCheck.instrText.includes('Toca'),
+    `El texto del instruction debe contener "Toca" (actual: "${hudCheck.instrText}")`);
 
   await screenshot(page, SCREENSHOTS.game);
 
