@@ -815,3 +815,115 @@ test('A-201 / A-201A / A-201B: Contratos de Capacitor 8 y AndroidManifest (Offli
   assert.ok(/^\*\.keystore$/m.test(gitignoreContent), 'android/.gitignore debe ignorar *.keystore de forma activa');
   assert.ok(/^local\.properties$/m.test(gitignoreContent), 'android/.gitignore debe ignorar local.properties');
 });
+
+test('A-118 AudioEngine: Lifecycle de ambiente marino, detención inmediata, fade-out seguro y prevención de superposición', async () => {
+  await import('../app_estudiante/js/audio_engine.js');
+  const AudioEngineClass = globalThis.AudioEngine || window.AudioEngine;
+  assert.equal(typeof AudioEngineClass, 'function', 'AudioEngine debe estar disponible');
+
+  let stopCount = 0;
+  let disconnectCount = 0;
+  const mockGain = {
+    gain: {
+      setValueAtTime: () => {},
+      exponentialRampToValueAtTime: () => {},
+      cancelScheduledValues: () => {}
+    },
+    connect: () => {}
+  };
+  const mockSource = {
+    start: () => {},
+    stop: () => { stopCount++; },
+    disconnect: () => { disconnectCount++; },
+    connect: () => {}
+  };
+  const mockOsc = {
+    start: () => {},
+    stop: () => { stopCount++; },
+    disconnect: () => { disconnectCount++; },
+    connect: () => {},
+    frequency: { setValueAtTime: () => {} }
+  };
+  const mockFilter = {
+    type: '',
+    frequency: { setValueAtTime: () => {} },
+    connect: () => {}
+  };
+
+  const fakeCtx = {
+    state: 'running',
+    currentTime: 10,
+    sampleRate: 44100,
+    createBuffer: () => ({ getChannelData: () => new Float32Array(100) }),
+    createBufferSource: () => mockSource,
+    createBiquadFilter: () => mockFilter,
+    createOscillator: () => mockOsc,
+    createGain: () => mockGain,
+    destination: {}
+  };
+
+  const engine = new AudioEngineClass();
+  engine.ctx = fakeCtx;
+  engine.soundEnabled = true;
+
+  // 1. Iniciar ambiente
+  engine.startOceanAmbience();
+  assert.equal(engine.ambientPlaying, true, 'startOceanAmbience activa ambientPlaying');
+  assert.ok(engine.ambientSource !== null);
+  assert.ok(engine.lfo !== null);
+
+  // 2. Anti-superposición: Llamada repetida a startOceanAmbience no crea nuevos nodos
+  const currentSource = engine.ambientSource;
+  engine.startOceanAmbience();
+  assert.equal(engine.ambientSource, currentSource, 'No debe crear nueva fuente si ya está reproduciendo');
+
+  // 3. Detención inmediata (usada en pausa, background y destroy)
+  engine.stopOceanAmbience(true);
+  assert.equal(engine.ambientPlaying, false, 'stopOceanAmbience(true) limpia ambientPlaying inmediatamente');
+  assert.equal(engine.ambientSource, null, 'stopOceanAmbience(true) anula ambientSource');
+  assert.equal(engine.lfo, null, 'stopOceanAmbience(true) anula lfo');
+  assert.equal(engine.ambientStopTimer, null, 'No debe quedar ningún temporizador pendiente');
+  assert.ok(stopCount >= 2, 'Debe haber detenido source y lfo');
+  assert.ok(disconnectCount >= 2, 'Debe haber desconectado nodos');
+
+  // 4. Detención progresiva con reactivación rápida (fade-out interrumpido por resume)
+  engine.startOceanAmbience();
+  assert.equal(engine.ambientPlaying, true);
+  engine.stopOceanAmbience(false);
+  assert.ok(engine.ambientStopTimer !== null, 'Fade-out programa temporizador');
+
+  // Reanudar inmediatamente antes de que expire el fade-out
+  engine.startOceanAmbience();
+  assert.equal(engine.ambientStopTimer, null, 'startOceanAmbience cancela temporizador de fade-out');
+  assert.equal(engine.ambientPlaying, true, 'Mantiene ambientPlaying activo sin recrear nodos');
+
+  // Limpieza final
+  engine.stopOceanAmbience(true);
+});
+
+test('A-118 WhaleGameCoordinator: cleanupWhaleGameControls libera listeners de resize y keydown', () => {
+  const winListeners = new Map();
+  const origAdd = globalThis.window.addEventListener;
+  const origRemove = globalThis.window.removeEventListener;
+
+  globalThis.window.addEventListener = (type, fn) => {
+    if (!winListeners.has(type)) winListeners.set(type, new Set());
+    winListeners.get(type).add(fn);
+  };
+  globalThis.window.removeEventListener = (type, fn) => {
+    if (winListeners.has(type)) winListeners.get(type).delete(fn);
+  };
+
+  try {
+    gameCoord.initWhaleGameControls();
+    assert.ok(winListeners.get('keydown')?.size >= 2, 'Debe haber registrado listeners de keydown');
+    assert.ok(winListeners.get('resize')?.size >= 1, 'Debe haber registrado listener de resize');
+
+    gameCoord.cleanupWhaleGameControls();
+    assert.equal(winListeners.get('keydown')?.size, 0, 'cleanupWhaleGameControls debe liberar listeners de keydown');
+    assert.equal(winListeners.get('resize')?.size, 0, 'cleanupWhaleGameControls debe liberar listener de resize');
+  } finally {
+    globalThis.window.addEventListener = origAdd;
+    globalThis.window.removeEventListener = origRemove;
+  }
+});

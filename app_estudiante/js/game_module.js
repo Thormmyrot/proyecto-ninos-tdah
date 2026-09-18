@@ -134,16 +134,18 @@ export class GameModule {
 
   /**
    * Pausa la simulación de juego.
+   * @param {Object} [options]
    */
-  pause() {
+  pause(options = {}) {
     if (!this.isRunning || this.isDestroyed) return;
     this.isPaused = true;
   }
 
   /**
    * Reanuda la simulación de juego tras una pausa.
+   * @param {Object} [options]
    */
-  resume() {
+  resume(options = {}) {
     if (!this.isRunning || this.isDestroyed) return;
     this.isPaused = false;
   }

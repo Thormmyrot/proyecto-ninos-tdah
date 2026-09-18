@@ -398,6 +398,81 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.canvas.addEventListener('pointerdown', this.handleCanvasPointer);
     }
 
+    this.isSupervisorPaused = false;
+    this.isBackgroundPaused = false;
+    this.wasPausedBeforeHidden = false;
+
+    // Manejador del ciclo de vida y visibilidad (Tarea A-118)
+    this.handleVisibilityChange = (forcedHidden) => {
+      if (this.isDestroyed || !this.isRunning) return;
+
+      const isHidden = (typeof forcedHidden === 'boolean')
+        ? forcedHidden
+        : (typeof document !== 'undefined' && (document.hidden || document.visibilityState === 'hidden'));
+
+      if (isHidden) {
+        // Tránsito a segundo plano (background)
+        if (this.isPaused) {
+          this.wasPausedBeforeHidden = true;
+        } else {
+          this.wasPausedBeforeHidden = false;
+          this.isBackgroundPaused = true;
+          this.isPaused = true;
+        }
+
+        // Cancelar rAF activo para evitar ejecuciones huérfanas en segundo plano
+        if (this.animId !== null && this.animId !== undefined) {
+          this.scheduler.cancelFrame(this.animId);
+          this.animId = null;
+        }
+
+        // Detener audio inmediatamente para evitar solapamientos o desincronizaciones
+        if (typeof window !== 'undefined' && window.audioEngine) {
+          window.audioEngine.stopOceanAmbience(true);
+        }
+      } else {
+        // Reanudación tras background
+        // 1. Preservar pause supervisor si estaba previamente en pausa o supervisor está activo
+        if (this.isSupervisorPaused || this.wasPausedBeforeHidden) {
+          return;
+        }
+
+        if (typeof document !== 'undefined') {
+          const pauseModal = document.getElementById('modalGamePause');
+          const lvlModal = document.getElementById('modalSelectLevel');
+          const calibModal = document.getElementById('modalCalibrationPanel');
+          if ((pauseModal && pauseModal.classList.contains('show')) ||
+              (lvlModal && lvlModal.classList.contains('show')) ||
+              (calibModal && calibModal.classList.contains('show'))) {
+            this.isSupervisorPaused = true;
+            return;
+          }
+        }
+
+        if (this.isBackgroundPaused) {
+          this.isBackgroundPaused = false;
+          this.isPaused = false;
+          // Sincronizar timestamp base para evitar saltos bruscos de delta time
+          this.lastTime = this.now();
+
+          // Reactivar bucle rAF evitando duplicación
+          if (this.animId === null && this.isRunning) {
+            this.animId = this.scheduler.requestFrame(this.loop);
+          }
+
+          // Reanudar audio limpio
+          if (typeof window !== 'undefined' && window.audioEngine) {
+            window.audioEngine.startOceanAmbience();
+          }
+        }
+      }
+    };
+
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      this._boundVisibilityHandler = () => this.handleVisibilityChange();
+      document.addEventListener('visibilitychange', this._boundVisibilityHandler);
+    }
+
     this.resize();
   }
 
@@ -513,17 +588,35 @@ class WhaleCanvasEngine extends BaseGameModule {
     }
   }
 
-  pause() {
+  pause(options = {}) {
     if (!this.isRunning || this.isDestroyed) return;
+    if (options && options.supervisor) {
+      this.isSupervisorPaused = true;
+    }
     this.isPaused = true;
-    if (typeof window !== 'undefined' && window.audioEngine) window.audioEngine.stopOceanAmbience();
+    if (typeof window !== 'undefined' && window.audioEngine) {
+      window.audioEngine.stopOceanAmbience(options && options.immediate ? true : false);
+    }
   }
 
-  resume() {
+  resume(options = {}) {
     if (this.isDestroyed || !this.isRunning) return;
+    if (options && options.supervisor) {
+      this.isSupervisorPaused = false;
+    } else if (this.isSupervisorPaused) {
+      // Preservar pause supervisor ante intentos no autorizados de reanudación
+      return;
+    }
     this.isPaused = false;
+    this.isBackgroundPaused = false;
+    this.wasPausedBeforeHidden = false;
     this.lastTime = this.now();
-    if (typeof window !== 'undefined' && window.audioEngine) window.audioEngine.startOceanAmbience();
+    if (typeof window !== 'undefined' && window.audioEngine) {
+      window.audioEngine.startOceanAmbience();
+    }
+    if (this.animId === null && this.isRunning) {
+      this.animId = this.scheduler.requestFrame(this.loop);
+    }
   }
 
   resize(w, h, dpr) {
@@ -611,6 +704,9 @@ class WhaleCanvasEngine extends BaseGameModule {
 
   stop() {
     this.isRunning = false;
+    this.isBackgroundPaused = false;
+    this.isSupervisorPaused = false;
+    this.wasPausedBeforeHidden = false;
     if (this.animId !== null && this.animId !== undefined) {
       this.scheduler.cancelFrame(this.animId);
       this.animId = null;
@@ -619,7 +715,7 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.scheduler.clearTimeout(this.victoryTimeout);
       this.victoryTimeout = null;
     }
-    if (typeof window !== 'undefined' && window.audioEngine) window.audioEngine.stopOceanAmbience();
+    if (typeof window !== 'undefined' && window.audioEngine) window.audioEngine.stopOceanAmbience(true);
   }
 
   destroy() {
@@ -627,6 +723,14 @@ class WhaleCanvasEngine extends BaseGameModule {
     this.isDestroyed = true;
     if (this.canvas && this.handleCanvasPointer && typeof this.canvas.removeEventListener === 'function') {
       this.canvas.removeEventListener('pointerdown', this.handleCanvasPointer);
+    }
+    if (this._boundVisibilityHandler && typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+      document.removeEventListener('visibilitychange', this._boundVisibilityHandler);
+      this._boundVisibilityHandler = null;
+    }
+    if (typeof window !== 'undefined' && window.whaleGameTimerInterval) {
+      clearInterval(window.whaleGameTimerInterval);
+      window.whaleGameTimerInterval = null;
     }
     this.whales = [];
     this.distractors = [];
@@ -643,9 +747,13 @@ class WhaleCanvasEngine extends BaseGameModule {
   }
 
   loop(currentTime) {
-    if (!this.isRunning || this.isDestroyed) return;
+    if (!this.isRunning || this.isDestroyed || this.isBackgroundPaused) return;
     const currentMs = (currentTime !== undefined) ? currentTime : this.now();
-    const dt = Math.min((currentMs - this.lastTime) / 1000, 0.1);
+    if (this.lastTime === null || this.lastTime === undefined || this.lastTime <= 0) {
+      this.lastTime = currentMs;
+    }
+    const rawDt = (currentMs - this.lastTime) / 1000;
+    const dt = Math.max(0, Math.min(rawDt, 0.1));
     this.lastTime = currentMs;
 
     if (!this.isPaused) {
@@ -654,7 +762,7 @@ class WhaleCanvasEngine extends BaseGameModule {
     }
     this.render();
 
-    if (this.isRunning && !this.isDestroyed) {
+    if (this.isRunning && !this.isDestroyed && !this.isBackgroundPaused) {
       this.animId = this.scheduler.requestFrame(this.loop);
     }
   }
@@ -1626,7 +1734,13 @@ class WhaleCanvasEngine extends BaseGameModule {
     this.spawnConfetti();
     if (window.audioEngine) window.audioEngine.playVictoryFanfare();
 
+    if (this.victoryTimeout) {
+      this.scheduler.clearTimeout(this.victoryTimeout);
+      this.victoryTimeout = null;
+    }
+
     this.victoryTimeout = this.scheduler.setTimeout(() => {
+      this.victoryTimeout = null;
       if (!this.isRunning || this.isDestroyed) return;
       if (this.callbacks.onLevelComplete) {
         this.callbacks.onLevelComplete(this.currentLevel, this.score, {

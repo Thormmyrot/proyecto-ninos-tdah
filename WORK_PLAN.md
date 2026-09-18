@@ -278,7 +278,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | A-117 | A | DONE | Exportación local JSON/CSV determinista versionada, validador/reimportación, retención/borrado y E2E de portal supervisor cerrado sin PII. | A-101 |
 | A-117B | A | DONE | Contrato determinista y validación/reimportación implementados; `exportedAt` variable eliminado y pruebas 36/36 más E2E de contrato pasan. | A-117 |
 | A-117C | A | DONE | Gesto protegido completo (pulsación 2s y rechazo <2s), descarga real JSON/CSV y re-bloqueo tras reanudar integrados y probados en E2E y suites unitarias (37/37). | A-117B |
-| A-118 | A | READY | Implementar lifecycle robusto para audio, timers, rAF, visibility y reanudación; añadir pruebas. | A-102 |
+| A-118 | A | DONE | Lifecycle robusto para audio, timers, rAF, visibility y reanudación implementado sobre seams; listeners, frames, timers y audio se limpian sin duplicación. Verificado con 60/60, build 1.43 MB y E2E real responsive/offline a 60 FPS. | A-102 |
 | A-119 | A | DONE | Auditar assets runtime, históricos y documentales; registrar procedencia, licencia, dimensiones, peso, uso y remediación en `artifacts/audit/ASSET_INVENTORY.md`. | — |
 | A-119A | A | DONE | Retirar del payload productivo los cuatro mockups inertes (`ambulance_gameplay.jpg`, `animals_gameplay.jpg`, `aquarium_gameplay.jpg`, `whale_watching_gameplay.jpg`) y sus entradas de precache, preservando copia histórica recuperable fuera de `app_estudiante/assets/`. Verificar build, tamaño y offline. | A-119 |
 | A-119B | A | DONE | Sustituir los tres fondos runtime `HARD_BLOCK_LICENSE` por SVG propios trazables, archivar JPG históricos fuera del payload y conservar dirección visual. Verificado con capturas, 30/30, build 1.39 MB y E2E a 60 FPS. | A-119A |
@@ -412,7 +412,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 2. **A-102 (A/Antigravity developer + reviewer) — DONE:** seams `GameModule`, clock/RNG/scheduler inyectables y lifecycle idempotente integrados; 39/39, build y E2E sin regresiones.
 3. **A-103 (A/Antigravity tester) — DONE:** pruebas deterministas del modelo y outcomes integradas; 52/52 y E2E sin regresiones.
 4. **A-113 (A/Antigravity developer) — DONE:** viewport/canvas/insets responsive y mapping DPR integrados; 53/53 y E2E sin regresiones.
-5. **A-118 (A/Antigravity developer) — READY:** lifecycle de audio, timers, rAF, visibility y reanudación sobre los seams de A-102.
+5. **A-118 (A/Antigravity developer) — DONE:** lifecycle de audio, timers, rAF, visibility y reanudación sobre los seams de A-102; ver evidencia 6.7.
 6. **A-115 y A-116 (A/Antigravity tester + reviewer) — READY:** pointer real, escenarios HIT/COMMISSION/OMISSION/EMPTY_TAP, nivel normal y cadena onset → telemetría → persistencia.
 7. **A-114 (A/Antigravity tester, tras A-113 y preferiblemente A-115):** matriz visual completa, DPR, geometría, targets y mapping con entrada pointer representativa.
 8. **B-122 (B/Luna):** repetir inspección visual/geométrica infantil al completar A-114/A-115; preparar evidencia para C-UX.
@@ -475,6 +475,14 @@ La corrección mínima aprobada es **operativa y reversible**: para A-117C y A-1
 - `npm run build`: **PASS**, 24 archivos, **1.41 MB**, sin CDNs ni dependencias runtime externas.
 - `npm run test:e2e`: **PASS fuera del sandbox con `chrome.exe`**. Verifica portal inicialmente bloqueado, toque corto rechazado, gesto supervisor de 2 s mediante `PointerEvent` simulado, descarga real JSON y CSV vía CDP, validación de schema/ausencia de PII, re-bloqueo al reanudar y responsive/offline. Última medición desktop: **59.5 FPS estimados (~60), 16.81 ms media, 16.8 ms p95**; sigue siendo evidencia de escritorio y no sustituye Android/hardware.
 - Esta evidencia cierra **A-117C**, pero no sustituye A-115: el gameplay todavía requiere pointer testing sobre coordenadas reales del canvas y nivel con `targetGoal` normal.
+
+### Evidencia A-118 — 18-09-2026
+
+- `npm test`: **60/60**; añade pruebas deterministas de visibility/background, cancelación y reanudación de rAF, sincronización de reloj sin salto de delta, preservación de pausa de supervisor, prevención de timers/frames duplicados, cleanup de listeners y ciclo de vida de `AudioEngine` sin superposición.
+- `npm run build`: **PASS**, 25 archivos, **1.43 MB**, sin dependencias runtime externas.
+- `npm run test:e2e`: **PASS fuera del sandbox con Chrome real**; flujo responsive/offline, portal supervisor y gameplay siguen operativos; medición **60 FPS estimados, 16.67 ms media, 16.8 ms p95** en Chrome desktop.
+- Revisión Codex del diff: A-118 conserva inyección de clock/RNG/scheduler, registra un único listener de visibilidad por motor, libera listeners/timers en `destroy()`, detiene audio inmediatamente en background/stop y reanuda con `lastTime` sincronizado. Se corrigió además el guard de `document` para que el coordinador no dependa de optional chaining sobre un identificador no declarado.
+- Esta evidencia no sustituye validación Android ni hardware físico; B-200 continúa en carril paralelo.
 
 ## 7. Estrategia de pruebas requerida
 

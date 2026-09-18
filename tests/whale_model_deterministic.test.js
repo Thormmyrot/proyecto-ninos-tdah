@@ -1177,3 +1177,246 @@ test('A-113: WhaleCanvasEngine dibuja bgCanvas y bgBowCanvas en render() con dim
 
   engine.destroy();
 });
+
+// ============================================================================
+// SUITES A-118: Ciclo de Vida Robusto (Audio, Timers, rAF, Visibility, Resume)
+// ============================================================================
+
+test('A-118 Lifecycle: Gestión de visibilitychange (hidden), cancelación de rAF y detención de audio sin timers huérfanos', () => {
+  const clock = new DeterministicClock(1000);
+  const scheduler = new DeterministicScheduler();
+  const rng = new DeterministicRNG([0.5]);
+  const { canvas } = createFakeCanvas(1200, 700);
+
+  let ambientStarted = false;
+  let ambientStoppedImmediate = false;
+  const mockAudio = {
+    startOceanAmbience: () => { ambientStarted = true; },
+    stopOceanAmbience: (immediate) => { ambientStoppedImmediate = !!immediate; }
+  };
+  const win = globalThis.window || globalThis;
+  const origAudio = win.audioEngine;
+  win.audioEngine = mockAudio;
+
+  try {
+    const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+    engine.start();
+
+    assert.equal(engine.isRunning, true);
+    assert.equal(engine.isPaused, false);
+    const initialAnimId = engine.animId;
+    assert.ok(initialAnimId !== null, 'start() debe programar frame inicial');
+    assert.equal(ambientStarted, true);
+
+    // 1. Tránsito a segundo plano (document visibility hidden)
+    engine.handleVisibilityChange(true);
+
+    assert.equal(engine.isPaused, true, 'Debe pasar a pausa al ocultarse');
+    assert.equal(engine.isBackgroundPaused, true, 'Debe marcar estado isBackgroundPaused');
+    assert.equal(engine.wasPausedBeforeHidden, false, 'No estaba pausado antes del tránsito');
+    assert.equal(engine.animId, null, 'animId debe anularse para evitar rAF huérfano en background');
+    assert.ok(scheduler.cancelledFrames.includes(initialAnimId), 'El frame en curso debe ser cancelado');
+    assert.equal(ambientStoppedImmediate, true, 'Audio ambiental debe detenerse inmediatamente');
+
+    // 2. Comprobar que llamadas a loop() en segundo plano no avanzan tiempo ni programan frames
+    const timeBeforeLoop = engine.gameTime;
+    engine.loop(clock.now() + 500);
+    assert.equal(engine.gameTime, timeBeforeLoop, 'loop() en background no debe avanzar gameTime');
+    assert.equal(scheduler.frames.size, 0, 'loop() en background no debe solicitar nuevos frames');
+
+    engine.destroy();
+  } finally {
+    win.audioEngine = origAudio;
+  }
+});
+
+test('A-118 Lifecycle: Reanudación tras background (visible), sincronización de clock sin saltos de delta y recuperación limpia de audio', () => {
+  const clock = new DeterministicClock(2000);
+  const scheduler = new DeterministicScheduler();
+  const rng = new DeterministicRNG([0.5]);
+  const { canvas } = createFakeCanvas(1200, 700);
+
+  let ambientStarted = false;
+  let ambientStoppedImmediate = false;
+  const mockAudio = {
+    startOceanAmbience: () => { ambientStarted = true; },
+    stopOceanAmbience: (immediate) => { ambientStoppedImmediate = !!immediate; }
+  };
+  const win = globalThis.window || globalThis;
+  const origAudio = win.audioEngine;
+  win.audioEngine = mockAudio;
+
+  try {
+    const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+    engine.start();
+
+    // Ocultar a los 2000 ms
+    engine.handleVisibilityChange(true);
+    assert.equal(engine.isPaused, true);
+    assert.equal(engine.isBackgroundPaused, true);
+
+    // Simular que pasaron 10 segundos en background (reloj salta de 2000 a 12000)
+    clock.set(12000);
+    ambientStarted = false;
+
+    // Reanudación al primer plano (visible)
+    engine.handleVisibilityChange(false);
+
+    assert.equal(engine.isPaused, false, 'isPaused debe restaurarse a false');
+    assert.equal(engine.isBackgroundPaused, false, 'isBackgroundPaused debe limpiarse');
+    assert.equal(engine.lastTime, 12000, 'lastTime debe sincronizarse inmediatamente al tiempo actual (sin delta jump)');
+    assert.equal(ambientStarted, true, 'Audio ambiental debe reanudarse limpiamente');
+    assert.equal(scheduler.frames.size, 1, 'Debe haber solicitado exactamente 1 frame');
+
+    // Ejecutar cuadro inmediato a los 16ms (t = 12016)
+    clock.set(12016);
+    scheduler.flushFrames(clock.now());
+
+    // El delta procesado debe ser de ~16ms, NO de 10 segundos
+    assert.ok(engine.gameTime > 0, 'gameTime debe haber avanzado');
+    assert.ok(engine.gameTime <= 0.02, `gameTime debe corresponder a un cuadro ordinario (~16ms) y no a 10s: ${engine.gameTime}s`);
+
+    engine.destroy();
+  } finally {
+    win.audioEngine = origAudio;
+  }
+});
+
+test('A-118 Lifecycle: Preservación de pause supervisor ante eventos de background/foreground', () => {
+  const clock = new DeterministicClock(3000);
+  const scheduler = new DeterministicScheduler();
+  const rng = new DeterministicRNG([0.5]);
+  const { canvas } = createFakeCanvas(1200, 700);
+
+  let ambientStarted = false;
+  const mockAudio = {
+    startOceanAmbience: () => { ambientStarted = true; },
+    stopOceanAmbience: () => {}
+  };
+  const win = globalThis.window || globalThis;
+  const origAudio = win.audioEngine;
+  win.audioEngine = mockAudio;
+
+  try {
+    const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+    engine.start();
+
+    // El docente/supervisor pausa el juego deliberadamente
+    engine.pause({ supervisor: true });
+    assert.equal(engine.isPaused, true);
+    assert.equal(engine.isSupervisorPaused, true);
+
+    // Se minimiza la app / pantalla apagada (hidden)
+    engine.handleVisibilityChange(true);
+    assert.equal(engine.wasPausedBeforeHidden, true, 'Debe registrar que ya estaba en pausa antes de ocultar');
+    assert.equal(engine.isSupervisorPaused, true);
+
+    // Se reabre la app (visible)
+    ambientStarted = false;
+    engine.handleVisibilityChange(false);
+
+    // VERIFICACIÓN CRÍTICA: El juego DEBE conservar la pausa del supervisor
+    assert.equal(engine.isPaused, true, 'El juego DEBE permanecer pausado respetando la decisión del supervisor');
+    assert.equal(engine.isSupervisorPaused, true, 'isSupervisorPaused debe seguir activo');
+    assert.equal(ambientStarted, false, 'Audio no debe arrancar automáticamente mientras supervisor pause esté activo');
+    assert.equal(scheduler.frames.size, 0, 'No debe solicitar frames de animación de juego');
+
+    // Intentos de reanudación sin flag de supervisor deben ser rechazados
+    engine.resume();
+    assert.equal(engine.isPaused, true, 'resume() ordinario sin flag supervisor debe ser no-op');
+
+    // Reanudación autorizada por supervisor
+    engine.resume({ supervisor: true });
+    assert.equal(engine.isPaused, false, 'resume({ supervisor: true }) reanuda el juego');
+    assert.equal(engine.isSupervisorPaused, false);
+    assert.equal(scheduler.frames.size, 1, 'Frame programado tras reanudación de supervisor');
+
+    engine.destroy();
+  } finally {
+    win.audioEngine = origAudio;
+  }
+});
+
+test('A-118 Lifecycle: Prevención de timers y frames duplicados ante múltiples llamadas y eventos concurrentes', () => {
+  const clock = new DeterministicClock(1000);
+  const scheduler = new DeterministicScheduler();
+  const rng = new DeterministicRNG([0.5]);
+  const { canvas } = createFakeCanvas(1200, 700);
+
+  const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+
+  // 1. Llamadas repetidas a start() no duplican animId ni frames
+  engine.start();
+  const initialFrameSeq = scheduler.frameSeq;
+  engine.start();
+  engine.start();
+  assert.equal(scheduler.frameSeq, initialFrameSeq, 'start() repetido no debe invocar requestFrame');
+
+  // 2. Llamadas repetidas a resume() no acumulan frames
+  engine.resume();
+  engine.resume();
+  assert.equal(scheduler.frames.size, 1, 'resume() repetido no debe acumular frames en scheduler');
+
+  // 3. VictoryTimeout no se duplica si triggerLevelVictory es llamado repetidamente
+  engine.triggerLevelVictory();
+  const firstTimeoutId = engine.victoryTimeout;
+  assert.ok(firstTimeoutId !== null);
+  engine.triggerLevelVictory();
+  const secondTimeoutId = engine.victoryTimeout;
+  assert.ok(secondTimeoutId !== null);
+  assert.notEqual(firstTimeoutId, secondTimeoutId);
+  assert.ok(scheduler.cancelledTimers.includes(firstTimeoutId), 'Primer victoryTimeout debe ser cancelado');
+  assert.equal(scheduler.timers.size, 1, 'Solo debe existir exactamente un victoryTimeout activo');
+
+  // 4. stop() anula todos los timers y frames
+  engine.stop();
+  assert.equal(engine.animId, null);
+  assert.equal(engine.victoryTimeout, null);
+
+  engine.destroy();
+});
+
+test('A-118 Lifecycle: Desregistro de listeners en document/canvas al destruir el motor (cleanup total)', () => {
+  const clock = new DeterministicClock(1000);
+  const scheduler = new DeterministicScheduler();
+  const rng = new DeterministicRNG([0.5]);
+
+  const docListeners = new Map();
+  const originalDoc = globalThis.document;
+  globalThis.document = {
+    addEventListener: (type, fn) => {
+      if (!docListeners.has(type)) docListeners.set(type, new Set());
+      docListeners.get(type).add(fn);
+    },
+    removeEventListener: (type, fn) => {
+      if (docListeners.has(type)) docListeners.get(type).delete(fn);
+    },
+    hidden: false,
+    visibilityState: 'visible'
+  };
+
+  const { canvas, pointerListeners } = createFakeCanvas(1200, 700);
+  const win = globalThis.window || globalThis;
+  win.whaleGameTimerInterval = 9999;
+
+  try {
+    const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+
+    assert.equal(docListeners.get('visibilitychange')?.size, 1, 'Constructor debe registrar listener de visibilitychange');
+    assert.equal(pointerListeners.size, 1, 'Constructor debe registrar listener pointerdown en canvas');
+
+    engine.destroy();
+
+    assert.equal(engine.isDestroyed, true, 'isDestroyed debe ser true');
+    assert.equal(docListeners.get('visibilitychange')?.size, 0, 'destroy() debe desvincular visibilitychange de document');
+    assert.equal(pointerListeners.size, 0, 'destroy() debe desvincular pointerdown de canvas');
+    assert.equal(win.whaleGameTimerInterval, null, 'destroy() debe limpiar whaleGameTimerInterval');
+
+    // Llamadas tras destrucción deben ser no-ops
+    engine.handleVisibilityChange(true);
+    engine.handleVisibilityChange(false);
+    assert.equal(scheduler.frames.size, 0, 'handleVisibilityChange tras destroy() no debe programar frames');
+  } finally {
+    globalThis.document = originalDoc;
+  }
+});

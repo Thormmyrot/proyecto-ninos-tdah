@@ -44,6 +44,29 @@ export function clearStudentWhaleSession() {
 }
 
 let resizeOrientationListenerBound = false;
+let boundKeydownAction = null;
+let boundKeydownPause = null;
+
+/**
+ * Libera listeners globales registrados por el coordinador (limpieza y desmontaje).
+ */
+export function cleanupWhaleGameControls() {
+  if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+    if (resizeOrientationListenerBound) {
+      window.removeEventListener('resize', handleViewportResize);
+      window.removeEventListener('orientationchange', handleViewportResize);
+      resizeOrientationListenerBound = false;
+    }
+    if (boundKeydownAction) {
+      window.removeEventListener('keydown', boundKeydownAction);
+      boundKeydownAction = null;
+    }
+    if (boundKeydownPause) {
+      window.removeEventListener('keydown', boundKeydownPause);
+      boundKeydownPause = null;
+    }
+  }
+}
 
 /**
  * Gestiona el reajuste del viewport y congelamiento seguro si entra en orientación portrait rechazada.
@@ -55,7 +78,7 @@ export function handleViewportResize() {
   if (whaleGame && !whaleGame.isDestroyed) {
     if (isPortrait) {
       if (whaleGame.isRunning && !whaleGame.isPaused) {
-        whaleGame.pause();
+        whaleGame.pause({ supervisor: true });
         const pauseModal = document.getElementById('modalGamePause');
         if (pauseModal) pauseModal.classList.add('show');
       }
@@ -80,18 +103,21 @@ export function initWhaleGameControls(options = {}) {
     resizeOrientationListenerBound = true;
   }
 
-  // Soporte de accesibilidad para teclado (Barra espaciadora o Enter)
-  window.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' || e.code === 'Enter') {
-      const gameScreen = document.getElementById('screen-game-whale');
-      if (gameScreen && gameScreen.classList.contains('active')) {
-        e.preventDefault();
-        if (whaleGame) {
-          whaleGame.takePhoto();
+  // Soporte de accesibilidad para teclado (Barra espaciadora o Enter) - registrar solo una vez
+  if (!boundKeydownAction && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    boundKeydownAction = (e) => {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        const gameScreen = document.getElementById('screen-game-whale');
+        if (gameScreen && gameScreen.classList.contains('active')) {
+          e.preventDefault();
+          if (whaleGame) {
+            whaleGame.takePhoto();
+          }
         }
       }
-    }
-  });
+    };
+    window.addEventListener('keydown', boundKeydownAction);
+  }
 
   const btnExit = document.getElementById('btnExitGameToMap');
   if (btnExit) {
@@ -144,7 +170,7 @@ export function initWhaleGameControls(options = {}) {
       if (modal) modal.classList.remove('show');
       if (whaleGame) {
         whaleGame.setLevel(whaleGame.currentLevel);
-        whaleGame.resume();
+        whaleGame.resume({ supervisor: true });
       }
       if (window.audioEngine) window.audioEngine.playButtonTap();
     });
@@ -160,25 +186,28 @@ export function initWhaleGameControls(options = {}) {
     });
   }
 
-  // Teclado para Pausa (P o Escape)
-  window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyP' || e.code === 'Escape') {
-      const gameScreen = document.getElementById('screen-game-whale');
-      if (gameScreen && gameScreen.classList.contains('active')) {
-        const pauseModal = document.getElementById('modalGamePause');
-        const levelModal = document.getElementById('modalSelectLevel');
-        if (levelModal && levelModal.classList.contains('show')) {
-          closeLevelSelectorModal();
-          return;
-        }
-        if (pauseModal && pauseModal.classList.contains('show')) {
-          resumeWhaleGame();
-        } else {
-          pauseWhaleGame();
+  // Teclado para Pausa (P o Escape) - registrar solo una vez
+  if (!boundKeydownPause && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    boundKeydownPause = (e) => {
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+        const gameScreen = document.getElementById('screen-game-whale');
+        if (gameScreen && gameScreen.classList.contains('active')) {
+          const pauseModal = document.getElementById('modalGamePause');
+          const levelModal = document.getElementById('modalSelectLevel');
+          if (levelModal && levelModal.classList.contains('show')) {
+            closeLevelSelectorModal();
+            return;
+          }
+          if (pauseModal && pauseModal.classList.contains('show')) {
+            resumeWhaleGame();
+          } else {
+            pauseWhaleGame();
+          }
         }
       }
-    }
-  });
+    };
+    window.addEventListener('keydown', boundKeydownPause);
+  }
 
   // Selector de Niveles para Docente / Supervisor (A-111: portal protegido fuera del HUD del niño)
   const btnOpenLevelSelect = document.getElementById('btnOpenLevelSelect');
@@ -196,7 +225,9 @@ export function initWhaleGameControls(options = {}) {
   }
 
   // Tarjetas y botones de seleccion de nivel
-  const levelSelectCards = document.querySelectorAll('.level-select-card');
+  const levelSelectCards = (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function')
+    ? document.querySelectorAll('.level-select-card')
+    : [];
   levelSelectCards.forEach(card => {
     card.addEventListener('click', () => {
       const lvl = parseInt(card.getAttribute('data-level'), 10);
@@ -206,7 +237,9 @@ export function initWhaleGameControls(options = {}) {
     });
   });
 
-  const levelSelectBtns = document.querySelectorAll('.btn-select-lvl');
+  const levelSelectBtns = (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function')
+    ? document.querySelectorAll('.btn-select-lvl')
+    : [];
   levelSelectBtns.forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -227,11 +260,11 @@ export function initWhaleGameControls(options = {}) {
 
       if (levelModalAction === 'retry') {
         whaleGame.setLevel(whaleGame.currentLevel || 1);
-        whaleGame.resume();
+        whaleGame.resume({ supervisor: true });
       } else {
         if (whaleGame.currentLevel < 5) {
           whaleGame.setLevel(whaleGame.currentLevel + 1);
-          whaleGame.resume();
+          whaleGame.resume({ supervisor: true });
         } else {
           openWhaleVictoryModal();
         }
@@ -265,7 +298,7 @@ export function initWhaleGameControls(options = {}) {
  * Pausa la expedicion en curso y abre el modal de pausa.
  */
 export function pauseWhaleGame() {
-  if (whaleGame) whaleGame.pause();
+  if (whaleGame) whaleGame.pause({ supervisor: true });
   if (typeof window !== 'undefined' && typeof window.resetSupervisorGate === 'function') {
     window.resetSupervisorGate();
   }
@@ -283,7 +316,7 @@ export function resumeWhaleGame() {
   if (typeof window !== 'undefined' && typeof window.resetSupervisorGate === 'function') {
     window.resetSupervisorGate();
   }
-  if (whaleGame) whaleGame.resume();
+  if (whaleGame) whaleGame.resume({ supervisor: true });
   if (window.audioEngine) window.audioEngine.playButtonTap();
 }
 
@@ -291,7 +324,7 @@ export function resumeWhaleGame() {
  * Abre el selector libre de niveles (1 a 5).
  */
 export function openLevelSelectorModal() {
-  if (whaleGame) whaleGame.pause();
+  if (whaleGame) whaleGame.pause({ supervisor: true });
   const modal = document.getElementById('modalSelectLevel');
   if (modal) {
     modal.classList.add('show');
@@ -318,7 +351,7 @@ export function closeLevelSelectorModal() {
   if (modal) modal.classList.remove('show');
   const pauseModal = document.getElementById('modalGamePause');
   const isPauseOpen = pauseModal && pauseModal.classList.contains('show');
-  if (whaleGame && whaleGame.isPaused && !isPauseOpen) whaleGame.resume();
+  if (whaleGame && !isPauseOpen) whaleGame.resume({ supervisor: true });
   if (window.audioEngine) window.audioEngine.playButtonTap();
 }
 
@@ -335,7 +368,7 @@ export function selectWhaleLevel(levelNum) {
   }
   if (whaleGame) {
     whaleGame.setLevel(levelNum);
-    whaleGame.resume();
+    whaleGame.resume({ supervisor: true });
   }
   if (window.audioEngine) window.audioEngine.playPositiveReward();
 }
@@ -371,6 +404,7 @@ export function stopWhaleGameSession(options = {}) {
  */
 export function destroyWhaleGameSession() {
   stopWhaleGameSession({ destroy: true });
+  cleanupWhaleGameControls();
 }
 
 /**
@@ -585,7 +619,12 @@ export function syncGameTimerWithConfig(config) {
   updateDisplay();
 
   window.whaleGameTimerInterval = setInterval(() => {
-    if (whaleGame && whaleGame.isPaused) return;
+    if (!whaleGame || whaleGame.isDestroyed) {
+      clearInterval(window.whaleGameTimerInterval);
+      window.whaleGameTimerInterval = null;
+      return;
+    }
+    if (!whaleGame.isRunning || whaleGame.isPaused) return;
 
     window.whaleGameTimeLeft--;
     updateDisplay();

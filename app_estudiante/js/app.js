@@ -19,8 +19,10 @@ import {
 
 import {
   initWhaleGameControls,
+  cleanupWhaleGameControls,
   startWhaleGameSession,
   stopWhaleGameSession,
+  destroyWhaleGameSession,
   getWhaleGame,
   getSavedLevelPolaroids,
   clearStudentWhaleSession,
@@ -209,8 +211,10 @@ export {
   openStationPreview,
   closeLockedModal,
   initWhaleGameControls,
+  cleanupWhaleGameControls,
   startWhaleGameSession,
   stopWhaleGameSession,
+  destroyWhaleGameSession,
   getWhaleGame,
   getSavedLevelPolaroids,
   clearStudentWhaleSession,

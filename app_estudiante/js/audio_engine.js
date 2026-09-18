@@ -17,12 +17,14 @@ class AudioEngine {
     this.ambientSource = null;
     this.ambientFilter = null;
     this.lfo = null;
+    this.ambientStopTimer = null;
     this.soundEnabled = true;
   }
 
   init() {
     if (!this.ctx) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      const AudioContext = (typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) ||
+        (typeof globalThis !== 'undefined' && (globalThis.AudioContext || globalThis.webkitAudioContext));
       if (AudioContext) {
         this.ctx = new AudioContext();
       }
@@ -34,9 +36,9 @@ class AudioEngine {
 
   toggleSound() {
     this.soundEnabled = !this.soundEnabled;
-    if (!this.soundEnabled && this.ambientGain) {
+    if (!this.soundEnabled && this.ambientGain && this.ctx) {
       this.ambientGain.gain.setValueAtTime(0, this.ctx.currentTime);
-    } else if (this.soundEnabled && this.ambientGain) {
+    } else if (this.soundEnabled && this.ambientGain && this.ctx) {
       this.ambientGain.gain.setValueAtTime(0.08, this.ctx.currentTime);
     }
     return this.soundEnabled;
@@ -46,7 +48,23 @@ class AudioEngine {
   startOceanAmbience() {
     if (!this.soundEnabled) return;
     this.init();
-    if (!this.ctx || this.ambientPlaying) return;
+    if (!this.ctx) return;
+
+    // Si ya existe un temporizador de detención progresiva (fade-out), cancelarlo y restaurar ganancia
+    if (this.ambientStopTimer) {
+      clearTimeout(this.ambientStopTimer);
+      this.ambientStopTimer = null;
+      if (this.ambientPlaying && this.ambientGain && this.ambientSource) {
+        try {
+          this.ambientGain.gain.cancelScheduledValues(this.ctx.currentTime);
+          this.ambientGain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+          return;
+        } catch (e) {}
+      }
+    }
+
+    // Evitar audio superpuesto si ya está activo
+    if (this.ambientPlaying) return;
 
     try {
       const bufferSize = this.ctx.sampleRate * 4;
@@ -94,16 +112,59 @@ class AudioEngine {
     }
   }
 
-  stopOceanAmbience() {
-    if (this.ambientPlaying && this.ambientGain) {
+  stopOceanAmbience(immediate = false) {
+    if (this.ambientStopTimer) {
+      clearTimeout(this.ambientStopTimer);
+      this.ambientStopTimer = null;
+    }
+
+    if (!this.ambientPlaying && !this.ambientSource) return;
+
+    if (immediate) {
+      try {
+        if (this.ambientGain && this.ctx) {
+          this.ambientGain.gain.cancelScheduledValues(this.ctx.currentTime);
+          this.ambientGain.gain.setValueAtTime(0, this.ctx.currentTime);
+        }
+        if (this.ambientSource) {
+          this.ambientSource.stop();
+          this.ambientSource.disconnect();
+          this.ambientSource = null;
+        }
+        if (this.lfo) {
+          this.lfo.stop();
+          this.lfo.disconnect();
+          this.lfo = null;
+        }
+      } catch (e) {}
+      this.ambientPlaying = false;
+      return;
+    }
+
+    if (this.ambientPlaying && this.ambientGain && this.ctx) {
       try {
         this.ambientGain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 1.0);
-        setTimeout(() => {
-          if (this.ambientSource) this.ambientSource.stop();
-          if (this.lfo) this.lfo.stop();
+        this.ambientStopTimer = setTimeout(() => {
+          try {
+            if (this.ambientSource) {
+              this.ambientSource.stop();
+              this.ambientSource.disconnect();
+              this.ambientSource = null;
+            }
+            if (this.lfo) {
+              this.lfo.stop();
+              this.lfo.disconnect();
+              this.lfo = null;
+            }
+          } catch (e) {}
           this.ambientPlaying = false;
+          this.ambientStopTimer = null;
         }, 1100);
-      } catch (e) {}
+      } catch (e) {
+        this.stopOceanAmbience(true);
+      }
+    } else {
+      this.ambientPlaying = false;
     }
   }
 
@@ -459,4 +520,11 @@ class AudioEngine {
 }
 
 const audio = new AudioEngine();
-window.audioEngine = audio;
+if (typeof window !== 'undefined') {
+  window.audioEngine = audio;
+  window.AudioEngine = AudioEngine;
+}
+if (typeof globalThis !== 'undefined') {
+  globalThis.audioEngine = audio;
+  globalThis.AudioEngine = AudioEngine;
+}
