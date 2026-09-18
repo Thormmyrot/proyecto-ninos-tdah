@@ -272,9 +272,9 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | A-112 | A | DONE | Rediseñar HUD de Ballenas con menor carga cognitiva, jerarquía estructurada en 3 clusters (misión, consigna compacta y controles), targets táctiles >= 48 CSS px y estados :hover/:active/:focus-visible. Verificado con 32/32 tests, build y E2E assertions. | A-111 |
 | A-112C | A | DONE | Corregida la composición compacta del mapa en 1024×768, progreso real en `#mapStars` y aserciones geométricas/visuales contra intersecciones o contenido ficticio. Evidencia y detalle en 6.2. | A-112 |
 | A-113 | A | DONE | Viewport/canvas/safe-area responsive, mapping lógico con DPR, orientación portrait rechazada y listener de resize/orientation integrados; eliminado límite fijo 1920×1080. Verificado con 53/53, build 1.43 MB, prueba DPR y E2E real sin regresiones. | A-102 |
-| A-114 | A | READY | Ampliar E2E y regresión visual: matriz completa, DPR, insets, geometría, touch targets y canvas mapping. | A-113 |
+| A-114 | A | DONE | Matriz E2E landscape completa en 1280×800, 1024×768, 1920×1200, 2560×1600 y 2460×1080; incluye DPR 2, safe-area/orientación, geometría mapa/canvas, backing store lógico y targets >=48 CSS px. Evidencia `artifacts/vertical-slice/responsive_matrix.json`. | A-113 |
 | A-115 | A | DONE | API QA explícita (`getWhaleGameQA`/`engine.qa`) y eventos PointerEvent simulados sobre coordenadas reales del canvas; E2E cubre HIT, COMMISSION, OMISSION y EMPTY_TAP y completa Nivel 1 con `targetGoal` normal de 5. El texto distingue simulación PointerEvent de tacto físico. Ver evidencia 6.8. | A-103 |
-| A-116 | A | READY | Corregir semántica/documentación de onset y conectar motor→telemetría→persistencia con prueba de integración. | A-103 |
+| A-116 | A | DONE | Semántica de onset documentada como timestamp observado por software (visibilidad/interactividad), sin afirmar visibilidad física; integración motor→TelemetryEngine→StorageRepository verificada con persistencia consultable y esquema completo. Ver evidencia 6.9. | A-103 |
 | A-117 | A | DONE | Exportación local JSON/CSV determinista versionada, validador/reimportación, retención/borrado y E2E de portal supervisor cerrado sin PII. | A-101 |
 | A-117B | A | DONE | Contrato determinista y validación/reimportación implementados; `exportedAt` variable eliminado y pruebas 36/36 más E2E de contrato pasan. | A-117 |
 | A-117C | A | DONE | Gesto protegido completo (pulsación 2s y rechazo <2s), descarga real JSON/CSV y re-bloqueo tras reanudar integrados y probados en E2E y suites unitarias (37/37). | A-117B |
@@ -284,7 +284,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | A-119B | A | DONE | Sustituir los tres fondos runtime `HARD_BLOCK_LICENSE` por SVG propios trazables, archivar JPG históricos fuera del payload y conservar dirección visual. Verificado con capturas, 30/30, build 1.39 MB y E2E a 60 FPS. | A-119A |
 | A-120 | A | DONE | Robustecer actualización offline y fallos de recursos; diferenciar estrategia PWA de assets empaquetados en Capacitor. Verificado con 28/28, build y E2E real; SW v1.0.5 aísla y purga caches Neuroaventura antiguas. | A-101B |
 | B-121 | B | DONE | Suite, build y E2E ejecutados e imágenes inspeccionadas. A-112B corrigió la consigna del HUD; la revisión Sol posterior detectó un solapamiento de tarjetas en 1024×768 y progreso ficticio `24 Estrellas`, trasladados a A-112C. | A-112..A-120 |
-| B-122 | B | BLOCKED | Repetir revisión visual/geométrica infantil en toda VS-03 y verificar que mapa, gameplay y resultados no presentan solapamientos, recortes, progreso ficticio ni controles menores de 48×48 CSS px. | A-112C, A-114, A-115 |
+| B-122 | B | READY | Repetir revisión visual/geométrica infantil en toda VS-03 y verificar que mapa, gameplay y resultados no presentan solapamientos, recortes, progreso ficticio ni controles menores de 48×48 CSS px. | A-112C, A-114, A-115 |
 | C-UX | C | BLOCKED | **NOT_APPROVED por Sol (18-09-2026):** la dirección visual, el HUD de Ballenas y la separación niño/supervisor son aptos; el gate reabre tras B-122 porque 1024×768 muestra tarjetas solapadas y todavía no existe evidencia de gameplay en toda VS-03 ni touch representativo. | B-122 |
 
 ### P2 — Capacitor y Android temprano
@@ -413,9 +413,9 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 3. **A-103 (A/Antigravity tester) — DONE:** pruebas deterministas del modelo y outcomes integradas; 52/52 y E2E sin regresiones.
 4. **A-113 (A/Antigravity developer) — DONE:** viewport/canvas/insets responsive y mapping DPR integrados; 53/53 y E2E sin regresiones.
 5. **A-118 (A/Antigravity developer) — DONE:** lifecycle de audio, timers, rAF, visibility y reanudación sobre los seams de A-102; ver evidencia 6.7.
-6. **A-115 (A/Antigravity tester + reviewer) — DONE:** pointer simulado sobre coordenadas reales, cuatro outcomes y Nivel 1 con meta normal; ver evidencia 6.8. **A-116 (A/Antigravity tester + reviewer) — READY:** cadena onset → telemetría → persistencia.
-7. **A-114 (A/Antigravity tester, tras A-113 y preferiblemente A-115):** matriz visual completa, DPR, geometría, targets y mapping con entrada pointer representativa.
-8. **B-122 (B/Luna):** repetir inspección visual/geométrica infantil al completar A-114/A-115; preparar evidencia para C-UX.
+6. **A-115 (A/Antigravity tester + reviewer) — DONE:** pointer simulado sobre coordenadas reales, cuatro outcomes y Nivel 1 con meta normal; ver evidencia 6.8. **A-116 (A/Antigravity tester + reviewer) — DONE:** cadena onset → telemetría → persistencia consultable; ver evidencia 6.9.
+7. **A-114 (A/Antigravity tester, tras A-113 y A-115): DONE:** matriz visual completa, DPR, geometría, targets y mapping con entrada pointer representativa; ver evidencia 6.10.
+8. **B-122 (B/Luna): READY:** repetir inspección visual/geométrica infantil al completar A-114/A-115; preparar evidencia para C-UX.
 9. **B-200 en carril paralelo (B/Luna, solo tras autorización):** instalar/configurar toolchain fuera del workspace y AVD API 31/33/36 sin detener la cola web.
 10. **A-202 → A-203 → A-204 → A-205 → B-206 (A/B/Luna):** completar hardening nativo, automatizar Gradle y smoke/performance API 31/33/36, con Android 13/API 33 explícito.
 11. **C-UX/C-ANDROID → B-301/B-303 → C-VS (Sol):** revisión independiente y gates; no extender estaciones 2–4 antes de C-VS.
@@ -491,6 +491,20 @@ La corrección mínima aprobada es **operativa y reversible**: para A-117C y A-1
 - `npm run build`: **PASS**, 25 archivos, **1.44 MB**. Rendimiento E2E: **60 FPS estimados, 16.66 ms media, 16.7 ms p95** en Chrome desktop.
 - Se corrigió durante la verificación el seam QA del distractor para ubicarlo en agua libre y mantener su posición durante la ventana del PointerEvent, evitando que un Go activo intercepte la comisión.
 - Esta evidencia cubre automatización PointerEvent; no sustituye validación táctil Android/hardware.
+
+### Evidencia A-116 — 18-09-2026
+
+- `npm test`: **64/64**; la prueba de integración ejecuta el motor con reloj determinista, genera un HIT real, deja que `TelemetryEngine` cree el evento y consulta el evento persistido mediante el `StorageRepository` real (fallback localStorage controlado en Node).
+- Se verifican `schemaVersion`, `sessionId`, `outcome=HIT`, `action=TAP`, `onsetTimestamp` observado por software, `tapTimestamp` y `rawReactionTimeMs=420`.
+- La documentación de `TelemetryEngine` distingue explícitamente `onsetObservedAt`/timestamp de software de la visibilidad física del panel y de la latencia del digitalizador, que siguen pendientes para D-LATENCY.
+- No se modificaron reglas clínicas, Android ni contenido.
+
+### Evidencia A-114 — 18-09-2026
+
+- `npm run test:e2e`: **PASS fuera del sandbox con Chrome real**. La matriz recorre 1280×800, 1024×768, 1920×1200, 2560×1600 y 2460×1080 landscape; en cada caso valida cuatro tarjetas del mapa sin solapamientos ni recortes, canvas dentro del viewport y HUD con targets >=48 CSS px.
+- `artifacts/vertical-slice/responsive_matrix.json` conserva geometría y backing store por caso. En 2460×1080 se verifica `reportedDpr=2` y backing 4920×2160; el coordinador relee DPR durante resize para no conservar densidad obsoleta.
+- La barrera portrait 768×1024 continúa activa; el E2E mantiene validación offline y PointerEvent simulado declarado honestamente.
+- `npm test`: **64/64**; `npm run build`: **PASS**, 25 archivos, **1.44 MB**.
 
 ## 7. Estrategia de pruebas requerida
 

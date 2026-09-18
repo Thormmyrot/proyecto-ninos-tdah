@@ -49,6 +49,18 @@
 
   /**
    * Crea un ensayo psicométrico con cálculo sin clamp artificial de TR.
+   *
+   * SEMÁNTICA DE ONSET (Tarea A-116 / Gate VS-04):
+   * onsetTimestamp representa la marca de tiempo del reloj del motor cuando el estímulo
+   * alcanza su condición visible e interactiva dentro del pipeline de la aplicación
+   * (alpha >= 0.05 para Go en superficie, o cruce al viewport para No-Go).
+   * Es la marca temporal observada por el software (onsetObservedAt); no afirma
+   * visibilidad física de fotones en el panel de la pantalla ni latencia del
+   * digitalizador táctil (calibración física externa pendiente en D-LATENCY).
+   *
+   * tapTimestamp es la marca del reloj del motor al procesarse el evento de entrada.
+   * rawReactionTimeMs registra la diferencia directa (tapTimestamp - onsetTimestamp)
+   * observada por la aplicación sin clamping ni filtros artificiales.
    */
   function createTrialEvent(params) {
     const {
@@ -70,7 +82,7 @@
     let outcome = 'UNKNOWN';
 
     if (tapTimestamp != null && onsetTimestamp != null) {
-      // Cálculo directo sin clamping artificial: registra la latencia física real
+      // Cálculo directo sin clamping artificial: latencia observada por la aplicación entre onset motor e input tap
       rawTR = Math.round(tapTimestamp - onsetTimestamp);
     }
 

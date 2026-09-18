@@ -91,7 +91,10 @@ export function handleViewportResize() {
         if (pauseModal) pauseModal.classList.add('show');
       }
     } else {
-      whaleGame.resize();
+      // Releer DPR en cada cambio de viewport: Android/WebView puede cambiar
+      // densidad efectiva al pasar entre ventanas o emulación sin reconstruir el motor.
+      const dpr = Number.isFinite(window.devicePixelRatio) ? window.devicePixelRatio : undefined;
+      whaleGame.resize(undefined, undefined, dpr);
     }
   }
 }

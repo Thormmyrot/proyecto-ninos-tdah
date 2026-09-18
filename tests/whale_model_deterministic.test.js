@@ -31,11 +31,13 @@ globalThis.window = globalThis.window || globalThis;
 // Carga de dependencias del modelo y contratos
 await import('../app_estudiante/js/game_module.js');
 await import('../app_estudiante/js/telemetry_engine.js');
+await import('../app_estudiante/js/storage_repository.js');
 await import('../app_estudiante/js/whale_canvas_engine.js');
 
 const EngineClass = globalThis.WhaleCanvasEngine;
 const WHALE_LEVELS = globalThis.WHALE_LEVELS;
 const TelemetryEngine = globalThis.TelemetryEngine;
+const StorageRepository = globalThis.StorageRepository;
 
 /**
  * Reloj determinista con control explícito de avance.
@@ -1080,6 +1082,56 @@ test('A-103 Telemetría: Registra eventos de ensayo para HIT, COMMISSION, OMISSI
   assert.equal(evtOmiss.stimulusType, 'fluke_dive');
 
   engine.destroy();
+});
+
+test('A-116 Integración real: motor -> TelemetryEngine -> StorageRepository conserva onset observado y persistencia consultable', async () => {
+  const clock = new DeterministicClock(10000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas } = createFakeCanvas(1200, 700);
+  const win = globalThis.window || globalThis;
+  const originalTelemetry = win.TelemetryEngine;
+  const originalStorage = win.StorageRepository;
+  const originalSession = win.sessionState;
+
+  await StorageRepository.clearLocalData();
+  StorageRepository.memoryCache.clear();
+  win.TelemetryEngine = TelemetryEngine;
+  win.StorageRepository = StorageRepository;
+  win.sessionState = { sessionId: 'SES_A116_INTEGRATION' };
+
+  try {
+    const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+    engine.setLevel(1);
+    engine.start();
+    engine.whales.push({
+      id: 'A116_GO_1', x: 300, y: 300, scale: 1, z: 0.8,
+      isPreBreach: false, hitCaptured: false, onsetTimestamp: 10000,
+      progress: 0.2, behavior: 'breach'
+    });
+
+    clock.set(10420);
+    const result = engine.processTapAt(300, 300);
+    assert.equal(result.type, 'hit');
+
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const persisted = await StorageRepository.getAllEvents('SES_A116_INTEGRATION');
+    assert.equal(persisted.length, 1, 'El evento del motor debe ser consultable desde el repositorio real');
+    assert.equal(persisted[0].schemaVersion, '1.0.0');
+    assert.equal(persisted[0].outcome, 'HIT');
+    assert.equal(persisted[0].action, 'TAP');
+    assert.equal(persisted[0].onsetTimestamp, 10000, 'onset debe ser el timestamp observado por el motor');
+    assert.equal(persisted[0].tapTimestamp, 10420);
+    assert.equal(persisted[0].rawReactionTimeMs, 420);
+    assert.equal(persisted[0].sessionId, 'SES_A116_INTEGRATION');
+    engine.destroy();
+  } finally {
+    win.TelemetryEngine = originalTelemetry;
+    win.StorageRepository = originalStorage;
+    win.sessionState = originalSession;
+    await StorageRepository.clearLocalData();
+    StorageRepository.memoryCache.clear();
+  }
 });
 
 // ============================================================================
