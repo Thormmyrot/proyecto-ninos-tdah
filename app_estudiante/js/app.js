@@ -109,9 +109,33 @@ export function initApp() {
 }
 
 /**
- * Registro Seguro de Service Worker (PWA Offline / Capacitor Web Foundation).
+ * Detecta si la aplicación se ejecuta dentro del contenedor nativo de Capacitor.
+ * En Capacitor, los assets de dist/ se sirven directamente desde el paquete local
+ * de la APK/WebView con latencia cero y persistencia nativa, por lo que el Service Worker
+ * no es requerido ni debe interferir con el WebViewAssetLoader.
+ * @returns {boolean}
+ */
+export function isCapacitorNativePlatform() {
+  if (typeof window === 'undefined') return false;
+  if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function') {
+    return window.Capacitor.isNativePlatform();
+  }
+  if (typeof location !== 'undefined') {
+    return location.protocol === 'capacitor:' || location.protocol === 'ionic:';
+  }
+  return false;
+}
+
+/**
+ * Registro Seguro de Service Worker (PWA Offline).
+ * Omite deliberadamente el registro en entornos Capacitor nativos para evitar conflictos de caché.
  */
 export function registerServiceWorker() {
+  if (isCapacitorNativePlatform()) {
+    console.log('[Platform] Entorno nativo Capacitor detectado: assets empaquetados en APK; Service Worker no requerido.');
+    return;
+  }
+
   const isSecure = (typeof window !== 'undefined' && window.isSecureContext) ||
     (typeof location !== 'undefined' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1'));
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && isSecure) {

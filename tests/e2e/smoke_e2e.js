@@ -95,7 +95,9 @@ try {
   const resSW = await fetchUrl('/sw.js');
   assert.equal(resSW.status, 200);
   assert.equal(resSW.headers['cache-control'], 'no-cache, no-store, must-revalidate');
-  assert.match(resSW.body, /neuroaventura-shell-v1\.0\.4/);
+  assert.match(resSW.body, /neuroaventura-shell-v1\.0\.5/);
+  assert.ok(resSW.body.includes('X-Neuroaventura-Offline'), 'sw.js debe definir fallback offline para imagenes');
+  assert.ok(resSW.body.includes('caches.open(CACHE_VERSION)'), 'sw.js debe aislar busquedas por version');
 
   const resManifest = await fetchUrl('/manifest.json');
   assert.equal(resManifest.status, 200);

@@ -161,7 +161,7 @@ app_estudiante/
 
 ## 8. EVIDENCIA DEL CHECKPOINT DE VERTICAL SLICE (17-09-2026)
 
-- `npm test`: **25/25 pruebas aprobadas**. Cubre telemetría, agregación de métricas, persistencia, deduplicación, progresión, aislamiento de datos por perfil anónimo, contratos modulares, cleanup de timers y precache del Service Worker.
+- `npm test`: **28/28 pruebas aprobadas**. Cubre telemetría, agregación de métricas, persistencia, deduplicación, progresión, aislamiento de datos por perfil anónimo, contratos modulares, cleanup de timers, precache del Service Worker y separación PWA/Capacitor.
 - `npm run build`: **aprobado**, 24 archivos y 3.65 MB total, sin dependencias runtime externas.
 - `npm run test:e2e`: **aprobado con Chrome real fuera del sandbox**. Recorre mediante eventos táctiles splash ➔ perfil ➔ narrativa ➔ mapa ➔ juego ➔ resultado ➔ mapa; valida 1280×800, 1024×768, barrera 768×1024 y recarga offline mediante Service Worker.
 - Evidencia visual: nueve capturas auténticas en `artifacts/vertical-slice/`. La prueba usa staging y conserva el último conjunto válido si Chrome no puede iniciarse.

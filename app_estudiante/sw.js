@@ -1,10 +1,19 @@
 /**
- * Neuroaventura Service Worker - v1.0.4
- * Estrategia Cache-First con separación estricta entre Core Shell obligatorio
- * y Assets Opcionales. Garantiza operación 100% offline para PWA y base Capacitor.
+ * Neuroaventura Service Worker - v1.0.5
+ *
+ * ARQUITECTURA DE RECURSOS Y SEPARACIÓN DE ENTORNOS:
+ * 1. Entorno PWA Web (Navegador móvil o de escritorio):
+ *    - Gestiona el cacheo offline del Core Shell y assets opcionales.
+ *    - Invalidación atómica por CACHE_VERSION para garantizar que nunca se mezclen
+ *      módulos ES obsoletos con versiones nuevas del código.
+ * 2. Entorno Nativo Capacitor (Android APK / WebView local):
+ *    - Los assets de dist/ se empaquetan dentro de la APK (android_asset/public).
+ *    - La disponibilidad offline está garantizada de forma nativa por el empaquetado APK.
+ *    - El Service Worker no es un requisito en Capacitor y no debe interferir con
+ *      la carga local del WebViewAssetLoader nativo.
  */
 
-const CACHE_VERSION = 'neuroaventura-shell-v1.0.4';
+const CACHE_VERSION = 'neuroaventura-shell-v1.0.5';
 
 // CORE SHELL OBLIGATORIO: Si alguno falla, la instalación falla para no declarar falso éxito
 const CORE_SHELL_ASSETS = [
@@ -44,7 +53,7 @@ self.addEventListener('install', (event) => {
       // 1. Precarga atómica del shell obligatorio
       await cache.addAll(CORE_SHELL_ASSETS);
 
-      // 2. Precarga oportunista de assets complementarios
+      // 2. Precarga oportunista de assets complementarios (sin bloquear instalacion si alguno falta)
       await Promise.allSettled(
         OPTIONAL_ASSETS.map((asset) =>
           cache.add(asset).catch((err) => {
@@ -61,7 +70,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys
-          .filter((key) => key !== CACHE_VERSION)
+          .filter((key) => key.startsWith('neuroaventura-') && key !== CACHE_VERSION)
           .map((key) => {
             console.log(`[SW] Purgando cache obsoleto: ${key}`);
             return caches.delete(key);
@@ -84,39 +93,57 @@ self.addEventListener('fetch', (event) => {
   const isSameOrigin = url.origin === self.location.origin;
 
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
+    caches.open(CACHE_VERSION).then(async (cache) => {
+      // 1. Búsqueda estricta dentro de la versión de caché activa
+      const cachedResponse = await cache.match(event.request);
       if (cachedResponse) {
-        // Cache Hit: Retornar de inmediato para latencia mínima
         return cachedResponse;
       }
 
-      // Si no está en cache, fetch en red
-      return fetch(event.request)
-        .then((networkResponse) => {
-          // Solo cachear respuestas exitosas de mismo origen
-          if (
-            networkResponse &&
-            networkResponse.status === 200 &&
-            networkResponse.type === 'basic' &&
-            isSameOrigin
-          ) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_VERSION).then((cache) => {
-              cache.put(event.request, responseClone);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(() => {
-          // Fallback para navegación de página
-          if (event.request.mode === 'navigate') {
-            return caches.match('./index.html');
-          }
-          return new Response('Offline - recurso no disponible', {
-            status: 503,
-            statusText: 'Service Unavailable (Offline)'
-          });
+      // 2. Si no está en caché, intentar red
+      try {
+        const networkResponse = await fetch(event.request);
+        if (
+          networkResponse &&
+          networkResponse.status === 200 &&
+          networkResponse.type === 'basic' &&
+          isSameOrigin
+        ) {
+          cache.put(event.request, networkResponse.clone());
+        }
+        return networkResponse;
+      } catch (_err) {
+        // 3. Manejo de fallos en modo offline controlado
+        if (event.request.mode === 'navigate') {
+          const fallbackPage = await cache.match('./index.html') || await cache.match('./');
+          if (fallbackPage) return fallbackPage;
+        }
+
+        // Fallback gráfico para imágenes opcionales no cacheadas
+        if (
+          event.request.destination === 'image' ||
+          /\.(png|jpg|jpeg|svg|webp|ico)$/i.test(url.pathname)
+        ) {
+          return new Response(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="#f1f5f9"/><text x="50" y="55" font-size="11" text-anchor="middle" fill="#94a3b8">Offline</text></svg>',
+            {
+              status: 200,
+              statusText: 'OK (Offline Placeholder)',
+              headers: {
+                'Content-Type': 'image/svg+xml; charset=utf-8',
+                'X-Neuroaventura-Offline': 'placeholder'
+              }
+            }
+          );
+        }
+
+        // Fallback genérico con código 503 controlado
+        return new Response('Offline - recurso no disponible', {
+          status: 503,
+          statusText: 'Service Unavailable (Offline)',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         });
+      }
     })
   );
 });

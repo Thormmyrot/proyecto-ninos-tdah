@@ -198,13 +198,95 @@ test('A-101B: Polaroids aisladas por perfil de estudiante y clearStudentWhaleSes
   assert.deepEqual(polaroids2, {}, 'NINO_02 debe tener su propio almacén de polaroids');
 });
 
-test('A-101B: Service Worker precachea los 4 modulos ES nuevos (CORE_SHELL_ASSETS)', () => {
+test('A-101B / A-120: Service Worker precachea los 4 modulos ES nuevos (CORE_SHELL_ASSETS) y gestiona version v1.0.5', () => {
   const swPath = path.resolve(ROOT_DIR, 'app_estudiante', 'sw.js');
   const swContent = fs.readFileSync(swPath, 'utf8');
 
-  assert.ok(swContent.includes('neuroaventura-shell-v1.0.4'), 'sw.js debe incrementar version a v1.0.4');
+  assert.ok(swContent.includes('neuroaventura-shell-v1.0.5'), 'sw.js debe incrementar version a v1.0.5');
   assert.ok(swContent.includes("'./js/navigation.js'"), 'sw.js debe precachear navigation.js');
   assert.ok(swContent.includes("'./js/whale_game_coordinator.js'"), 'sw.js debe precachear whale_game_coordinator.js');
   assert.ok(swContent.includes("'./js/field_journal.js'"), 'sw.js debe precachear field_journal.js');
   assert.ok(swContent.includes("'./js/calibration_controller.js'"), 'sw.js debe precachear calibration_controller.js');
+});
+
+test('A-120: Deteccion de plataforma nativa Capacitor vs PWA Web (isCapacitorNativePlatform)', () => {
+  assert.equal(typeof app.isCapacitorNativePlatform, 'function');
+
+  // Caso 1: Capacitor nativo detectado via window.Capacitor.isNativePlatform()
+  globalThis.window = globalThis.window || {};
+  globalThis.window.Capacitor = { isNativePlatform: () => true };
+  assert.equal(app.isCapacitorNativePlatform(), true, 'Debe retornar true si Capacitor.isNativePlatform() es true');
+
+  // Caso 2: Capacitor no nativo (p.ej. Capacitor en navegador web)
+  globalThis.window.Capacitor = { isNativePlatform: () => false };
+  globalThis.location = { protocol: 'http:' };
+  assert.equal(app.isCapacitorNativePlatform(), false, 'Debe retornar false si Capacitor.isNativePlatform() es false');
+
+  // Caso 3: Protocolo capacitor: o ionic: sin objeto Capacitor inicializado
+  delete globalThis.window.Capacitor;
+  globalThis.location = { protocol: 'capacitor:' };
+  assert.equal(app.isCapacitorNativePlatform(), true, 'Debe retornar true si protocol es capacitor:');
+  globalThis.location = { protocol: 'ionic:' };
+  assert.equal(app.isCapacitorNativePlatform(), true, 'Debe retornar true si protocol es ionic:');
+
+  // Caso 4: Navegador web estandar (http/https)
+  globalThis.location = { protocol: 'https:' };
+  assert.equal(app.isCapacitorNativePlatform(), false, 'Debe retornar false en contexto web https estandar');
+});
+
+test('A-120: registerServiceWorker omite registro en entorno nativo Capacitor', () => {
+  assert.equal(typeof app.registerServiceWorker, 'function');
+
+  let registerCalled = false;
+  globalThis.window = {
+    isSecureContext: true,
+    addEventListener: (_event, cb) => cb(),
+    Capacitor: { isNativePlatform: () => true }
+  };
+  globalThis.location = { hostname: 'localhost', protocol: 'http:' };
+
+  const originalSW = Object.getOwnPropertyDescriptor(globalThis.navigator, 'serviceWorker');
+  Object.defineProperty(globalThis.navigator, 'serviceWorker', {
+    value: {
+      register: () => {
+        registerCalled = true;
+        return Promise.resolve({ scope: '/' });
+      }
+    },
+    configurable: true,
+    writable: true
+  });
+
+  try {
+    app.registerServiceWorker();
+    assert.equal(registerCalled, false, 'En entorno nativo Capacitor, NO debe registrarse el Service Worker');
+
+    // Restaurar a entorno web estandar
+    delete globalThis.window.Capacitor;
+    app.registerServiceWorker();
+    assert.equal(registerCalled, true, 'En entorno web estandar, SI debe registrarse el Service Worker');
+  } finally {
+    if (originalSW) {
+      Object.defineProperty(globalThis.navigator, 'serviceWorker', originalSW);
+    } else {
+      delete globalThis.navigator.serviceWorker;
+    }
+  }
+});
+
+test('A-120: Service Worker provee aislamiento de version y fallback offline para imagenes', () => {
+  const swPath = path.resolve(ROOT_DIR, 'app_estudiante', 'sw.js');
+  const swContent = fs.readFileSync(swPath, 'utf8');
+
+  // 1. Purga con filtro de prefijo para evitar colisiones
+  assert.ok(swContent.includes("key.startsWith('neuroaventura-') && key !== CACHE_VERSION"),
+    'activate debe purgar versiones neuroaventura-* obsoletas');
+
+  // 2. Busqueda aislada en caches.open(CACHE_VERSION)
+  assert.ok(swContent.includes('caches.open(CACHE_VERSION).then(async (cache) => {'),
+    'fetch debe aislar busquedas estrictamente a la CACHE_VERSION activa');
+
+  // 3. Fallback grafico SVG offline para imagenes
+  assert.ok(swContent.includes("'X-Neuroaventura-Offline': 'placeholder'"),
+    'fetch debe responder con placeholder SVG y cabecera X-Neuroaventura-Offline para imagenes');
 });

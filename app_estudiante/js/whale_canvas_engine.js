@@ -202,6 +202,9 @@ class WhaleCanvasEngine {
     this.bgImage.onload = () => {
       this.bgLoaded = true;
     };
+    this.bgImage.onerror = () => {
+      this.bgLoaded = false;
+    };
     this.bgImage.src = 'assets/whale_boat_open_sea_bg.jpg';
 
     // Sprite ilustrado de producción. El modelado procedural se conserva como
@@ -216,6 +219,9 @@ class WhaleCanvasEngine {
       const sprite = new Image();
       sprite.onload = () => {
         this.whaleSprites[pose] = sprite;
+      };
+      sprite.onerror = () => {
+        delete this.whaleSprites[pose];
       };
       sprite.src = src;
     });
