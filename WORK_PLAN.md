@@ -275,7 +275,8 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | A-114 | A | BLOCKED | Ampliar E2E y regresión visual: matriz completa, DPR, insets, geometría, touch targets y canvas mapping. | A-113 |
 | A-115 | A | BLOCKED | Sustituir el atajo E2E global/teclado por una API de QA explícita y eventos pointer sobre coordenadas reales; cubrir HIT, COMMISSION, OMISSION y EMPTY_TAP, y completar al menos un nivel con su `targetGoal` normal. El E2E no puede anunciar “táctil real” mientras use barra espaciadora. | A-103 |
 | A-116 | A | BLOCKED | Corregir semántica/documentación de onset y conectar motor→telemetría→persistencia con prueba de integración. | A-103 |
-| A-117 | A | DONE | Exportación local JSON/CSV versionada, schema, aviso de fallo y política de retención/borrado sin PII implementados; acciones protegidas de supervisor y pruebas 35/35. | A-101 |
+| A-117 | A | IN_PROGRESS | Exportación local JSON/CSV versionada, aviso de fallo y política de retención/borrado implementados en la base; todavía no satisface VS-05 porque el JSON contiene `exportedAt` variable y falta validador/reimportación y E2E de las acciones protegidas. | A-101 |
+| A-117B | A | READY | Completar contrato de exportación determinista y validable: separar metadatos de ejecución, validar schema al exportar/importar, cubrir JSON/CSV y acciones supervisoras con E2E, y demostrar ausencia de PII. | A-117 |
 | A-118 | A | BLOCKED | Implementar lifecycle robusto para audio, timers, rAF, visibility y reanudación; añadir pruebas. | A-102 |
 | A-119 | A | DONE | Auditar assets runtime, históricos y documentales; registrar procedencia, licencia, dimensiones, peso, uso y remediación en `artifacts/audit/ASSET_INVENTORY.md`. | — |
 | A-119A | A | DONE | Retirar del payload productivo los cuatro mockups inertes (`ambulance_gameplay.jpg`, `animals_gameplay.jpg`, `aquarium_gameplay.jpg`, `whale_watching_gameplay.jpg`) y sus entradas de precache, preservando copia histórica recuperable fuera de `app_estudiante/assets/`. Verificar build, tamaño y offline. | A-119 |
@@ -366,7 +367,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 2. A-112C/A-113/A-114: cero solapamientos/recortes y coordenadas canvas correctas en toda VS-03, DPR e insets; incluir gameplay, no solo el mapa, en 1024×768 y 2460×1080.
 3. A-115: eventos pointer reales y nivel normal; corregir el texto de salida del E2E para que describa exactamente lo probado.
 4. A-116: onset descrito honestamente y prueba motor→telemetría→IndexedDB; no afirmar visibilidad física exacta.
-5. A-117/A-118: exportación/retención/borrado sin PII y lifecycle completo para audio, timers, rAF, visibility y resume.
+5. A-117/A-117B/A-118: exportación determinista/validable, retención/borrado sin PII y lifecycle completo para audio, timers, rAF, visibility y resume.
 6. A-202..A-206: APK debug reproducible, manifest efectivo y smoke/performance en emuladores API 31, 33 y 36, incluido cold start offline.
 7. VS-08: mediciones de 2 minutos en navegador, 5 minutos por emulador y 20 minutos automatizados sin crecimiento sostenido de memoria ni recursos acumulados.
 8. B-301/B-303: matriz VS-01..VS-10 en verde y reproducción desde checkout limpio. La tablet y la latencia física continúan en D-* y no bloquean este gate.
@@ -383,19 +384,59 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 
 ## 6.2 EjecuciÃ³n post-gate Sol — A-112C
 
+- **A-112C: DONE (18-09-2026).** El mapa compacto ahora usa cuatro cuadrantes responsive con overrides explícitos sobre los estilos inline históricos; las cuatro tarjetas quedan dentro del viewport 1024×768 sin intersecciones. El indicador `#mapStars` parte de cero y se sincroniza con `window.sessionState.totalStars` en `refreshMapCircuit()`, eliminando el progreso ficticio `24 Estrellas`.
+- Evidencia reproducida: `npm test` **33/33**, `npm run build` **1.40 MB**, `npm run test:e2e` **PASS** con Chrome real, rendimiento **60 FPS estimados / 16.67 ms media / 16.7 ms p95**, aserciones E2E de cuatro tarjetas, límites y ausencia de solapamiento, y captura `artifacts/vertical-slice/08_compact_1024x768.png` inspeccionada manualmente.
+- **B-122 permanece BLOCKED**: el mapa compacto ya no bloquea, pero la matriz VS-03 completa, gameplay en resoluciones adicionales y entrada pointer real siguen dependiendo de A-113/A-114/A-115.
+- La delegación A-102 a Antigravity fue rechazada por la política de seguridad del entorno antes de ejecutar el comando; no se consideró `SUCCESS` ni se exportó código. A-102 queda READY para la próxima ejecución autorizada y no se altera la arquitectura aprobada.
+
 ## 6.3 EjecuciÃ³n post-gate Sol — A-117 y A-202
 
-- **A-117: DONE (18-09-2026).** `StorageRepository` ahora expone exportaciÃ³n local JSON/CSV versionada (`neuroaventura.export.v1`), filtrable por sesiÃ³n, con polÃ­tica explÃ­cita de retenciÃ³n sin borrado automÃ¡tico, resultado controlado ante fallos y borrado local supervisor. El portal protegido incluye acciones de exportaciÃ³n y borrado. Evidencia: pruebas 35/35 y build 1.41 MB.
+- **A-117: BASE_IMPLEMENTED / A-117B_PENDING.** `StorageRepository` expone exportaciÃ³n local JSON/CSV versionada (`neuroaventura.export.v1`), polÃ­tica explÃ­cita de retenciÃ³n sin borrado automÃ¡tico, resultado controlado ante fallos y borrado local supervisor. Falta cerrar determinismo, validaciÃ³n/reimportaciÃ³n y E2E del portal; por eso no se considera gate completo.
 - **A-202: HARDENING_DONE / BUILD_PENDING.** Capacitor SystemBars queda configurado con insets CSS, `viewport-fit=cover`, barras visibles y animaciÃ³n desactivada; el manifest desactiva `allowBackup` para no extraer datos locales infantiles; `npm run build`, pruebas y `npx cap sync android` pasan. La verificaciÃ³n del manifest fusionado y Gradle sigue pendiente de B-200 (JDK/SDK ausentes).
 - **B-200: BLOCKED_ENVIRONMENT.** El host sigue sin JDK 21, `JAVA_HOME`, Android SDK, `adb` y emulador. No se instalaron herramientas ni se modificÃ³ el producto para simularlas. El pipeline API 31/33/36 queda pendiente de un entorno Android autorizado.
 - La captura compacta y el E2E fueron regenerados tras estos cambios; la inspecciÃ³n visual sigue mostrando el mapa 1024Ã—768 sin solapamientos. A-102/A-103, A-113/A-115/A-118 y la matriz Android continÃºan bloqueando C-VS.
 
-## 7. Estrategia de pruebas requerida
+## 6.4 Gate estratégico de ejecución — 18-09-2026
 
-- **A-112C: DONE (18-09-2026).** El mapa compacto ahora usa cuatro cuadrantes responsive con overrides explÃ­citos sobre los estilos inline histÃ³ricos; las cuatro tarjetas quedan dentro del viewport 1024Ã—768 sin intersecciones. El indicador `#mapStars` parte de cero y se sincroniza con `window.sessionState.totalStars` en `refreshMapCircuit()`, eliminando el progreso ficticio `24 Estrellas`.
-- Evidencia reproducida: `npm test` **33/33**, `npm run build` **1.40 MB**, `npm run test:e2e` **PASS** con Chrome real, rendimiento **60 FPS estimados / 16.67 ms media / 16.7 ms p95**, aserciones E2E de cuatro tarjetas, límites y ausencia de solapamiento, y captura `artifacts/vertical-slice/08_compact_1024x768.png` inspeccionada manualmente.
-- **B-122 permanece BLOCKED**: el mapa compacto ya no bloquea, pero la matriz VS-03 completa, gameplay en resoluciones adicionales y entrada pointer real siguen dependiendo de A-113/A-114/A-115.
-- La delegaciÃ³n A-102 a Antigravity fue rechazada por la polÃ­tica de seguridad del entorno antes de ejecutar el comando; no se considerÃ³ `SUCCESS` ni se exportÃ³ cÃ³digo. A-102 queda READY para la prÃ³xima ejecuciÃ³n autorizada y no se altera la arquitectura aprobada.
+### Decisión sobre bloqueos reales de C-VS
+
+- **Bloquean directamente:** A-102/A-103 (contrato y determinismo del motor), A-113/A-114 (viewport, DPR, safe-area y matriz visual), A-115 (pointer testing y nivel con meta normal), A-118 (lifecycle), A-117B (VS-05 completo), y la cadena B-200 → A-202/A-203/A-204 → B-206 → C-ANDROID. C-VS exige C-UX y C-ANDROID además de VS-01..VS-10; por tanto no basta con que el flujo web siga funcionando.
+- **A-202 no es un bloqueo de diseño:** su hardening está implementado y sincronizado, pero sigue abierto hasta inspeccionar manifest fusionado y Gradle en un entorno con JDK/SDK. B-200 es un bloqueo de evidencia Android, no de la aplicación web.
+- **A-117 se reabre parcialmente:** la implementación base es útil, pero VS-05 exige exportación determinista, validación/reimportación y evidencia de la ruta de supervisor. A-117B queda antes de B-301.
+- **No bloquean C-VS:** D-TECNO, D-TABLET y D-LATENCY son gates físicos posteriores; la falta de tablet no justifica detener la ejecución web/emulada.
+
+### Orden óptimo y dependencias
+
+1. **B-200 (B/Luna):** preparar JDK 21, SDK, platform-tools, emulator, build-tools y AVD API 31/33/36; si el host no permite instalación, documentar el entorno alternativo autorizado sin tocar el producto.
+2. **A-102 (A/Antigravity developer + reviewer):** crear seams `GameModule`, clock/RNG/scheduler inyectables y lifecycle del motor sin cambiar la dirección visual.
+3. **A-103 (A/Antigravity tester):** pruebas deterministas del modelo y outcomes; su salida desbloquea A-115, A-116 y A-118.
+4. **A-113 y A-118 (A/Antigravity developer, en paralelo tras A-102):** unificar viewport/canvas/insets y cerrar pause/background/visibility/rAF/audio.
+5. **A-115 y A-116 (A/Antigravity tester + reviewer):** pointer real, escenarios HIT/COMMISSION/OMISSION/EMPTY_TAP, nivel normal y cadena onset → telemetría → persistencia.
+6. **A-114 (A/Antigravity tester):** matriz visual completa, DPR, geometría, targets y mapping, usando los contratos estabilizados.
+7. **A-117B (A/Antigravity developer/tester):** cerrar determinismo, schema y E2E del portal supervisor.
+8. **A-202 → A-203 → A-204 → B-206 (A/B/Luna):** validar hardening nativo, automatizar Gradle y smoke API 31/33/36, con Android 13/API 33 explícito.
+9. **B-122 → C-UX/C-ANDROID → B-301/B-303 → C-VS (Sol):** revisión independiente y gates; no extender estaciones 2–4 antes de C-VS.
+
+### Clasificación de ejecución
+
+- **Antigravity:** A-102, A-103, A-113, A-114, A-115, A-116, A-117B y A-118, cada una con diff pequeño, pruebas y revisión independiente.
+- **Luna:** B-200 como coordinación de toolchain, ejecución de suites, inspección de diffs/evidencias, cap sync, Gradle disponible y actualización del plan. Luna no autoaprueba C-UX, C-ANDROID ni C-VS.
+- **Sol:** decisiones de aceptación C-UX/C-ANDROID/C-VS, cualquier cambio de contrato `GameModule` que afecte arquitectura y resolución de defectos altos persistentes.
+- **Hardware:** únicamente D-TECNO, D-TABLET, D-LATENCY y D-PILOT.
+
+### Resolución segura de la delegación Antigravity
+
+El rechazo de `agy` fue una protección correcta: el payload contenía contexto de repositorio para un servicio externo no verificado. No se debe desactivar el sandbox, usar `--dangerously-skip-permissions`, enviar el repositorio completo ni probar rutas alternativas opacas.
+
+La vía aprobada es **operativa, no arquitectónica**: solicitar al administrador del entorno una allowlist/conector Antigravity verificado para este workspace, con consentimiento explícito de exportación acotada; enviar únicamente objetivo, archivos necesarios y criterios, sin secretos, PII, `.git`, `node_modules`, artefactos ni datos clínicos; registrar proveedor, alcance y resultado. Hasta que esa allowlist exista, Luna puede ejecutar tareas B y cambios A pequeños y reversibles localmente, pero A-102 no debe fingirse como delegado ni marcarse SUCCESS.
+
+### Problemas estratégicos adicionales detectados
+
+- `PROJECT_CONTEXT.md` conserva afirmaciones históricas de 32 tests, exportación pendiente y `allowBackup=true`; no contradice la arquitectura, pero debe actualizarse en el próximo checkpoint documental para no contaminar futuras decisiones.
+- La evidencia E2E existente sigue describiendo “flujo táctil real” aunque completa por teclado y reduce `targetGoal`; A-115 debe corregir texto y método antes de usarla como evidencia de VS-01.
+- La evidencia actual de 60 FPS es Chrome headless de escritorio; no es evidencia Android ni autoriza C-ANDROID.
+
+## 7. Estrategia de pruebas requerida
 
 ### Unitarias
 
