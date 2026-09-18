@@ -212,10 +212,10 @@
             <span style="color: #f59e0b;">⭐⭐⭐</span>
           </div>
 
-          <!-- Indicador y Selector del Nivel Actual (1 al 5) -->
-          <button class="hud-pill hud-level-pill" id="hudWhaleLevelBadge" style="cursor: pointer; border: 2px solid #bae6fd; outline: none; font-family: inherit; font-size: 14.5px;" title="Toca para elegir nivel de expedición">
-            🌊 Nivel 1: Aguas Mansas ▾
-          </button>
+          <!-- Indicador Informativo del Nivel Actual (1 al 5) - Modo infantil sin selector libre expuesto -->
+          <div class="hud-pill hud-level-pill" id="hudWhaleLevelBadge" style="border: 2px solid #bae6fd; font-family: inherit; font-size: 14.5px; user-select: none;" title="Nivel de expedición actual">
+            🌊 Nivel 1: Aguas Mansas
+          </div>
 
           <!-- Progreso de Fotos de la Meta del Nivel -->
           <div class="hud-pill" style="color: #0284c7;" id="hudWhaleGoalProgress">
@@ -239,11 +239,6 @@
         </div>
 
         <div style="display: flex; gap: 8px; align-items: center;">
-          <!-- Botón Panel de Calibración Docente / Experimental -->
-          <button class="hud-pill" id="btnOpenCalibration" style="cursor: pointer; background: #ede9fe; border-color: #c4b5fd; color: #6d28d9; font-weight: 700; gap: 5px;" title="Calibrar Parámetros y Frecuencias del Juego">
-            ⚙️ Calibrar
-          </button>
-
           <!-- Botón de Pausa -->
           <button class="hud-pill" id="btnPauseGame" style="cursor: pointer; background: #fef3c7; border-color: #fde047; color: #92400e; font-weight: 700; gap: 6px;" title="Pausar Expedición">
             ⏸️ Pausa
@@ -412,6 +407,22 @@
           <button class="btn-secondary" id="btnExitPauseToMap" style="justify-content: center; font-size: 15px; padding: 12px; background: #fee2e2; color: #b91c1c; border-color: #fca5a5;">
             🗺️ Regresar al Mapa de la Isla
           </button>
+        </div>
+
+        <!-- Portal Supervisor / Docente (A-111: Protegido contra toques infantiles accidentales) -->
+        <div class="supervisor-gate-container" id="supervisorGateContainer">
+          <button class="btn-supervisor-gate" id="btnSupervisorGate" type="button" title="Acceso protegido para docentes e investigadores">
+            <span id="supervisorGateIcon">🔒</span>
+            <span id="supervisorGateText">Zona Docente (Mantén presionado 2s)</span>
+          </button>
+          <div class="supervisor-actions-panel" id="supervisorActionsPanel">
+            <button class="btn-secondary" id="btnOpenCalibration" style="font-size: 13px; padding: 10px 16px; background: #ede9fe; border-color: #c4b5fd; color: #6d28d9; font-weight: 700; gap: 6px;">
+              ⚙️ Calibrar Parámetros
+            </button>
+            <button class="btn-secondary" id="btnOpenLevelSelect" style="font-size: 13px; padding: 10px 16px; background: #f0f9ff; border-color: #bae6fd; color: #0369a1; font-weight: 700; gap: 6px;">
+              🗺️ Selector de Nivel
+            </button>
+          </div>
         </div>
       </div>
     </div>

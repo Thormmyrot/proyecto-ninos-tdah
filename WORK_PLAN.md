@@ -55,7 +55,7 @@ Fortalezas verificadas:
 
 Defectos que impiden aprobarla:
 
-1. El HUD de juego está sobrecargado y expone `Calibrar`, selector de nivel y otros controles de adulto al niño.
+1. El HUD base conserva una carga visual que requiere la iteración A-112, pero A-111 ya retiró `Calibrar` y el selector libre del flujo infantil activo y los protegió en el portal supervisor de pausa.
 2. La evidencia E2E actual es un smoke test: reduce `targetGoal` a 1 modificando el objeto global y finaliza con teclado; no demuestra captura táctil real, comisiones, omisiones ni un nivel completo con configuración normal.
 3. Solo se prueban 1280×800 y 1024×768 en landscape; faltan 1920×1200, 2560×1600, 2460×1080, densidades múltiples, safe areas y geometría anti-solapamiento.
 4. El canvas usa `window.innerWidth/innerHeight`, mientras el shell limita el viewport a 1920×1080. A resoluciones mayores puede existir desacople entre coordenadas visuales, canvas y área útil.
@@ -68,8 +68,8 @@ Defectos que impiden aprobarla:
 
 ### 2.3 Evidencia automatizada reproducida en este checkpoint
 
-- `npm test`: **28/28** pruebas aprobadas tras A-120.
-- `npm run build`: **aprobado**, 24 archivos, 3.65 MB total, cero dependencias runtime externas.
+- `npm test`: **30/30** pruebas aprobadas tras A-111.
+- `npm run build`: **aprobado**, 24 archivos, 3.66 MB total, cero dependencias runtime externas.
 - `npm run test:e2e`: **aprobado** con Chrome real; baseline de escritorio 120 frames, media 16.67 ms, p95 16.7 ms, max 16.8 ms, 60 FPS estimados (Chrome headless de escritorio; no sustituye la validación en Android ni hardware físico).
 - Capturas inspeccionadas: onboarding, mapa, gameplay, resultado, 1024×768 y barrera portrait.
 - La evidencia confirma ejecución y ausencia de fallos básicos; no satisface por sí sola los gates profesionales de las secciones 5 y 6.
@@ -268,8 +268,8 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 
 | ID | Clase | Estado | Tarea y salida verificable | Depende de |
 |---|---|---|---|---|
-| A-111 | A | READY | Separar interfaz infantil y consola de supervisor; retirar calibración/selector clínico del HUD del niño y prevenir acceso accidental. | A-101 |
-| A-112 | A | BLOCKED | Rediseñar HUD de Ballenas con menor carga cognitiva, jerarquía estable y estados de control completos. | A-111 |
+| A-111 | A | DONE | Separar interfaz infantil y consola de supervisor; retirar calibración/selector clínico del HUD del niño y prevenir acceso accidental. Portal protegido por pulsación mantenida, reset al salir y E2E/30 pruebas verificadas. | A-101 |
+| A-112 | A | READY | Rediseñar HUD de Ballenas con menor carga cognitiva, jerarquía estable y estados de control completos. | A-111 |
 | A-113 | A | BLOCKED | Unificar viewport/canvas/safe-area, eliminar desacople 1920×1080 y soportar la matriz VS-03 sin diseño específico para TECNO. | A-102 |
 | A-114 | A | BLOCKED | Ampliar E2E y regresión visual: matriz completa, DPR, insets, geometría, touch targets y canvas mapping. | A-113 |
 | A-115 | A | BLOCKED | Sustituir el atajo E2E global/teclado por API de QA explícita y captura pointer real; cubrir resultados correctos e incorrectos. | A-103 |

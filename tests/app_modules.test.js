@@ -290,3 +290,86 @@ test('A-120: Service Worker provee aislamiento de version y fallback offline par
   assert.ok(swContent.includes("'X-Neuroaventura-Offline': 'placeholder'"),
     'fetch debe responder con placeholder SVG y cabecera X-Neuroaventura-Offline para imagenes');
 });
+
+test('A-111: Separacion UX Infantil vs Supervisor - Retiro de controles adultos del HUD visible', () => {
+  const htmlPath = path.resolve(ROOT_DIR, 'app_estudiante', 'index.html');
+  const htmlContent = fs.readFileSync(htmlPath, 'utf8');
+
+  // 1. Extraer bloque de .game-top-hud
+  const hudMatch = htmlContent.match(/<div class="game-top-hud">([\s\S]*?)<\/div>\s*<!-- Bandeja de Fotos/);
+  assert.ok(hudMatch, 'Debe existir .game-top-hud en index.html');
+  const hudHtml = hudMatch[1];
+
+  // 2. El HUD infantil NO debe contener btnOpenCalibration
+  assert.equal(hudHtml.includes('id="btnOpenCalibration"'), false,
+    'El HUD del nino NO debe contener el boton de calibracion');
+
+  // 3. El badge de nivel debe ser un elemento no interactivo (div) sin selector desplegable
+  assert.ok(hudHtml.includes('<div class="hud-pill hud-level-pill" id="hudWhaleLevelBadge"'),
+    'hudWhaleLevelBadge debe ser un div informativo con clase hud-level-pill');
+  assert.equal(hudHtml.includes('<button'), true);
+  assert.equal(hudHtml.includes('<button class="hud-pill hud-level-pill" id="hudWhaleLevelBadge"'), false,
+    'hudWhaleLevelBadge no debe ser un boton');
+  assert.equal(hudHtml.includes('🌊 Nivel 1: Aguas Mansas ▾'), false,
+    'El badge no debe incluir la flecha desplegable de seleccion libre');
+
+  // 4. Controles infantiles esenciales deben estar presentes en el HUD
+  const essentialChildControls = [
+    'id="btnPauseGame"',
+    'id="btnOpenJournalHUD"',
+    'id="btnToggleAudio"',
+    'id="hudGameTimer"',
+    'id="btnExitGameToMap"',
+    'id="hudWhaleScore"',
+    'id="hudWhaleGoalProgress"',
+    'id="hudWhaleInstruction"'
+  ];
+  essentialChildControls.forEach(ctrl => {
+    assert.ok(hudHtml.includes(ctrl), `Control infantil esencial ${ctrl} debe estar en el HUD`);
+  });
+});
+
+test('A-111 / A-111B: Portal Supervisor - Acceso protegido en modal de pausa y reset al salir de gameplay', () => {
+  const htmlPath = path.resolve(ROOT_DIR, 'app_estudiante', 'index.html');
+  const htmlContent = fs.readFileSync(htmlPath, 'utf8');
+
+  // 1. Verificar portal supervisor en modalGamePause
+  const pauseMatch = htmlContent.match(/<div class="modal-backdrop" id="modalGamePause">([\s\S]*?)<\/div>\s*<\/div>\s*<!-- ====/);
+  assert.ok(pauseMatch, 'Debe existir modalGamePause en index.html');
+  const pauseHtml = pauseMatch[1];
+
+  assert.ok(pauseHtml.includes('id="btnSupervisorGate"'), 'modalGamePause debe incluir btnSupervisorGate');
+  assert.ok(pauseHtml.includes('id="supervisorActionsPanel"'), 'modalGamePause debe incluir supervisorActionsPanel');
+  assert.ok(pauseHtml.includes('id="btnOpenCalibration"'), 'supervisorActionsPanel debe contener btnOpenCalibration');
+  assert.ok(pauseHtml.includes('id="btnOpenLevelSelect"'), 'supervisorActionsPanel debe contener btnOpenLevelSelect');
+
+  // 2. Contratos exportados en app y calib
+  assert.equal(typeof app.resetSupervisorGate, 'function', 'app debe re-exportar resetSupervisorGate');
+  assert.equal(typeof calib.resetSupervisorGate, 'function', 'calib debe exportar resetSupervisorGate');
+
+  // 3. Comportamiento de resetSupervisorGate en DOM
+  const mockGate = { classList: { remove: () => {} }, style: { display: 'none' } };
+  const mockPanel = { classList: { remove: () => {} } };
+  const mockText = { textContent: '' };
+
+  globalThis.document = {
+    getElementById: (id) => {
+      if (id === 'btnSupervisorGate') return mockGate;
+      if (id === 'supervisorActionsPanel') return mockPanel;
+      if (id === 'supervisorGateText') return mockText;
+      return null;
+    }
+  };
+
+  app.resetSupervisorGate();
+  assert.equal(mockGate.style.display, 'inline-flex', 'resetSupervisorGate debe restaurar display del boton');
+  assert.ok(mockText.textContent.includes('Zona Docente'), 'resetSupervisorGate debe restaurar texto de bloqueo');
+
+  // 4. stopWhaleGameSession invoca resetSupervisorGate
+  let gateResetCalled = false;
+  globalThis.window = globalThis.window || {};
+  globalThis.window.resetSupervisorGate = () => { gateResetCalled = true; };
+
+  gameCoord.stopWhaleGameSession();
+  assert.equal(gateResetCalled, true, 'stopWhaleGameSession debe invocar window.resetSupervisorGate');
+});

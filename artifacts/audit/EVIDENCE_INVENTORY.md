@@ -64,7 +64,7 @@ La suite automatizada que valida el estado del proyecto se compone de dos nivele
    - **`tests/telemetry_engine.test.js` (7 pruebas):** Valida constantes de esquema (v1.0.0), umbral de anticipación (< 150 ms), anonimización estricta sin PII, cálculo de TR real sin truncamiento artificial, clasificación de comisiones No-Go, omisiones Go y toques en agua vacía, y agregación estadística (media e IIV / desviación estándar).
    - **`tests/storage_repository.test.js` (4 pruebas):** Valida persistencia con fallback en `localStorage`, deduplicación por `eventId`, manejo de excepciones por cuota excedida sin pérdida silenciosa de datos y consulta por sesión.
    - **`tests/session_state.test.js` (5 pruebas):** Valida inicialización con perfiles anónimos, regla estricta de circuito secuencial cerrado (1 ➔ 2 ➔ 3 ➔ 4), progresión de niveles del minijuego 1, renovación de sesión por cambio de perfil y aislamiento estricto de progreso/métricas entre perfiles (`neuroaventura_session_state_${studentId}`).
-   - **Resultado actual:** **28/28 pruebas aprobadas (100% éxito)** en ~30–45 ms, incluyendo contratos modulares, cleanup de timer, precache del Service Worker y separación PWA/Capacitor.
+   - **Resultado actual:** **30/30 pruebas aprobadas (100% éxito)** en ~30–45 ms, incluyendo contratos modulares, cleanup de timer, precache del Service Worker, separación PWA/Capacitor y protección del portal supervisor.
 
 2. **Compilación Estática Reproducible (`node scripts/build_static.js`):**
    - Valida la existencia de 19 archivos esenciales.

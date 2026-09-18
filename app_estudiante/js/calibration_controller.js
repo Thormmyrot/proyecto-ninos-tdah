@@ -200,6 +200,44 @@ export function initCalibrationControls(options = {}) {
     }
   });
 
+  // Portal Supervisor / Docente: Gesto de pulsacion mantenida (2 segundos)
+  const btnGate = document.getElementById('btnSupervisorGate');
+  const actionsPanel = document.getElementById('supervisorActionsPanel');
+  const gateText = document.getElementById('supervisorGateText');
+  let holdTimer = null;
+
+  if (btnGate && actionsPanel) {
+    const triggerUnlock = () => {
+      actionsPanel.classList.add('unlocked');
+      btnGate.style.display = 'none';
+      if (window.audioEngine) window.audioEngine.playButtonTap();
+    };
+
+    const startHold = (e) => {
+      if (btnGate.classList.contains('holding')) return;
+      btnGate.classList.add('holding');
+      if (gateText) gateText.textContent = 'Mantén presionado... ⏳';
+      holdTimer = setTimeout(() => {
+        holdTimer = null;
+        triggerUnlock();
+      }, 2000);
+    };
+
+    const cancelHold = () => {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+      btnGate.classList.remove('holding');
+      if (gateText) gateText.textContent = 'Zona Docente (Mantén presionado 2s)';
+    };
+
+    btnGate.addEventListener('pointerdown', startHold);
+    btnGate.addEventListener('pointerup', cancelHold);
+    btnGate.addEventListener('pointerleave', cancelHold);
+    btnGate.addEventListener('pointercancel', cancelHold);
+  }
+
   // Pestanas de niveles 1 a 5
   const tabs = document.querySelectorAll('.calib-lvl-tab');
   tabs.forEach(tab => {
@@ -426,7 +464,7 @@ export function openCalibrationModal() {
 }
 
 /**
- * Cierra el modal de calibracion y reanuda el juego si estaba pausado.
+ * Cierra el modal de calibracion y reanuda el juego si no permanece otro modal de pausa activo.
  */
 export function closeCalibrationModal() {
   const modal = document.getElementById('modalCalibrationPanel');
@@ -434,11 +472,31 @@ export function closeCalibrationModal() {
   const popover = document.getElementById('calibInfoPopover');
   if (popover) popover.style.display = 'none';
 
+  const pauseModal = document.getElementById('modalGamePause');
+  const isPauseOpen = pauseModal && pauseModal.classList.contains('show');
+
   const game = extGetWhaleGame ? extGetWhaleGame() : null;
-  if (game && game.isPaused) {
+  if (game && game.isPaused && !isPauseOpen) {
     game.resume();
   }
   if (window.audioEngine) window.audioEngine.playButtonTap();
+}
+
+/**
+ * Restaura el estado de bloqueo inicial del portal docente/supervisor.
+ */
+export function resetSupervisorGate() {
+  const btnGate = document.getElementById('btnSupervisorGate');
+  const actionsPanel = document.getElementById('supervisorActionsPanel');
+  const gateText = document.getElementById('supervisorGateText');
+  if (btnGate) {
+    btnGate.classList.remove('holding');
+    btnGate.style.display = 'inline-flex';
+    if (gateText) gateText.textContent = 'Zona Docente (Mantén presionado 2s)';
+  }
+  if (actionsPanel) {
+    actionsPanel.classList.remove('unlocked');
+  }
 }
 
 /**

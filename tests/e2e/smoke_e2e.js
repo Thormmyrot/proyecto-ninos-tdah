@@ -90,6 +90,8 @@ try {
   assert.equal(resIndex.headers['cache-control'], 'no-cache, no-store, must-revalidate');
   assert.match(resIndex.body, /id="portrait-barrier"/);
   assert.match(resIndex.body, /id="whale-game-canvas"/);
+  assert.match(resIndex.body, /id="btnSupervisorGate"/);
+  assert.doesNotMatch(resIndex.body, /<button[^>]*id="btnOpenCalibration"[^>]*class="hud-pill"/);
   assert.doesNotMatch(resIndex.body, /Mateo|Sofía|Lucas|Valentina|Carlos|Camila/i);
 
   const resSW = await fetchUrl('/sw.js');
@@ -166,6 +168,23 @@ try {
     return canvas && canvas.width > 0 && canvas.height > 0;
   });
   await new Promise((resolve) => setTimeout(resolve, 2200));
+
+  // A-111: Validar que el HUD del nino no contiene calibrador ni selector libre interactivo
+  const hudCheck = await page.evaluate(() => {
+    const hud = document.querySelector('.game-top-hud');
+    const calibBtn = hud ? hud.querySelector('#btnOpenCalibration') : null;
+    const badge = hud ? hud.querySelector('#hudWhaleLevelBadge') : null;
+    const pauseBtn = hud ? hud.querySelector('#btnPauseGame') : null;
+    return {
+      hasCalibInHud: !!calibBtn,
+      badgeTagName: badge ? badge.tagName : null,
+      hasPause: !!pauseBtn
+    };
+  });
+  assert.equal(hudCheck.hasCalibInHud, false, 'El HUD infantil no debe exponer el boton de calibracion');
+  assert.equal(hudCheck.badgeTagName, 'DIV', 'El badge de nivel debe ser un DIV informativo');
+  assert.equal(hudCheck.hasPause, true, 'El boton de pausa infantil debe estar presente');
+
   await screenshot(page, SCREENSHOTS.game);
 
   const frameMetrics = await page.evaluate(() => new Promise((resolve) => {

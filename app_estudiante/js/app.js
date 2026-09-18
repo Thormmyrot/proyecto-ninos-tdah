@@ -50,6 +50,7 @@ import {
   initCalibrationControls,
   openCalibrationModal,
   closeCalibrationModal,
+  resetSupervisorGate,
   setCalibrationLevel,
   populateCalibrationForm,
   readCalibrationFormValues,
@@ -75,6 +76,7 @@ export function initApp() {
       startWhaleGameSession();
     } else {
       stopWhaleGameSession();
+      resetSupervisorGate();
     }
 
     if (screenId === 'screen-map') {
@@ -173,6 +175,7 @@ function setupTransientGlobalAdapters() {
   window.openLevelSelectorModal = openLevelSelectorModal;
   window.closeLevelSelectorModal = closeLevelSelectorModal;
   window.selectWhaleLevel = selectWhaleLevel;
+  window.resetSupervisorGate = resetSupervisorGate;
   window.initApp = initApp;
 
   // Acceso transitorio al motor para QA y compatibilidad
@@ -231,6 +234,7 @@ export {
   initCalibrationControls,
   openCalibrationModal,
   closeCalibrationModal,
+  resetSupervisorGate,
   setCalibrationLevel,
   populateCalibrationForm,
   readCalibrationFormValues,

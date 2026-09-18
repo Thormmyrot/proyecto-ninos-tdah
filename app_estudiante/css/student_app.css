@@ -642,6 +642,61 @@ body {
 }
 
 /* ==========================================================================
+   PORTAL SUPERVISOR / DOCENTE EN MODAL DE PAUSA (A-111)
+   ========================================================================== */
+.supervisor-gate-container {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-supervisor-gate {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 8px 16px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  min-height: 40px;
+}
+
+.btn-supervisor-gate:hover, .btn-supervisor-gate:active {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #334155;
+}
+
+.btn-supervisor-gate.holding {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #b45309;
+}
+
+.supervisor-actions-panel {
+  display: none;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.supervisor-actions-panel.unlocked {
+  display: flex;
+}
+
+/* ==========================================================================
    INSPECTOR DE FOTOS POLAROID (ÁLBUM INFANTIL DEL EXPLORADOR)
    ========================================================================== */
 .polaroid-inspect-card {

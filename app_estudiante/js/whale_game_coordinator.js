@@ -143,10 +143,10 @@ export function initWhaleGameControls(options = {}) {
     }
   });
 
-  // Selector de Niveles (Badge clickeable)
-  const btnLevelBadge = document.getElementById('hudWhaleLevelBadge');
-  if (btnLevelBadge) {
-    btnLevelBadge.addEventListener('click', () => {
+  // Selector de Niveles para Docente / Supervisor (A-111: portal protegido fuera del HUD del niño)
+  const btnOpenLevelSelect = document.getElementById('btnOpenLevelSelect');
+  if (btnOpenLevelSelect) {
+    btnOpenLevelSelect.addEventListener('click', () => {
       openLevelSelectorModal();
     });
   }
@@ -229,6 +229,9 @@ export function initWhaleGameControls(options = {}) {
  */
 export function pauseWhaleGame() {
   if (whaleGame) whaleGame.pause();
+  if (typeof window !== 'undefined' && typeof window.resetSupervisorGate === 'function') {
+    window.resetSupervisorGate();
+  }
   const modal = document.getElementById('modalGamePause');
   if (modal) modal.classList.add('show');
   if (window.audioEngine) window.audioEngine.playButtonTap();
@@ -240,6 +243,9 @@ export function pauseWhaleGame() {
 export function resumeWhaleGame() {
   const modal = document.getElementById('modalGamePause');
   if (modal) modal.classList.remove('show');
+  if (typeof window !== 'undefined' && typeof window.resetSupervisorGate === 'function') {
+    window.resetSupervisorGate();
+  }
   if (whaleGame) whaleGame.resume();
   if (window.audioEngine) window.audioEngine.playButtonTap();
 }
@@ -273,7 +279,9 @@ export function openLevelSelectorModal() {
 export function closeLevelSelectorModal() {
   const modal = document.getElementById('modalSelectLevel');
   if (modal) modal.classList.remove('show');
-  if (whaleGame && whaleGame.isPaused) whaleGame.resume();
+  const pauseModal = document.getElementById('modalGamePause');
+  const isPauseOpen = pauseModal && pauseModal.classList.contains('show');
+  if (whaleGame && whaleGame.isPaused && !isPauseOpen) whaleGame.resume();
   if (window.audioEngine) window.audioEngine.playButtonTap();
 }
 
@@ -283,6 +291,11 @@ export function closeLevelSelectorModal() {
 export function selectWhaleLevel(levelNum) {
   const modal = document.getElementById('modalSelectLevel');
   if (modal) modal.classList.remove('show');
+  const pauseModal = document.getElementById('modalGamePause');
+  if (pauseModal) pauseModal.classList.remove('show');
+  if (typeof window !== 'undefined' && typeof window.resetSupervisorGate === 'function') {
+    window.resetSupervisorGate();
+  }
   if (whaleGame) {
     whaleGame.setLevel(levelNum);
     whaleGame.resume();
@@ -300,6 +313,9 @@ export function stopWhaleGameSession() {
   }
   if (whaleGame) {
     whaleGame.stop();
+  }
+  if (typeof window !== 'undefined' && typeof window.resetSupervisorGate === 'function') {
+    window.resetSupervisorGate();
   }
 }
 
