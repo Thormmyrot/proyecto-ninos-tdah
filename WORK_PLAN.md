@@ -270,12 +270,12 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 |---|---|---|---|---|
 | A-111 | A | DONE | Separar interfaz infantil y consola de supervisor; retirar calibración/selector clínico del HUD del niño y prevenir acceso accidental. Portal protegido por pulsación mantenida, reset al salir y E2E/30 pruebas verificadas. | A-101 |
 | A-112 | A | DONE | Rediseñar HUD de Ballenas con menor carga cognitiva, jerarquía estructurada en 3 clusters (misión, consigna compacta y controles), targets táctiles >= 48 CSS px y estados :hover/:active/:focus-visible. Verificado con 32/32 tests, build y E2E assertions. | A-111 |
-| A-112C | A | READY | Corregir la composición compacta del mapa: eliminar el solapamiento visible entre tarjetas de estaciones en 1024×768, sustituir `24 Estrellas` fijo por progreso real del perfil y añadir aserciones geométricas/visuales que fallen ante intersecciones o contenido ficticio. | A-112 |
+| A-112C | A | DONE | Corregida la composición compacta del mapa en 1024×768, progreso real en `#mapStars` y aserciones geométricas/visuales contra intersecciones o contenido ficticio. Evidencia y detalle en 6.2. | A-112 |
 | A-113 | A | BLOCKED | Unificar viewport/canvas/safe-area, eliminar desacople 1920×1080 y soportar la matriz VS-03 sin diseño específico para TECNO. | A-102 |
 | A-114 | A | BLOCKED | Ampliar E2E y regresión visual: matriz completa, DPR, insets, geometría, touch targets y canvas mapping. | A-113 |
 | A-115 | A | BLOCKED | Sustituir el atajo E2E global/teclado por una API de QA explícita y eventos pointer sobre coordenadas reales; cubrir HIT, COMMISSION, OMISSION y EMPTY_TAP, y completar al menos un nivel con su `targetGoal` normal. El E2E no puede anunciar “táctil real” mientras use barra espaciadora. | A-103 |
 | A-116 | A | BLOCKED | Corregir semántica/documentación de onset y conectar motor→telemetría→persistencia con prueba de integración. | A-103 |
-| A-117 | A | READY | Implementar exportación local JSON/CSV, schema, aviso de fallo y política de retención/borrado sin PII. | A-101 |
+| A-117 | A | DONE | Exportación local JSON/CSV versionada, schema, aviso de fallo y política de retención/borrado sin PII implementados; acciones protegidas de supervisor y pruebas 35/35. | A-101 |
 | A-118 | A | BLOCKED | Implementar lifecycle robusto para audio, timers, rAF, visibility y reanudación; añadir pruebas. | A-102 |
 | A-119 | A | DONE | Auditar assets runtime, históricos y documentales; registrar procedencia, licencia, dimensiones, peso, uso y remediación en `artifacts/audit/ASSET_INVENTORY.md`. | — |
 | A-119A | A | DONE | Retirar del payload productivo los cuatro mockups inertes (`ambulance_gameplay.jpg`, `animals_gameplay.jpg`, `aquarium_gameplay.jpg`, `whale_watching_gameplay.jpg`) y sus entradas de precache, preservando copia histórica recuperable fuera de `app_estudiante/assets/`. Verificar build, tamaño y offline. | A-119 |
@@ -289,9 +289,9 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 
 | ID | Clase | Estado | Tarea y salida verificable | Depende de |
 |---|---|---|---|---|
-| B-200 | B | READY | Preparar toolchain reproducible sin tocar producto: JDK 21, Android SDK/platform-tools/emulator, build-tools y plataformas/system images API 31, 33 y 36; registrar versiones y rutas locales sin versionar `local.properties`. | — |
+| B-200 | B | BLOCKED | Toolchain reproducible pendiente: el host no tiene JDK 21, `JAVA_HOME`, Android SDK, `adb` ni emulador. No bloquea trabajo web; requiere preparar un entorno Android autorizado. | — |
 | A-201 | A | DONE | Scaffold Capacitor 8.5.2 exacto, `webDir=dist`, proyecto `android/`, scripts npm, `cap sync android`, min API 31, compile/target 36, `sensorLandscape`, cero permisos y cero secretos verificados. La compilación Gradle pertenece a A-204; este host carece hoy de JDK/SDK. | A-101B |
-| A-202 | A | READY | Completar hardening nativo sin hardware: configurar y probar SystemBars/insets (`viewport-fit=cover` + política explícita de Capacitor 8), edge-to-edge estable, manifest efectivo, back-up/extracción de datos coherentes con privacidad infantil y cero permisos innecesarios. | A-201 |
+| A-202 | A | IN_PROGRESS | SystemBars/insets explícitos (`viewport-fit=cover`) y `allowBackup=false` implementados; `npm run build`, pruebas y `npx cap sync android` pasan. Manifest fusionado/Gradle queda pendiente de B-200. | A-201 |
 | A-203 | A | BLOCKED | Crear adaptador de plataforma para Back, pause/resume, orientación, proceso recreado e información de insets sin contaminar juegos. | A-202, A-118 |
 | A-204 | A | BLOCKED | Automatizar `npm ci → test → build → cap sync → Gradle test/lint/assembleDebug`, instalación y smoke tests en emuladores API 31, **API 33** y API 36. | B-200, A-202, A-203 |
 | A-205 | A | BLOCKED | Añadir captura de frametime, memoria, errores WebView y sesiones prolongadas por resolución/API. | A-204 |
