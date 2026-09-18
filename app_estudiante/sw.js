@@ -31,11 +31,7 @@ const OPTIONAL_ASSETS = [
   './assets/whale_lookout_clean_bg.jpg',
   './assets/whale-humpback-sprite-v2.png',
   './assets/whale-humpback-fluke-v2.png',
-  './assets/whale-humpback-pectoral-v2.png',
-  './assets/whale_watching_gameplay.jpg',
-  './assets/ambulance_gameplay.jpg',
-  './assets/animals_gameplay.jpg',
-  './assets/aquarium_gameplay.jpg'
+  './assets/whale-humpback-pectoral-v2.png'
 ];
 
 self.addEventListener('install', (event) => {

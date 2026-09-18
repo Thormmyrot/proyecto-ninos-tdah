@@ -40,7 +40,7 @@ Generados por la suite E2E [`tests/e2e/smoke_e2e.js`](file:///C:/Users/Tommy/Des
 | [`07_return_to_map_1280x800.png`](file:///C:/Users/Tommy/Desktop/folders%20antigravity/proyecto%20ni%C3%B1os%20TDAH/artifacts/vertical-slice/07_return_to_map_1280x800.png) | 1.452.919 | 1280×800 (16:10)<br>DPR 1.0 | `smoke_e2e.js`<br>(Retorno) | Retorno visual y transición de navegación observados correctamente hacia la pantalla de mapa. | No demuestra la persistencia de métricas en IndexedDB físico entre recargas del dispositivo; la estabilidad de memoria, ausencia de fugas (memory leaks) y ciclo de vida (lifecycle) quedan pendientes de pruebas específicas prolongadas. |
 | [`08_compact_1024x768.png`](file:///C:/Users/Tommy/Desktop/folders%20antigravity/proyecto%20ni%C3%B1os%20TDAH/artifacts/vertical-slice/08_compact_1024x768.png) | 1.248.094 | 1024×768 (4:3)<br>DPR 1.0 | `smoke_e2e.js`<br>(Breakpoint 4:3) | Adaptación responsive de la interfaz a relación de aspecto 4:3 sin desbordamiento evidente del HUD ni rotura de navegación. | No demuestra resoluciones de alta densidad (DPR 2.0 / 3.0) ni verifica que los hitboxes del canvas escalen proporcionalmente. |
 | [`09_portrait_barrier_768x1024.png`](file:///C:/Users/Tommy/Desktop/folders%20antigravity/proyecto%20ni%C3%B1os%20TDAH/artifacts/vertical-slice/09_portrait_barrier_768x1024.png) | 288.427 | 768×1024 (Portrait)<br>DPR 1.0 | `smoke_e2e.js`<br>(Barrera giro) | Activación de la barrera de orientación (`#portrait-barrier`) en vertical y ocultamiento del shell interactivo (`display: none`). | No demuestra la reactivación tras múltiples rotaciones consecutivas aceleradas ni en pantallas plegables. |
-| [`performance_desktop.json`](file:///C:/Users/Tommy/Desktop/folders%20antigravity/proyecto%20ni%C3%B1os%20TDAH/artifacts/vertical-slice/performance_desktop.json) | 189 | N/A (JSON) | `smoke_e2e.js`<br>(Muestreo rAF) | Muestreo de 120 frames durante ejecución en Chrome: frametime medio 17.08 ms, p95 16.8 ms, max 33.3 ms (~58.5 FPS). | **NO sustituye mediciones en tablets físicas Android ni emuladores**. Es una prueba de escritorio en máquina de desarrollo con GPU dedicada. |
+| [`performance_desktop.json`](file:///C:/Users/Tommy/Desktop/folders%20antigravity/proyecto%20ni%C3%B1os%20TDAH/artifacts/vertical-slice/performance_desktop.json) | 187 | N/A (JSON) | `smoke_e2e.js`<br>(Muestreo rAF) | Muestreo de 120 frames durante ejecución en Chrome: frametime medio 16.67 ms, p95 16.8 ms, max 16.8 ms (~60 FPS). | **NO sustituye mediciones en tablets físicas Android ni emuladores**. Es una prueba de escritorio en máquina de desarrollo con GPU dedicada. |
 
 ---
 
@@ -69,7 +69,7 @@ La suite automatizada que valida el estado del proyecto se compone de dos nivele
 2. **Compilación Estática Reproducible (`node scripts/build_static.js`):**
    - Valida la existencia de 15 archivos esenciales.
    - Audita la ausencia estricta de dependencias y URLs externas (Cero CDNs runtime, validación offline).
-   - Genera distribución reproducible en `dist/` (24 archivos, 6.96 MB).
+   - Genera distribución reproducible en `dist/` (20 archivos, 3.63 MB total).
 
 3. **Smoke Test de Integración E2E (`node tests/e2e/smoke_e2e.js`):**
    - Automatiza el flujo completo en Chrome headless: Splash ➔ Login ➔ Onboarding ➔ Mapa ➔ Juego ➔ Resultado ➔ Retorno ➔ Breakpoint 1024×768 ➔ Barrera Portrait 768×1024 ➔ Recarga offline con Service Worker.
@@ -104,7 +104,7 @@ Conforme a la auditoría técnica y los criterios de aceptación de [`WORK_PLAN.
 
 > [!WARNING]
 > ### 3. Métricas de Rendimiento Exclusivamente de Escritorio
-> El archivo [`performance_desktop.json`](file:///C:/Users/Tommy/Desktop/folders%20antigravity/proyecto%20ni%C3%B1os%20TDAH/artifacts/vertical-slice/performance_desktop.json) registra 58.5 FPS y 17.08 ms de frametime medio.
+> El archivo [`performance_desktop.json`](file:///C:/Users/Tommy/Desktop/folders%20antigravity/proyecto%20ni%C3%B1os%20TDAH/artifacts/vertical-slice/performance_desktop.json) registra 60 FPS estimados, 16.67 ms de frametime medio, p95 de 16.8 ms y max de 16.8 ms sobre 120 frames.
 > **Impacto:** Esta medición se tomó en Google Chrome para Windows en una CPU de escritorio moderna. **No demuestra en absoluto el rendimiento real en hardware móvil**: no refleja el comportamiento de una WebView Android bajo procesadores ARM económicos, limitaciones térmicas, ni caídas de frames provocadas por pausas de recolección de basura (*Garbage Collection*) de V8 en tablets escolares.
 
 > [!WARNING]

@@ -69,8 +69,8 @@ Defectos que impiden aprobarla:
 ### 2.3 Evidencia automatizada reproducida en este checkpoint
 
 - `npm test`: **16/16** pruebas aprobadas.
-- `npm run build`: **aprobado**, 24 archivos, 6.96 MB, cero dependencias runtime externas.
-- `npm run test:e2e`: **aprobado** con Chrome real; baseline de escritorio 58.5 FPS estimados, media 17.08 ms y p95 16.8 ms.
+- `npm run build`: **aprobado**, 20 archivos, 3.63 MB total, cero dependencias runtime externas.
+- `npm run test:e2e`: **aprobado** con Chrome real; baseline de escritorio 120 frames, media 16.67 ms, p95 16.8 ms, max 16.8 ms, 60 FPS estimados (Chrome headless de escritorio; no sustituye la validación en Android ni hardware físico).
 - Capturas inspeccionadas: onboarding, mapa, gameplay, resultado, 1024×768 y barrera portrait.
 - La evidencia confirma ejecución y ausencia de fallos básicos; no satisface por sí sola los gates profesionales de las secciones 5 y 6.
 
@@ -275,7 +275,9 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | A-116 | A | BLOCKED | Corregir semántica/documentación de onset y conectar motor→telemetría→persistencia con prueba de integración. | A-103 |
 | A-117 | A | BLOCKED | Implementar exportación local JSON/CSV, schema, aviso de fallo y política de retención/borrado sin PII. | A-101 |
 | A-118 | A | BLOCKED | Implementar lifecycle robusto para audio, timers, rAF, visibility y reanudación; añadir pruebas. | A-102 |
-| A-119 | A | READY | Inventariar licencias; sustituir fondos/mockups sin evidencia por recursos propios o compatibles y registrar procedencia. | — |
+| A-119 | A | DONE | Auditar assets runtime, históricos y documentales; registrar procedencia, licencia, dimensiones, peso, uso y remediación en `artifacts/audit/ASSET_INVENTORY.md`. | — |
+| A-119A | A | DONE | Retirar del payload productivo los cuatro mockups inertes (`ambulance_gameplay.jpg`, `animals_gameplay.jpg`, `aquarium_gameplay.jpg`, `whale_watching_gameplay.jpg`) y sus entradas de precache, preservando copia histórica recuperable fuera de `app_estudiante/assets/`. Verificar build, tamaño y offline. | A-119 |
+| A-119B | A | TODO | Sustituir los tres fondos runtime `HARD_BLOCK_LICENSE` por recursos propios/procedurales/CSS/SVG con trazabilidad; conservar dirección visual y generar evidencia comparativa. | A-119A |
 | A-120 | A | BLOCKED | Robustecer actualización offline y fallos de recursos; diferenciar estrategia PWA de assets empaquetados en Capacitor. | A-101 |
 | B-121 | B | TODO | Ejecutar suite completa, inspeccionar todas las capturas y registrar defectos por severidad; devolver correcciones concretas a Antigravity. | A-112..A-120 |
 | C-UX | C | TODO | Sol revisa dirección visual, carga cognitiva, protección infantil y fidelidad metodológica antes del gate integral. | B-121 |

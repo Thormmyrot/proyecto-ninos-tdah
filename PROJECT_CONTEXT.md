@@ -162,10 +162,10 @@ app_estudiante/
 ## 8. EVIDENCIA DEL CHECKPOINT DE VERTICAL SLICE (17-09-2026)
 
 - `npm test`: **16/16 pruebas aprobadas**. Cubre telemetría, agregación de métricas, persistencia, deduplicación, progresión y aislamiento de datos por perfil anónimo.
-- `npm run build`: **aprobado**, 24 archivos y 6.96 MB, sin dependencias runtime externas.
+- `npm run build`: **aprobado**, 20 archivos y 3.63 MB total, sin dependencias runtime externas.
 - `npm run test:e2e`: **aprobado con Chrome real fuera del sandbox**. Recorre mediante eventos táctiles splash ➔ perfil ➔ narrativa ➔ mapa ➔ juego ➔ resultado ➔ mapa; valida 1280×800, 1024×768, barrera 768×1024 y recarga offline mediante Service Worker.
 - Evidencia visual: nueve capturas auténticas en `artifacts/vertical-slice/`. La prueba usa staging y conserva el último conjunto válido si Chrome no puede iniciarse.
-- Baseline reproducido en este checkpoint durante gameplay: **58.5 FPS estimados**, media **17.08 ms** y p95 **16.8 ms** en Chrome headless. Este dato no autoriza aún el gate de rendimiento en Android o hardware físico.
+- Baseline reproducido en este checkpoint durante gameplay: 120 frames, media **16.67 ms**, p95 **16.8 ms**, max **16.8 ms** y **60 FPS estimados** en Chrome headless de escritorio. Este dato no autoriza aún el gate de rendimiento en Android o hardware físico.
 
 ## 9. ROADMAP Y GATES SIGUIENTES
 
