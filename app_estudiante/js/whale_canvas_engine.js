@@ -257,8 +257,9 @@ class WhaleCanvasEngine extends BaseGameModule {
       : null;
     this.callbacks = hudCallbacks || {};
 
-    this.width = (this.canvas && this.canvas.width) || (typeof window !== 'undefined' && window.innerWidth) || 1200;
-    this.height = (this.canvas && this.canvas.height) || (typeof window !== 'undefined' && window.innerHeight) || 700;
+    this.dpr = (combinedOptions && combinedOptions.dpr) || (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    this.width = (combinedOptions && combinedOptions.width) || (this.canvas && this.canvas.clientWidth) || (typeof window !== 'undefined' && window.innerWidth) || (this.canvas && this.canvas.width) || 1200;
+    this.height = (combinedOptions && combinedOptions.height) || (this.canvas && this.canvas.clientHeight) || (typeof window !== 'undefined' && window.innerHeight) || (this.canvas && this.canvas.height) || 700;
 
     this.isRunning = false;
     this.isPaused = false;
@@ -358,7 +359,7 @@ class WhaleCanvasEngine extends BaseGameModule {
     // Inicializar bandada lejana en el horizonte
     for (let i = 0; i < 5; i++) {
       this.distantBirds.push({
-        x: this.random() * 1280,
+        x: this.random() * this.width,
         y: 60 + this.random() * 60,
         vx: 20 + this.random() * 25,
         phase: this.random() * Math.PI * 2,
@@ -387,8 +388,10 @@ class WhaleCanvasEngine extends BaseGameModule {
       if (!this.isRunning || this.isPaused || this.isLevelWon || this.isDestroyed) return;
       if (!this.canvas || typeof this.canvas.getBoundingClientRect !== 'function') return;
       const rect = this.canvas.getBoundingClientRect();
-      const clickX = (e.clientX - rect.left) * (this.canvas.width / rect.width);
-      const clickY = (e.clientY - rect.top) * (this.canvas.height / rect.height);
+      const scaleX = rect.width > 0 ? (this.width / rect.width) : 1;
+      const scaleY = rect.height > 0 ? (this.height / rect.height) : 1;
+      const clickX = (e.clientX - rect.left) * scaleX;
+      const clickY = (e.clientY - rect.top) * scaleY;
       this.processTapAt(clickX, clickY);
     };
     if (this.canvas && typeof this.canvas.addEventListener === 'function') {
@@ -523,12 +526,23 @@ class WhaleCanvasEngine extends BaseGameModule {
     if (typeof window !== 'undefined' && window.audioEngine) window.audioEngine.startOceanAmbience();
   }
 
-  resize(w, h) {
-    this.width = w || (typeof window !== 'undefined' && window.innerWidth) || (this.canvas && this.canvas.width) || 1200;
-    this.height = h || (typeof window !== 'undefined' && window.innerHeight) || (this.canvas && this.canvas.height) || 700;
+  resize(w, h, dpr) {
+    if (dpr) {
+      this.dpr = dpr;
+    } else if (!this.dpr) {
+      this.dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    }
+
+    this.width = w || (this.canvas && this.canvas.clientWidth) || (typeof window !== 'undefined' && window.innerWidth) || (this.canvas && this.canvas.width) || 1200;
+    this.height = h || (this.canvas && this.canvas.clientHeight) || (typeof window !== 'undefined' && window.innerHeight) || (this.canvas && this.canvas.height) || 700;
+
     if (this.canvas) {
-      this.canvas.width = this.width;
-      this.canvas.height = this.height;
+      this.canvas.width = Math.round(this.width * this.dpr);
+      this.canvas.height = Math.round(this.height * this.dpr);
+      if (this.canvas.style) {
+        this.canvas.style.width = this.width + 'px';
+        this.canvas.style.height = this.height + 'px';
+      }
     }
     this.updateCachedBackgroundBitmaps();
   }
@@ -537,16 +551,23 @@ class WhaleCanvasEngine extends BaseGameModule {
     if (!this.bgImageLoaded || !this.width || !this.height) return;
 
     try {
+      const dpr = this.dpr || 1;
+      const bufferW = Math.round(this.width * dpr);
+      const bufferH = Math.round(this.height * dpr);
+
       // 1. Bitmap pre-rasterizado para fondo completo (evita re-evaluar 117 formas SVG por frame)
       if (!this.bgCanvas && typeof document !== 'undefined') {
         this.bgCanvas = document.createElement('canvas');
       }
       if (this.bgCanvas) {
-        this.bgCanvas.width = this.width;
-        this.bgCanvas.height = this.height;
+        this.bgCanvas.width = bufferW;
+        this.bgCanvas.height = bufferH;
         const bgCtx = this.bgCanvas.getContext('2d');
         if (bgCtx) {
+          bgCtx.save();
+          if (dpr !== 1) bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
           bgCtx.drawImage(this.bgImage, 0, 0, this.width, this.height);
+          bgCtx.restore();
         }
       }
 
@@ -555,11 +576,12 @@ class WhaleCanvasEngine extends BaseGameModule {
         this.bgBowCanvas = document.createElement('canvas');
       }
       if (this.bgBowCanvas) {
-        this.bgBowCanvas.width = this.width;
-        this.bgBowCanvas.height = this.height;
+        this.bgBowCanvas.width = bufferW;
+        this.bgBowCanvas.height = bufferH;
         const bowCtx = this.bgBowCanvas.getContext('2d');
         if (bowCtx) {
           bowCtx.save();
+          if (dpr !== 1) bowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
           bowCtx.beginPath();
           bowCtx.moveTo(this.width * 0.50, this.height * 0.504);
           bowCtx.lineTo(this.width * 0.835, this.height);
@@ -1799,11 +1821,17 @@ class WhaleCanvasEngine extends BaseGameModule {
   // RENDERIZADO GRÁFICO 60 FPS AAA
   // =========================================================================
   render() {
-    this.ctx.clearRect(0, 0, this.width, this.height);
+    if (this.ctx) {
+      this.ctx.save();
+      if (this.dpr && this.dpr !== 1) {
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      }
+      this.ctx.clearRect(0, 0, this.width, this.height);
+    }
 
     // 1. Fondo Oficial: Embarcación de Expedición en Mar Adentro (Pre-rasterizado 60 FPS)
     if (this.bgCanvas) {
-      this.ctx.drawImage(this.bgCanvas, 0, 0);
+      this.ctx.drawImage(this.bgCanvas, 0, 0, this.width, this.height);
     } else if (this.bgLoaded && this.bgImage) {
       this.ctx.drawImage(this.bgImage, 0, 0, this.width, this.height);
     } else {
@@ -1896,6 +1924,10 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.ctx.save();
       this.ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
       this.ctx.fillRect(0, 0, this.width, this.height);
+      this.ctx.restore();
+    }
+
+    if (this.ctx) {
       this.ctx.restore();
     }
   }
@@ -2397,7 +2429,7 @@ class WhaleCanvasEngine extends BaseGameModule {
   // =========================================================================
   renderBoatBowForeground() {
     if (this.bgBowCanvas) {
-      this.ctx.drawImage(this.bgBowCanvas, 0, 0);
+      this.ctx.drawImage(this.bgBowCanvas, 0, 0, this.width, this.height);
       return;
     }
     if (!this.bgLoaded || !this.bgImage) return;

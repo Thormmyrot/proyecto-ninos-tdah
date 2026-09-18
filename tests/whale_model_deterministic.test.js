@@ -1082,3 +1082,98 @@ test('A-103 Telemetría: Registra eventos de ensayo para HIT, COMMISSION, OMISSI
 
   engine.destroy();
 });
+
+// ============================================================================
+// SUITE 9: Dimensiones Lógicas de Renderizado y Backing Cache DPR (A-113)
+// ============================================================================
+
+test('A-113: WhaleCanvasEngine dibuja bgCanvas y bgBowCanvas en render() con dimensiones lógicas this.width/this.height', () => {
+  const recordedDrawImages = [];
+  const fakeCtx = new Proxy({}, {
+    get: (_target, prop) => {
+      if (prop === 'createLinearGradient' || prop === 'createRadialGradient') {
+        return () => ({ addColorStop: () => {} });
+      }
+      if (prop === 'measureText') {
+        return () => ({ width: 50, actualBoundingBoxAscent: 10, actualBoundingBoxDescent: 2 });
+      }
+      if (prop === 'drawImage') {
+        return (...args) => {
+          recordedDrawImages.push(args);
+        };
+      }
+      return () => {};
+    },
+    set: () => true
+  });
+
+  const canvas = {
+    width: 2400,
+    height: 1400,
+    clientWidth: 1200,
+    clientHeight: 700,
+    style: {},
+    getContext: (type) => (type === '2d' ? fakeCtx : null),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1200, height: 700, right: 1200, bottom: 700 })
+  };
+
+  const engine = new EngineClass(canvas, {}, {
+    dpr: 2,
+    width: 1200,
+    height: 700,
+    clock: new DeterministicClock(),
+    rng: new DeterministicRNG(),
+    scheduler: new DeterministicScheduler()
+  });
+
+  // Simular caché rasterizada a resolución de backing store (width * dpr, height * dpr)
+  const fakeBgCanvas = { width: 2400, height: 1400, isBgCanvas: true };
+  const fakeBgBowCanvas = { width: 2400, height: 1400, isBgBowCanvas: true };
+
+  engine.bgCanvas = fakeBgCanvas;
+  engine.bgBowCanvas = fakeBgBowCanvas;
+
+  engine.render();
+
+  // 1. Debe haber dibujado bgCanvas con dimensiones lógicas explícitas (0, 0, 1200, 700)
+  // en lugar de dejar el tamaño natural (que duplicaría la escala en DPR > 1)
+  const bgDraw = recordedDrawImages.find(args => args[0] === fakeBgCanvas);
+  assert.ok(bgDraw, 'render() debe invocar drawImage para bgCanvas');
+  assert.equal(bgDraw.length, 5, 'drawImage para bgCanvas debe invocarse con 5 argumentos (img, x, y, width, height)');
+  assert.equal(bgDraw[1], 0, 'Coordenada x debe ser 0');
+  assert.equal(bgDraw[2], 0, 'Coordenada y debe ser 0');
+  assert.equal(bgDraw[3], 1200, 'Ancho de destino debe ser la dimensión lógica this.width');
+  assert.equal(bgDraw[4], 700, 'Alto de destino debe ser la dimensión lógica this.height');
+
+  // 2. renderBoatBowForeground() debe ser coherente y también usar dimensiones lógicas
+  const bgBowDraw = recordedDrawImages.find(args => args[0] === fakeBgBowCanvas);
+  assert.ok(bgBowDraw, 'renderBoatBowForeground() debe invocar drawImage para bgBowCanvas');
+  assert.equal(bgBowDraw.length, 5, 'drawImage para bgBowCanvas debe invocarse con 5 argumentos (img, x, y, width, height)');
+  assert.equal(bgBowDraw[1], 0, 'Coordenada x debe ser 0');
+  assert.equal(bgBowDraw[2], 0, 'Coordenada y debe ser 0');
+  assert.equal(bgBowDraw[3], 1200, 'Ancho de destino debe ser la dimensión lógica this.width');
+  assert.equal(bgBowDraw[4], 700, 'Alto de destino debe ser la dimensión lógica this.height');
+
+  // 3. Comprobar coherencia con fallback bgImage (cuando las cachés de canvas no existen)
+  recordedDrawImages.length = 0;
+  engine.bgCanvas = null;
+  engine.bgBowCanvas = null;
+  engine.bgLoaded = true;
+  const fakeBgImage = { width: 1920, height: 1080, isBgImage: true };
+  engine.bgImage = fakeBgImage;
+
+  engine.render();
+
+  const bgImageDraws = recordedDrawImages.filter(args => args[0] === fakeBgImage);
+  assert.ok(bgImageDraws.length >= 2, 'render() y renderBoatBowForeground() deben dibujar bgImage como fallback');
+  for (const draw of bgImageDraws) {
+    assert.equal(draw[1], 0, 'Coordenada x debe ser 0');
+    assert.equal(draw[2], 0, 'Coordenada y debe ser 0');
+    assert.equal(draw[3], 1200, 'Ancho de destino debe ser la dimensión lógica this.width');
+    assert.equal(draw[4], 700, 'Alto de destino debe ser la dimensión lógica this.height');
+  }
+
+  engine.destroy();
+});

@@ -43,6 +43,28 @@ export function clearStudentWhaleSession() {
   }
 }
 
+let resizeOrientationListenerBound = false;
+
+/**
+ * Gestiona el reajuste del viewport y congelamiento seguro si entra en orientación portrait rechazada.
+ */
+export function handleViewportResize() {
+  if (typeof window === 'undefined') return;
+  const isPortrait = (window.innerHeight > window.innerWidth) ||
+    (window.matchMedia && window.matchMedia('(orientation: portrait)').matches);
+  if (whaleGame && !whaleGame.isDestroyed) {
+    if (isPortrait) {
+      if (whaleGame.isRunning && !whaleGame.isPaused) {
+        whaleGame.pause();
+        const pauseModal = document.getElementById('modalGamePause');
+        if (pauseModal) pauseModal.classList.add('show');
+      }
+    } else {
+      whaleGame.resize();
+    }
+  }
+}
+
 /**
  * Inicializa los controladores de interfaz, teclado y modales para el Minijuego de Ballenas.
  * @param {Object} options
@@ -50,6 +72,13 @@ export function clearStudentWhaleSession() {
  */
 export function initWhaleGameControls(options = {}) {
   extShowScreen = options.showScreen || window.showScreen;
+
+  // Escuchar redimensionamiento de ventana y cambio de orientación para ajustar canvas y congelar gameplay si es portrait (VS-03)
+  if (!resizeOrientationListenerBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', handleViewportResize);
+    window.addEventListener('orientationchange', handleViewportResize);
+    resizeOrientationListenerBound = true;
+  }
 
   // Soporte de accesibilidad para teclado (Barra espaciadora o Enter)
   window.addEventListener('keydown', (e) => {

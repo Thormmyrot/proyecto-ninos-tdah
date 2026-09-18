@@ -271,8 +271,8 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | A-111 | A | DONE | Separar interfaz infantil y consola de supervisor; retirar calibración/selector clínico del HUD del niño y prevenir acceso accidental. Portal protegido por pulsación mantenida, reset al salir y E2E/30 pruebas verificadas. | A-101 |
 | A-112 | A | DONE | Rediseñar HUD de Ballenas con menor carga cognitiva, jerarquía estructurada en 3 clusters (misión, consigna compacta y controles), targets táctiles >= 48 CSS px y estados :hover/:active/:focus-visible. Verificado con 32/32 tests, build y E2E assertions. | A-111 |
 | A-112C | A | DONE | Corregida la composición compacta del mapa en 1024×768, progreso real en `#mapStars` y aserciones geométricas/visuales contra intersecciones o contenido ficticio. Evidencia y detalle en 6.2. | A-112 |
-| A-113 | A | READY | Unificar viewport/canvas/safe-area, eliminar desacople 1920×1080 y soportar la matriz VS-03 sin diseño específico para TECNO. | A-102 |
-| A-114 | A | BLOCKED | Ampliar E2E y regresión visual: matriz completa, DPR, insets, geometría, touch targets y canvas mapping. | A-113 |
+| A-113 | A | DONE | Viewport/canvas/safe-area responsive, mapping lógico con DPR, orientación portrait rechazada y listener de resize/orientation integrados; eliminado límite fijo 1920×1080. Verificado con 53/53, build 1.43 MB, prueba DPR y E2E real sin regresiones. | A-102 |
+| A-114 | A | READY | Ampliar E2E y regresión visual: matriz completa, DPR, insets, geometría, touch targets y canvas mapping. | A-113 |
 | A-115 | A | READY | Sustituir el atajo E2E global/teclado por una API de QA explícita y eventos pointer sobre coordenadas reales; cubrir HIT, COMMISSION, OMISSION y EMPTY_TAP, y completar al menos un nivel con su `targetGoal` normal. El E2E no puede anunciar “táctil real” mientras use barra espaciadora. | A-103 |
 | A-116 | A | READY | Corregir semántica/documentación de onset y conectar motor→telemetría→persistencia con prueba de integración. | A-103 |
 | A-117 | A | DONE | Exportación local JSON/CSV determinista versionada, validador/reimportación, retención/borrado y E2E de portal supervisor cerrado sin PII. | A-101 |
@@ -395,13 +395,13 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 - **A-117/A-117B/A-117C: DONE.** `StorageRepository` expone exportaciÃ³n local JSON/CSV versionada (`neuroaventura.export.v1`), polÃ­tica explÃ­cita de retenciÃ³n sin borrado automÃ¡tico, validaciÃ³n/reimportaciÃ³n y borrado local supervisor. El E2E del gesto protegido, descarga JSON/CSV y re-bloqueo del portal quedó cerrado en la evidencia 6.5.
 - **A-202: HARDENING_DONE / BUILD_PENDING.** Capacitor SystemBars queda configurado con insets CSS, `viewport-fit=cover`, barras visibles y animaciÃ³n desactivada; el manifest desactiva `allowBackup` para no extraer datos locales infantiles; `npm run build`, pruebas y `npx cap sync android` pasan. La verificaciÃ³n del manifest fusionado y Gradle sigue pendiente de B-200 (JDK/SDK ausentes).
 - **B-200: BLOCKED_ENVIRONMENT.** Verificado de nuevo: `java`, `javac`, `adb`, `emulator` y `sdkmanager` no están disponibles; `JAVA_HOME`, `ANDROID_HOME` y `ANDROID_SDK_ROOT` están ausentes; `android\gradlew.bat --version` falla con “JAVA_HOME is not set and no 'java' command could be found”. No se instalaron herramientas ni se modificó el producto para simularlas. El pipeline API 31/33/36 queda pendiente de un entorno Android autorizado.
-- La captura compacta y el E2E fueron regenerados tras estos cambios; la inspecciÃ³n visual sigue mostrando el mapa 1024Ã—768 sin solapamientos. A-113/A-115/A-118 y la matriz Android continÃºan bloqueando C-VS.
+- La captura compacta y el E2E fueron regenerados tras estos cambios; la inspecciÃ³n visual sigue mostrando el mapa 1024Ã—768 sin solapamientos. A-114/A-115/A-118 y la matriz Android continÃºan bloqueando C-VS.
 
 ## 6.4 Gate estratégico de ejecución — 18-09-2026
 
 ### Decisión sobre bloqueos reales de C-VS
 
-- **Bloquean directamente:** A-113/A-114 (viewport, DPR, safe-area y matriz visual), A-115 (pointer testing y nivel con meta normal), A-118 (lifecycle ampliado), y la cadena B-200 → A-202/A-203/A-204 → B-206 → C-ANDROID. C-VS exige C-UX y C-ANDROID además de VS-01..VS-10; por tanto no basta con que el flujo web siga funcionando.
+- **Bloquean directamente:** A-114 (matriz visual completa), A-115 (pointer testing y nivel con meta normal), A-118 (lifecycle ampliado), y la cadena B-200 → A-202/A-203/A-204 → B-206 → C-ANDROID. C-VS exige C-UX y C-ANDROID además de VS-01..VS-10; por tanto no basta con que el flujo web siga funcionando.
 - **A-202 no es un bloqueo de diseño:** su hardening está implementado y sincronizado, pero sigue abierto hasta inspeccionar manifest fusionado y Gradle en un entorno con JDK/SDK. B-200 es un bloqueo de evidencia Android, no de la aplicación web.
 - **A-117C — DONE:** VS-05 cerrado en su componente de portal supervisor: validación de rechazo a pulsación corta infantil (<2s), desbloqueo por gesto mantenido (2s), descarga real JSON/CSV vía CDP y re-bloqueo al reanudar/re-pausar; suite unitaria en 37/37.
 - **No bloquean C-VS:** D-TECNO, D-TABLET y D-LATENCY son gates físicos posteriores; la falta de tablet no justifica detener la ejecución web/emulada.
@@ -411,13 +411,14 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 1. **A-117C (A/Antigravity tester) — DONE:** cerrado el gesto supervisor y la descarga JSON/CSV; VS-05 completado.
 2. **A-102 (A/Antigravity developer + reviewer) — DONE:** seams `GameModule`, clock/RNG/scheduler inyectables y lifecycle idempotente integrados; 39/39, build y E2E sin regresiones.
 3. **A-103 (A/Antigravity tester) — DONE:** pruebas deterministas del modelo y outcomes integradas; 52/52 y E2E sin regresiones.
-4. **A-113 y A-118 (A/Antigravity developer, en paralelo tras A-102) — READY:** unificar viewport/canvas/insets y cerrar pause/background/visibility/rAF/audio. A-118 puede avanzar ahora sobre los seams de A-102 sin esperar A-103.
-5. **A-115 y A-116 (A/Antigravity tester + reviewer) — READY:** pointer real, escenarios HIT/COMMISSION/OMISSION/EMPTY_TAP, nivel normal y cadena onset → telemetría → persistencia.
-6. **A-114 (A/Antigravity tester, tras A-113 y preferiblemente A-115):** matriz visual completa, DPR, geometría, targets y mapping con entrada pointer representativa.
-7. **B-122 (B/Luna):** repetir inspección visual/geométrica infantil al completar A-114/A-115; preparar evidencia para C-UX.
-8. **B-200 en carril paralelo (B/Luna, solo tras autorización):** instalar/configurar toolchain fuera del workspace y AVD API 31/33/36 sin detener la cola web.
-9. **A-202 → A-203 → A-204 → A-205 → B-206 (A/B/Luna):** completar hardening nativo, automatizar Gradle y smoke/performance API 31/33/36, con Android 13/API 33 explícito.
-10. **C-UX/C-ANDROID → B-301/B-303 → C-VS (Sol):** revisión independiente y gates; no extender estaciones 2–4 antes de C-VS.
+4. **A-113 (A/Antigravity developer) — DONE:** viewport/canvas/insets responsive y mapping DPR integrados; 53/53 y E2E sin regresiones.
+5. **A-118 (A/Antigravity developer) — READY:** lifecycle de audio, timers, rAF, visibility y reanudación sobre los seams de A-102.
+6. **A-115 y A-116 (A/Antigravity tester + reviewer) — READY:** pointer real, escenarios HIT/COMMISSION/OMISSION/EMPTY_TAP, nivel normal y cadena onset → telemetría → persistencia.
+7. **A-114 (A/Antigravity tester, tras A-113 y preferiblemente A-115):** matriz visual completa, DPR, geometría, targets y mapping con entrada pointer representativa.
+8. **B-122 (B/Luna):** repetir inspección visual/geométrica infantil al completar A-114/A-115; preparar evidencia para C-UX.
+9. **B-200 en carril paralelo (B/Luna, solo tras autorización):** instalar/configurar toolchain fuera del workspace y AVD API 31/33/36 sin detener la cola web.
+10. **A-202 → A-203 → A-204 → A-205 → B-206 (A/B/Luna):** completar hardening nativo, automatizar Gradle y smoke/performance API 31/33/36, con Android 13/API 33 explícito.
+11. **C-UX/C-ANDROID → B-301/B-303 → C-VS (Sol):** revisión independiente y gates; no extender estaciones 2–4 antes de C-VS.
 
 ### Clasificación de ejecución
 
@@ -453,6 +454,13 @@ La corrección mínima aprobada es **operativa y reversible**: para A-117C y A-1
 - `npm run build`: **PASS**, 25 archivos, **1.42 MB**, sin CDNs ni dependencias runtime externas.
 - `npm run test:e2e`: **PASS fuera del sandbox con `chrome.exe`**; gameplay, responsive, offline y A-117C permanecen operativos. Última captura de rendimiento: 60 FPS estimados, 16.67 ms media, 16.8 ms p95 en Chrome desktop.
 - El nuevo `app_estudiante/js/game_module.js` está incluido en `CORE_SHELL_ASSETS`; no se autoriza extender nuevos minijuegos hasta cerrar A-113/A-115/A-116/A-118, B-122 y los gates de calidad.
+
+### Evidencia A-113 — 18-09-2026
+
+- `npm test`: **53/53**; incluye aserciones DPR que garantizan que las cachés físicas `bgCanvas/bgBowCanvas` se pintan a dimensiones lógicas.
+- `npm run build`: **PASS**, 25 archivos, **1.43 MB**, sin CDNs ni dependencias runtime externas.
+- `npm run test:e2e`: **PASS fuera del sandbox con `chrome.exe`**; gameplay, responsive 1280×800/1024×768, orientación portrait rechazada, offline y A-117C siguen operativos. Última medición: 60 FPS estimados, 16.67 ms media, 16.7 ms p95 en Chrome desktop.
+- El shell usa `viewport-fit=cover`, variables de safe area, canvas lógico separado del backing DPR y listener de resize/orientation. A-114 debe ampliar la matriz a 1920×1200, 2560×1600 y 2460×1080, con geometría y touch targets verificables.
 
 ### Evidencia A-103 — 18-09-2026
 
