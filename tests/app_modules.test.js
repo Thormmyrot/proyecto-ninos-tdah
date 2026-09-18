@@ -94,6 +94,73 @@ test('A-117B: portal supervisor expone exportacion y borrado local protegidos', 
   assert.match(controller, /clearLocalData/);
 });
 
+test('A-117C: portal supervisor - gesto protegido, temporizador 2s, descarga controlada y reset', () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/index.html'), 'utf8');
+  const controller = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/js/calibration_controller.js'), 'utf8');
+
+  // 1. Elementos estructurales en HTML
+  assert.match(html, /id=["']btnSupervisorGate["']/);
+  assert.match(html, /id=["']supervisorActionsPanel["']/);
+  assert.match(html, /id=["']supervisorGateText["']/);
+  assert.match(html, /id=["']btnExportDataJson["']/);
+  assert.match(html, /id=["']btnExportDataCsv["']/);
+
+  // 2. Gesto protegido: eventos pointer y temporizador de 2 segundos
+  assert.match(controller, /pointerdown/);
+  assert.match(controller, /pointerup/);
+  assert.match(controller, /pointerleave/);
+  assert.match(controller, /pointercancel/);
+  assert.match(controller, /setTimeout\([^,]+,\s*2000\)/);
+
+  // 3. Descarga segura: appendChild y revocación diferida
+  assert.match(controller, /document\.body\.appendChild\(link\)/);
+  assert.match(controller, /setTimeout\([^}]*revokeObjectURL/);
+
+  // 4. Contrato de reseteo: resetSupervisorGate restaura display y remueve unlocked
+  let gateDisplay = 'none';
+  let gateClasses = new Set(['holding']);
+  let panelClasses = new Set(['unlocked']);
+  let text = 'Mantén presionado... ⏳';
+
+  globalThis.document = {
+    getElementById: (id) => {
+      if (id === 'btnSupervisorGate') {
+        return {
+          style: {
+            get display() { return gateDisplay; },
+            set display(v) { gateDisplay = v; }
+          },
+          classList: {
+            remove: (cls) => gateClasses.delete(cls),
+            contains: (cls) => gateClasses.has(cls)
+          }
+        };
+      }
+      if (id === 'supervisorActionsPanel') {
+        return {
+          classList: {
+            remove: (cls) => panelClasses.delete(cls),
+            contains: (cls) => panelClasses.has(cls)
+          }
+        };
+      }
+      if (id === 'supervisorGateText') {
+        return {
+          get textContent() { return text; },
+          set textContent(v) { text = v; }
+        };
+      }
+      return null;
+    }
+  };
+
+  calib.resetSupervisorGate();
+  assert.equal(gateDisplay, 'inline-flex', 'resetSupervisorGate debe restaurar display a inline-flex');
+  assert.equal(gateClasses.has('holding'), false, 'resetSupervisorGate debe retirar clase holding');
+  assert.equal(panelClasses.has('unlocked'), false, 'resetSupervisorGate debe bloquear el panel retirando unlocked');
+  assert.ok(text.includes('Zona Docente'), 'resetSupervisorGate debe restaurar texto de bloqueo');
+});
+
 test('Field Journal Module - Integridad del esquema de 5 niveles y sellos', () => {
   assert.equal(typeof journal.initFieldJournal, 'function');
   assert.equal(typeof journal.openFieldJournal, 'function');

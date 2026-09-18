@@ -77,6 +77,23 @@ async function screenshot(page, name) {
   assert.ok(fs.statSync(output).size > 20_000, `Captura sospechosamente pequena: ${name}`);
 }
 
+async function waitForDownload(dir, pattern, timeoutMs = 6000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (fs.existsSync(dir)) {
+      const files = fs.readdirSync(dir);
+      const match = files.find((f) => pattern.test(f) && !f.endsWith('.crdownload') && !f.endsWith('.tmp'));
+      if (match) {
+        const fullPath = path.join(dir, match);
+        const stats = fs.statSync(fullPath);
+        if (stats.size > 0) return fullPath;
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+  throw new Error(`Timeout esperando descarga que coincida con ${pattern} en ${dir}`);
+}
+
 const server = createDevServer();
 await new Promise((resolve) => server.listen(PORT, '127.0.0.1', resolve));
 
@@ -214,19 +231,131 @@ try {
   assert.ok(hudCheck.instrText.includes('Toca'),
     `El texto del instruction debe contener "Toca" (actual: "${hudCheck.instrText}")`);
 
-  // A-117B: la pausa mantiene el portal protegido y conserva sus acciones
-  // de exportacion/borrado fuera del HUD infantil.
+  // A-117B / A-117C: portal supervisor protegido, validación de gesto anti-infantil,
+  // desbloqueo mantenido de 2 segundos, descarga real JSON/CSV y restauración segura.
   await page.tap('#btnPauseGame');
   await page.waitForSelector('#modalGamePause.show');
-  assert.ok(await page.$('#btnSupervisorGate'), 'El portal supervisor debe permanecer protegido durante la pausa');
-  assert.ok(await page.$('#btnExportDataJson'), 'La accion JSON debe existir en el DOM protegido');
-  assert.ok(await page.$('#btnExportDataCsv'), 'La accion CSV debe existir en el DOM protegido');
-  assert.ok(await page.$('#btnClearLocalData'), 'La accion de borrado debe existir en el DOM protegido');
-  const exportContract = await page.evaluate(async () => {
-    const result = await window.StorageRepository.exportData('json');
-    return { ok: result.ok, valid: window.StorageRepository.importData(result.content).ok };
+
+  // 1. Estado inicial protegido: el botón del portal debe estar visible y las acciones ocultas
+  const gateInit = await page.evaluate(() => {
+    const btn = document.getElementById('btnSupervisorGate');
+    const panel = document.getElementById('supervisorActionsPanel');
+    return {
+      gateExists: !!btn,
+      gateVisible: btn ? getComputedStyle(btn).display !== 'none' : false,
+      panelUnlocked: panel ? panel.classList.contains('unlocked') : false,
+      panelVisible: panel ? getComputedStyle(panel).display !== 'none' : false
+    };
   });
-  assert.deepEqual(exportContract, { ok: true, valid: true });
+  assert.equal(gateInit.gateExists, true, 'El portal supervisor debe existir en el modal de pausa');
+  assert.equal(gateInit.gateVisible, true, 'El botón de acceso supervisor debe estar visible inicialmente');
+  assert.equal(gateInit.panelUnlocked, false, 'El panel de acciones supervisor debe iniciar bloqueado');
+  assert.equal(gateInit.panelVisible, false, 'Las acciones supervisor no deben ser visibles para el niño');
+
+  // 2. Intento de toque infantil accidental (<2s): debe abortar sin desbloquear el portal
+  await page.evaluate(() => {
+    const btn = document.getElementById('btnSupervisorGate');
+    btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+  });
+  const isHolding = await page.$eval('#btnSupervisorGate', (btn) => btn.classList.contains('holding'));
+  assert.equal(isHolding, true, 'El botón supervisor debe reflejar clase holding durante la pulsación');
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  await page.evaluate(() => {
+    const btn = document.getElementById('btnSupervisorGate');
+    btn.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true }));
+  });
+  const gateAfterShortTap = await page.evaluate(() => {
+    const btn = document.getElementById('btnSupervisorGate');
+    const panel = document.getElementById('supervisorActionsPanel');
+    return {
+      holding: btn.classList.contains('holding'),
+      gateVisible: getComputedStyle(btn).display !== 'none',
+      panelUnlocked: panel.classList.contains('unlocked'),
+      panelVisible: getComputedStyle(panel).display !== 'none'
+    };
+  });
+  assert.equal(gateAfterShortTap.holding, false, 'La clase holding debe eliminarse tras soltar antes de tiempo');
+  assert.equal(gateAfterShortTap.gateVisible, true, 'El botón del gate debe seguir visible tras toque corto');
+  assert.equal(gateAfterShortTap.panelUnlocked, false, 'Toque corto accidental (<2s) no debe desbloquear el panel');
+  assert.equal(gateAfterShortTap.panelVisible, false, 'El panel debe seguir oculto tras toque corto');
+
+  // 3. Gesto supervisor completo (pulsación mantenida >= 2000 ms)
+  const downloadDir = path.join(RUN_DIR, 'downloads');
+  fs.mkdirSync(downloadDir, { recursive: true });
+  const cdpSession = await page.target().createCDPSession();
+  await cdpSession.send('Page.setDownloadBehavior', {
+    behavior: 'allow',
+    downloadPath: downloadDir
+  });
+
+  await page.evaluate(() => {
+    const btn = document.getElementById('btnSupervisorGate');
+    btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+  });
+  await new Promise((resolve) => setTimeout(resolve, 2200));
+  await page.evaluate(() => {
+    const btn = document.getElementById('btnSupervisorGate');
+    btn.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true }));
+  });
+
+  const gateAfterFullHold = await page.evaluate(() => {
+    const btn = document.getElementById('btnSupervisorGate');
+    const panel = document.getElementById('supervisorActionsPanel');
+    return {
+      gateVisible: getComputedStyle(btn).display !== 'none',
+      panelUnlocked: panel.classList.contains('unlocked'),
+      panelVisible: getComputedStyle(panel).display === 'flex'
+    };
+  });
+  assert.equal(gateAfterFullHold.gateVisible, false, 'El botón de acceso supervisor debe ocultarse tras desbloqueo');
+  assert.equal(gateAfterFullHold.panelUnlocked, true, 'El panel supervisor debe tener clase unlocked tras gesto completo');
+  assert.equal(gateAfterFullHold.panelVisible, true, 'El panel supervisor debe desplegarse como flex tras gesto completo');
+
+  // 4. Descarga JSON y CSV mediante pulsación en los botones del portal
+  await page.tap('#btnExportDataJson');
+  const jsonFilePath = await waitForDownload(downloadDir, /^neuroaventura-export-.*\.json$/);
+  const jsonContentRaw = fs.readFileSync(jsonFilePath, 'utf8');
+  const jsonPayload = JSON.parse(jsonContentRaw);
+  assert.equal(jsonPayload.schemaVersion, 'neuroaventura.export.v1');
+  assert.equal(jsonPayload.retentionPolicy.automaticDeletion, false);
+  assert.equal(jsonPayload.retentionPolicy.supervisorDeletion, true);
+  assert.ok(Array.isArray(jsonPayload.sessions));
+  assert.ok(Array.isArray(jsonPayload.events));
+  assert.doesNotMatch(jsonContentRaw, /Mateo|Sofía|Lucas|Valentina|Carlos|Camila/i, 'Exportación JSON no debe contener PII');
+
+  const exportValidation = await page.evaluate((payload) => {
+    return window.StorageRepository.validateExport(payload);
+  }, jsonPayload);
+  assert.equal(exportValidation.ok, true, 'Payload JSON descargado debe ser validable por StorageRepository');
+
+  await page.tap('#btnExportDataCsv');
+  const csvFilePath = await waitForDownload(downloadDir, /^neuroaventura-export-.*\.csv$/);
+  const csvContentRaw = fs.readFileSync(csvFilePath, 'utf8');
+  assert.match(csvContentRaw, /^eventId,sessionId,anonChildId,level,stimulus,outcome,rawReactionTimeMs,onsetObservedAt,recordedAt/);
+  const csvRows = csvContentRaw.trim().split('\n').slice(1).filter(Boolean);
+  csvRows.forEach((row, idx) => {
+    assert.match(row, /^"([^"]|"")*"(,"([^"]|"")*")*$/, `Fila ${idx + 1} debe usar celdas CSV escapadas: ${row}`);
+  });
+  assert.doesNotMatch(csvContentRaw, /Mateo|Sofía|Lucas|Valentina|Carlos|Camila/i, 'Exportación CSV no debe contener PII');
+
+  // 5. Verificación de re-bloqueo seguro: al reanudar y volver a pausar, el portal debe estar bloqueado
+  await page.tap('#btnResumePause');
+  await page.waitForFunction(() => !document.getElementById('modalGamePause')?.classList.contains('show'));
+
+  await page.tap('#btnPauseGame');
+  await page.waitForSelector('#modalGamePause.show');
+  const stateRelocked = await page.evaluate(() => {
+    const btn = document.getElementById('btnSupervisorGate');
+    const panel = document.getElementById('supervisorActionsPanel');
+    return {
+      gateVisible: getComputedStyle(btn).display !== 'none',
+      panelUnlocked: panel.classList.contains('unlocked'),
+      panelVisible: getComputedStyle(panel).display !== 'none'
+    };
+  });
+  assert.equal(stateRelocked.gateVisible, true, 'Al pausar de nuevo, el botón supervisor debe volver a estar bloqueado');
+  assert.equal(stateRelocked.panelUnlocked, false, 'Al pausar de nuevo, el panel debe estar bloqueado');
+  assert.equal(stateRelocked.panelVisible, false, 'Al pausar de nuevo, las acciones supervisor no deben ser visibles');
   await page.tap('#btnResumePause');
   await page.waitForFunction(() => !document.getElementById('modalGamePause')?.classList.contains('show'));
 
@@ -325,7 +454,7 @@ try {
   }
   fs.copyFileSync(path.join(RUN_DIR, PERFORMANCE_REPORT), path.join(ARTIFACTS_DIR, PERFORMANCE_REPORT));
 
-  console.log(`[E2E PASS] Flujo táctil real, resultado, retorno, responsive y offline validados con ${path.basename(executablePath)}.`);
+  console.log(`[E2E PASS] Flujo responsive/offline y gesto supervisor mediante PointerEvent simulado, resultado y retorno validados con ${path.basename(executablePath)}.`);
   console.log(`[PERF DESKTOP] ${frameMetrics.estimatedFps} FPS estimados; media ${frameMetrics.meanFrameMs} ms; p95 ${frameMetrics.p95FrameMs} ms.`);
 } finally {
   if (browser) await browser.close();

@@ -221,8 +221,12 @@ export function initCalibrationControls(options = {}) {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = `neuroaventura-export-${new Date().toISOString().slice(0, 10)}.${format}`;
+    document.body.appendChild(link);
     link.click();
-    URL.revokeObjectURL(link.href);
+    setTimeout(() => {
+      URL.revokeObjectURL(link.href);
+      link.remove();
+    }, 1000);
   };
 
   document.getElementById('btnExportDataJson')?.addEventListener('click', () => downloadExport('json'));

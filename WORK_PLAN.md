@@ -275,9 +275,9 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | A-114 | A | BLOCKED | Ampliar E2E y regresión visual: matriz completa, DPR, insets, geometría, touch targets y canvas mapping. | A-113 |
 | A-115 | A | BLOCKED | Sustituir el atajo E2E global/teclado por una API de QA explícita y eventos pointer sobre coordenadas reales; cubrir HIT, COMMISSION, OMISSION y EMPTY_TAP, y completar al menos un nivel con su `targetGoal` normal. El E2E no puede anunciar “táctil real” mientras use barra espaciadora. | A-103 |
 | A-116 | A | BLOCKED | Corregir semántica/documentación de onset y conectar motor→telemetría→persistencia con prueba de integración. | A-103 |
-| A-117 | A | IN_PROGRESS | Exportación local JSON/CSV versionada, aviso de fallo y política de retención/borrado implementados en la base; todavía no satisface VS-05 porque el JSON contiene `exportedAt` variable y falta validador/reimportación y E2E de las acciones protegidas. | A-101 |
+| A-117 | A | DONE | Exportación local JSON/CSV determinista versionada, validador/reimportación, retención/borrado y E2E de portal supervisor cerrado sin PII. | A-101 |
 | A-117B | A | DONE | Contrato determinista y validación/reimportación implementados; `exportedAt` variable eliminado y pruebas 36/36 más E2E de contrato pasan. | A-117 |
-| A-117C | A | READY | Validar mediante E2E el gesto supervisor completo y la descarga JSON/CSV, sin introducir una vía de activación infantil ni exponer PII. | A-117B |
+| A-117C | A | DONE | Gesto protegido completo (pulsación 2s y rechazo <2s), descarga real JSON/CSV y re-bloqueo tras reanudar integrados y probados en E2E y suites unitarias (37/37). | A-117B |
 | A-118 | A | BLOCKED | Implementar lifecycle robusto para audio, timers, rAF, visibility y reanudación; añadir pruebas. | A-102 |
 | A-119 | A | DONE | Auditar assets runtime, históricos y documentales; registrar procedencia, licencia, dimensiones, peso, uso y remediación en `artifacts/audit/ASSET_INVENTORY.md`. | — |
 | A-119A | A | DONE | Retirar del payload productivo los cuatro mockups inertes (`ambulance_gameplay.jpg`, `animals_gameplay.jpg`, `aquarium_gameplay.jpg`, `whale_watching_gameplay.jpg`) y sus entradas de precache, preservando copia histórica recuperable fuera de `app_estudiante/assets/`. Verificar build, tamaño y offline. | A-119 |
@@ -392,7 +392,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 
 ## 6.3 EjecuciÃ³n post-gate Sol — A-117 y A-202
 
-- **A-117/A-117B: BASE + CONTRATO DONE / A-117C PENDING.** `StorageRepository` expone exportaciÃ³n local JSON/CSV versionada (`neuroaventura.export.v1`), polÃ­tica explÃ­cita de retenciÃ³n sin borrado automÃ¡tico, validaciÃ³n/reimportaciÃ³n y borrado local supervisor. Falta cerrar E2E del gesto y descarga del portal.
+- **A-117/A-117B/A-117C: DONE.** `StorageRepository` expone exportaciÃ³n local JSON/CSV versionada (`neuroaventura.export.v1`), polÃ­tica explÃ­cita de retenciÃ³n sin borrado automÃ¡tico, validaciÃ³n/reimportaciÃ³n y borrado local supervisor. El E2E del gesto protegido, descarga JSON/CSV y re-bloqueo del portal quedó cerrado en la evidencia 6.5.
 - **A-202: HARDENING_DONE / BUILD_PENDING.** Capacitor SystemBars queda configurado con insets CSS, `viewport-fit=cover`, barras visibles y animaciÃ³n desactivada; el manifest desactiva `allowBackup` para no extraer datos locales infantiles; `npm run build`, pruebas y `npx cap sync android` pasan. La verificaciÃ³n del manifest fusionado y Gradle sigue pendiente de B-200 (JDK/SDK ausentes).
 - **B-200: BLOCKED_ENVIRONMENT.** Verificado de nuevo: `java`, `javac`, `adb`, `emulator` y `sdkmanager` no están disponibles; `JAVA_HOME`, `ANDROID_HOME` y `ANDROID_SDK_ROOT` están ausentes; `android\gradlew.bat --version` falla con “JAVA_HOME is not set and no 'java' command could be found”. No se instalaron herramientas ni se modificó el producto para simularlas. El pipeline API 31/33/36 queda pendiente de un entorno Android autorizado.
 - La captura compacta y el E2E fueron regenerados tras estos cambios; la inspecciÃ³n visual sigue mostrando el mapa 1024Ã—768 sin solapamientos. A-102/A-103, A-113/A-115/A-118 y la matriz Android continÃºan bloqueando C-VS.
@@ -401,15 +401,14 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 
 ### Decisión sobre bloqueos reales de C-VS
 
-- **Bloquean directamente:** A-102/A-103 (contrato y determinismo del motor), A-113/A-114 (viewport, DPR, safe-area y matriz visual), A-115 (pointer testing y nivel con meta normal), A-118 (lifecycle), A-117C (VS-05 completo), y la cadena B-200 → A-202/A-203/A-204 → B-206 → C-ANDROID. C-VS exige C-UX y C-ANDROID además de VS-01..VS-10; por tanto no basta con que el flujo web siga funcionando.
+- **Bloquean directamente:** A-102/A-103 (contrato y determinismo del motor), A-113/A-114 (viewport, DPR, safe-area y matriz visual), A-115 (pointer testing y nivel con meta normal), A-118 (lifecycle), y la cadena B-200 → A-202/A-203/A-204 → B-206 → C-ANDROID. C-VS exige C-UX y C-ANDROID además de VS-01..VS-10; por tanto no basta con que el flujo web siga funcionando.
 - **A-202 no es un bloqueo de diseño:** su hardening está implementado y sincronizado, pero sigue abierto hasta inspeccionar manifest fusionado y Gradle en un entorno con JDK/SDK. B-200 es un bloqueo de evidencia Android, no de la aplicación web.
-- **A-117C permanece abierta:** VS-05 exige evidencia E2E del gesto supervisor y descarga JSON/CSV; A-117B ya cerró determinismo y validación/reimportación.
-- **A-117B — DONE en esta ejecución:** se eliminó `exportedAt` variable, se añadieron `validateExport()`/`importData()`, y la suite pasó a 36/36; **A-117C** conserva pendiente la aserción de gesto/download real.
+- **A-117C — DONE:** VS-05 cerrado en su componente de portal supervisor: validación de rechazo a pulsación corta infantil (<2s), desbloqueo por gesto mantenido (2s), descarga real JSON/CSV vía CDP y re-bloqueo al reanudar/re-pausar; suite unitaria en 37/37.
 - **No bloquean C-VS:** D-TECNO, D-TABLET y D-LATENCY son gates físicos posteriores; la falta de tablet no justifica detener la ejecución web/emulada.
 
 ### Orden óptimo y dependencias
 
-1. **A-117C (A/Antigravity tester):** cerrar primero el gesto supervisor y la descarga JSON/CSV; es independiente, pequeña y A-117B ya estabilizó el contrato.
+1. **A-117C (A/Antigravity tester) — DONE:** cerrado el gesto supervisor y la descarga JSON/CSV; VS-05 completado.
 2. **A-102 (A/Antigravity developer + reviewer):** crear seams `GameModule`, clock/RNG/scheduler inyectables y lifecycle del motor sin cambiar la dirección visual, con la invocación corregida descrita abajo.
 3. **A-103 (A/Antigravity tester):** pruebas deterministas del modelo y outcomes; su salida desbloquea A-115 y A-116.
 4. **A-113 y A-118 (A/Antigravity developer, en paralelo tras A-102):** unificar viewport/canvas/insets y cerrar pause/background/visibility/rAF/audio. A-118 puede implementar el lifecycle sobre los seams de A-102 sin esperar A-103.
@@ -443,10 +442,17 @@ La corrección mínima aprobada es **operativa y reversible**: para A-117C y A-1
 
 ### Problemas estratégicos adicionales detectados
 
-- `PROJECT_CONTEXT.md` ya refleja 36/36, exportación determinista/validable y el estado actual de Capacitor. Este gate no cambia una decisión estable y por ello no requiere modificarlo.
-- La evidencia E2E existente sigue describiendo “flujo táctil real” aunque completa por teclado y reduce `targetGoal`; A-115 debe corregir texto y método antes de usarla como evidencia de VS-01.
+- `PROJECT_CONTEXT.md` ya refleja 37/37, exportación determinista/validable y el estado actual de Capacitor. Este gate no cambia una decisión estable y por ello no requiere modificarlo.
+- La evidencia A-117C describe ahora explícitamente un gesto `PointerEvent` simulado. La evidencia histórica de gameplay aún no demuestra pointer testing sobre coordenadas reales ni un nivel con `targetGoal` normal; A-115 debe corregir ese método antes de usarla como evidencia de VS-01.
 - La evidencia actual de 60 FPS es Chrome headless de escritorio; no es evidencia Android ni autoriza C-ANDROID.
 - No se detecta otro problema arquitectónico que requiera Astra: la arquitectura aprobada permanece estable y los riesgos abiertos ya están representados por A-102..A-118, B-200 y sus gates.
+
+### Evidencia A-117C — 18-09-2026
+
+- `npm test`: **37/37**; incluye contrato del gesto de 2 s, cancelación antes de 2 s, eventos `pointercancel`, descarga controlada y `resetSupervisorGate`.
+- `npm run build`: **PASS**, 24 archivos, **1.41 MB**, sin CDNs ni dependencias runtime externas.
+- `npm run test:e2e`: **PASS fuera del sandbox con `chrome.exe`**. Verifica portal inicialmente bloqueado, toque corto rechazado, gesto supervisor de 2 s mediante `PointerEvent` simulado, descarga real JSON y CSV vía CDP, validación de schema/ausencia de PII, re-bloqueo al reanudar y responsive/offline. Última medición desktop: **59.5 FPS estimados (~60), 16.81 ms media, 16.8 ms p95**; sigue siendo evidencia de escritorio y no sustituye Android/hardware.
+- Esta evidencia cierra **A-117C**, pero no sustituye A-115: el gameplay todavía requiere pointer testing sobre coordenadas reales del canvas y nivel con `targetGoal` normal.
 
 ## 7. Estrategia de pruebas requerida
 
