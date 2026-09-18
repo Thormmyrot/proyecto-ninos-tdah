@@ -3257,3 +3257,16 @@ class WhaleCanvasEngine {
     this.ctx.restore();
   }
 }
+
+// Puente de compatibilidad explícito para exposición en entornos clásicos, módulos ES y Node.js
+if (typeof globalThis !== 'undefined') {
+  globalThis.WhaleCanvasEngine = WhaleCanvasEngine;
+  globalThis.WHALE_LEVELS = WHALE_LEVELS;
+}
+if (typeof window !== 'undefined') {
+  window.WhaleCanvasEngine = WhaleCanvasEngine;
+  window.WHALE_LEVELS = WHALE_LEVELS;
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { WhaleCanvasEngine, WHALE_LEVELS };
+}

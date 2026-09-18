@@ -1,0 +1,255 @@
+/**
+ * Neuroaventura: Navigation & Shell Controller
+ * Modulo ES nativo para navegacion entre pantallas, carnes de explorador,
+ * dialogo narrativo y regla de circuito cerrado de la isla.
+ */
+
+const screenChangeListeners = [];
+
+/**
+ * Registra un callback para cambios de pantalla (utilizado por el coordinador del juego).
+ * @param {Function} listener (screenId: string) => void
+ */
+export function onScreenChange(listener) {
+  if (typeof listener === 'function') {
+    screenChangeListeners.push(listener);
+  }
+}
+
+/**
+ * Transiciona la vista activa hacia la pantalla indicada por screenId.
+ * @param {string} screenId Identificador del contenedor .app-screen
+ */
+export function showScreen(screenId) {
+  document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(screenId);
+  if (target) {
+    target.classList.add('active');
+  }
+
+  // Notificar a observadores registrados
+  for (const listener of screenChangeListeners) {
+    try {
+      listener(screenId);
+    } catch (err) {
+      console.error('[Navigation] Error en listener de cambio de pantalla:', err);
+    }
+  }
+
+  if (window.audioEngine) {
+    window.audioEngine.playButtonTap();
+  }
+}
+
+/**
+ * Asigna accesibilidad de boton (role, tabindex, enter/space) a cualquier elemento interactivo.
+ */
+export function bindAccessibleActivation(element, handler, label) {
+  if (!element) return;
+  element.setAttribute('role', 'button');
+  element.setAttribute('tabindex', '0');
+  if (label) element.setAttribute('aria-label', label);
+  element.addEventListener('click', handler);
+  element.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      handler();
+    }
+  });
+}
+
+/**
+ * Inicializa los disparadores basicos de navegacion de la shell.
+ */
+export function initScreenNavigation() {
+  const btnStartApp = document.getElementById('btnStartApp');
+  if (btnStartApp) {
+    btnStartApp.addEventListener('click', () => {
+      showScreen('screen-login');
+    });
+  }
+
+  const btnNarrativeNext = document.getElementById('btnNarrativeNext');
+  if (btnNarrativeNext) {
+    btnNarrativeNext.addEventListener('click', () => {
+      showScreen('screen-map');
+    });
+  }
+
+  const btnSpeakPelican = document.getElementById('btnSpeakPelican');
+  if (btnSpeakPelican) {
+    btnSpeakPelican.addEventListener('click', () => {
+      if (window.audioEngine) {
+        const explorerName = (window.sessionState && window.sessionState.currentStudent)
+          ? window.sessionState.currentStudent.name
+          : 'Explorador de la Isla';
+        window.audioEngine.speakPelican(
+          `¡Hola, ${explorerName}! Qué alegría que seas Guardián de la Isla de la Plata. Hoy empezaremos en el Mirador de las Ballenas. Recuerda que equivocarse es parte de explorar. ¡Acompáñame!`
+        );
+      }
+    });
+  }
+
+  // Soporte para boton de cambiar nino en mapa si existe en markup
+  const btnChangeKid = document.querySelector('button[onclick*="screen-login"]');
+  if (btnChangeKid && !btnChangeKid.__boundNav) {
+    btnChangeKid.__boundNav = true;
+    btnChangeKid.addEventListener('click', () => {
+      showScreen('screen-login');
+    });
+  }
+}
+
+/**
+ * Genera dinamicamente la cuadricula de carnes anonimos de explorador.
+ */
+export function initLoginScreen() {
+  const container = document.getElementById('avatarGridContainer');
+  if (!container || !window.sessionState) return;
+
+  container.innerHTML = '';
+  window.sessionState.students.forEach(student => {
+    const card = document.createElement('div');
+    card.className = 'avatar-card';
+    card.innerHTML = `
+      <div class="avatar-icon-bubble" style="border-color: ${student.color};">
+        ${student.avatar}
+      </div>
+      <div class="avatar-info">
+        <h3>${student.name}</h3>
+        <span>${student.title}</span>
+      </div>
+    `;
+
+    bindAccessibleActivation(card, () => {
+      window.sessionState.setStudent(student.id);
+      const narrativeKidName = document.getElementById('narrativeKidName');
+      if (narrativeKidName) narrativeKidName.innerText = student.name;
+
+      const hudKidName = document.getElementById('hudKidName');
+      if (hudKidName) hudKidName.innerText = student.name;
+
+      const hudKidAvatar = document.getElementById('hudKidAvatar');
+      if (hudKidAvatar) hudKidAvatar.innerText = student.avatar;
+
+      showScreen('screen-narrative');
+    }, `Seleccionar perfil ${student.name}`);
+
+    container.appendChild(card);
+  });
+}
+
+/**
+ * Configura los nodos interactivos de las cuatro estaciones en el mapa.
+ */
+export function initMapStations() {
+  // Estacion 1: Mirador de Ballenas
+  const st1 = document.getElementById('station-1');
+  if (st1) {
+    bindAccessibleActivation(st1, () => {
+      showScreen('screen-game-whale');
+    }, 'Jugar Mirador de Ballenas');
+  }
+
+  // Estaciones 2, 3, 4: Bloqueadas hasta que se complete la anterior
+  [2, 3, 4].forEach(gameNum => {
+    const el = document.getElementById(`station-${gameNum}`);
+    if (!el) return;
+    bindAccessibleActivation(el, () => {
+      if (window.sessionState && window.sessionState.canAccessGame(gameNum)) {
+        openStationPreview(gameNum);
+      } else {
+        showLockedStationModal(gameNum);
+      }
+    }, `Abrir estación ${gameNum}`);
+  });
+}
+
+/**
+ * Actualiza la apariencia visual de candados y progreso del circuito cerrado.
+ */
+export function refreshMapCircuit() {
+  if (!window.sessionState) return;
+  const circuit = window.sessionState.circuit;
+
+  [1, 2, 3, 4].forEach(num => {
+    const card = document.querySelector(`#station-${num} .station-card`);
+    const statusText = document.getElementById(`station-${num}-status`);
+    if (!card) return;
+
+    if (window.sessionState.canAccessGame(num)) {
+      card.classList.remove('locked');
+      card.classList.add('active-unlocked');
+      if (statusText) statusText.innerHTML = `<span style="color: #34d399;">✔ Desbloqueado • ¡Toca para jugar!</span>`;
+    } else {
+      card.classList.add('locked');
+      card.classList.remove('active-unlocked');
+      if (statusText) statusText.innerHTML = `<span style="color: #f43f5e;">🔒 Paso ${num} • Completa la parada anterior</span>`;
+    }
+  });
+
+  const progressLabel = document.getElementById('circuitProgressLabel');
+  if (progressLabel) {
+    if (circuit.completed) {
+      progressLabel.innerText = "⭐ ¡Circuito de la Isla Completado! Puedes jugar en cualquier estación libremente.";
+      progressLabel.style.color = "#34d399";
+    } else {
+      const currentStep = circuit.unlocked.length;
+      progressLabel.innerText = `Ronda Obligatoria: Estación ${currentStep} de 4 desbloqueada.`;
+      progressLabel.style.color = "#fef08a";
+    }
+  }
+}
+
+/**
+ * Muestra el aviso pedagogico cuando una estacion aun no ha sido desbloqueada.
+ */
+export function showLockedStationModal(gameNum) {
+  const titles = {
+    2: 'Los Animales de la Isla (Memoria Auditiva)',
+    3: 'Misión de Rescate (Stop-Signal Ambulancia)',
+    4: 'El Acuario Marino (Flexibilidad Cognitiva)'
+  };
+  const modal = document.getElementById('modalLocked');
+  if (!modal) return;
+
+  const titleEl = document.getElementById('lockedStationTitle');
+  if (titleEl) titleEl.innerText = titles[gameNum] || 'Estación de la Isla';
+
+  const msgEl = document.getElementById('lockedStationMsg');
+  if (msgEl) {
+    msgEl.innerText =
+      `¡Poco a poco, Guardián! La regla del circuito de exploración requiere completar primero el Avistamiento de Ballenas para ganar tu primera llave de la isla.`;
+  }
+
+  modal.classList.add('show');
+  if (window.audioEngine) window.audioEngine.playMildAlert();
+}
+
+/**
+ * Muestra el estado de preparacion para estaciones desbloqueadas fuera de la vertical slice.
+ */
+export function openStationPreview(gameNum) {
+  const modal = document.getElementById('modalLocked');
+  if (!modal) return;
+
+  const titleEl = document.getElementById('lockedStationTitle');
+  if (titleEl) titleEl.innerText = `Estación ${gameNum} en preparación`;
+
+  const msgEl = document.getElementById('lockedStationMsg');
+  if (msgEl) {
+    msgEl.innerText =
+      'Esta parada ya está desbloqueada, pero su experiencia jugable aún no forma parte de la vertical slice validada.';
+  }
+
+  modal.classList.add('show');
+  if (window.audioEngine) window.audioEngine.playButtonTap();
+}
+
+/**
+ * Cierra el modal de estacion bloqueada / en preparacion.
+ */
+export function closeLockedModal() {
+  const modal = document.getElementById('modalLocked');
+  if (modal) modal.classList.remove('show');
+}

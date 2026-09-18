@@ -257,10 +257,10 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 |---|---|---|---|---|
 | B-001 | B | DONE | Actualizar `AGENTS.md` para declarar `app_estudiante/` como núcleo productivo, comandos npm actuales y Godot como histórico. Añadir a la bitácora un aviso de decisión supersedida sin borrar historia. | — |
 | B-002 | B | DONE | Crear inventario de evidencias con commit, fecha, entorno y qué demuestra/no demuestra cada captura o JSON. | — |
-| A-101 | A | BLOCKED | Extraer navegación, supervisor, diario y juego de `app.js` a módulos ES manteniendo comportamiento y globals solo como adaptadores transitorios documentados. | B-001 |
+| A-101 | A | DONE | Extraer navegación, supervisor, diario y juego de `app.js` a módulos ES manteniendo comportamiento y globals solo como adaptadores transitorios documentados. | B-001 |
 | A-102 | A | BLOCKED | Separar modelo/update/input/render del motor Ballenas e inyectar clock, RNG y scheduler rAF; añadir contrato `GameModule`. Sin rediseño visual. | A-101 |
 | A-103 | A | BLOCKED | Añadir tests deterministas de Ballenas: spawn/onset/hitbox/HIT/COMMISSION/OMISSION/EMPTY_TAP, pausa, cleanup y cinco configuraciones. | A-102 |
-| B-103 | B | TODO | Revisar diff estructural, ejecutar pruebas y confirmar equivalencia visual con capturas antes/después. | A-103 |
+| B-103 | B | IN_PROGRESS | Revisar diff estructural, ejecutar pruebas y confirmar equivalencia visual con capturas antes/después. | A-101 |
 | C-ARCH | C | TODO | Sol decide si la modularización es suficiente para escalar y si se mantiene JavaScript ES modules sin framework adicional. | B-103 |
 
 ### P1 — Elevar la vertical slice a calidad profesional

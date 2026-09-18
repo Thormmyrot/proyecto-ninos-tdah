@@ -1,0 +1,569 @@
+/**
+ * Neuroaventura: Whale Game Coordinator
+ * Modulo ES nativo para la coordinacion del Minijuego 1 (Avistamiento de Ballenas CPT),
+ * ciclo de vida del motor Canvas 2D, HUD infantil, modales y temporizadores.
+ */
+
+let whaleGame = null;
+const savedLevelPolaroids = {};
+let extShowScreen = null;
+
+export function getWhaleGame() {
+  return whaleGame;
+}
+
+export function getSavedLevelPolaroids() {
+  return savedLevelPolaroids;
+}
+
+/**
+ * Inicializa los controladores de interfaz, teclado y modales para el Minijuego de Ballenas.
+ * @param {Object} options
+ * @param {Function} options.showScreen Funcion de transicion de pantallas
+ */
+export function initWhaleGameControls(options = {}) {
+  extShowScreen = options.showScreen || window.showScreen;
+
+  // Soporte de accesibilidad para teclado (Barra espaciadora o Enter)
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'Enter') {
+      const gameScreen = document.getElementById('screen-game-whale');
+      if (gameScreen && gameScreen.classList.contains('active')) {
+        e.preventDefault();
+        if (whaleGame) {
+          whaleGame.takePhoto();
+        }
+      }
+    }
+  });
+
+  const btnExit = document.getElementById('btnExitGameToMap');
+  if (btnExit) {
+    btnExit.addEventListener('click', () => {
+      if (extShowScreen) extShowScreen('screen-map');
+    });
+  }
+
+  const btnVictoryNext = document.getElementById('btnWhaleVictoryNext');
+  if (btnVictoryNext) {
+    btnVictoryNext.addEventListener('click', () => {
+      const modalVic = document.getElementById('modalWhaleVictory');
+      if (modalVic) modalVic.classList.remove('show');
+
+      // Desbloquear Minijuego 2 y volver al mapa con la nueva estacion abierta
+      if (window.sessionState) {
+        window.sessionState.recordLevelProgress(1, 5, whaleGame ? whaleGame.score : 200);
+        window.sessionState.recordGame1Completion({
+          hits: whaleGame ? whaleGame.totalHits : 15,
+          commissions: whaleGame ? whaleGame.commissions : 1,
+          omissions: whaleGame ? whaleGame.omissions : 0,
+          score: whaleGame ? whaleGame.score : 160,
+          starsWon: 3
+        });
+      }
+      if (extShowScreen) extShowScreen('screen-map');
+    });
+  }
+
+  // Boton de Pausa en HUD
+  const btnPause = document.getElementById('btnPauseGame');
+  if (btnPause) {
+    btnPause.addEventListener('click', () => {
+      pauseWhaleGame();
+    });
+  }
+
+  // Botones del Modal de Pausa
+  const btnResume = document.getElementById('btnResumePause');
+  if (btnResume) {
+    btnResume.addEventListener('click', () => {
+      resumeWhaleGame();
+    });
+  }
+
+  const btnRestart = document.getElementById('btnRestartLevelPause');
+  if (btnRestart) {
+    btnRestart.addEventListener('click', () => {
+      const modal = document.getElementById('modalGamePause');
+      if (modal) modal.classList.remove('show');
+      if (whaleGame) {
+        whaleGame.setLevel(whaleGame.currentLevel);
+        whaleGame.resume();
+      }
+      if (window.audioEngine) window.audioEngine.playButtonTap();
+    });
+  }
+
+  const btnExitPause = document.getElementById('btnExitPauseToMap');
+  if (btnExitPause) {
+    btnExitPause.addEventListener('click', () => {
+      const modal = document.getElementById('modalGamePause');
+      if (modal) modal.classList.remove('show');
+      if (whaleGame) whaleGame.stop();
+      if (extShowScreen) extShowScreen('screen-map');
+    });
+  }
+
+  // Teclado para Pausa (P o Escape)
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyP' || e.code === 'Escape') {
+      const gameScreen = document.getElementById('screen-game-whale');
+      if (gameScreen && gameScreen.classList.contains('active')) {
+        const pauseModal = document.getElementById('modalGamePause');
+        const levelModal = document.getElementById('modalSelectLevel');
+        if (levelModal && levelModal.classList.contains('show')) {
+          closeLevelSelectorModal();
+          return;
+        }
+        if (pauseModal && pauseModal.classList.contains('show')) {
+          resumeWhaleGame();
+        } else {
+          pauseWhaleGame();
+        }
+      }
+    }
+  });
+
+  // Selector de Niveles (Badge clickeable)
+  const btnLevelBadge = document.getElementById('hudWhaleLevelBadge');
+  if (btnLevelBadge) {
+    btnLevelBadge.addEventListener('click', () => {
+      openLevelSelectorModal();
+    });
+  }
+
+  const btnCloseLevelSelect = document.getElementById('btnCloseLevelSelect');
+  if (btnCloseLevelSelect) {
+    btnCloseLevelSelect.addEventListener('click', () => {
+      closeLevelSelectorModal();
+    });
+  }
+
+  // Tarjetas y botones de seleccion de nivel
+  const levelSelectCards = document.querySelectorAll('.level-select-card');
+  levelSelectCards.forEach(card => {
+    card.addEventListener('click', () => {
+      const lvl = parseInt(card.getAttribute('data-level'), 10);
+      if (lvl && !isNaN(lvl)) {
+        selectWhaleLevel(lvl);
+      }
+    });
+  });
+
+  const levelSelectBtns = document.querySelectorAll('.btn-select-lvl');
+  levelSelectBtns.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const lvl = parseInt(btn.getAttribute('data-level'), 10);
+      if (lvl && !isNaN(lvl)) {
+        selectWhaleLevel(lvl);
+      }
+    });
+  });
+
+  // Boton Siguiente Nivel en Modal de Nivel Completado
+  const btnNextLevel = document.getElementById('btnNextWhaleLevel');
+  if (btnNextLevel) {
+    btnNextLevel.addEventListener('click', () => {
+      const modalLC = document.getElementById('modalLevelComplete');
+      if (modalLC) modalLC.classList.remove('show');
+      if (whaleGame) {
+        if (whaleGame.currentLevel < 5) {
+          whaleGame.setLevel(whaleGame.currentLevel + 1);
+        } else {
+          openWhaleVictoryModal();
+        }
+      }
+    });
+  }
+
+  // Boton Salir al Mapa desde Nivel Completado
+  const btnLevelExit = document.getElementById('btnLevelExitToMap');
+  if (btnLevelExit) {
+    btnLevelExit.addEventListener('click', () => {
+      const modalLC = document.getElementById('modalLevelComplete');
+      if (modalLC) modalLC.classList.remove('show');
+      if (extShowScreen) extShowScreen('screen-map');
+    });
+  }
+
+  // Boton de Alternar Audio
+  const audioBtn = document.getElementById('btnToggleAudio');
+  if (audioBtn) {
+    audioBtn.addEventListener('click', () => {
+      if (window.audioEngine) {
+        const enabled = window.audioEngine.toggleSound();
+        audioBtn.innerText = enabled ? '🔊' : '🔇';
+      }
+    });
+  }
+}
+
+/**
+ * Pausa la expedicion en curso y abre el modal de pausa.
+ */
+export function pauseWhaleGame() {
+  if (whaleGame) whaleGame.pause();
+  const modal = document.getElementById('modalGamePause');
+  if (modal) modal.classList.add('show');
+  if (window.audioEngine) window.audioEngine.playButtonTap();
+}
+
+/**
+ * Reanuda la expedicion y oculta el modal de pausa.
+ */
+export function resumeWhaleGame() {
+  const modal = document.getElementById('modalGamePause');
+  if (modal) modal.classList.remove('show');
+  if (whaleGame) whaleGame.resume();
+  if (window.audioEngine) window.audioEngine.playButtonTap();
+}
+
+/**
+ * Abre el selector libre de niveles (1 a 5).
+ */
+export function openLevelSelectorModal() {
+  if (whaleGame) whaleGame.pause();
+  const modal = document.getElementById('modalSelectLevel');
+  if (modal) {
+    modal.classList.add('show');
+    const currentLvl = whaleGame ? whaleGame.currentLevel : 1;
+    document.querySelectorAll('.level-select-card').forEach(card => {
+      const cardLvl = parseInt(card.getAttribute('data-level'), 10);
+      if (cardLvl === currentLvl) {
+        card.style.borderColor = '#0284c7';
+        card.style.boxShadow = '0 0 0 3px rgba(2, 132, 199, 0.3)';
+      } else {
+        card.style.borderColor = cardLvl === 5 ? '#fde047' : '#bae6fd';
+        card.style.boxShadow = 'none';
+      }
+    });
+  }
+  if (window.audioEngine) window.audioEngine.playButtonTap();
+}
+
+/**
+ * Cierra el selector libre de niveles.
+ */
+export function closeLevelSelectorModal() {
+  const modal = document.getElementById('modalSelectLevel');
+  if (modal) modal.classList.remove('show');
+  if (whaleGame && whaleGame.isPaused) whaleGame.resume();
+  if (window.audioEngine) window.audioEngine.playButtonTap();
+}
+
+/**
+ * Establece un nivel determinado y reanuda el juego.
+ */
+export function selectWhaleLevel(levelNum) {
+  const modal = document.getElementById('modalSelectLevel');
+  if (modal) modal.classList.remove('show');
+  if (whaleGame) {
+    whaleGame.setLevel(levelNum);
+    whaleGame.resume();
+  }
+  if (window.audioEngine) window.audioEngine.playPositiveReward();
+}
+
+/**
+ * Detiene la sesion de juego activa si existe.
+ */
+export function stopWhaleGameSession() {
+  if (whaleGame) {
+    whaleGame.stop();
+  }
+}
+
+/**
+ * Resuelve la clase WhaleCanvasEngine desde globalThis o window con compatibilidad garantizada.
+ */
+export function getWhaleCanvasEngineClass() {
+  if (typeof globalThis !== 'undefined' && globalThis.WhaleCanvasEngine) {
+    return globalThis.WhaleCanvasEngine;
+  }
+  if (typeof window !== 'undefined' && window.WhaleCanvasEngine) {
+    return window.WhaleCanvasEngine;
+  }
+  return null;
+}
+
+/**
+ * Inicia o reanuda la sesion de juego en el canvas.
+ */
+export function startWhaleGameSession() {
+  if (!whaleGame) {
+    const EngineClass = getWhaleCanvasEngineClass();
+    if (!EngineClass) {
+      console.error('[WhaleGameCoordinator] WhaleCanvasEngine no disponible.');
+      return;
+    }
+
+    whaleGame = new EngineClass('whale-game-canvas', {
+      onHit: (score, totalHits, levelPhotos, targetGoal, calmStreak) => {
+        const scoreEl = document.getElementById('hudWhaleScore');
+        if (scoreEl) scoreEl.innerText = `⭐ ${score} Pts`;
+
+        const goalEl = document.getElementById('hudWhaleGoalProgress');
+        if (goalEl) goalEl.innerText = `📸 ${levelPhotos} / ${targetGoal} Fotos`;
+
+        const streakEl = document.getElementById('hudCalmStreak');
+        if (streakEl) {
+          if (calmStreak >= 2) {
+            streakEl.style.display = 'flex';
+            streakEl.innerText = calmStreak >= 3 ? `⭐ Racha x${calmStreak} (x2 🔥)` : `⭐ Racha x${calmStreak}`;
+          } else {
+            streakEl.style.display = 'none';
+          }
+        }
+      },
+      onCommission: (_target, score) => {
+        const scoreEl = document.getElementById('hudWhaleScore');
+        if (scoreEl) scoreEl.innerText = `⭐ ${score} Pts`;
+        const streakEl = document.getElementById('hudCalmStreak');
+        if (streakEl) streakEl.style.display = 'none';
+      },
+      onMiss: (score) => {
+        const scoreEl = document.getElementById('hudWhaleScore');
+        if (scoreEl) scoreEl.innerText = `⭐ ${score} Pts`;
+        const streakEl = document.getElementById('hudCalmStreak');
+        if (streakEl) streakEl.style.display = 'none';
+      },
+      onLevelChange: (_levelNum, config) => {
+        const badge = document.getElementById('hudWhaleLevelBadge');
+        if (badge) badge.innerText = `${config.badge}: ${config.name}`;
+        const goalEl = document.getElementById('hudWhaleGoalProgress');
+        if (goalEl) goalEl.innerText = `📸 0 / ${config.targetGoal} Fotos`;
+        const instr = document.getElementById('hudWhaleInstruction');
+        if (instr) instr.innerHTML = `💡 <b>${config.name}:</b> ${config.description}`;
+        syncGameTimerWithConfig(config);
+      },
+      onLevelComplete: (levelNum, totalScore, stats) => {
+        if (window.whaleGameTimerInterval) {
+          clearInterval(window.whaleGameTimerInterval);
+          window.whaleGameTimerInterval = null;
+        }
+        const modal = document.getElementById('modalLevelComplete');
+        const titleEl = document.getElementById('levelCompleteTitle');
+        if (titleEl) titleEl.innerText = `¡Nivel ${levelNum} Superado!`;
+        const subEl = document.getElementById('levelCompleteSubtitle');
+        if (subEl) subEl.innerText = `¡Completaste tus ${stats.photos} fotos en ${stats.levelName}!`;
+        const scoreEl = document.getElementById('levelCompleteScore');
+        if (scoreEl) scoreEl.innerText = `+${totalScore} Pts`;
+        const photosEl = document.getElementById('levelCompletePhotos');
+        if (photosEl) photosEl.innerText = `${stats.photos} / ${stats.photos}`;
+
+        const nextBtn = document.getElementById('btnNextWhaleLevel');
+        if (nextBtn) {
+          if (levelNum < 5) {
+            nextBtn.innerText = `¡Avanzar al Nivel ${levelNum + 1}! ➔`;
+          } else {
+            nextBtn.innerText = `¡Completar Estación y Ganar Llave! 🏆`;
+          }
+        }
+
+        if (window.sessionState) {
+          window.sessionState.recordLevelProgress(1, levelNum, totalScore);
+        }
+
+        if (modal) modal.classList.add('show');
+      },
+      onPolaroid: (polaroids) => {
+        if (polaroids && polaroids.length > 0) {
+          polaroids.forEach(p => {
+            if (p && p.level) {
+              savedLevelPolaroids[p.level] = p;
+            }
+          });
+        }
+        const tray = document.getElementById('polaroidTrayThumbnails');
+        if (!tray) return;
+        tray.innerHTML = '';
+        polaroids.slice(0, 4).forEach(p => {
+          const item = document.createElement('div');
+          item.className = 'polaroid-thumbnail';
+          item.style.cursor = 'pointer';
+          item.title = `Toca para ver tu foto de ${p.poseTitle}`;
+          if (p.dataUrl) {
+            item.innerHTML = `<img src="${p.dataUrl}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 2px;">`;
+          } else {
+            item.innerText = '🐋';
+          }
+          item.addEventListener('click', () => openPolaroidModal(p));
+          tray.appendChild(item);
+        });
+      }
+    });
+
+    // Adaptador transitorio global para compatibilidad con suites E2E y scripts QA
+    window.whaleGame = whaleGame;
+  }
+
+  whaleGame.resize();
+  whaleGame.start();
+
+  // Si el nino ya completo el Nivel 5 anteriormente, abrir selector para que elija nivel
+  if (window.sessionState && window.sessionState.hasCompletedWhaleLevel5 && window.sessionState.hasCompletedWhaleLevel5()) {
+    setTimeout(() => {
+      openLevelSelectorModal();
+    }, 350);
+  }
+
+  // Sincronizar temporizador de cuenta regresiva segun el nivel actual
+  const currentLvlCfg = whaleGame.getEffectiveLevelConfig(whaleGame.currentLevel || 1);
+  syncGameTimerWithConfig(currentLvlCfg);
+}
+
+/**
+ * Sincroniza el temporizador visual y la cadencia de cuenta regresiva segun la configuracion.
+ */
+export function syncGameTimerWithConfig(config) {
+  if (window.whaleGameTimerInterval) {
+    clearInterval(window.whaleGameTimerInterval);
+    window.whaleGameTimerInterval = null;
+  }
+
+  const timerLabel = document.getElementById('hudGameTimer');
+  const timerBadge = timerLabel ? timerLabel.closest('.hud-badge') || timerLabel.parentElement : null;
+
+  const isEnabled = config && config.countdownEnabled !== false;
+  const totalSeconds = (config && config.countdownTime !== undefined) ? parseInt(config.countdownTime, 10) : 120;
+
+  window.whaleGameCountdownEnabled = isEnabled;
+  window.whaleGameCurrentTotalTime = totalSeconds;
+
+  if (!isEnabled) {
+    if (timerLabel) timerLabel.innerText = '∞ Libre';
+    if (timerBadge) {
+      timerBadge.title = 'Modo Libre: Sin límite de tiempo (exploración relajada)';
+      timerBadge.style.background = '#ecfdf5';
+      timerBadge.style.borderColor = '#86efac';
+      timerBadge.style.color = '#065f46';
+    }
+    return;
+  }
+
+  // Cuenta regresiva activa
+  window.whaleGameTimeLeft = totalSeconds;
+  if (timerBadge) {
+    timerBadge.title = `Tiempo límite de la misión: ${totalSeconds}s`;
+    timerBadge.style.background = '';
+    timerBadge.style.borderColor = '';
+    timerBadge.style.color = '';
+  }
+
+  const updateDisplay = () => {
+    if (!timerLabel) return;
+    const m = Math.floor(window.whaleGameTimeLeft / 60);
+    const s = String(window.whaleGameTimeLeft % 60).padStart(2, '0');
+    timerLabel.innerText = `${m}:${s}`;
+  };
+
+  updateDisplay();
+
+  window.whaleGameTimerInterval = setInterval(() => {
+    if (whaleGame && whaleGame.isPaused) return;
+
+    window.whaleGameTimeLeft--;
+    updateDisplay();
+
+    if (window.whaleGameTimeLeft <= 0) {
+      clearInterval(window.whaleGameTimerInterval);
+      window.whaleGameTimerInterval = null;
+      handleWhaleGameTimeout();
+    }
+  }, 1000);
+}
+
+/**
+ * Gestiona el agotamiento del tiempo de la mision.
+ */
+export function handleWhaleGameTimeout() {
+  if (!whaleGame) return;
+  whaleGame.pause();
+  if (window.audioEngine) window.audioEngine.playPositiveReward();
+
+  const modal = document.getElementById('modalLevelComplete');
+  const levelNum = whaleGame.currentLevel || 1;
+  const cfg = whaleGame.getEffectiveLevelConfig(levelNum);
+  const photos = whaleGame.levelPhotos || 0;
+  const totalScore = whaleGame.score || 0;
+
+  const titleEl = document.getElementById('levelCompleteTitle');
+  const subEl = document.getElementById('levelCompleteSubtitle');
+  const scoreEl = document.getElementById('levelCompleteScore');
+  const photosEl = document.getElementById('levelCompletePhotos');
+
+  if (titleEl) titleEl.innerText = `⏱️ ¡Tiempo de Expedición Concluido!`;
+  if (subEl) subEl.innerText = `¡Gran esfuerzo! Lograste capturar ${photos} de ${cfg.targetGoal} fotos en ${cfg.name}.`;
+  if (scoreEl) scoreEl.innerText = `+${totalScore} Pts`;
+  if (photosEl) photosEl.innerText = `${photos} / ${cfg.targetGoal}`;
+
+  const nextBtn = document.getElementById('btnNextWhaleLevel');
+  if (nextBtn) {
+    if (photos >= cfg.targetGoal) {
+      nextBtn.innerText = levelNum < 5 ? `¡Avanzar al Nivel ${levelNum + 1}! ➔` : `¡Completar Estación! 🏆`;
+    } else {
+      nextBtn.innerText = `🔄 Reintentar Nivel ${levelNum}`;
+      nextBtn.onclick = () => {
+        if (modal) modal.classList.remove('show');
+        whaleGame.setLevel(levelNum);
+        whaleGame.resume();
+      };
+    }
+  }
+
+  if (modal) modal.classList.add('show');
+}
+
+/**
+ * Muestra el modal de inspeccion detallada de una polaroid capturada.
+ */
+export function openPolaroidModal(photo) {
+  if (!photo) return;
+  const modal = document.getElementById('modalPolaroidView');
+  const img = document.getElementById('polaroidInspectImg');
+  const reflex = document.getElementById('polaroidInspectReflex');
+  const time = document.getElementById('polaroidInspectTime');
+  const quality = document.getElementById('polaroidInspectQuality');
+
+  if (img) {
+    if (photo.dataUrl) {
+      img.src = photo.dataUrl;
+      img.style.display = 'block';
+    } else {
+      img.style.display = 'none';
+    }
+  }
+  if (reflex) reflex.innerText = photo.reflexBadge || '¡Ojo de Lince! ⚡';
+  if (time) time.innerText = photo.timestamp || 'Ahora';
+  if (quality) quality.innerText = photo.quality || '⭐⭐⭐ ¡Excelente Encuadre!';
+
+  if (modal) modal.classList.add('show');
+  if (window.audioEngine) window.audioEngine.playPositiveReward();
+}
+
+/**
+ * Cierra el modal de inspeccion de polaroid.
+ */
+export function closePolaroidModal() {
+  const modal = document.getElementById('modalPolaroidView');
+  if (modal) modal.classList.remove('show');
+  if (window.audioEngine) window.audioEngine.playButtonTap();
+}
+
+/**
+ * Despliega el modal de celebracion final al superar el Nivel 5.
+ */
+export function openWhaleVictoryModal() {
+  if (whaleGame) whaleGame.stop();
+  if (window.audioEngine) window.audioEngine.playVictoryFanfare();
+
+  const hitsEl = document.getElementById('victoryHits');
+  const scoreEl = document.getElementById('victoryScore');
+
+  if (hitsEl) hitsEl.innerText = whaleGame ? whaleGame.totalHits : 15;
+  if (scoreEl) scoreEl.innerText = whaleGame ? `${whaleGame.score} Pts` : '160 Pts';
+
+  const modal = document.getElementById('modalWhaleVictory');
+  if (modal) modal.classList.add('show');
+}
