@@ -41,7 +41,7 @@ Basado en el marco teórico de autorregulación de **Russell Barkley (1997, 2012
 
 ### 1.4 Desacoplamiento Estricto: Niño (Lúdico) vs Docente (Clínico)
 - **Interfaz del Niño:** 100% lúdica, gratificante, con estética diurna marina (Galápagos/Ecuador), estrellas doradas, racha de calma y álbum de fotos Polaroid. **Cero exposición de cifras de milisegundos, omisiones o estadísticas que provoquen ansiedad de evaluación**.
-- **Interfaz del Docente / Investigador (objetivo):** Registro en segundo plano de telemetría pura, panel separado de calibración de parámetros y exportación estructurada para análisis inferencial en **Jamovi** y cualitativo en **NVivo**. La exportación y la separación completa del panel todavía están pendientes.
+- **Interfaz del Docente / Investigador (objetivo):** Registro en segundo plano de telemetría pura, panel separado de calibración de parámetros y exportación estructurada para análisis inferencial en **Jamovi** y cualitativo en **NVivo**. La base JSON/CSV es local, determinista y validable; la evidencia E2E del gesto protegido y descarga queda pendiente en A-117C.
 
 ---
 
@@ -131,7 +131,7 @@ app_estudiante/
    - *Estado:* La latencia táctil del digitalizador físico varía entre fabricantes de tablets (Samsung, Lenovo, genéricas).
    - *Declaración honesta:* El software garantiza precisión interna de reloj, pero la calibración final con la pantalla física requiere medición en sitio durante el pretest.
 2. **Almacenamiento Local Provisional (No SQLite Nativo en Fase PWA):**
-   - *Estado:* El almacenamiento actual se implementa mediante **IndexedDB** con fallback a **localStorage**. La exportación estructurada y una posible capa SQLite nativa quedan pendientes de diseñar y validar antes del empaquetado móvil.
+   - *Estado:* El almacenamiento actual se implementa mediante **IndexedDB** con fallback a **localStorage**. La exportación JSON/CSV versionada incluye validación/reimportación y política de borrado supervisor; la capa SQLite nativa no forma parte de esta vertical slice.
 3. **Licenciamiento de Assets:**
    - *Estado:* Los sprites `whale-humpback-sprite-v2.png`, `whale-humpback-fluke-v2.png` y `whale-humpback-pectoral-v2.png` fueron generados para este proyecto mediante la herramienta integrada de generación de imágenes de OpenAI el 17-09-2026. El origen y la licencia de los fondos y mockups preexistentes siguen sin documentación suficiente; no se autoriza su distribución final hasta completar esa auditoría.
 
@@ -162,7 +162,7 @@ app_estudiante/
 
 ## 8. EVIDENCIA DEL CHECKPOINT DE VERTICAL SLICE (17-09-2026)
 
-- `npm test`: **32/32 pruebas aprobadas**. Cubre telemetría, agregación de métricas, persistencia, deduplicación, progresión, aislamiento de datos por perfil anónimo, contratos modulares, cleanup de timers, precache del Service Worker, separación PWA/Capacitor, HUD infantil A-112, protección de controles supervisor y contratos Android.
+- `npm test`: **36/36 pruebas aprobadas**. Cubre telemetría, agregación de métricas, persistencia, deduplicación, progresión, aislamiento de datos por perfil anónimo, contratos modulares, cleanup de timers, exportación determinista y validable, precache del Service Worker, separación PWA/Capacitor, HUD infantil A-112, protección de controles supervisor y contratos Android.
 - `npm run build`: **aprobado**, 24 archivos y 1.40 MB total, sin dependencias runtime externas.
 - `npm run test:e2e`: **aprobado con Chrome real fuera del sandbox**. Recorre mediante eventos táctiles splash ➔ perfil ➔ narrativa ➔ mapa ➔ juego ➔ resultado ➔ mapa; valida 1280×800, 1024×768, barrera 768×1024 y recarga offline mediante Service Worker.
 - Evidencia visual: nueve capturas auténticas en `artifacts/vertical-slice/`. La prueba usa staging y conserva el último conjunto válido si Chrome no puede iniciarse.
