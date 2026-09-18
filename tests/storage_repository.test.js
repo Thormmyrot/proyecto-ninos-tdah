@@ -95,6 +95,9 @@ test('A-117: exportacion JSON/CSV versionada y politica de retencion explicita',
   assert.equal(payload.schemaVersion, 'neuroaventura.export.v1');
   assert.equal(payload.sessionFilter, 'SES_TEST_NODE_01');
   assert.ok(Array.isArray(payload.events));
+  assert.equal(Object.hasOwn(payload, 'exportedAt'), false, 'El JSON debe ser determinista y no incluir timestamp de ejecucion');
+  assert.equal(storageRepo.validateExport(payload).ok, true);
+  assert.equal(storageRepo.importData(json.content).ok, true);
 
   const csv = await storageRepo.exportData('csv', 'SES_TEST_NODE_01');
   assert.equal(csv.ok, true);

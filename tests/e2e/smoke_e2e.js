@@ -214,6 +214,22 @@ try {
   assert.ok(hudCheck.instrText.includes('Toca'),
     `El texto del instruction debe contener "Toca" (actual: "${hudCheck.instrText}")`);
 
+  // A-117B: la pausa mantiene el portal protegido y conserva sus acciones
+  // de exportacion/borrado fuera del HUD infantil.
+  await page.tap('#btnPauseGame');
+  await page.waitForSelector('#modalGamePause.show');
+  assert.ok(await page.$('#btnSupervisorGate'), 'El portal supervisor debe permanecer protegido durante la pausa');
+  assert.ok(await page.$('#btnExportDataJson'), 'La accion JSON debe existir en el DOM protegido');
+  assert.ok(await page.$('#btnExportDataCsv'), 'La accion CSV debe existir en el DOM protegido');
+  assert.ok(await page.$('#btnClearLocalData'), 'La accion de borrado debe existir en el DOM protegido');
+  const exportContract = await page.evaluate(async () => {
+    const result = await window.StorageRepository.exportData('json');
+    return { ok: result.ok, valid: window.StorageRepository.importData(result.content).ok };
+  });
+  assert.deepEqual(exportContract, { ok: true, valid: true });
+  await page.tap('#btnResumePause');
+  await page.waitForFunction(() => !document.getElementById('modalGamePause')?.classList.contains('show'));
+
   await screenshot(page, SCREENSHOTS.game);
 
   const frameMetrics = await page.evaluate(() => new Promise((resolve) => {

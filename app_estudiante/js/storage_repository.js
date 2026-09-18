@@ -193,7 +193,6 @@
         const [events, sessions] = await Promise.all([this.getAllEvents(sessionId), this.getAllSessions()]);
         const payload = {
           schemaVersion: DATA_SCHEMA_VERSION,
-          exportedAt: new Date().toISOString(),
           sessionFilter: sessionId || null,
           retentionPolicy: RETENTION_POLICY,
           sessions: sessionId ? sessions.filter((session) => session.sessionId === sessionId) : sessions,
@@ -210,6 +209,33 @@
       } catch (error) {
         console.error('[StorageRepository] Exportacion fallida:', error);
         return { ok: false, error: 'No fue posible leer los datos locales para exportar' };
+      }
+    }
+
+    validateExport(payload) {
+      if (!payload || payload.schemaVersion !== DATA_SCHEMA_VERSION) {
+        return { ok: false, error: 'Schema de exportacion incompatible' };
+      }
+      if (!Array.isArray(payload.sessions) || !Array.isArray(payload.events)) {
+        return { ok: false, error: 'El export no contiene colecciones validas' };
+      }
+      const eventIds = new Set();
+      for (const event of payload.events) {
+        if (!event || typeof event.eventId !== 'string' || !event.eventId || eventIds.has(event.eventId)) {
+          return { ok: false, error: 'El export contiene eventos invalidos o duplicados' };
+        }
+        eventIds.add(event.eventId);
+      }
+      return { ok: true, schemaVersion: DATA_SCHEMA_VERSION, eventCount: payload.events.length, sessionCount: payload.sessions.length };
+    }
+
+    importData(serialized) {
+      try {
+        const payload = typeof serialized === 'string' ? JSON.parse(serialized) : serialized;
+        const validation = this.validateExport(payload);
+        return validation.ok ? { ok: true, payload, ...validation } : validation;
+      } catch (error) {
+        return { ok: false, error: 'El archivo JSON no se puede leer' };
       }
     }
 

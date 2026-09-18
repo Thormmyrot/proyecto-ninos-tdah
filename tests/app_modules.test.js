@@ -84,6 +84,16 @@ test('A-112C: mapa usa progreso real y layout compacto con estaciones acotadas',
   assert.match(css, /#screen-map \.station-card[\s\S]*?min-width: 0/);
 });
 
+test('A-117B: portal supervisor expone exportacion y borrado local protegidos', () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/index.html'), 'utf8');
+  const controller = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/js/calibration_controller.js'), 'utf8');
+  assert.match(html, /id=["']btnExportDataJson["']/);
+  assert.match(html, /id=["']btnExportDataCsv["']/);
+  assert.match(html, /id=["']btnClearLocalData["']/);
+  assert.match(controller, /exportData/);
+  assert.match(controller, /clearLocalData/);
+});
+
 test('Field Journal Module - Integridad del esquema de 5 niveles y sellos', () => {
   assert.equal(typeof journal.initFieldJournal, 'function');
   assert.equal(typeof journal.openFieldJournal, 'function');
