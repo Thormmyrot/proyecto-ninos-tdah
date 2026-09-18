@@ -64,13 +64,14 @@ Basado en el marco teórico de autorregulación de **Russell Barkley (1997, 2012
 2. **Conservar el renderer Canvas 2D actual** durante la vertical slice para aprovechar la cinemática, los efectos y la interacción ya implementados, corrigiendo sus defectos medibles antes de extenderlos.
 3. **Congelar `godot_project/`** como experimento histórico de referencia y base de código experimental preservada en el repositorio.
 
-### 3.2 Baseline de Plataforma Android (17-09-2026)
-1. La decisión web-first + Capacitor se mantiene después de la revisión estratégica. Se usará **Capacitor 8.x**, actualmente activo, fijando una versión exacta al incorporarlo.
-2. El mínimo del producto será **Android 12 / API 31**, aunque Capacitor 8 soporte técnicamente desde API 24. La matriz debe cubrir explícitamente **Android 13 / API 33** y el target vigente **Android 16 / API 36**.
-3. Según la documentación vigente de Capacitor 8, el proyecto Android debe usar `compileSdkVersion = 36` y `targetSdkVersion = 36`; `minSdkVersion` se elevará a 31 por política del producto.
-4. El diseño será responsive para teléfonos y tablets Android compatibles en landscape. El TECNO SPARK 20 Pro KJ6 (Android 13, 2460×1080 en landscape) será un dispositivo de validación, no la referencia exclusiva de diseño.
-5. La ausencia de una tablet física no bloquea desarrollo, E2E, emulación ni aprobación técnica de la vertical slice para extensión. La tablet física y la medición de latencia end-to-end son gates finales de hardware/campo.
-6. Android 16 puede ignorar restricciones de orientación en pantallas grandes; por ello la aplicación mantendrá layout adaptativo y barrera portrait además de solicitar landscape al sistema.
+### 3.2 Baseline de Plataforma Android (18-09-2026)
+1. La decisión web-first + Capacitor se mantiene. Se incorporó **Capacitor 8.5.2** fijado exactamente (`@capacitor/core`, `@capacitor/cli`, `@capacitor/android`), con configuración `webDir = "dist"` en `capacitor.config.json` y scripts npm reproducibles (`cap`, `cap:sync`, `cap:open`, `cap:build`, `cap:run`).
+2. El mínimo del producto es **Android 12 / API 31** (`minSdkVersion = 31` en `android/variables.gradle`), aunque Capacitor 8 soporte técnicamente desde API 24. La matriz cubre **Android 13 / API 33** y el target vigente **Android 16 / API 36** (`compileSdkVersion = 36`, `targetSdkVersion = 36`).
+3. **Orientación y Manifest:** `android:screenOrientation="sensorLandscape"` configurado en `MainActivity`. Android 16 puede ignorar restricciones de orientación en pantallas grandes; por ello la aplicación mantiene layout adaptativo y barrera portrait además de solicitar landscape al sistema.
+4. **Permisos y Offline Estricto:** Se eliminó `android.permission.INTERNET` de `AndroidManifest.xml` al no requerirse servicios de red ni APIs externas. El contenedor opera de forma 100% autónoma y offline con cero permisos de runtime y cero secretos o llaves en el repositorio.
+5. **Estado de Validación:** El scaffold nativo (`android/` y `capacitor.config.json`) existe y `cap sync android` fue verificado contra `dist/`; la tarea A-201 permanece en validación. `assembleDebug` no pudo ejecutarse en este host porque no hay JDK/JAVA_HOME. No existe aún evidencia de APK compilado, pruebas en emuladores (API 31/33/36) ni aprobación del gate arquitectónico `C-ANDROID`.
+6. El diseño será responsive para teléfonos y tablets Android compatibles en landscape. El TECNO SPARK 20 Pro KJ6 (Android 13, 2460×1080 en landscape) será un dispositivo de validación, no la referencia exclusiva de diseño.
+7. La ausencia de una tablet física no bloquea desarrollo, E2E, emulación ni aprobación técnica de la vertical slice para extensión. La tablet física y la medición de latencia end-to-end son gates finales de hardware/campo.
 
 ### 3.3 Criterios de Reversibilidad (¿Cuándo se revertiría a Godot 4?)
 Esta decisión tecnológica es reversible y se reevaluará bajo tres condiciones empíricas de falsación:
@@ -161,11 +162,12 @@ app_estudiante/
 
 ## 8. EVIDENCIA DEL CHECKPOINT DE VERTICAL SLICE (17-09-2026)
 
-- `npm test`: **30/30 pruebas aprobadas**. Cubre telemetría, agregación de métricas, persistencia, deduplicación, progresión, aislamiento de datos por perfil anónimo, contratos modulares, cleanup de timers, precache del Service Worker, separación PWA/Capacitor y protección de controles supervisor.
-- `npm run build`: **aprobado**, 24 archivos y 1.39 MB total, sin dependencias runtime externas.
+- `npm test`: **31/31 pruebas aprobadas**. Cubre telemetría, agregación de métricas, persistencia, deduplicación, progresión, aislamiento de datos por perfil anónimo, contratos modulares, cleanup de timers, precache del Service Worker, separación PWA/Capacitor, protección de controles supervisor y contratos Android.
+- `npm run build`: **aprobado**, 24 archivos y 1.40 MB total, sin dependencias runtime externas.
 - `npm run test:e2e`: **aprobado con Chrome real fuera del sandbox**. Recorre mediante eventos táctiles splash ➔ perfil ➔ narrativa ➔ mapa ➔ juego ➔ resultado ➔ mapa; valida 1280×800, 1024×768, barrera 768×1024 y recarga offline mediante Service Worker.
 - Evidencia visual: nueve capturas auténticas en `artifacts/vertical-slice/`. La prueba usa staging y conserva el último conjunto válido si Chrome no puede iniciarse.
 - Baseline reproducido tras A-101B durante gameplay: 120 frames, media **16.67 ms**, p95 **16.7 ms**, max **16.8 ms** y **60 FPS estimados** en Chrome headless de escritorio. Este dato no autoriza aún el gate de rendimiento en Android o hardware físico.
+- Preparación Capacitor Android (A-201 / A-201A): scaffold Capacitor 8.5.2 generado con `webDir="dist"`, minSdk 31, compile/target 36, orientación `sensorLandscape`, sin permisos de red (`android.permission.INTERNET` retirado por autonomía offline) y verificado contractualmente en suite unitaria. Permanece en validación técnica sin declarar build de APK ni pruebas de emulador hasta disponer de ejecución real.
 
 ## 9. ROADMAP Y GATES SIGUIENTES
 

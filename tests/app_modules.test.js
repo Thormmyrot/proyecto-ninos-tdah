@@ -373,3 +373,49 @@ test('A-111 / A-111B: Portal Supervisor - Acceso protegido en modal de pausa y r
   gameCoord.stopWhaleGameSession();
   assert.equal(gateResetCalled, true, 'stopWhaleGameSession debe invocar window.resetSupervisorGate');
 });
+
+test('A-201 / A-201A / A-201B: Contratos de Capacitor 8 y AndroidManifest (Offline estricto, sin permisos ni secretos)', () => {
+  // 1. Configuración de Capacitor
+  const capConfigPath = path.resolve(ROOT_DIR, 'capacitor.config.json');
+  assert.ok(fs.existsSync(capConfigPath), 'capacitor.config.json debe existir en la raíz');
+  const capConfig = JSON.parse(fs.readFileSync(capConfigPath, 'utf8'));
+  assert.equal(capConfig.webDir, 'dist', 'webDir debe apuntar a dist');
+  assert.equal(capConfig.appId, 'ec.gob.neuroaventura.estudiante', 'appId debe coincidir con el identificador institucional');
+  assert.equal(capConfig.server?.androidScheme, 'https', 'androidScheme debe ser https');
+
+  // 2. Variables de SDK Android (API 31 min, API 36 compile/target)
+  const variablesPath = path.resolve(ROOT_DIR, 'android', 'variables.gradle');
+  assert.ok(fs.existsSync(variablesPath), 'android/variables.gradle debe existir');
+  const variablesContent = fs.readFileSync(variablesPath, 'utf8');
+  assert.ok(/minSdkVersion\s*=\s*31/.test(variablesContent), 'minSdkVersion debe ser 31 (Android 12)');
+  assert.ok(/compileSdkVersion\s*=\s*36/.test(variablesContent), 'compileSdkVersion debe ser 36 (Android 16)');
+  assert.ok(/targetSdkVersion\s*=\s*36/.test(variablesContent), 'targetSdkVersion debe ser 36 (Android 16)');
+
+  // 3. AndroidManifest: Orientación sensorLandscape y ausencia total de permisos
+  const manifestPath = path.resolve(ROOT_DIR, 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
+  assert.ok(fs.existsSync(manifestPath), 'AndroidManifest.xml debe existir');
+  const manifestContent = fs.readFileSync(manifestPath, 'utf8');
+  assert.ok(manifestContent.includes('android:screenOrientation="sensorLandscape"'),
+    'MainActivity debe especificar android:screenOrientation="sensorLandscape"');
+  assert.equal(manifestContent.includes('android.permission.INTERNET'), false,
+    'AndroidManifest NO debe declarar android.permission.INTERNET (operación offline estricta)');
+  assert.equal(/<uses-permission/.test(manifestContent), false,
+    'AndroidManifest NO debe declarar permisos de runtime innecesarios');
+
+  // 4. package.json: Capacitor fijado a 8.5.2 exacto
+  const pkgPath = path.resolve(ROOT_DIR, 'package.json');
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+  assert.equal(pkg.dependencies?.['@capacitor/core'], '8.5.2', '@capacitor/core debe estar fijado exactamente a 8.5.2');
+  assert.equal(pkg.devDependencies?.['@capacitor/cli'], '8.5.2', '@capacitor/cli debe estar fijado exactamente a 8.5.2');
+  assert.equal(pkg.devDependencies?.['@capacitor/android'], '8.5.2', '@capacitor/android debe estar fijado exactamente a 8.5.2');
+  assert.ok(pkg.scripts?.['cap'], 'Script cap debe estar definido');
+  assert.ok(pkg.scripts?.['cap:sync'], 'Script cap:sync debe estar definido');
+
+  // 5. android/.gitignore: Reglas de exclusión activas para secretos y keystores
+  const gitignorePath = path.resolve(ROOT_DIR, 'android', '.gitignore');
+  assert.ok(fs.existsSync(gitignorePath), 'android/.gitignore debe existir');
+  const gitignoreContent = fs.readFileSync(gitignorePath, 'utf8');
+  assert.ok(/^\*\.jks$/m.test(gitignoreContent), 'android/.gitignore debe ignorar *.jks de forma activa');
+  assert.ok(/^\*\.keystore$/m.test(gitignoreContent), 'android/.gitignore debe ignorar *.keystore de forma activa');
+  assert.ok(/^local\.properties$/m.test(gitignoreContent), 'android/.gitignore debe ignorar local.properties');
+});

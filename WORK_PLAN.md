@@ -32,7 +32,7 @@ Reglas de ejecución:
 - Núcleo productivo actual: `app_estudiante/` (HTML/CSS/JavaScript + Canvas 2D).
 - `godot_project/` se conserva como experimento histórico; no es la línea de producción aprobada.
 - PWA instalable y autocontenida: manifiesto landscape, Service Worker y build estático sin CDN.
-- No existe todavía proyecto Android/Capacitor, APK, configuración Gradle ni pruebas de emulador.
+- Existe scaffold inicial Capacitor 8.5.2 (`capacitor.config.json` y proyecto nativo `android/` versionado), con `webDir=dist`, `minSdkVersion=31`, `compileSdkVersion=36`, `targetSdkVersion=36`, orientación `sensorLandscape` y cero permisos (`android.permission.INTERNET` eliminado por autonomía offline y sin servicios de red). No hay evidencia aún de APK compilado, pruebas en emuladores ni aprobación C-ANDROID.
 - No existe README; `AGENTS.md` y la bitácora histórica todavía describen Godot como línea principal y contradicen la decisión vigente.
 - `app.js` y `whale_canvas_engine.js` son monolitos de aproximadamente 1.400 y 3.250 líneas respectivamente. El producto funciona, pero esa estructura no es adecuada para añadir tres juegos sin una extracción incremental.
 
@@ -63,13 +63,13 @@ Defectos que impiden aprobarla:
 6. No hay pruebas directas del motor Canvas, hit-testing, ciclo de vida de actores, audio, reanudación, cinco niveles ni IndexedDB real.
 7. Los tres fondos runtime sin procedencia fueron sustituidos por SVG propios en A-119B; los JPG originales y mockups permanecen solo en auditoría histórica y no se distribuyen.
 8. Exportación de datos, aviso de fallos de persistencia y política de retención están planificados, no implementados.
-9. No existe aún shell Capacitor ni evidencia en Android 12/13/16.
+9. El shell Capacitor 8.5.2 está preparado a nivel de proyecto (`capacitor.config.json` y `android/`), pero A-201 permanece en validación y no existe aún compilación de APK, pruebas en emuladores (API 31/33/36) ni aprobación C-ANDROID.
 10. La bitácora, `AGENTS.md` y algunos textos del contexto sobrestiman el estado (“calibrado”, timing exacto, hardware como bloqueo inmediato).
 
 ### 2.3 Evidencia automatizada reproducida en este checkpoint
 
-- `npm test`: **30/30** pruebas aprobadas tras A-111.
-- `npm run build`: **aprobado**, 24 archivos, 1.39 MB total, cero dependencias runtime externas.
+- `npm test`: **31/31** pruebas aprobadas tras A-201A/B.
+- `npm run build`: **aprobado**, 24 archivos, 1.40 MB total, cero dependencias runtime externas.
 - `npm run test:e2e`: **aprobado** con Chrome real; baseline de escritorio 120 frames, media 16.67 ms, p95 16.7 ms, max 16.8 ms, 60 FPS estimados (Chrome headless de escritorio; no sustituye la validación en Android ni hardware físico).
 - Capturas inspeccionadas: onboarding, mapa, gameplay, resultado, 1024×768 y barrera portrait.
 - La evidencia confirma ejecución y ausencia de fallos básicos; no satisface por sí sola los gates profesionales de las secciones 5 y 6.
@@ -287,7 +287,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 
 | ID | Clase | Estado | Tarea y salida verificable | Depende de |
 |---|---|---|---|---|
-| A-201 | A | READY | Incorporar Capacitor 8 fijado, config con `webDir=dist`, proyecto `android/` y scripts reproducibles; documentar toolchain. | A-101B |
+| A-201 | A | IN_PROGRESS | Incorporar Capacitor 8.5.2 fijado exacto, config con `webDir=dist`, proyecto `android/` generado y sincronizado, scripts npm (`cap`, `cap:sync`, `cap:open`, `cap:build`, `cap:run`). `minSdkVersion=31`, `compileSdkVersion=36`, `targetSdkVersion=36`, orientación `sensorLandscape`. Permiso INTERNET eliminado por autonomía offline y sin servicios de red; cero secretos ni permisos innecesarios. `cap sync android` verificado; `assembleDebug` pendiente porque este host no tiene JDK/JAVA_HOME. | A-101B |
 | A-202 | A | BLOCKED | Configurar minSdk 31, compile/target 36, identificador, landscape preferido, System Bars/insets y cero permisos innecesarios. | A-201 |
 | A-203 | A | BLOCKED | Crear adaptador de plataforma para back, pause/resume, orientación e información de insets sin contaminar juegos. | A-201, A-118 |
 | A-204 | A | BLOCKED | Automatizar build debug, instalación y smoke tests en emuladores API 31, API 33 y API 36. | A-202, A-203 |
