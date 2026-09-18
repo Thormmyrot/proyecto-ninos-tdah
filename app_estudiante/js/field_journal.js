@@ -68,6 +68,7 @@ export const FIELD_JOURNAL_DATA = {
 };
 
 let activeJournalLevel = 1;
+let wasGamePausedByJournal = false;
 let extShowScreen = null;
 let extGetWhaleGame = null;
 let extGetSavedPolaroids = null;
@@ -111,11 +112,13 @@ export function initFieldJournal(options = {}) {
   const btnActionPlay = document.getElementById('btnJournalActionPlay');
   if (btnActionPlay) {
     btnActionPlay.addEventListener('click', () => {
+      wasGamePausedByJournal = false;
       closeFieldJournal();
       if (extShowScreen) extShowScreen('screen-game-whale');
       const game = extGetWhaleGame ? extGetWhaleGame() : null;
       if (game) {
         game.setLevel(activeJournalLevel);
+        game.resume();
       }
     });
   }
@@ -138,6 +141,17 @@ export function openFieldJournal(levelNum = 1) {
   const modal = document.getElementById('modalFieldJournal');
   if (!modal) return;
 
+  // Si el diario se abre durante gameplay activo, pausar el motor de forma reversible
+  const gameScreen = document.getElementById('screen-game-whale');
+  const isGameActive = gameScreen && gameScreen.classList.contains('active');
+  const game = extGetWhaleGame ? extGetWhaleGame() : null;
+  if (isGameActive && game && game.isRunning && !game.isPaused) {
+    game.pause();
+    wasGamePausedByJournal = true;
+  } else {
+    wasGamePausedByJournal = false;
+  }
+
   const kidNameEl = document.getElementById('journalKidName');
   if (kidNameEl && window.sessionState && window.sessionState.currentStudent) {
     kidNameEl.innerText = window.sessionState.currentStudent.name;
@@ -154,6 +168,18 @@ export function openFieldJournal(levelNum = 1) {
 export function closeFieldJournal() {
   const modal = document.getElementById('modalFieldJournal');
   if (modal) modal.classList.remove('show');
+
+  // Si el juego fue pausado por abrir el diario y seguimos en la pantalla del juego, reanudarlo
+  if (wasGamePausedByJournal) {
+    const gameScreen = document.getElementById('screen-game-whale');
+    const isGameActive = gameScreen && gameScreen.classList.contains('active');
+    const game = extGetWhaleGame ? extGetWhaleGame() : null;
+    if (isGameActive && game && game.isRunning && game.isPaused) {
+      game.resume();
+    }
+    wasGamePausedByJournal = false;
+  }
+
   if (window.audioEngine) window.audioEngine.playButtonTap();
 }
 

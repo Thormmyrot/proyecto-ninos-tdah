@@ -1,10 +1,10 @@
 /**
- * Neuroaventura Service Worker - v1.0.3
+ * Neuroaventura Service Worker - v1.0.4
  * Estrategia Cache-First con separación estricta entre Core Shell obligatorio
  * y Assets Opcionales. Garantiza operación 100% offline para PWA y base Capacitor.
  */
 
-const CACHE_VERSION = 'neuroaventura-shell-v1.0.3';
+const CACHE_VERSION = 'neuroaventura-shell-v1.0.4';
 
 // CORE SHELL OBLIGATORIO: Si alguno falla, la instalación falla para no declarar falso éxito
 const CORE_SHELL_ASSETS = [
@@ -17,6 +17,10 @@ const CORE_SHELL_ASSETS = [
   './js/audio_engine.js',
   './js/session_state.js',
   './js/whale_canvas_engine.js',
+  './js/navigation.js',
+  './js/whale_game_coordinator.js',
+  './js/field_journal.js',
+  './js/calibration_controller.js',
   './js/app.js',
   './assets/icon-192.svg',
   './assets/icon-512.svg'

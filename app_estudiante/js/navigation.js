@@ -103,7 +103,7 @@ export function initScreenNavigation() {
 /**
  * Genera dinamicamente la cuadricula de carnes anonimos de explorador.
  */
-export function initLoginScreen() {
+export function initLoginScreen(options = {}) {
   const container = document.getElementById('avatarGridContainer');
   if (!container || !window.sessionState) return;
 
@@ -123,6 +123,9 @@ export function initLoginScreen() {
 
     bindAccessibleActivation(card, () => {
       window.sessionState.setStudent(student.id);
+      if (typeof options.onStudentChange === 'function') {
+        options.onStudentChange(student.id);
+      }
       const narrativeKidName = document.getElementById('narrativeKidName');
       if (narrativeKidName) narrativeKidName.innerText = student.name;
 

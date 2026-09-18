@@ -68,9 +68,9 @@ Defectos que impiden aprobarla:
 
 ### 2.3 Evidencia automatizada reproducida en este checkpoint
 
-- `npm test`: **16/16** pruebas aprobadas.
-- `npm run build`: **aprobado**, 20 archivos, 3.63 MB total, cero dependencias runtime externas.
-- `npm run test:e2e`: **aprobado** con Chrome real; baseline de escritorio 120 frames, media 16.67 ms, p95 16.8 ms, max 16.8 ms, 60 FPS estimados (Chrome headless de escritorio; no sustituye la validación en Android ni hardware físico).
+- `npm test`: **25/25** pruebas aprobadas tras A-101B.
+- `npm run build`: **aprobado**, 24 archivos, 3.65 MB total, cero dependencias runtime externas.
+- `npm run test:e2e`: **aprobado** con Chrome real; baseline de escritorio 120 frames, media 16.67 ms, p95 16.7 ms, max 16.8 ms, 60 FPS estimados (Chrome headless de escritorio; no sustituye la validación en Android ni hardware físico).
 - Capturas inspeccionadas: onboarding, mapa, gameplay, resultado, 1024×768 y barrera portrait.
 - La evidencia confirma ejecución y ausencia de fallos básicos; no satisface por sí sola los gates profesionales de las secciones 5 y 6.
 
@@ -258,16 +258,17 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | B-001 | B | DONE | Actualizar `AGENTS.md` para declarar `app_estudiante/` como núcleo productivo, comandos npm actuales y Godot como histórico. Añadir a la bitácora un aviso de decisión supersedida sin borrar historia. | — |
 | B-002 | B | DONE | Crear inventario de evidencias con commit, fecha, entorno y qué demuestra/no demuestra cada captura o JSON. | — |
 | A-101 | A | DONE | Extraer navegación, supervisor, diario y juego de `app.js` a módulos ES manteniendo comportamiento y globals solo como adaptadores transitorios documentados. | B-001 |
+| A-101B | A | DONE | Corregir regresiones post-refactor: precache de módulos ES y versionado SW, handler único de resultado/reintento, cleanup de temporizador, reentrada tras victoria, pausa reversible del diario y aislamiento de polaroids por perfil. Verificado con 25/25, build y E2E real. | A-101 |
 | A-102 | A | BLOCKED | Separar modelo/update/input/render del motor Ballenas e inyectar clock, RNG y scheduler rAF; añadir contrato `GameModule`. Sin rediseño visual. | A-101 |
 | A-103 | A | BLOCKED | Añadir tests deterministas de Ballenas: spawn/onset/hitbox/HIT/COMMISSION/OMISSION/EMPTY_TAP, pausa, cleanup y cinco configuraciones. | A-102 |
-| B-103 | B | IN_PROGRESS | Revisar diff estructural, ejecutar pruebas y confirmar equivalencia visual con capturas antes/después. | A-101 |
+| B-103 | B | DONE | Revisar diff estructural, ejecutar pruebas y confirmar equivalencia visual con capturas antes/después. Se detectaron y corrigieron los defectos A-101B; la revisión no sustituye el gate Sol de arquitectura. | A-101B |
 | C-ARCH | C | TODO | Sol decide si la modularización es suficiente para escalar y si se mantiene JavaScript ES modules sin framework adicional. | B-103 |
 
 ### P1 — Elevar la vertical slice a calidad profesional
 
 | ID | Clase | Estado | Tarea y salida verificable | Depende de |
 |---|---|---|---|---|
-| A-111 | A | BLOCKED | Separar interfaz infantil y consola de supervisor; retirar calibración/selector clínico del HUD del niño y prevenir acceso accidental. | A-101 |
+| A-111 | A | READY | Separar interfaz infantil y consola de supervisor; retirar calibración/selector clínico del HUD del niño y prevenir acceso accidental. | A-101 |
 | A-112 | A | BLOCKED | Rediseñar HUD de Ballenas con menor carga cognitiva, jerarquía estable y estados de control completos. | A-111 |
 | A-113 | A | BLOCKED | Unificar viewport/canvas/safe-area, eliminar desacople 1920×1080 y soportar la matriz VS-03 sin diseño específico para TECNO. | A-102 |
 | A-114 | A | BLOCKED | Ampliar E2E y regresión visual: matriz completa, DPR, insets, geometría, touch targets y canvas mapping. | A-113 |
@@ -277,8 +278,8 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | A-118 | A | BLOCKED | Implementar lifecycle robusto para audio, timers, rAF, visibility y reanudación; añadir pruebas. | A-102 |
 | A-119 | A | DONE | Auditar assets runtime, históricos y documentales; registrar procedencia, licencia, dimensiones, peso, uso y remediación en `artifacts/audit/ASSET_INVENTORY.md`. | — |
 | A-119A | A | DONE | Retirar del payload productivo los cuatro mockups inertes (`ambulance_gameplay.jpg`, `animals_gameplay.jpg`, `aquarium_gameplay.jpg`, `whale_watching_gameplay.jpg`) y sus entradas de precache, preservando copia histórica recuperable fuera de `app_estudiante/assets/`. Verificar build, tamaño y offline. | A-119 |
-| A-119B | A | TODO | Sustituir los tres fondos runtime `HARD_BLOCK_LICENSE` por recursos propios/procedurales/CSS/SVG con trazabilidad; conservar dirección visual y generar evidencia comparativa. | A-119A |
-| A-120 | A | BLOCKED | Robustecer actualización offline y fallos de recursos; diferenciar estrategia PWA de assets empaquetados en Capacitor. | A-101 |
+| A-119B | A | READY | Sustituir los tres fondos runtime `HARD_BLOCK_LICENSE` por recursos propios/procedurales/CSS/SVG con trazabilidad; conservar dirección visual y generar evidencia comparativa. | A-119A |
+| A-120 | A | READY | Robustecer actualización offline y fallos de recursos; diferenciar estrategia PWA de assets empaquetados en Capacitor. | A-101B |
 | B-121 | B | TODO | Ejecutar suite completa, inspeccionar todas las capturas y registrar defectos por severidad; devolver correcciones concretas a Antigravity. | A-112..A-120 |
 | C-UX | C | TODO | Sol revisa dirección visual, carga cognitiva, protección infantil y fidelidad metodológica antes del gate integral. | B-121 |
 
@@ -286,7 +287,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 
 | ID | Clase | Estado | Tarea y salida verificable | Depende de |
 |---|---|---|---|---|
-| A-201 | A | BLOCKED | Incorporar Capacitor 8 fijado, config con `webDir=dist`, proyecto `android/` y scripts reproducibles; documentar toolchain. | A-101 |
+| A-201 | A | READY | Incorporar Capacitor 8 fijado, config con `webDir=dist`, proyecto `android/` y scripts reproducibles; documentar toolchain. | A-101B |
 | A-202 | A | BLOCKED | Configurar minSdk 31, compile/target 36, identificador, landscape preferido, System Bars/insets y cero permisos innecesarios. | A-201 |
 | A-203 | A | BLOCKED | Crear adaptador de plataforma para back, pause/resume, orientación e información de insets sin contaminar juegos. | A-201, A-118 |
 | A-204 | A | BLOCKED | Automatizar build debug, instalación y smoke tests en emuladores API 31, API 33 y API 36. | A-202, A-203 |

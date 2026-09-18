@@ -95,7 +95,7 @@ try {
   const resSW = await fetchUrl('/sw.js');
   assert.equal(resSW.status, 200);
   assert.equal(resSW.headers['cache-control'], 'no-cache, no-store, must-revalidate');
-  assert.match(resSW.body, /neuroaventura-shell-v1\.0\.3/);
+  assert.match(resSW.body, /neuroaventura-shell-v1\.0\.4/);
 
   const resManifest = await fetchUrl('/manifest.json');
   assert.equal(resManifest.status, 200);

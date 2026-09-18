@@ -96,7 +96,7 @@ Los archivos alojados en `recursos/` (como `docente_dashboard_mockup.jpg`, `pdf_
   - `whale_watching_gameplay.jpg` (781 KB)
 - **Diagnóstico Inicial:** Ninguno de estos cuatro archivos era referenciado en el HTML, CSS ni JavaScript de `app_estudiante/`. Su única mención en todo el proyecto era en el array de pre-caché estático de `app_estudiante/sw.js:35-38`.
 - **Acción Ejecutada (A-119A):** Se reubicaron los cuatro archivos en `artifacts/audit/legacy-assets/` como copias de archivo histórico y se eliminaron de `app_estudiante/assets/` y de `sw.js`.
-- **Resultado:** Reducción efectiva del payload de `dist/` desde los 24 archivos y 6.96 MB iniciales a 20 archivos y 3.63 MB total (reducción de 3.33 MB en el empaquetado PWA/Capacitor sin ningún impacto en funcionalidad o UI; `app_estudiante/assets/` se redujo a 3.49 MB distribuidos en 10 archivos).
+- **Resultado histórico de A-119A:** Reducción efectiva del payload de `dist/` desde los 24 archivos y 6.96 MB iniciales a 20 archivos y 3.63 MB total (reducción de 3.33 MB en el empaquetado PWA/Capacitor sin ningún impacto en funcionalidad o UI; `app_estudiante/assets/` se redujo a 3.49 MB distribuidos en 10 archivos). La build actual tras A-101B contiene 24 archivos y 3.65 MB por la incorporación de módulos ES y sus verificaciones.
 
 ### Hallazgo 3: Redundancia de Seguridad Mediante Fallback Procedural en Sprites
 - **Diagnóstico:** Los tres sprites de ballena (`whale-humpback-sprite-v2.png`, `fluke-v2.png`, `pectoral-v2.png`) tienen dimensiones homogéneas (768×512) y transparencia limpia.
@@ -115,7 +115,7 @@ Los archivos alojados en `recursos/` (como `docente_dashboard_mockup.jpg`, `pdf_
 
 ## 5. Plan de Acción Recomendado para Sustitución Técnica Segura (Post-Auditoría)
 
-1. **Fase 1 (Limpieza de Bundle — COMPLETADA en A-119A):** 4 mockups inertes retirados de `app_estudiante/assets/` y de `sw.js`, preservados en `artifacts/audit/legacy-assets/`. Reducción del build a 20 archivos y 3.63 MB total (3.49 MB en assets).
+1. **Fase 1 (Limpieza de Bundle — COMPLETADA en A-119A):** 4 mockups inertes retirados de `app_estudiante/assets/` y de `sw.js`, preservados en `artifacts/audit/legacy-assets/`. El snapshot inmediatamente posterior a la limpieza fue de 20 archivos y 3.63 MB total (3.49 MB en assets); la build actual es de 24 archivos y 3.65 MB por los módulos ES.
 2. **Fase 2 (Solución a Fondos HARD_BLOCK_LICENSE — Tarea A-119B):**
    - Para el juego: Habilitar el fondo marino procedural Canvas 2D nativo sin depender de `whale_boat_open_sea_bg.jpg`.
    - Para el Splash y Onboarding: Reemplazar `whale_lookout_clean_bg.jpg` por un degradado náutico CSS puro.

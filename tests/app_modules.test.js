@@ -6,6 +6,13 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
 
 import * as navigation from '../app_estudiante/js/navigation.js';
 import * as gameCoord from '../app_estudiante/js/whale_game_coordinator.js';
@@ -165,4 +172,39 @@ test('WhaleCanvasEngine Integration - El coordinador resuelve la clase desde glo
   assert.equal(typeof EngineClass.prototype.stop, 'function');
   assert.equal(typeof EngineClass.prototype.setLevel, 'function');
   assert.equal(typeof EngineClass.prototype.takePhoto, 'function');
+});
+
+test('A-101B: stopWhaleGameSession limpia temporizador window.whaleGameTimerInterval', () => {
+  globalThis.window = globalThis.window || {};
+  globalThis.window.whaleGameTimerInterval = setInterval(() => {}, 5000);
+  assert.ok(globalThis.window.whaleGameTimerInterval !== null);
+
+  gameCoord.stopWhaleGameSession();
+  assert.equal(globalThis.window.whaleGameTimerInterval, null, 'stopWhaleGameSession debe cancelar y anular el timer interval');
+});
+
+test('A-101B: Polaroids aisladas por perfil de estudiante y clearStudentWhaleSession', () => {
+  globalThis.window = globalThis.window || {};
+  globalThis.window.sessionState = { currentStudent: { id: 'NINO_01' } };
+
+  // Limpiar sesion de estudiante
+  gameCoord.clearStudentWhaleSession();
+  const polaroids1 = gameCoord.getSavedLevelPolaroids();
+  assert.deepEqual(polaroids1, {}, 'Debe iniciar vacio para NINO_01');
+
+  // Cambiar a NINO_02
+  globalThis.window.sessionState.currentStudent = { id: 'NINO_02' };
+  const polaroids2 = gameCoord.getSavedLevelPolaroids();
+  assert.deepEqual(polaroids2, {}, 'NINO_02 debe tener su propio almacén de polaroids');
+});
+
+test('A-101B: Service Worker precachea los 4 modulos ES nuevos (CORE_SHELL_ASSETS)', () => {
+  const swPath = path.resolve(ROOT_DIR, 'app_estudiante', 'sw.js');
+  const swContent = fs.readFileSync(swPath, 'utf8');
+
+  assert.ok(swContent.includes('neuroaventura-shell-v1.0.4'), 'sw.js debe incrementar version a v1.0.4');
+  assert.ok(swContent.includes("'./js/navigation.js'"), 'sw.js debe precachear navigation.js');
+  assert.ok(swContent.includes("'./js/whale_game_coordinator.js'"), 'sw.js debe precachear whale_game_coordinator.js');
+  assert.ok(swContent.includes("'./js/field_journal.js'"), 'sw.js debe precachear field_journal.js');
+  assert.ok(swContent.includes("'./js/calibration_controller.js'"), 'sw.js debe precachear calibration_controller.js');
 });

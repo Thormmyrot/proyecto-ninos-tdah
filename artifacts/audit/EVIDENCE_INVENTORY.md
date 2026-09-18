@@ -64,12 +64,12 @@ La suite automatizada que valida el estado del proyecto se compone de dos nivele
    - **`tests/telemetry_engine.test.js` (7 pruebas):** Valida constantes de esquema (v1.0.0), umbral de anticipación (< 150 ms), anonimización estricta sin PII, cálculo de TR real sin truncamiento artificial, clasificación de comisiones No-Go, omisiones Go y toques en agua vacía, y agregación estadística (media e IIV / desviación estándar).
    - **`tests/storage_repository.test.js` (4 pruebas):** Valida persistencia con fallback en `localStorage`, deduplicación por `eventId`, manejo de excepciones por cuota excedida sin pérdida silenciosa de datos y consulta por sesión.
    - **`tests/session_state.test.js` (5 pruebas):** Valida inicialización con perfiles anónimos, regla estricta de circuito secuencial cerrado (1 ➔ 2 ➔ 3 ➔ 4), progresión de niveles del minijuego 1, renovación de sesión por cambio de perfil y aislamiento estricto de progreso/métricas entre perfiles (`neuroaventura_session_state_${studentId}`).
-   - **Resultado actual:** **16/16 pruebas aprobadas (100% éxito)** en ~30–45 ms.
+   - **Resultado actual:** **25/25 pruebas aprobadas (100% éxito)** en ~30–45 ms, incluyendo contratos modulares, cleanup de timer y precache del Service Worker.
 
 2. **Compilación Estática Reproducible (`node scripts/build_static.js`):**
-   - Valida la existencia de 15 archivos esenciales.
+   - Valida la existencia de 19 archivos esenciales.
    - Audita la ausencia estricta de dependencias y URLs externas (Cero CDNs runtime, validación offline).
-   - Genera distribución reproducible en `dist/` (20 archivos, 3.63 MB total).
+   - Genera distribución reproducible en `dist/` (24 archivos, 3.65 MB total).
 
 3. **Smoke Test de Integración E2E (`node tests/e2e/smoke_e2e.js`):**
    - Automatiza el flujo completo en Chrome headless: Splash ➔ Login ➔ Onboarding ➔ Mapa ➔ Juego ➔ Resultado ➔ Retorno ➔ Breakpoint 1024×768 ➔ Barrera Portrait 768×1024 ➔ Recarga offline con Service Worker.

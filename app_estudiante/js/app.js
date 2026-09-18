@@ -23,6 +23,7 @@ import {
   stopWhaleGameSession,
   getWhaleGame,
   getSavedLevelPolaroids,
+  clearStudentWhaleSession,
   pauseWhaleGame,
   resumeWhaleGame,
   openLevelSelectorModal,
@@ -83,7 +84,11 @@ export function initApp() {
 
   // 2. Inicializar subsistemas modulares
   initScreenNavigation();
-  initLoginScreen();
+  initLoginScreen({
+    onStudentChange: () => {
+      clearStudentWhaleSession();
+    }
+  });
   initMapStations();
   initWhaleGameControls({ showScreen });
   initFieldJournal({
@@ -148,7 +153,15 @@ function setupTransientGlobalAdapters() {
 
   // Acceso transitorio al motor para QA y compatibilidad
   window.getWhaleGame = getWhaleGame;
-  window.whaleGame = getWhaleGame();
+  try {
+    Object.defineProperty(window, 'whaleGame', {
+      get: () => getWhaleGame(),
+      set: (val) => { /* compat */ },
+      configurable: true
+    });
+  } catch (_e) {
+    window.whaleGame = getWhaleGame();
+  }
 }
 
 // Disparador de arranque seguro respetando el ciclo de vida del DOM
@@ -173,6 +186,7 @@ export {
   stopWhaleGameSession,
   getWhaleGame,
   getSavedLevelPolaroids,
+  clearStudentWhaleSession,
   pauseWhaleGame,
   resumeWhaleGame,
   openLevelSelectorModal,

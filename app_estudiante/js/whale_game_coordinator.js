@@ -5,7 +5,8 @@
  */
 
 let whaleGame = null;
-const savedLevelPolaroids = {};
+const savedLevelPolaroidsByStudent = {};
+let levelModalAction = 'advance'; // 'advance' | 'retry'
 let extShowScreen = null;
 
 export function getWhaleGame() {
@@ -13,7 +14,25 @@ export function getWhaleGame() {
 }
 
 export function getSavedLevelPolaroids() {
-  return savedLevelPolaroids;
+  const studentId = (typeof window !== 'undefined' && window.sessionState && window.sessionState.currentStudent && window.sessionState.currentStudent.id) || 'default';
+  return savedLevelPolaroidsByStudent[studentId] || {};
+}
+
+export function clearStudentWhaleSession() {
+  const studentId = (typeof window !== 'undefined' && window.sessionState && window.sessionState.currentStudent && window.sessionState.currentStudent.id) || 'default';
+  savedLevelPolaroidsByStudent[studentId] = {};
+  if (whaleGame) {
+    whaleGame.polaroids = [];
+    whaleGame.levelPhotos = 0;
+    whaleGame.isLevelWon = false;
+    whaleGame.score = 0;
+    whaleGame.totalHits = 0;
+    whaleGame.commissions = 0;
+    whaleGame.omissions = 0;
+    whaleGame.calmStreak = 0;
+    whaleGame.whales = [];
+    whaleGame.distractors = [];
+  }
 }
 
 /**
@@ -161,15 +180,21 @@ export function initWhaleGameControls(options = {}) {
     });
   });
 
-  // Boton Siguiente Nivel en Modal de Nivel Completado
+  // Boton Siguiente Nivel / Reintentar en Modal de Nivel Completado
   const btnNextLevel = document.getElementById('btnNextWhaleLevel');
   if (btnNextLevel) {
     btnNextLevel.addEventListener('click', () => {
       const modalLC = document.getElementById('modalLevelComplete');
       if (modalLC) modalLC.classList.remove('show');
-      if (whaleGame) {
+      if (!whaleGame) return;
+
+      if (levelModalAction === 'retry') {
+        whaleGame.setLevel(whaleGame.currentLevel || 1);
+        whaleGame.resume();
+      } else {
         if (whaleGame.currentLevel < 5) {
           whaleGame.setLevel(whaleGame.currentLevel + 1);
+          whaleGame.resume();
         } else {
           openWhaleVictoryModal();
         }
@@ -269,6 +294,10 @@ export function selectWhaleLevel(levelNum) {
  * Detiene la sesion de juego activa si existe.
  */
 export function stopWhaleGameSession() {
+  if (typeof window !== 'undefined' && window.whaleGameTimerInterval) {
+    clearInterval(window.whaleGameTimerInterval);
+    window.whaleGameTimerInterval = null;
+  }
   if (whaleGame) {
     whaleGame.stop();
   }
@@ -352,6 +381,7 @@ export function startWhaleGameSession() {
         const photosEl = document.getElementById('levelCompletePhotos');
         if (photosEl) photosEl.innerText = `${stats.photos} / ${stats.photos}`;
 
+        levelModalAction = 'advance';
         const nextBtn = document.getElementById('btnNextWhaleLevel');
         if (nextBtn) {
           if (levelNum < 5) {
@@ -369,9 +399,13 @@ export function startWhaleGameSession() {
       },
       onPolaroid: (polaroids) => {
         if (polaroids && polaroids.length > 0) {
+          const studentId = (typeof window !== 'undefined' && window.sessionState && window.sessionState.currentStudent && window.sessionState.currentStudent.id) || 'default';
+          if (!savedLevelPolaroidsByStudent[studentId]) {
+            savedLevelPolaroidsByStudent[studentId] = {};
+          }
           polaroids.forEach(p => {
             if (p && p.level) {
-              savedLevelPolaroids[p.level] = p;
+              savedLevelPolaroidsByStudent[studentId][p.level] = p;
             }
           });
         }
@@ -397,6 +431,13 @@ export function startWhaleGameSession() {
     // Adaptador transitorio global para compatibilidad con suites E2E y scripts QA
     window.whaleGame = whaleGame;
   }
+
+  // Si el nivel ya fue ganado anteriormente o quedo en victoria, reiniciar limpiamente el nivel
+  if (whaleGame.isLevelWon) {
+    whaleGame.setLevel(whaleGame.currentLevel || 1);
+  }
+  const modalLC = document.getElementById('modalLevelComplete');
+  if (modalLC) modalLC.classList.remove('show');
 
   whaleGame.resize();
   whaleGame.start();
@@ -501,14 +542,11 @@ export function handleWhaleGameTimeout() {
   const nextBtn = document.getElementById('btnNextWhaleLevel');
   if (nextBtn) {
     if (photos >= cfg.targetGoal) {
+      levelModalAction = 'advance';
       nextBtn.innerText = levelNum < 5 ? `¡Avanzar al Nivel ${levelNum + 1}! ➔` : `¡Completar Estación! 🏆`;
     } else {
+      levelModalAction = 'retry';
       nextBtn.innerText = `🔄 Reintentar Nivel ${levelNum}`;
-      nextBtn.onclick = () => {
-        if (modal) modal.classList.remove('show');
-        whaleGame.setLevel(levelNum);
-        whaleGame.resume();
-      };
     }
   }
 
