@@ -329,7 +329,7 @@ test('A-111: Separacion UX Infantil vs Supervisor - Retiro de controles adultos 
   });
 });
 
-test('A-112: Rediseño HUD Infantil - Jerarquía en clusters, touch targets >= 44px y estados de control', () => {
+test('A-112: Rediseño HUD Infantil - Jerarquía en clusters, touch targets >= 48px y estados de control', () => {
   const htmlPath = path.resolve(ROOT_DIR, 'app_estudiante', 'index.html');
   const htmlContent = fs.readFileSync(htmlPath, 'utf8');
   const cssPath = path.resolve(ROOT_DIR, 'app_estudiante', 'css', 'student_app.css');
@@ -346,11 +346,11 @@ test('A-112: Rediseño HUD Infantil - Jerarquía en clusters, touch targets >= 4
   assert.ok(htmlContent.includes('class="hud-pill hud-btn hud-btn-audio"'), 'btnToggleAudio debe tener clase hud-btn');
   assert.ok(htmlContent.includes('class="hud-pill hud-btn hud-btn-exit"'), 'btnExitGameToMap debe tener clase hud-btn');
 
-  // 3. Reglas CSS: targets tactiles >= 44px
-  assert.ok(/min-height:\s*44px;/.test(cssContent), 'CSS debe definir min-height: 44px');
-  assert.ok(/min-width:\s*44px;/.test(cssContent), 'CSS debe definir min-width: 44px');
-  assert.ok(/\.hud-btn-audio\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;/s.test(cssContent),
-    'Botón de audio debe definir dimensiones fijas 44x44px');
+  // 3. Reglas CSS: targets táctiles >= 48px (gate de ergonomía infantil)
+  assert.ok(/\.hud-btn\s*\{[^}]*min-height:\s*48px;/s.test(cssContent), 'HUD debe definir min-height: 48px');
+  assert.ok(/\.hud-btn\s*\{[^}]*min-width:\s*48px;/s.test(cssContent), 'HUD debe definir min-width: 48px');
+  assert.ok(/\.hud-btn-audio\s*\{[^}]*width:\s*48px;[^}]*height:\s*48px;/s.test(cssContent),
+    'Botón de audio debe definir dimensiones fijas 48x48px');
 
   // 4. Estados interactivos definidos en CSS
   assert.ok(cssContent.includes('.hud-btn:hover'), 'CSS debe definir estado :hover para hud-btn');

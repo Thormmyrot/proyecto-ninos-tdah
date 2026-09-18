@@ -169,7 +169,7 @@ try {
   });
   await new Promise((resolve) => setTimeout(resolve, 2200));
 
-  // A-111 / A-112: Validar HUD infantil, ausencia de calibrador y touch targets >= 44px
+  // A-111 / A-112: Validar HUD infantil, ausencia de calibrador y touch targets >= 48px
   const hudCheck = await page.evaluate(() => {
     const hud = document.querySelector('.game-top-hud');
     const calibBtn = hud ? hud.querySelector('#btnOpenCalibration') : null;
@@ -201,14 +201,14 @@ try {
   assert.equal(hudCheck.hasCalibInHud, false, 'El HUD infantil no debe exponer el boton de calibracion');
   assert.equal(hudCheck.badgeTagName, 'DIV', 'El badge de nivel debe ser un DIV informativo');
   assert.equal(hudCheck.hasPause, true, 'El boton de pausa infantil debe estar presente');
-  assert.ok(hudCheck.pauseDims.h >= 44 && hudCheck.pauseDims.w >= 44,
-    `Touch target de pausa debe ser >= 44x44px (actual: ${hudCheck.pauseDims.w}x${hudCheck.pauseDims.h})`);
-  assert.ok(hudCheck.journalDims.h >= 44 && hudCheck.journalDims.w >= 44,
-    `Touch target de diario debe ser >= 44x44px (actual: ${hudCheck.journalDims.w}x${hudCheck.journalDims.h})`);
-  assert.ok(hudCheck.audioDims.h >= 44 && hudCheck.audioDims.w >= 44,
-    `Touch target de audio debe ser >= 44x44px (actual: ${hudCheck.audioDims.w}x${hudCheck.audioDims.h})`);
-  assert.ok(hudCheck.exitDims.h >= 44 && hudCheck.exitDims.w >= 44,
-    `Touch target de salida debe ser >= 44x44px (actual: ${hudCheck.exitDims.w}x${hudCheck.exitDims.h})`);
+  assert.ok(hudCheck.pauseDims.h >= 48 && hudCheck.pauseDims.w >= 48,
+    `Touch target de pausa debe ser >= 48x48px (actual: ${hudCheck.pauseDims.w}x${hudCheck.pauseDims.h})`);
+  assert.ok(hudCheck.journalDims.h >= 48 && hudCheck.journalDims.w >= 48,
+    `Touch target de diario debe ser >= 48x48px (actual: ${hudCheck.journalDims.w}x${hudCheck.journalDims.h})`);
+  assert.ok(hudCheck.audioDims.h >= 48 && hudCheck.audioDims.w >= 48,
+    `Touch target de audio debe ser >= 48x48px (actual: ${hudCheck.audioDims.w}x${hudCheck.audioDims.h})`);
+  assert.ok(hudCheck.exitDims.h >= 48 && hudCheck.exitDims.w >= 48,
+    `Touch target de salida debe ser >= 48x48px (actual: ${hudCheck.exitDims.w}x${hudCheck.exitDims.h})`);
   assert.ok(hudCheck.instrDims.w > 200,
     `El bounding box del instruction debe tener ancho > 200px (actual: ${hudCheck.instrDims.w}px)`);
   assert.ok(hudCheck.instrText.includes('Toca'),

@@ -502,7 +502,7 @@ body {
   gap: 8px;
 }
 
-/* Píldora Base: Altura mínima táctil 44px garantizada */
+/* Píldora Base: altura visual compacta; los controles interactivos elevan el target a 48px */
 .hud-pill {
   pointer-events: auto;
   background: rgba(255, 255, 255, 0.94);
@@ -605,12 +605,14 @@ body {
   margin-right: 4px;
 }
 
-/* Botones Interactivos del HUD: Target >= 44x44px con estados coherentes */
+/* Botones Interactivos del HUD: target >= 48x48px con estados coherentes */
 .hud-btn {
   cursor: pointer;
   border: 2px solid transparent;
-  min-width: 44px;
-  min-height: 44px;
+  width: auto;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
   font-family: inherit;
   transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
   box-sizing: border-box;
@@ -657,12 +659,12 @@ body {
   box-shadow: 0 4px 14px rgba(2, 132, 199, 0.28);
 }
 
-/* Botón Audio Circular 44x44px */
+/* Botón Audio Circular 48x48px */
 .hud-btn-audio {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
   padding: 0;
   border-radius: 50%;
   font-size: 19px;
@@ -1695,16 +1697,17 @@ select:focus-visible,
   }
 
   .hud-btn {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
     padding: 0 10px;
   }
 
   .hud-btn-audio {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
     padding: 0;
   }
 
