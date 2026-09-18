@@ -259,7 +259,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | B-002 | B | DONE | Crear inventario de evidencias con commit, fecha, entorno y qué demuestra/no demuestra cada captura o JSON. | — |
 | A-101 | A | DONE | Extraer navegación, supervisor, diario y juego de `app.js` a módulos ES manteniendo comportamiento y globals solo como adaptadores transitorios documentados. | B-001 |
 | A-101B | A | DONE | Corregir regresiones post-refactor: precache de módulos ES y versionado SW, handler único de resultado/reintento, cleanup de temporizador, reentrada tras victoria, pausa reversible del diario y aislamiento de polaroids por perfil. Verificado con 25/25, build y E2E real. | A-101 |
-| A-102 | A | BLOCKED | Lista para ejecución técnica, pero la delegación acotada a Antigravity no obtuvo respuesta en el entorno actual. No se implementará una reconstrucción parcial ni se fingirá SUCCESS; requiere allowlist/conector verificado o intervención posterior de Sol. | C-ARCH |
+| A-102 | A | READY | Ejecutar con Antigravity en una conversación nueva y acotada, sin su herramienta interna de `grep`, usando lecturas directas o PowerShell `Select-String` y `--print-timeout 10m`. Extraer seams `GameModule`, clock/RNG/scheduler inyectables y lifecycle sin cambiar dirección visual; Codex/Luna debe revisar diff, código y pruebas. | C-ARCH |
 | A-103 | A | BLOCKED | Añadir tests deterministas de Ballenas: spawn/onset/hitbox/HIT/COMMISSION/OMISSION/EMPTY_TAP, pausa, cleanup y cinco configuraciones. | A-102 |
 | B-103 | B | DONE | Revisar diff estructural, ejecutar pruebas y confirmar equivalencia visual con capturas antes/después. Se detectaron y corrigieron los defectos A-101B; la revisión no sustituye el gate Sol de arquitectura. | A-101B |
 | C-ARCH | C | DONE | **APPROVED por Sol (18-09-2026):** mantener web-first + Canvas 2D + Capacitor 8 y módulos ES nativos, sin añadir framework ni segundo renderer. La dirección es correcta, pero el motor Ballenas de 3.335 líneas todavía no es una base escalable; A-102/A-103 son obligatorios antes de extender contenido. | B-103 |
@@ -291,7 +291,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 
 | ID | Clase | Estado | Tarea y salida verificable | Depende de |
 |---|---|---|---|---|
-| B-200 | B | BLOCKED | Toolchain reproducible pendiente: el host no tiene JDK 21, `JAVA_HOME`, Android SDK, `adb` ni emulador. No bloquea trabajo web; requiere preparar un entorno Android autorizado. | — |
+| B-200 | B | BLOCKED | **Carril Android paralelo, no prioridad inmediata.** Faltan JDK 21 (`java`, `javac`, `JAVA_HOME`), Android command-line tools (`sdkmanager`, `avdmanager`), platform-tools (`adb`), emulator, build-tools 36, plataformas API 31/33/36, system images x86_64 Google APIs y AVD correspondientes. Su instalación/licencias/variables persistentes fuera del workspace requieren autorización; no bloquea A-102..A-118 ni B-122. | — |
 | A-201 | A | DONE | Scaffold Capacitor 8.5.2 exacto, `webDir=dist`, proyecto `android/`, scripts npm, `cap sync android`, min API 31, compile/target 36, `sensorLandscape`, cero permisos y cero secretos verificados. La compilación Gradle pertenece a A-204; este host carece hoy de JDK/SDK. | A-101B |
 | A-202 | A | IN_PROGRESS | SystemBars/insets explícitos (`viewport-fit=cover`) y `allowBackup=false` implementados; `npm run build`, pruebas y `npx cap sync android` pasan. Manifest fusionado/Gradle queda pendiente de B-200. | A-201 |
 | A-203 | A | BLOCKED | Crear adaptador de plataforma para Back, pause/resume, orientación, proceso recreado e información de insets sin contaminar juegos. | A-202, A-118 |
@@ -388,7 +388,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 - **A-112C: DONE (18-09-2026).** El mapa compacto ahora usa cuatro cuadrantes responsive con overrides explícitos sobre los estilos inline históricos; las cuatro tarjetas quedan dentro del viewport 1024×768 sin intersecciones. El indicador `#mapStars` parte de cero y se sincroniza con `window.sessionState.totalStars` en `refreshMapCircuit()`, eliminando el progreso ficticio `24 Estrellas`.
 - Evidencia reproducida: `npm test` **33/33**, `npm run build` **1.40 MB**, `npm run test:e2e` **PASS** con Chrome real, rendimiento **60 FPS estimados / 16.67 ms media / 16.7 ms p95**, aserciones E2E de cuatro tarjetas, límites y ausencia de solapamiento, y captura `artifacts/vertical-slice/08_compact_1024x768.png` inspeccionada manualmente.
 - **B-122 permanece BLOCKED**: el mapa compacto ya no bloquea, pero la matriz VS-03 completa, gameplay en resoluciones adicionales y entrada pointer real siguen dependiendo de A-113/A-114/A-115.
-- La delegación A-102 a Antigravity fue rechazada por la política de seguridad del entorno antes de ejecutar el comando; no se consideró `SUCCESS` ni se exportó código. A-102 queda READY para la próxima ejecución autorizada y no se altera la arquitectura aprobada.
+- La delegación A-102 a Antigravity no produjo respuesta útil y fue interrumpida sin cambios; el diagnóstico posterior del gate 6.4 la atribuye a un error del parser interno de `grep` del CLI, no a una denegación de seguridad, autenticación o cuota. A-102 queda READY con una invocación nueva y acotada; no se consideró `SUCCESS` ni se altera la arquitectura aprobada.
 
 ## 6.3 EjecuciÃ³n post-gate Sol — A-117 y A-202
 
@@ -409,34 +409,44 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 
 ### Orden óptimo y dependencias
 
-1. **B-200 (B/Luna):** preparar JDK 21, SDK, platform-tools, emulator, build-tools y AVD API 31/33/36; si el host no permite instalación, documentar el entorno alternativo autorizado sin tocar el producto.
-2. **A-102 (A/Antigravity developer + reviewer):** crear seams `GameModule`, clock/RNG/scheduler inyectables y lifecycle del motor sin cambiar la dirección visual.
-3. **A-103 (A/Antigravity tester):** pruebas deterministas del modelo y outcomes; su salida desbloquea A-115, A-116 y A-118.
-4. **A-113 y A-118 (A/Antigravity developer, en paralelo tras A-102):** unificar viewport/canvas/insets y cerrar pause/background/visibility/rAF/audio.
-5. **A-115 y A-116 (A/Antigravity tester + reviewer):** pointer real, escenarios HIT/COMMISSION/OMISSION/EMPTY_TAP, nivel normal y cadena onset → telemetría → persistencia.
-6. **A-114 (A/Antigravity tester):** matriz visual completa, DPR, geometría, targets y mapping, usando los contratos estabilizados.
-7. **A-117C (A/Antigravity tester):** cerrar gesto supervisor y descarga JSON/CSV; A-117B ya cerró determinismo y validación del schema.
-8. **A-202 → A-203 → A-204 → B-206 (A/B/Luna):** validar hardening nativo, automatizar Gradle y smoke API 31/33/36, con Android 13/API 33 explícito.
-9. **B-122 → C-UX/C-ANDROID → B-301/B-303 → C-VS (Sol):** revisión independiente y gates; no extender estaciones 2–4 antes de C-VS.
+1. **A-117C (A/Antigravity tester):** cerrar primero el gesto supervisor y la descarga JSON/CSV; es independiente, pequeña y A-117B ya estabilizó el contrato.
+2. **A-102 (A/Antigravity developer + reviewer):** crear seams `GameModule`, clock/RNG/scheduler inyectables y lifecycle del motor sin cambiar la dirección visual, con la invocación corregida descrita abajo.
+3. **A-103 (A/Antigravity tester):** pruebas deterministas del modelo y outcomes; su salida desbloquea A-115 y A-116.
+4. **A-113 y A-118 (A/Antigravity developer, en paralelo tras A-102):** unificar viewport/canvas/insets y cerrar pause/background/visibility/rAF/audio. A-118 puede implementar el lifecycle sobre los seams de A-102 sin esperar A-103.
+5. **A-115 y A-116 (A/Antigravity tester + reviewer, tras A-103):** pointer real, escenarios HIT/COMMISSION/OMISSION/EMPTY_TAP, nivel normal y cadena onset → telemetría → persistencia.
+6. **A-114 (A/Antigravity tester, tras A-113 y preferiblemente A-115):** matriz visual completa, DPR, geometría, targets y mapping con entrada pointer representativa.
+7. **B-122 (B/Luna):** repetir inspección visual/geométrica infantil al completar A-114/A-115; preparar evidencia para C-UX.
+8. **B-200 en carril paralelo (B/Luna, solo tras autorización):** instalar/configurar toolchain fuera del workspace y AVD API 31/33/36 sin detener la cola web.
+9. **A-202 → A-203 → A-204 → A-205 → B-206 (A/B/Luna):** completar hardening nativo, automatizar Gradle y smoke/performance API 31/33/36, con Android 13/API 33 explícito.
+10. **C-UX/C-ANDROID → B-301/B-303 → C-VS (Sol):** revisión independiente y gates; no extender estaciones 2–4 antes de C-VS.
 
 ### Clasificación de ejecución
 
 - **Antigravity:** A-102, A-103, A-113, A-114, A-115, A-116, A-117C y A-118, cada una con diff pequeño, pruebas y revisión independiente.
-- **Luna:** B-200 como coordinación de toolchain, ejecución de suites, inspección de diffs/evidencias, cap sync, Gradle disponible y actualización del plan. Luna no autoaprueba C-UX, C-ANDROID ni C-VS.
+- **Luna:** coordinar la cola web, ejecutar suites, inspeccionar diffs/evidencias, actualizar el plan y mantener B-200 como carril paralelo hasta que exista autorización para modificar el entorno de usuario/sistema. Luna no autoaprueba C-UX, C-ANDROID ni C-VS.
 - **Sol:** decisiones de aceptación C-UX/C-ANDROID/C-VS, cualquier cambio de contrato `GameModule` que afecte arquitectura y resolución de defectos altos persistentes.
 - **Hardware:** únicamente D-TECNO, D-TABLET, D-LATENCY y D-PILOT.
 
 ### Resolución segura de la delegación Antigravity
 
-El rechazo de `agy` fue una protección correcta: el payload contenía contexto de repositorio para un servicio externo no verificado. No se debe desactivar el sandbox, usar `--dangerously-skip-permissions`, enviar el repositorio completo ni probar rutas alternativas opacas.
+El diagnóstico local descarta los bloqueos estratégicos inicialmente sospechados: `agy 1.2.5` responde, `agy models` consulta el servicio y lista `gemini-3.8-flash-high`, los perfiles especializados aparecen disponibles, y el log registra login, refresco de cuota y respuestas `streamGenerateContent` correctas. No quedó proceso huérfano. La interrupción manual ocurrió antes del timeout normal del CLI, por lo que no demuestra cuota agotada ni fallo de autenticación.
 
-La vía aprobada es **operativa, no arquitectónica**: solicitar al administrador del entorno una allowlist/conector Antigravity verificado para este workspace, con consentimiento explícito de exportación acotada; enviar únicamente objetivo, archivos necesarios y criterios, sin secretos, PII, `.git`, `node_modules`, artefactos ni datos clínicos; registrar proveedor, alcance y resultado. La invocación acotada intentada en esta sesión quedó sin respuesta y fue interrumpida; no se probó una ruta alternativa ni se relajaron permisos. Hasta que esa allowlist exista, Luna puede ejecutar tareas B y cambios A pequeños y reversibles localmente, pero A-102 no debe fingirse como delegado ni marcarse SUCCESS.
+La causa observable es un bucle/error del parser interno de resultados `grep` de `agy 1.2.5` al procesar la ruta Windows del proyecto: `strconv.Atoi: parsing \"/Users/Tommy/Desktop/folders antigravity/proyecto niños TDAH/app_estudiante/js/whale_canvas_engine.js\": invalid syntax`. La traducción de ruta y los espacios provocan que el CLI interprete un path como número. Esto explica la ausencia de respuesta útil sin atribuirla a permisos globales.
+
+La corrección mínima aprobada es **operativa y reversible**: para A-117C y A-102 iniciar una conversación nueva de Antigravity en el mismo workspace (no reutilizar con `-c` la conversación afectada), limitar el payload a tarea/archivos/criterios, prohibir explícitamente la herramienta interna `grep`, indicar lectura directa o PowerShell `Select-String`, y fijar `--print-timeout 10m`. Se mantienen sandbox y permisos actuales; nunca usar `--dangerously-skip-permissions`. Si reaparece el mismo parser loop, interrumpir, conservar el log y continuar otra tarea independiente; no marcar `SUCCESS` sin diff y pruebas. Actualizar el binario a una versión posterior sería una modificación fuera del workspace y solo se considerará con autorización explícita y evidencia de que corrige este defecto.
+
+### Alcance seguro de B-200
+
+- **Dentro del workspace, automatizable sin instalación del sistema:** preflight y documentación; Gradle wrapper ya versionado; `npm ci/test/build`, `cap sync`; generación local e ignorada de `android/local.properties` una vez conocida una ruta SDK; scripts de build/smoke que fallen con diagnóstico claro.
+- **Fuera del workspace y sujeto a autorización:** instalar JDK 21; Android command-line tools, platform-tools, emulator, build-tools 36, plataformas API 31/33/36 y system images; aceptar licencias Android; persistir `JAVA_HOME`, `ANDROID_HOME`/`ANDROID_SDK_ROOT` o modificar `PATH`; crear AVD y reservar varios GB. Activar virtualización/hipervisor, si fuese necesario, puede requerir privilegios y reinicio adicionales.
+- **Decisión del gate:** B-200 sigue bloqueado como dependencia de evidencia Android, pero queda pospuesto como prioridad inmediata. No impide A-117C, A-102/A-103, A-113/A-114/A-115/A-116/A-118 ni B-122. La falta de autorización no es un bloqueo estratégico mientras exista esa cola web.
 
 ### Problemas estratégicos adicionales detectados
 
-- `PROJECT_CONTEXT.md` conserva afirmaciones históricas de 32 tests, exportación pendiente y `allowBackup=true`; no contradice la arquitectura, pero debe actualizarse en el próximo checkpoint documental para no contaminar futuras decisiones.
+- `PROJECT_CONTEXT.md` ya refleja 36/36, exportación determinista/validable y el estado actual de Capacitor. Este gate no cambia una decisión estable y por ello no requiere modificarlo.
 - La evidencia E2E existente sigue describiendo “flujo táctil real” aunque completa por teclado y reduce `targetGoal`; A-115 debe corregir texto y método antes de usarla como evidencia de VS-01.
 - La evidencia actual de 60 FPS es Chrome headless de escritorio; no es evidencia Android ni autoriza C-ANDROID.
+- No se detecta otro problema arquitectónico que requiera Astra: la arquitectura aprobada permanece estable y los riesgos abiertos ya están representados por A-102..A-118, B-200 y sus gates.
 
 ## 7. Estrategia de pruebas requerida
 
