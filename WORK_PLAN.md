@@ -284,8 +284,8 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | A-119B | A | DONE | Sustituir los tres fondos runtime `HARD_BLOCK_LICENSE` por SVG propios trazables, archivar JPG históricos fuera del payload y conservar dirección visual. Verificado con capturas, 30/30, build 1.39 MB y E2E a 60 FPS. | A-119A |
 | A-120 | A | DONE | Robustecer actualización offline y fallos de recursos; diferenciar estrategia PWA de assets empaquetados en Capacitor. Verificado con 28/28, build y E2E real; SW v1.0.5 aísla y purga caches Neuroaventura antiguas. | A-101B |
 | B-121 | B | DONE | Suite, build y E2E ejecutados e imágenes inspeccionadas. A-112B corrigió la consigna del HUD; la revisión Sol posterior detectó un solapamiento de tarjetas en 1024×768 y progreso ficticio `24 Estrellas`, trasladados a A-112C. | A-112..A-120 |
-| B-122 | B | READY | Repetir revisión visual/geométrica infantil en toda VS-03 y verificar que mapa, gameplay y resultados no presentan solapamientos, recortes, progreso ficticio ni controles menores de 48×48 CSS px. | A-112C, A-114, A-115 |
-| C-UX | C | BLOCKED | **NOT_APPROVED por Sol (18-09-2026):** la dirección visual, el HUD de Ballenas y la separación niño/supervisor son aptos; el gate reabre tras B-122 porque 1024×768 muestra tarjetas solapadas y todavía no existe evidencia de gameplay en toda VS-03 ni touch representativo. | B-122 |
+| B-122 | B | DONE | Revisión visual/geométrica infantil de mapa, gameplay y resultados completada con capturas y matriz responsive: sin solapamientos/recortes, progreso real y controles >=48×48 CSS px. Evidencia 6.11. | A-112C, A-114, A-115 |
+| C-UX | C | READY | Gate Sol reabierto: B-122 aporta evidencia visual y geométrica de VS-03 en la matriz landscape y capturas; requiere revisión independiente de Sol para aprobación C-UX. | B-122 |
 
 ### P2 — Capacitor y Android temprano
 
@@ -415,8 +415,9 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 5. **A-118 (A/Antigravity developer) — DONE:** lifecycle de audio, timers, rAF, visibility y reanudación sobre los seams de A-102; ver evidencia 6.7.
 6. **A-115 (A/Antigravity tester + reviewer) — DONE:** pointer simulado sobre coordenadas reales, cuatro outcomes y Nivel 1 con meta normal; ver evidencia 6.8. **A-116 (A/Antigravity tester + reviewer) — DONE:** cadena onset → telemetría → persistencia consultable; ver evidencia 6.9.
 7. **A-114 (A/Antigravity tester, tras A-113 y A-115): DONE:** matriz visual completa, DPR, geometría, targets y mapping con entrada pointer representativa; ver evidencia 6.10.
-8. **B-122 (B/Luna): READY:** repetir inspección visual/geométrica infantil al completar A-114/A-115; preparar evidencia para C-UX.
-9. **B-200 en carril paralelo (B/Luna, solo tras autorización):** instalar/configurar toolchain fuera del workspace y AVD API 31/33/36 sin detener la cola web.
+8. **B-122 (B/Luna): DONE:** inspección visual/geométrica infantil completada con capturas 1024×768, gameplay/resultado 1280×800 y matriz landscape; ver evidencia 6.11.
+9. **C-UX (Sol): READY:** revisar evidencia B-122 y decidir el gate visual; no extender estaciones hasta C-VS.
+10. **B-200 en carril paralelo (B/Luna, solo tras autorización):** instalar/configurar toolchain fuera del workspace y AVD API 31/33/36 sin detener la cola web.
 10. **A-202 → A-203 → A-204 → A-205 → B-206 (A/B/Luna):** completar hardening nativo, automatizar Gradle y smoke/performance API 31/33/36, con Android 13/API 33 explícito.
 11. **C-UX/C-ANDROID → B-301/B-303 → C-VS (Sol):** revisión independiente y gates; no extender estaciones 2–4 antes de C-VS.
 
@@ -505,6 +506,13 @@ La corrección mínima aprobada es **operativa y reversible**: para A-117C y A-1
 - `artifacts/vertical-slice/responsive_matrix.json` conserva geometría y backing store por caso. En 2460×1080 se verifica `reportedDpr=2` y backing 4920×2160; el coordinador relee DPR durante resize para no conservar densidad obsoleta.
 - La barrera portrait 768×1024 continúa activa; el E2E mantiene validación offline y PointerEvent simulado declarado honestamente.
 - `npm test`: **64/64**; `npm run build`: **PASS**, 25 archivos, **1.44 MB**.
+
+### Evidencia B-122 — 18-09-2026
+
+- Revisión Codex de capturas reales: gameplay 1280×800 mantiene composición clara, HUD infantil separado del supervisor, consigna legible, ballena visible y controles dentro de targets táctiles; resultado muestra 5/5 sin recortes; mapa 1024×768 muestra cuatro tarjetas dentro del viewport, sin solapamientos y con progreso inicial real de 0 estrellas.
+- La matriz `responsive_matrix.json` confirma para 1920×1200, 2560×1600 y 2460×1080 landscape: cuatro tarjetas sin intersección/out-of-bounds, canvas dentro del viewport y cuatro controles HUD >=48 CSS px. El caso 2460×1080 valida DPR 2 y backing 4920×2160.
+- `npm test` **64/64**, `npm run build` **1.44 MB** y `npm run test:e2e` **PASS** con 60 FPS estimados. B-122 no afirma tacto físico ni aprobación Android.
+- C-UX queda **READY para revisión de Sol**; C-ANDROID continúa bloqueado por B-200/A-202..B-206.
 
 ## 7. Estrategia de pruebas requerida
 
