@@ -1,9 +1,9 @@
 # Inventario Verificable de Evidencias Técnicas — Neuroaventura
 
-**Fecha del Inventario:** 17 de Septiembre de 2026  
+**Fecha del Inventario:** 17 de Septiembre de 2026
 **Commits Base de Origen:**
 - `1428971 feat(pwa): consolidar vertical slice profesional` (17-09-2026 13:34:40 -0500)
-- `1198706 docs(plan): establecer checkpoint estratégico` (17-09-2026 18:06:19 -0500)  
+- `1198706 docs(plan): establecer checkpoint estratégico` (17-09-2026 18:06:19 -0500)
 **Propósito:** Registrar formalmente el estado, procedencia, métricas, alcance real y limitaciones intrínsecas de todos los artefactos de prueba (capturas visuales y métricas JSON) recopilados en el repositorio hasta la fecha, conforme a la tarea **B-002** de [`WORK_PLAN.md`](file:///C:/Users/Tommy/Desktop/folders%20antigravity/proyecto%20ni%C3%B1os%20TDAH/WORK_PLAN.md).
 
 ---
@@ -88,7 +88,7 @@ Conforme a la auditoría técnica y los criterios de aceptación de [`WORK_PLAN.
 > ```javascript
 > await page.evaluate(() => { whaleGame.levelConfig.targetGoal = 1; });
 > ```
-> Esto reduce la meta configurada de 5 aciertos para el Nivel 1 (según `WHALE_LEVELS`; los niveles posteriores 2 a 5 tienen metas distintas de 6, 7, 8 y 10 fotos respectivamente) a 1 solo acierto. Además, la captura de la foto no se realiza mediante un evento de toque táctil o clic de ratón sobre las coordenadas reales del canvas donde nada la ballena, sino pulsando repetidamente la barra espaciadora (`page.keyboard.press('Space')`) hasta forzar la apertura del modal.  
+> Esto reduce la meta configurada de 5 aciertos para el Nivel 1 (según `WHALE_LEVELS`; los niveles posteriores 2 a 5 tienen metas distintas de 6, 7, 8 y 10 fotos respectivamente) a 1 solo acierto. Además, la captura de la foto no se realiza mediante un evento de toque táctil o clic de ratón sobre las coordenadas reales del canvas donde nada la ballena, sino pulsando repetidamente la barra espaciadora (`page.keyboard.press('Space')`) hasta forzar la apertura del modal.
 > **Impacto:** La prueba E2E actual es un **smoke test de flujo de navegación**, pero **no valida el hit-testing espacial del canvas**, la detección de toques en agua vacía, ni la interacción infantil representativa.
 
 > [!WARNING]
@@ -96,7 +96,7 @@ Conforme a la auditoría técnica y los criterios de aceptación de [`WORK_PLAN.
 > Las capturas visuales actuales solo cubren tres dimensiones a factor de escala estándar:
 > - `1280×800` (16:10, DPR 1.0)
 > - `1024×768` (4:3, DPR 1.0)
-> - `768×1024` (Portrait, DPR 1.0)  
+> - `768×1024` (Portrait, DPR 1.0)
 > **Impacto:** Quedan pendientes y no demostradas las resoluciones de la matriz profesional **VS-03**:
 > - Dispositivos de alta resolución/densidad: `1920×1200` y `2560×1600` (DPR 1.5 y 2.0).
 > - Dispositivos con relaciones de aspecto extremas: `2460×1080` (20.5:9, como el TECNO Spark 20 Pro KJ6) y `1366×768` / `1600×900` (16:9).
@@ -104,7 +104,7 @@ Conforme a la auditoría técnica y los criterios de aceptación de [`WORK_PLAN.
 
 > [!WARNING]
 > ### 3. Métricas de Rendimiento Exclusivamente de Escritorio
-> El archivo [`performance_desktop.json`](file:///C:/Users/Tommy/Desktop/folders%20antigravity/proyecto%20ni%C3%B1os%20TDAH/artifacts/vertical-slice/performance_desktop.json) registra 58.5 FPS y 17.08 ms de frametime medio.  
+> El archivo [`performance_desktop.json`](file:///C:/Users/Tommy/Desktop/folders%20antigravity/proyecto%20ni%C3%B1os%20TDAH/artifacts/vertical-slice/performance_desktop.json) registra 58.5 FPS y 17.08 ms de frametime medio.
 > **Impacto:** Esta medición se tomó en Google Chrome para Windows en una CPU de escritorio moderna. **No demuestra en absoluto el rendimiento real en hardware móvil**: no refleja el comportamiento de una WebView Android bajo procesadores ARM económicos, limitaciones térmicas, ni caídas de frames provocadas por pausas de recolección de basura (*Garbage Collection*) de V8 en tablets escolares.
 
 > [!WARNING]
