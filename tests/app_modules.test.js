@@ -568,12 +568,15 @@ test('A-120: Deteccion de plataforma nativa Capacitor vs PWA Web (isCapacitorNat
   // Caso 3: Protocolo capacitor: o ionic: sin objeto Capacitor inicializado
   delete globalThis.window.Capacitor;
   globalThis.location = { protocol: 'capacitor:' };
+  globalThis.window.location = globalThis.location;
   assert.equal(app.isCapacitorNativePlatform(), true, 'Debe retornar true si protocol es capacitor:');
   globalThis.location = { protocol: 'ionic:' };
+  globalThis.window.location = globalThis.location;
   assert.equal(app.isCapacitorNativePlatform(), true, 'Debe retornar true si protocol es ionic:');
 
   // Caso 4: Navegador web estandar (http/https)
   globalThis.location = { protocol: 'https:' };
+  globalThis.window.location = globalThis.location;
   assert.equal(app.isCapacitorNativePlatform(), false, 'Debe retornar false en contexto web https estandar');
 });
 
@@ -656,19 +659,19 @@ test('A-111: Separacion UX Infantil vs Supervisor - Retiro de controles adultos 
   assert.equal(hudHtml.includes('🌊 Nivel 1: Aguas Mansas ▾'), false,
     'El badge no debe incluir la flecha desplegable de seleccion libre');
 
-  // 4. Controles infantiles esenciales deben estar presentes en el HUD
-  const essentialChildControls = [
+  // 4. El HUD conserva solo controles inmediatos; las funciones secundarias viven en pausa.
+  const essentialHudControls = [
     'id="btnPauseGame"',
-    'id="btnOpenJournalHUD"',
-    'id="btnToggleAudio"',
     'id="hudGameTimer"',
-    'id="btnExitGameToMap"',
     'id="hudWhaleScore"',
     'id="hudWhaleGoalProgress"',
     'id="hudWhaleInstruction"'
   ];
-  essentialChildControls.forEach(ctrl => {
-    assert.ok(hudHtml.includes(ctrl), `Control infantil esencial ${ctrl} debe estar en el HUD`);
+  essentialHudControls.forEach(ctrl => {
+    assert.ok(hudHtml.includes(ctrl), `Control inmediato ${ctrl} debe estar en el HUD`);
+  });
+  ['id="btnOpenJournalHUD"', 'id="btnToggleAudio"', 'id="btnExitGameToMap"'].forEach(ctrl => {
+    assert.equal(hudHtml.includes(ctrl), false, `La funcion secundaria ${ctrl} no debe estar en el HUD`);
   });
 });
 
@@ -685,15 +688,18 @@ test('A-112: Rediseño HUD Infantil - Jerarquía en clusters, touch targets >= 4
 
   // 2. Botones interactivos con clases hud-btn y accesibilidad
   assert.ok(htmlContent.includes('class="hud-pill hud-btn hud-btn-pause"'), 'btnPauseGame debe tener clase hud-btn');
-  assert.ok(htmlContent.includes('class="hud-pill hud-btn hud-btn-journal"'), 'btnOpenJournalHUD debe tener clase hud-btn');
-  assert.ok(htmlContent.includes('class="hud-pill hud-btn hud-btn-audio"'), 'btnToggleAudio debe tener clase hud-btn');
-  assert.ok(htmlContent.includes('class="hud-pill hud-btn hud-btn-exit"'), 'btnExitGameToMap debe tener clase hud-btn');
+  assert.ok(htmlContent.includes('class="pause-secondary-actions"'), 'La pausa debe agrupar acciones secundarias');
+  assert.ok(htmlContent.includes('id="btnOpenJournalHUD"'), 'La pausa debe conservar el acceso al diario');
+  assert.ok(htmlContent.includes('id="btnToggleAudio"'), 'La pausa debe conservar el acceso al audio');
+  assert.ok(htmlContent.includes('id="btnExitPauseToMap"'), 'La pausa debe conservar el acceso a salir');
 
   // 3. Reglas CSS: targets táctiles >= 48px (gate de ergonomía infantil)
   assert.ok(/\.hud-btn\s*\{[^}]*min-height:\s*48px;/s.test(cssContent), 'HUD debe definir min-height: 48px');
   assert.ok(/\.hud-btn\s*\{[^}]*min-width:\s*48px;/s.test(cssContent), 'HUD debe definir min-width: 48px');
   assert.ok(/\.hud-btn-audio\s*\{[^}]*width:\s*48px;[^}]*height:\s*48px;/s.test(cssContent),
     'Botón de audio debe definir dimensiones fijas 48x48px');
+  assert.ok(cssContent.includes('--game-hud-opacity'), 'La opacidad del HUD debe estar centralizada en un token');
+  assert.ok(cssContent.includes('.calibration-modal-card::-webkit-scrollbar-thumb'), 'Calibracion debe tener scrollbar visible');
 
   // 4. Estados interactivos definidos en CSS
   assert.ok(cssContent.includes('.hud-btn:hover'), 'CSS debe definir estado :hover para hud-btn');

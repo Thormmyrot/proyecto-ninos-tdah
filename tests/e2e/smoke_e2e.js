@@ -23,15 +23,17 @@ const RESPONSIVE_MATRIX_REPORT = 'responsive_matrix.json';
 const PORT = 8089;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const SCREENSHOTS = {
-  splash: '01_splash_1280x800.png',
-  login: '02_login_1280x800.png',
-  narrative: '03_narrative_1280x800.png',
-  map: '04_map_1280x800.png',
-  game: '05_whale_game_1280x800.png',
-  result: '06_result_1280x800.png',
-  returned: '07_return_to_map_1280x800.png',
-  compact: '08_compact_1024x768.png',
-  portrait: '09_portrait_barrier_768x1024.png'
+  splash: 'ux_01_splash_1280x800.png',
+  login: 'ux_02_login_1280x800.png',
+  narrative: 'ux_03_narrative_1280x800.png',
+  map: 'ux_04_map_1280x800.png',
+  game: 'ux_05_whale_game_1280x800.png',
+  result: 'ux_06_result_1280x800.png',
+  returned: 'ux_07_return_to_map_1280x800.png',
+  compact: 'ux_08_compact_1024x768.png',
+  portrait: 'ux_09_portrait_barrier_768x1024.png',
+  pause: 'ux_10_pause_1280x800.png',
+  calibration: 'ux_11_calibration_1280x800.png'
 };
 
 const browserCandidates = [
@@ -209,9 +211,6 @@ try {
     const calibBtn = hud ? hud.querySelector('#btnOpenCalibration') : null;
     const badge = hud ? hud.querySelector('#hudWhaleLevelBadge') : null;
     const pauseBtn = hud ? hud.querySelector('#btnPauseGame') : null;
-    const journalBtn = hud ? hud.querySelector('#btnOpenJournalHUD') : null;
-    const audioBtn = hud ? hud.querySelector('#btnToggleAudio') : null;
-    const exitBtn = hud ? hud.querySelector('#btnExitGameToMap') : null;
     const instrEl = hud ? hud.querySelector('#hudWhaleInstruction') : null;
 
     function getDims(el) {
@@ -225,9 +224,7 @@ try {
       badgeTagName: badge ? badge.tagName : null,
       hasPause: !!pauseBtn,
       pauseDims: getDims(pauseBtn),
-      journalDims: getDims(journalBtn),
-      audioDims: getDims(audioBtn),
-      exitDims: getDims(exitBtn),
+      secondaryInHud: ['btnOpenJournalHUD', 'btnToggleAudio', 'btnExitGameToMap'].some((id) => hud?.querySelector(`#${id}`)),
       instrDims: getDims(instrEl),
       instrText: instrEl ? (instrEl.textContent || '') : ''
     };
@@ -237,12 +234,7 @@ try {
   assert.equal(hudCheck.hasPause, true, 'El boton de pausa infantil debe estar presente');
   assert.ok(hudCheck.pauseDims.h >= 48 && hudCheck.pauseDims.w >= 48,
     `Touch target de pausa debe ser >= 48x48px (actual: ${hudCheck.pauseDims.w}x${hudCheck.pauseDims.h})`);
-  assert.ok(hudCheck.journalDims.h >= 48 && hudCheck.journalDims.w >= 48,
-    `Touch target de diario debe ser >= 48x48px (actual: ${hudCheck.journalDims.w}x${hudCheck.journalDims.h})`);
-  assert.ok(hudCheck.audioDims.h >= 48 && hudCheck.audioDims.w >= 48,
-    `Touch target de audio debe ser >= 48x48px (actual: ${hudCheck.audioDims.w}x${hudCheck.audioDims.h})`);
-  assert.ok(hudCheck.exitDims.h >= 48 && hudCheck.exitDims.w >= 48,
-    `Touch target de salida debe ser >= 48x48px (actual: ${hudCheck.exitDims.w}x${hudCheck.exitDims.h})`);
+  assert.equal(hudCheck.secondaryInHud, false, 'Diario, audio y salir no deben estar en el HUD durante gameplay');
   assert.ok(hudCheck.instrDims.w > 200,
     `El bounding box del instruction debe tener ancho > 200px (actual: ${hudCheck.instrDims.w}px)`);
   assert.ok(hudCheck.instrText.includes('Toca'),
@@ -252,6 +244,16 @@ try {
   // desbloqueo mantenido de 2 segundos, descarga real JSON/CSV y restauración segura.
   await page.tap('#btnPauseGame');
   await page.waitForSelector('#modalGamePause.show');
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  await screenshot(page, SCREENSHOTS.pause);
+
+  const pauseControls = await page.evaluate(() => ['btnOpenJournalHUD', 'btnToggleAudio', 'btnExitPauseToMap'].map((id) => {
+    const el = document.getElementById(id);
+    const r = el?.getBoundingClientRect();
+    return { id, width: r?.width || 0, height: r?.height || 0 };
+  }));
+  pauseControls.forEach((control) => assert.ok(control.width >= 48 && control.height >= 48,
+    `Control ${control.id} debe estar disponible en pausa con target >=48px (medido ${control.width}x${control.height})`));
 
   // 1. Estado inicial protegido: el botón del portal debe estar visible y las acciones ocultas
   const gateInit = await page.evaluate(() => {
@@ -327,6 +329,21 @@ try {
   assert.equal(gateAfterFullHold.gateVisible, false, 'El botón de acceso supervisor debe ocultarse tras desbloqueo');
   assert.equal(gateAfterFullHold.panelUnlocked, true, 'El panel supervisor debe tener clase unlocked tras gesto completo');
   assert.equal(gateAfterFullHold.panelVisible, true, 'El panel supervisor debe desplegarse como flex tras gesto completo');
+
+  await page.tap('#btnOpenCalibration');
+  await page.waitForSelector('#modalCalibrationPanel.show');
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  const calibrationScroll = await page.$eval('#modalCalibrationPanel .calibration-modal-card', (el) => ({
+    scrollHeight: el.scrollHeight,
+    clientHeight: el.clientHeight,
+    overflowY: getComputedStyle(el).overflowY
+  }));
+  assert.equal(calibrationScroll.overflowY, 'auto', 'La calibracion debe conservar scroll vertical natural');
+  assert.ok(calibrationScroll.scrollHeight >= calibrationScroll.clientHeight,
+    'La calibracion debe exponer un panel medible y desplazable cuando el viewport lo exige');
+  await screenshot(page, SCREENSHOTS.calibration);
+  await page.tap('#btnCloseCalibration');
+  await page.waitForFunction(() => !document.getElementById('modalCalibrationPanel')?.classList.contains('show'));
 
   // 4. Descarga JSON y CSV mediante pulsación en los botones del portal
   await page.tap('#btnExportDataJson');
@@ -586,7 +603,9 @@ try {
       `Backing DPR coherente en ${matrixCase.width}x${matrixCase.height} (dpr=${gameLayout.reportedDpr})`);
     assert.ok(gameLayout.touchTargets.every((target) => target.width >= 48 && target.height >= 48), `Targets >=48px en ${matrixCase.width}x${matrixCase.height}`);
     responsiveMatrix.push({ ...matrixCase, mapLayout, gameLayout });
-    await page.tap('#btnExitGameToMap');
+    await page.tap('#btnPauseGame');
+    await page.waitForSelector('#modalGamePause.show');
+    await page.tap('#btnExitPauseToMap');
     await waitForActiveScreen(page, 'screen-map');
   }
   fs.writeFileSync(path.join(RUN_DIR, RESPONSIVE_MATRIX_REPORT), `${JSON.stringify(responsiveMatrix, null, 2)}\n`);

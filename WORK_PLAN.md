@@ -595,3 +595,13 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - B-200: DONE. Toolchain Android y AVD API 31/33/36 verificados; API 31 arrancó, el APK se instaló y `MainActivity` quedó en foreground sin crash.
 - A-202: DONE. Manifest fusionado validado y `assembleDebug --offline` exitoso; `lint`/tests Android completos requieren dependencias Android Test que no están en la caché offline.
 - C-ANDROID sigue BLOCKED por A-204/A-205/B-206: faltan smoke/performance completos API 31/33/36 y evidencia de lint/tests Android con dependencias disponibles; C-VS sigue BLOCKED hasta C-ANDROID, B-301/B-303 y VS-01..VS-10. No se autorizan estaciones 2-4.
+
+## 12. UX responsive tras primera prueba física - 19-09-2026
+
+- Bloque UX implementado en \`app_estudiante/index.html\` y \`app_estudiante/css/student_app.css\`: portada sin solapamiento ni scroll normal, safe areas, dimensionamiento con \`dvh\`/\`clamp\`, resultados y pausa responsivos, HUD infantil reducido visualmente y controles secundarios trasladados a pausa.
+- \`--game-hud-opacity\` y \`--game-hud-visual-scale\` centralizan la opacidad y la escala visual del HUD sin reducir los touch targets de 48 px.
+- La calibración conserva su contenido y ahora expone scrollbar contrastada y táctil cuando necesita desplazamiento.
+- Evidencia visual inspeccionada: portada, mapa, gameplay Ballenas, resultado y viewport compacto en \`artifacts/vertical-slice/\`. La matriz E2E valida además landscape panorámico, barras reducidas y barrera portrait.
+- Validación: \`npm test\` 71/71, \`npm run test:e2e\` PASS, \`npm run build\` PASS, \`npx cap sync android\` PASS y \`android/gradlew.bat --offline --no-daemon assembleDebug\` PASS.
+- APK generado: \`android/app/build/outputs/apk/debug/app-debug.apk\`. API 31 arrancó, instaló el APK y dejó \`MainActivity\` en foreground sin errores \`AndroidRuntime\`.
+- El AVD API 33 faltante fue creado como \`Pixel_4_API33\`; quedan \`Pixel_4_API31\`, \`Pixel_4_API33\` y \`Pixel_4_API36\`. Los tests/lint Android completos siguen fuera del gate offline por dependencias Android Test no cacheadas.
