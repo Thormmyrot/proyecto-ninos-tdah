@@ -183,4 +183,5 @@ El backlog ejecutable, las dependencias, los criterios binarios y la clasificaci
 - C-UX fue aprobado por Sol High con la evidencia B-122. C-ANDROID y C-VS no quedan aprobados por esa decision.
 - A-203 esta implementada: `app_estudiante/js/platform_adapter.js` encapsula Back, ciclo de vida, orientacion, proceso recreado e insets con fallback web; `app.js`, el Service Worker y el build estatico lo integran.
 - Evidencia reproducida: `npm test` 71/71, `npm run build` PASS (26 archivos, 1.47 MB) y `npm run test:e2e` PASS con Chrome real. El E2E usa PointerEvent simulado y no constituye tacto fisico.
+- El siguiente bloque operativo es A-202, cuya validacion del manifest fusionado y Gradle permanece bloqueada hasta disponer del toolchain Android de B-200.
 - C-ANDROID permanece bloqueado por JDK/SDK/emuladores; C-VS permanece bloqueado hasta C-ANDROID y la matriz VS-01..VS-10. No se autoriza extender estaciones 2-4.

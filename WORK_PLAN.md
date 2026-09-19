@@ -285,7 +285,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | A-120 | A | DONE | Robustecer actualización offline y fallos de recursos; diferenciar estrategia PWA de assets empaquetados en Capacitor. Verificado con 28/28, build y E2E real; SW v1.0.5 aísla y purga caches Neuroaventura antiguas. | A-101B |
 | B-121 | B | DONE | Suite, build y E2E ejecutados e imágenes inspeccionadas. A-112B corrigió la consigna del HUD; la revisión Sol posterior detectó un solapamiento de tarjetas en 1024×768 y progreso ficticio `24 Estrellas`, trasladados a A-112C. | A-112..A-120 |
 | B-122 | B | DONE | Revisión visual/geométrica infantil de mapa, gameplay y resultados completada con capturas y matriz responsive: sin solapamientos/recortes, progreso real y controles >=48×48 CSS px. Evidencia 6.11. | A-112C, A-114, A-115 |
-| C-UX | C | READY | Gate Sol reabierto: B-122 aporta evidencia visual y geométrica de VS-03 en la matriz landscape y capturas; requiere revisión independiente de Sol para aprobación C-UX. | B-122 |
+| C-UX | C | DONE | Gate aprobado por Sol High el 18-09-2026 con la evidencia B-122: matriz landscape, geometría sin solapamientos, targets infantiles y separación del portal supervisor. | B-122 |
 
 ### P2 — Capacitor y Android temprano
 
@@ -294,7 +294,7 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | B-200 | B | BLOCKED | **Carril Android paralelo, no prioridad inmediata.** Faltan JDK 21 (`java`, `javac`, `JAVA_HOME`), Android command-line tools (`sdkmanager`, `avdmanager`), platform-tools (`adb`), emulator, build-tools 36, plataformas API 31/33/36, system images x86_64 Google APIs y AVD correspondientes. Su instalación/licencias/variables persistentes fuera del workspace requieren autorización; no bloquea A-102..A-118 ni B-122. | — |
 | A-201 | A | DONE | Scaffold Capacitor 8.5.2 exacto, `webDir=dist`, proyecto `android/`, scripts npm, `cap sync android`, min API 31, compile/target 36, `sensorLandscape`, cero permisos y cero secretos verificados. La compilación Gradle pertenece a A-204; este host carece hoy de JDK/SDK. | A-101B |
 | A-202 | A | IN_PROGRESS | SystemBars/insets explícitos (`viewport-fit=cover`) y `allowBackup=false` implementados; `npm run build`, pruebas y `npx cap sync android` pasan. Manifest fusionado/Gradle queda pendiente de B-200. | A-201 |
-| A-203 | A | BLOCKED | Crear adaptador de plataforma para Back, pause/resume, orientación, proceso recreado e información de insets sin contaminar juegos. | A-202, A-118 |
+| A-203 | A | DONE | Adaptador de plataforma integrado para Back, pause/resume/appStateChange, orientación, proceso recreado e información de insets, con fallback web y sin acoplar Capacitor al motor de juego. Verificado con 71/71, build y E2E real. | A-202, A-118 |
 | A-204 | A | BLOCKED | Automatizar `npm ci → test → build → cap sync → Gradle test/lint/assembleDebug`, instalación y smoke tests en emuladores API 31, **API 33** y API 36. | B-200, A-202, A-203 |
 | A-205 | A | BLOCKED | Añadir captura de frametime, memoria, errores WebView y sesiones prolongadas por resolución/API. | A-204 |
 | B-206 | B | BLOCKED | Verificar Gradle/manifest efectivos, APK, resultados API 31/33/36, instalación offline y ausencia de secretos/artefactos indebidos. | A-205 |
