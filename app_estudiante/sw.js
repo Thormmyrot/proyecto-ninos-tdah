@@ -31,6 +31,7 @@ const CORE_SHELL_ASSETS = [
   './js/whale_game_coordinator.js',
   './js/field_journal.js',
   './js/calibration_controller.js',
+  './js/platform_adapter.js',
   './js/app.js',
   './assets/icon-192.svg',
   './assets/icon-512.svg'

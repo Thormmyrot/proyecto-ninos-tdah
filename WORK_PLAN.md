@@ -587,3 +587,9 @@ Si Sol no está disponible, Luna y Antigravity pueden avanzar tareas `A` y `B` c
 Solo las tareas `D-TECNO`, `D-TABLET`, `D-LATENCY` y `D-PILOT` requieren hardware físico. Ninguna impide modularizar, mejorar UX, crear Capacitor, ejecutar emuladores, completar E2E o preparar el release candidate.
 
 El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo, no el dispositivo de diseño. La tablet física posterior es un gate final de ergonomía y rendimiento, no una excusa para detener el desarrollo.
+## 11. Estado posterior al gate Sol y A-203 — 18-09-2026
+
+- C-UX: APPROVED por Sol High. B-122 cubre matriz landscape, geometria sin solapamientos, targets infantiles y separacion del portal supervisor.
+- A-203: DONE. El adaptador de plataforma cubre Back, pause/resume/appStateChange, orientacion, proceso recreado e insets con fallback web; el shell lo integra sin acoplar Capacitor al motor de juego.
+- Evidencia reproducida: `npm test` 71/71, `npm run build` PASS (26 archivos, 1.47 MB) y `npm run test:e2e` PASS con Chrome real (60 FPS estimados; PointerEvent simulado, no tacto fisico).
+- C-ANDROID sigue BLOCKED por JDK/SDK/emuladores y C-VS sigue BLOCKED hasta C-ANDROID, B-301/B-303 y VS-01..VS-10. No se autorizan estaciones 2-4 ni instalacion de toolchain sin USER_ACTION_REQUIRED.

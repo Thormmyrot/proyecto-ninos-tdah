@@ -178,3 +178,9 @@ El backlog ejecutable, las dependencias, los criterios binarios y la clasificaci
 2. **Capacitor temprano:** construir y probar el shell en emuladores API 31, API 33 y API 36 antes de extender contenido.
 3. **Gate de Sol:** no iniciar producción de las estaciones 2–4 hasta aprobar `C-VS` con evidencia VS-01..VS-10.
 4. **Hardware posterior:** TECNO Android 13, tablet representativa y medición de latencia son gates de release/campo, no bloqueos para el trabajo actual.
+## Estado operativo posterior al gate Sol y A-203 — 18-09-2026
+
+- C-UX fue aprobado por Sol High con la evidencia B-122. C-ANDROID y C-VS no quedan aprobados por esa decision.
+- A-203 esta implementada: `app_estudiante/js/platform_adapter.js` encapsula Back, ciclo de vida, orientacion, proceso recreado e insets con fallback web; `app.js`, el Service Worker y el build estatico lo integran.
+- Evidencia reproducida: `npm test` 71/71, `npm run build` PASS (26 archivos, 1.47 MB) y `npm run test:e2e` PASS con Chrome real. El E2E usa PointerEvent simulado y no constituye tacto fisico.
+- C-ANDROID permanece bloqueado por JDK/SDK/emuladores; C-VS permanece bloqueado hasta C-ANDROID y la matriz VS-01..VS-10. No se autoriza extender estaciones 2-4.

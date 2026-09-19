@@ -61,7 +61,143 @@ import {
   formatMinutesSeconds
 } from './calibration_controller.js';
 
+import {
+  initPlatformAdapter,
+  getPlatformAdapter,
+  isCapacitorNativePlatform as detectCapacitorNative,
+  PlatformAdapter
+} from './platform_adapter.js';
+
 let isInitialized = false;
+
+/**
+ * Configura la cascada jerárquica de manejadores del botón Back.
+ * Modales (prioridad 100) -> Juego / Pantallas (prioridad 50).
+ */
+function setupBackButtonCascade(platform) {
+  // 1. Modales prioritarios (prioridad 100)
+  platform.registerBackAction(() => {
+    const modalCalibration = document.getElementById('modalCalibration');
+    if (modalCalibration && modalCalibration.classList.contains('show')) {
+      closeCalibrationModal();
+      return true;
+    }
+    const modalSelectLevel = document.getElementById('modalSelectLevel');
+    if (modalSelectLevel && modalSelectLevel.classList.contains('show')) {
+      closeLevelSelectorModal();
+      return true;
+    }
+    const modalLocked = document.getElementById('modalLocked');
+    if (modalLocked && modalLocked.classList.contains('show')) {
+      closeLockedModal();
+      return true;
+    }
+    const modalPolaroid = document.getElementById('modalPolaroid');
+    if (modalPolaroid && modalPolaroid.classList.contains('show')) {
+      closePolaroidModal();
+      return true;
+    }
+    const fieldJournalModal = document.getElementById('fieldJournalModal');
+    if (fieldJournalModal && fieldJournalModal.classList.contains('show')) {
+      closeFieldJournal();
+      return true;
+    }
+    const modalWhaleVictory = document.getElementById('modalWhaleVictory');
+    if (modalWhaleVictory && modalWhaleVictory.classList.contains('show')) {
+      modalWhaleVictory.classList.remove('show');
+      showScreen('screen-map');
+      return true;
+    }
+    const modalLevelComplete = document.getElementById('modalLevelComplete');
+    if (modalLevelComplete && modalLevelComplete.classList.contains('show')) {
+      modalLevelComplete.classList.remove('show');
+      showScreen('screen-map');
+      return true;
+    }
+    return false;
+  }, 100);
+
+  // 2. Pantallas de juego y navegación (prioridad 50)
+  platform.registerBackAction(() => {
+    const activeScreen = document.querySelector('.app-screen.active');
+    const screenId = activeScreen ? activeScreen.id : null;
+
+    if (screenId === 'screen-game-whale') {
+      const pauseModal = document.getElementById('modalGamePause');
+      if (pauseModal && pauseModal.classList.contains('show')) {
+        pauseModal.classList.remove('show');
+        const whale = getWhaleGame();
+        if (whale) whale.stop();
+        showScreen('screen-map');
+        return true;
+      }
+      const whale = getWhaleGame();
+      if (whale && whale.isRunning && !whale.isPaused) {
+        pauseWhaleGame();
+        return true;
+      }
+      showScreen('screen-map');
+      return true;
+    }
+
+    if (screenId === 'screen-map') {
+      showScreen('screen-login');
+      return true;
+    }
+
+    if (screenId === 'screen-narrative') {
+      showScreen('screen-login');
+      return true;
+    }
+
+    if (screenId === 'screen-login') {
+      showScreen('screen-splash');
+      return true;
+    }
+
+    return false;
+  }, 50);
+}
+
+/**
+ * Gestiona la persistencia y restauración del estado transitorio del proceso
+ * ante recreaciones de Activity en Android bajo presión de memoria.
+ */
+function setupProcessRecreation(platform) {
+  const takeSnapshot = () => {
+    const activeScreen = document.querySelector('.app-screen.active');
+    const screenId = activeScreen ? activeScreen.id : 'screen-splash';
+    const currentStudentId = (window.sessionState && window.sessionState.currentStudent)
+      ? window.sessionState.currentStudent.id
+      : null;
+    const whale = getWhaleGame();
+    platform.saveProcessState({
+      screenId,
+      studentId: currentStudentId,
+      level: whale ? whale.currentLevel : 1,
+      isGameActive: whale ? Boolean(whale.isRunning) : false
+    });
+  };
+
+  platform.subscribeAppState(({ isActive }) => {
+    if (!isActive) {
+      takeSnapshot();
+    }
+  });
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('beforeunload', takeSnapshot);
+  }
+
+  // Restauración opcional en arranque si existe estado previo
+  const restored = platform.restoreProcessState();
+  if (restored && restored.studentId && window.sessionState) {
+    window.sessionState.setStudent(restored.studentId);
+    if (restored.screenId === 'screen-map' || restored.screenId === 'screen-narrative') {
+      showScreen(restored.screenId);
+    }
+  }
+}
 
 /**
  * Orquestador principal de inicializacion. Protegido contra doble ejecucion.
@@ -73,7 +209,13 @@ export function initApp() {
   }
   isInitialized = true;
 
-  // 1. Configurar enlace entre navegacion y ciclo de vida de componentes
+  // 1. Inicializar adaptador de plataforma desacoplado (A-203)
+  const platform = initPlatformAdapter();
+  platform.lockLandscape();
+  setupBackButtonCascade(platform);
+  setupProcessRecreation(platform);
+
+  // 2. Configurar enlace entre navegacion y ciclo de vida de componentes
   onScreenChange((screenId) => {
     if (screenId === 'screen-game-whale') {
       startWhaleGameSession();
@@ -87,7 +229,7 @@ export function initApp() {
     }
   });
 
-  // 2. Inicializar subsistemas modulares
+  // 3. Inicializar subsistemas modulares
   initScreenNavigation();
   initLoginScreen({
     onStudentChange: () => {
@@ -106,10 +248,10 @@ export function initApp() {
     syncGameTimerWithConfig
   });
 
-  // 3. Registrar Service Worker en entornos seguros
+  // 4. Registrar Service Worker en entornos seguros
   registerServiceWorker();
 
-  // 4. Adaptadores transitorios globales documentados
+  // 5. Adaptadores transitorios globales documentados
   setupTransientGlobalAdapters();
 }
 
@@ -120,15 +262,8 @@ export function initApp() {
  * no es requerido ni debe interferir con el WebViewAssetLoader.
  * @returns {boolean}
  */
-export function isCapacitorNativePlatform() {
-  if (typeof window === 'undefined') return false;
-  if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function') {
-    return window.Capacitor.isNativePlatform();
-  }
-  if (typeof location !== 'undefined') {
-    return location.protocol === 'capacitor:' || location.protocol === 'ionic:';
-  }
-  return false;
+function isCapacitorNativePlatform() {
+  return detectCapacitorNative();
 }
 
 /**
@@ -246,5 +381,9 @@ export {
   populateCalibrationForm,
   readCalibrationFormValues,
   getCalibSelectedLevel,
-  formatMinutesSeconds
+  formatMinutesSeconds,
+  PlatformAdapter,
+  initPlatformAdapter,
+  getPlatformAdapter,
+  isCapacitorNativePlatform
 };
