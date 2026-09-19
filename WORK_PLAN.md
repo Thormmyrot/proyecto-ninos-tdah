@@ -592,4 +592,5 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - C-UX: APPROVED por Sol High. B-122 cubre matriz landscape, geometria sin solapamientos, targets infantiles y separacion del portal supervisor.
 - A-203: DONE. El adaptador de plataforma cubre Back, pause/resume/appStateChange, orientacion, proceso recreado e insets con fallback web; el shell lo integra sin acoplar Capacitor al motor de juego.
 - Evidencia reproducida: `npm test` 71/71, `npm run build` PASS (26 archivos, 1.47 MB) y `npm run test:e2e` PASS con Chrome real (60 FPS estimados; PointerEvent simulado, no tacto fisico).
+- Preflight Android actualizado: Android Studio aporta JDK 21.0.10 en `C:\Program Files\Android\Android Studio\jbr`; el SDK contiene `adb`, emulator y build-tools 36.x, pero faltan command-line tools, plataformas API 31/33, imágenes x86_64 Google APIs completas y AVD. `JAVA_HOME`/PATH siguen sin configurar.
 - C-ANDROID sigue BLOCKED por JDK/SDK/emuladores y C-VS sigue BLOCKED hasta C-ANDROID, B-301/B-303 y VS-01..VS-10. No se autorizan estaciones 2-4 ni instalacion de toolchain sin USER_ACTION_REQUIRED.
