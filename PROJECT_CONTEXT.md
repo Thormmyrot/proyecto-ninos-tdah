@@ -218,3 +218,5 @@ La evidencia reproducida queda en \`artifacts/vertical-slice/\`. Pasan \`npm tes
 - GLOBAL_INTEGRATION, ANDROID_QA y FINAL_AUDIT permanecen pendientes.
 
 - QA adicional: `node tests/e2e/stations_e2e.js` PASS con Chrome real. Se inspeccionaron capturas de resultado de Selva y Rescate y una captura de gameplay de Acuario; los controles y modales quedan dentro del viewport 1280×800. Este E2E aislado acelera rondas mediante el seam QA y no acredita todavía el circuito completo ni la matriz Android.
+
+- Android QA parcial actualizado: `npx cap sync android` y Gradle offline PASS. APK debug actual de 10.72 MB en `android/app/build/outputs/apk/debug/app-debug.apk`; `aapt` confirma `ec.gob.neuroaventura.estudiante`, min API 31, target/compile 36 y `MainActivity`. El runner protegido verificó boot/adb en API31, API33 y API36; API31 instaló el APK y dejó la actividad en foreground sin crash. Falta todavía la validación Android de gameplay, rendimiento y pruebas instrumentadas.
