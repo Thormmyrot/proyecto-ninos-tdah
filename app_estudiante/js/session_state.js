@@ -69,6 +69,14 @@
           starsWon: 0,
           photos: [],
           levels: {}
+        },
+        game2_animals: {
+          completed: false,
+          roundsWon: 0,
+          totalScore: 0,
+          starsWon: 0,
+          maxSpan: 0,
+          levels: {}
         }
       };
 
@@ -138,7 +146,7 @@
         }
 
         // Persistir asíncronamente en el repositorio IndexedDB si está disponible
-        if (typeof window !== 'undefined' && window.StorageRepository) {
+        if (typeof window !== 'undefined' && window.StorageRepository && typeof window.StorageRepository.saveSession === 'function') {
           window.StorageRepository.saveSession({
             sessionId: this.sessionId,
             anonChildId: this.currentStudent.id,
@@ -216,13 +224,72 @@
       );
     }
 
+    recordGame2Completion(results = {}) {
+      if (!this.metrics.game2_animals) {
+        this.metrics.game2_animals = {
+          completed: false,
+          roundsWon: 0,
+          totalScore: 0,
+          starsWon: 0,
+          maxSpan: 0,
+          levels: {}
+        };
+      }
+      this.metrics.game2_animals.completed = true;
+      this.metrics.game2_animals.totalScore = (this.metrics.game2_animals.totalScore || 0) + (results.score || 0);
+      this.metrics.game2_animals.starsWon = results.starsWon || 3;
+      this.metrics.game2_animals.maxSpan = Math.max(this.metrics.game2_animals.maxSpan || 0, results.maxSpan || 2);
+      this.metrics.game2_animals.animalsAllLevelsCompleted = true;
+      this.metrics.game2_animals.levels = Object.assign({}, this.metrics.game2_animals.levels, results.levels || {});
+
+      this.totalStars += results.starsWon || 3;
+
+      // Desbloquear Estación 3: Ruta de Rescate
+      if (!this.circuit.unlocked.includes(3)) {
+        this.circuit.unlocked.push(3);
+      }
+
+      this.savePersistedState();
+    }
+
+    recordAnimalLevelProgress(levelNumber, score) {
+      if (!this.metrics.game2_animals) {
+        this.metrics.game2_animals = { levels: {} };
+      }
+      if (!this.metrics.game2_animals.levels) {
+        this.metrics.game2_animals.levels = {};
+      }
+      this.metrics.game2_animals.levels[levelNumber] = {
+        completed: true,
+        score: score,
+        timestamp: new Date().toISOString()
+      };
+      if (levelNumber === 3) {
+        this.metrics.game2_animals.animalsAllLevelsCompleted = true;
+        if (!this.circuit.unlocked.includes(3)) {
+          this.circuit.unlocked.push(3);
+        }
+      }
+      this.savePersistedState();
+    }
+
+    hasCompletedAnimalLevel3() {
+      return Boolean(
+        this.metrics &&
+        this.metrics.game2_animals &&
+        (this.metrics.game2_animals.animalsAllLevelsCompleted ||
+          (this.metrics.game2_animals.levels && this.metrics.game2_animals.levels[3]))
+      );
+    }
+
     resetCircuit() {
       this.circuit = {
         order: [1, 2, 3, 4],
         unlocked: [1],
         completed: false
       };
-      this.metrics.game1_cpt.completed = false;
+      if (this.metrics.game1_cpt) this.metrics.game1_cpt.completed = false;
+      if (this.metrics.game2_animals) this.metrics.game2_animals.completed = false;
       this.savePersistedState();
     }
 

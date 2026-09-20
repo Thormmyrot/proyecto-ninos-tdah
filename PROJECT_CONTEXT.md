@@ -192,3 +192,12 @@ El backlog ejecutable, las dependencias, los criterios binarios y la clasificaci
 La primera corrección UX se limitó a layout responsive y organización visual. La portada prioriza título, propósito y CTA sin taparlo con información institucional; el juego mantiene únicamente información inmediata en el HUD y mueve Diario, Audio y Salir al menú de pausa. Se añadió escala visual y opacidad centralizadas para el HUD, sin reducir los objetivos táctiles, y scrollbar visible de alto contraste para calibración. Resultados y vistas principales caben en landscape razonable; la matriz E2E conserva validación offline y panorámica.
 
 La evidencia reproducida queda en \`artifacts/vertical-slice/\`. Pasan \`npm test\` (71/71), \`npm run test:e2e\`, \`npm run build\`, \`npx cap sync android\` y \`assembleDebug --offline\`. El APK actual es \`android/app/build/outputs/apk/debug/app-debug.apk\`; API 31 fue arrancada, instalada y comprobada por ADB sin crash. Los AVD \`Pixel_4_API31\`, \`Pixel_4_API33\` y \`Pixel_4_API36\` están disponibles. Lint y tests Android instrumentados requieren dependencias no presentes en la caché offline.
+
+## Estado Estación 2 — Selva de los Animales — 19-09-2026
+
+- Implementada e integrada desde el mapa como módulo productivo web-first, sin modificar Ballenas ni Godot.
+- Paradigma: memoria de trabajo auditiva-secuencial; tres niveles con span 2, 3 y 4; selección ordenada sobre tarjetas táctiles, distractores, feedback amable y pausa/reanudación.
+- El modelo usa `GameModule` con clock/RNG/scheduler inyectables; la coordinación UI usa audio procedural existente, `SessionState`, `TelemetryEngine` y `StorageRepository` sin introducir audio externo.
+- La finalización registra puntuación, estrellas, máximo span, eventos `ANIMALS_WM` y desbloquea la Estación 3 por perfil.
+- Evidencia: `npm test` 87/87, `npm run build` PASS (28 archivos, 1.54 MB), `npm run test:e2e` PASS con Chrome real; el E2E declara PointerEvent simulado y no tacto físico.
+- Ledger: `STATION_2=VERIFIED`; `STATION_3`, `STATION_4` y `GLOBAL_INTEGRATION` siguen pendientes.

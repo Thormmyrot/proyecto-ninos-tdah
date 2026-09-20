@@ -154,8 +154,20 @@ export function initMapStations() {
     }, 'Jugar Mirador de Ballenas');
   }
 
-  // Estaciones 2, 3, 4: Bloqueadas hasta que se complete la anterior
-  [2, 3, 4].forEach(gameNum => {
+  // Estacion 2: Selva de los Animales (Productiva)
+  const st2 = document.getElementById('station-2');
+  if (st2) {
+    bindAccessibleActivation(st2, () => {
+      if (window.sessionState && window.sessionState.canAccessGame(2)) {
+        showScreen('screen-game-animals');
+      } else {
+        showLockedStationModal(2);
+      }
+    }, 'Jugar Selva de los Animales');
+  }
+
+  // Estaciones 3, 4: En preparación (no productivas en este sprint)
+  [3, 4].forEach(gameNum => {
     const el = document.getElementById(`station-${gameNum}`);
     if (!el) return;
     bindAccessibleActivation(el, () => {
@@ -227,8 +239,16 @@ export function showLockedStationModal(gameNum) {
 
   const msgEl = document.getElementById('lockedStationMsg');
   if (msgEl) {
-    msgEl.innerText =
-      `¡Poco a poco, Guardián! La regla del circuito de exploración requiere completar primero el Avistamiento de Ballenas para ganar tu primera llave de la isla.`;
+    if (gameNum === 2) {
+      msgEl.innerText =
+        '¡Poco a poco, Guardián! La regla del circuito requiere completar primero el Mirador de Ballenas para adentrarte en la Selva de los Animales.';
+    } else if (gameNum === 3) {
+      msgEl.innerText =
+        '¡Poco a poco, Guardián! Completa primero la Selva de los Animales para desbloquear la Ruta de Rescate.';
+    } else {
+      msgEl.innerText =
+        '¡Poco a poco, Guardián! La regla del circuito requiere completar las estaciones en orden (1 ➔ 2 ➔ 3 ➔ 4).';
+    }
   }
 
   modal.classList.add('show');

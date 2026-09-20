@@ -29,6 +29,8 @@ const CORE_SHELL_ASSETS = [
   './js/navigation.js',
   './js/game_module.js',
   './js/whale_game_coordinator.js',
+  './js/animals_game_model.js',
+  './js/animals_game_coordinator.js',
   './js/field_journal.js',
   './js/calibration_controller.js',
   './js/platform_adapter.js',

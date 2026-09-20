@@ -40,6 +40,16 @@ import {
 } from './whale_game_coordinator.js';
 
 import {
+  initAnimalsGameControls,
+  startAnimalsGameSession,
+  stopAnimalsGameSession,
+  pauseAnimalsGame,
+  resumeAnimalsGame,
+  getAnimalsGame,
+  getAnimalsGameQA
+} from './animals_game_coordinator.js';
+
+import {
   FIELD_JOURNAL_DATA,
   initFieldJournal,
   openFieldJournal,
@@ -114,6 +124,24 @@ function setupBackButtonCascade(platform) {
       showScreen('screen-map');
       return true;
     }
+    const modalAnimalsVictory = document.getElementById('modalAnimalsVictory');
+    if (modalAnimalsVictory && modalAnimalsVictory.classList.contains('show')) {
+      modalAnimalsVictory.classList.remove('show');
+      showScreen('screen-map');
+      return true;
+    }
+    const modalAnimalsLevelComplete = document.getElementById('modalAnimalsLevelComplete');
+    if (modalAnimalsLevelComplete && modalAnimalsLevelComplete.classList.contains('show')) {
+      modalAnimalsLevelComplete.classList.remove('show');
+      showScreen('screen-map');
+      return true;
+    }
+    const modalAnimalsPause = document.getElementById('modalAnimalsPause');
+    if (modalAnimalsPause && modalAnimalsPause.classList.contains('show')) {
+      modalAnimalsPause.classList.remove('show');
+      resumeAnimalsGame();
+      return true;
+    }
     return false;
   }, 100);
 
@@ -136,6 +164,24 @@ function setupBackButtonCascade(platform) {
         pauseWhaleGame();
         return true;
       }
+      showScreen('screen-map');
+      return true;
+    }
+
+    if (screenId === 'screen-game-animals') {
+      const pauseModal = document.getElementById('modalAnimalsPause');
+      if (pauseModal && pauseModal.classList.contains('show')) {
+        pauseModal.classList.remove('show');
+        stopAnimalsGameSession();
+        showScreen('screen-map');
+        return true;
+      }
+      const animals = getAnimalsGame();
+      if (animals && animals.isRunning && !animals.isPaused) {
+        pauseAnimalsGame();
+        return true;
+      }
+      stopAnimalsGameSession();
       showScreen('screen-map');
       return true;
     }
@@ -224,6 +270,12 @@ export function initApp() {
       resetSupervisorGate();
     }
 
+    if (screenId === 'screen-game-animals') {
+      startAnimalsGameSession();
+    } else {
+      stopAnimalsGameSession();
+    }
+
     if (screenId === 'screen-map') {
       refreshMapCircuit();
     }
@@ -238,6 +290,7 @@ export function initApp() {
   });
   initMapStations();
   initWhaleGameControls({ showScreen });
+  initAnimalsGameControls({ showScreen });
   initFieldJournal({
     showScreen,
     getWhaleGame,
@@ -328,6 +381,23 @@ function setupTransientGlobalAdapters() {
   } catch (_e) {
     window.whaleGame = getWhaleGame();
   }
+
+  // Estación 2: Selva de los Animales
+  window.startAnimalsGameSession = startAnimalsGameSession;
+  window.stopAnimalsGameSession = stopAnimalsGameSession;
+  window.pauseAnimalsGame = pauseAnimalsGame;
+  window.resumeAnimalsGame = resumeAnimalsGame;
+  window.getAnimalsGame = getAnimalsGame;
+  window.getAnimalsGameQA = getAnimalsGameQA;
+  try {
+    Object.defineProperty(window, 'animalsGame', {
+      get: () => getAnimalsGame(),
+      set: (val) => { /* compat */ },
+      configurable: true
+    });
+  } catch (_e) {
+    window.animalsGame = getAnimalsGame();
+  }
 }
 
 // Disparador de arranque seguro respetando el ciclo de vida del DOM
@@ -366,6 +436,13 @@ export {
   openPolaroidModal,
   closePolaroidModal,
   openWhaleVictoryModal,
+  initAnimalsGameControls,
+  startAnimalsGameSession,
+  stopAnimalsGameSession,
+  pauseAnimalsGame,
+  resumeAnimalsGame,
+  getAnimalsGame,
+  getAnimalsGameQA,
   FIELD_JOURNAL_DATA,
   initFieldJournal,
   openFieldJournal,

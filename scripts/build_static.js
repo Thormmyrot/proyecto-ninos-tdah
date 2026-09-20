@@ -34,6 +34,8 @@ const ESSENTIAL_FILES = [
   'js/app.js',
   'js/navigation.js',
   'js/whale_game_coordinator.js',
+  'js/animals_game_model.js',
+  'js/animals_game_coordinator.js',
   'js/field_journal.js',
   'js/calibration_controller.js',
   'js/audio_engine.js',

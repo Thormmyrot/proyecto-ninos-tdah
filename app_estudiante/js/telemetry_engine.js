@@ -179,12 +179,66 @@
     };
   }
 
+  /**
+   * Registra un ensayo de Memoria de Trabajo Secuencial (Estación 2: Selva de los Animales).
+   * Compatible con el esquema de exportación JSON/CSV (StorageRepository).
+   */
+  function createMemoryTrialEvent(params) {
+    const {
+      sessionId,
+      anonChildId,
+      trialIndex,
+      level,
+      span,
+      presentedSequence,
+      recalledSequence,
+      outcome,
+      onsetTimestamp,
+      tapTimestamp,
+      extraContext
+    } = params;
+
+    let rawTR = null;
+    if (tapTimestamp != null && onsetTimestamp != null) {
+      rawTR = Math.max(0, Math.round(tapTimestamp - onsetTimestamp));
+    }
+
+    const eventId = generateUid('EVT_WM');
+    const stimulus = Array.isArray(presentedSequence) ? presentedSequence.join('-') : String(presentedSequence || '');
+
+    return {
+      eventId,
+      sessionId: sessionId || 'SES_UNASSIGNED',
+      anonChildId: anonChildId || 'NINO_01',
+      trialIndex: Number(trialIndex) || 0,
+      schemaVersion: SCHEMA_VERSION,
+      timestampIso: new Date().toISOString(),
+      game: 'ANIMALS_WM',
+      level: Number(level) || 1,
+      span: Number(span) || 2,
+      stimulus,
+      stimulusType: 'animal_sequence',
+      isTarget: true,
+      onsetTimestamp: onsetTimestamp != null ? Math.round(onsetTimestamp) : null,
+      tapTimestamp: tapTimestamp != null ? Math.round(tapTimestamp) : null,
+      onsetObservedAt: onsetTimestamp != null ? Math.round(onsetTimestamp) : null,
+      recordedAt: new Date().toISOString(),
+      action: 'SEQUENCE_SUBMIT',
+      rawReactionTimeMs: rawTR,
+      outcome: outcome || 'UNKNOWN',
+      presentedSequence: Array.isArray(presentedSequence) ? [...presentedSequence] : [],
+      recalledSequence: Array.isArray(recalledSequence) ? [...recalledSequence] : [],
+      context: extraContext || {}
+    };
+  }
+
   return {
     SCHEMA_VERSION,
     ANTICIPATION_THRESHOLD_MS,
     ANONYMOUS_PROFILES,
     createSession,
     createTrialEvent,
+    createMemoryTrialEvent,
     calculateMeanRT,
     calculateSDRT,
     aggregateLevelMetrics

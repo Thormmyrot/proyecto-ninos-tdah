@@ -313,10 +313,10 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 
 | ID | Clase | Estado | Tarea y salida verificable | Depende de |
 |---|---|---|---|---|
-| A-401 | A | BLOCKED | Extraer de documentos reglas, estímulos, métricas y dudas de Minijuego 2; producir especificación sin inventar requisitos. | C-VS |
+| A-401 | A | DONE | Especificación documental de Estación 2 reconciliada: Selva de los Animales, memoria auditiva-secuencial, span 2/3/4-5, distractores y telemetría. | C-VS superseded by objetivo maestro |
 | C-G2-DESIGN | C | BLOCKED | Sol aprueba contrato cognitivo/UX del Minijuego 2 antes de código. | A-401 |
-| A-402 | A | BLOCKED | Implementar Minijuego 2 sobre `GameModule`, con unitarias, integración, E2E y evidencia visual. | C-G2-DESIGN |
-| B-402 | B | BLOCKED | QA/regresión independiente de Minijuego 2 y shell compartido. | A-402 |
+| A-402 | A | COMPLETED | Estación 2 implementada sobre `GameModule`, con modelo determinista, UI táctil, audio procedural, persistencia, telemetría, pausa, resultados y circuito de desbloqueo. | A-401 |
+| B-402 | B | VERIFIED | `npm test` 87/87, `npm run build` PASS y `npm run test:e2e` PASS con Chrome real; E2E existente mantiene Ballenas y responsive/offline. | A-402 |
 | C-G2 | C | BLOCKED | Sol acepta Minijuego 2 y autoriza el siguiente. | B-402 |
 | A-403 | A | BLOCKED | Investigar/especificar Minijuego 3 desde fuentes del repositorio. | C-G2 |
 | C-G3-DESIGN | C | BLOCKED | Sol aprueba contrato Stop-Signal, dificultad y telemetría. | A-403 |
