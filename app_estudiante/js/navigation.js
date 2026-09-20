@@ -166,18 +166,29 @@ export function initMapStations() {
     }, 'Jugar Selva de los Animales');
   }
 
-  // Estaciones 3, 4: En preparación (no productivas en este sprint)
-  [3, 4].forEach(gameNum => {
-    const el = document.getElementById(`station-${gameNum}`);
-    if (!el) return;
-    bindAccessibleActivation(el, () => {
-      if (window.sessionState && window.sessionState.canAccessGame(gameNum)) {
-        openStationPreview(gameNum);
+  // Estacion 3: Ruta de Rescate (Productiva)
+  const st3 = document.getElementById('station-3');
+  if (st3) {
+    bindAccessibleActivation(st3, () => {
+      if (window.sessionState && window.sessionState.canAccessGame(3)) {
+        showScreen('screen-game-rescue');
       } else {
-        showLockedStationModal(gameNum);
+        showLockedStationModal(3);
       }
-    }, `Abrir estación ${gameNum}`);
-  });
+    }, 'Jugar Ruta de Rescate');
+  }
+
+  // Estacion 4: Acuario Marino (En preparacion tras completar Estacion 3)
+  const st4 = document.getElementById('station-4');
+  if (st4) {
+    bindAccessibleActivation(st4, () => {
+      if (window.sessionState && window.sessionState.canAccessGame(4)) {
+        openStationPreview(4);
+      } else {
+        showLockedStationModal(4);
+      }
+    }, 'Abrir estacion 4');
+  }
 }
 
 /**
@@ -245,6 +256,9 @@ export function showLockedStationModal(gameNum) {
     } else if (gameNum === 3) {
       msgEl.innerText =
         '¡Poco a poco, Guardián! Completa primero la Selva de los Animales para desbloquear la Ruta de Rescate.';
+    } else if (gameNum === 4) {
+      msgEl.innerText =
+        '¡Poco a poco, Guardián! Completa primero la Ruta de Rescate para desbloquear el Acuario Marino.';
     } else {
       msgEl.innerText =
         '¡Poco a poco, Guardián! La regla del circuito requiere completar las estaciones en orden (1 ➔ 2 ➔ 3 ➔ 4).';

@@ -50,6 +50,16 @@ import {
 } from './animals_game_coordinator.js';
 
 import {
+  initRescueGameControls,
+  startRescueGameSession,
+  stopRescueGameSession,
+  pauseRescueGame,
+  resumeRescueGame,
+  getRescueGame,
+  getRescueGameQA
+} from './rescue_game_coordinator.js';
+
+import {
   FIELD_JOURNAL_DATA,
   initFieldJournal,
   openFieldJournal,
@@ -142,6 +152,24 @@ function setupBackButtonCascade(platform) {
       resumeAnimalsGame();
       return true;
     }
+    const modalRescueVictory = document.getElementById('modalRescueVictory');
+    if (modalRescueVictory && modalRescueVictory.classList.contains('show')) {
+      modalRescueVictory.classList.remove('show');
+      showScreen('screen-map');
+      return true;
+    }
+    const modalRescueLevelComplete = document.getElementById('modalRescueLevelComplete');
+    if (modalRescueLevelComplete && modalRescueLevelComplete.classList.contains('show')) {
+      modalRescueLevelComplete.classList.remove('show');
+      showScreen('screen-map');
+      return true;
+    }
+    const modalRescuePause = document.getElementById('modalRescuePause');
+    if (modalRescuePause && modalRescuePause.classList.contains('show')) {
+      modalRescuePause.classList.remove('show');
+      resumeRescueGame();
+      return true;
+    }
     return false;
   }, 100);
 
@@ -182,6 +210,24 @@ function setupBackButtonCascade(platform) {
         return true;
       }
       stopAnimalsGameSession();
+      showScreen('screen-map');
+      return true;
+    }
+
+    if (screenId === 'screen-game-rescue') {
+      const pauseModal = document.getElementById('modalRescuePause');
+      if (pauseModal && pauseModal.classList.contains('show')) {
+        pauseModal.classList.remove('show');
+        stopRescueGameSession();
+        showScreen('screen-map');
+        return true;
+      }
+      const rescue = getRescueGame();
+      if (rescue && rescue.isRunning && !rescue.isPaused) {
+        pauseRescueGame();
+        return true;
+      }
+      stopRescueGameSession();
       showScreen('screen-map');
       return true;
     }
@@ -276,6 +322,12 @@ export function initApp() {
       stopAnimalsGameSession();
     }
 
+    if (screenId === 'screen-game-rescue') {
+      startRescueGameSession();
+    } else {
+      stopRescueGameSession();
+    }
+
     if (screenId === 'screen-map') {
       refreshMapCircuit();
     }
@@ -291,6 +343,7 @@ export function initApp() {
   initMapStations();
   initWhaleGameControls({ showScreen });
   initAnimalsGameControls({ showScreen });
+  initRescueGameControls({ showScreen });
   initFieldJournal({
     showScreen,
     getWhaleGame,
@@ -398,6 +451,23 @@ function setupTransientGlobalAdapters() {
   } catch (_e) {
     window.animalsGame = getAnimalsGame();
   }
+
+  // Estación 3: Ruta de Rescate (Stop-Signal)
+  window.startRescueGameSession = startRescueGameSession;
+  window.stopRescueGameSession = stopRescueGameSession;
+  window.pauseRescueGame = pauseRescueGame;
+  window.resumeRescueGame = resumeRescueGame;
+  window.getRescueGame = getRescueGame;
+  window.getRescueGameQA = getRescueGameQA;
+  try {
+    Object.defineProperty(window, 'rescueGame', {
+      get: () => getRescueGame(),
+      set: (val) => { /* compat */ },
+      configurable: true
+    });
+  } catch (_e) {
+    window.rescueGame = getRescueGame();
+  }
 }
 
 // Disparador de arranque seguro respetando el ciclo de vida del DOM
@@ -443,6 +513,13 @@ export {
   resumeAnimalsGame,
   getAnimalsGame,
   getAnimalsGameQA,
+  initRescueGameControls,
+  startRescueGameSession,
+  stopRescueGameSession,
+  pauseRescueGame,
+  resumeRescueGame,
+  getRescueGame,
+  getRescueGameQA,
   FIELD_JOURNAL_DATA,
   initFieldJournal,
   openFieldJournal,

@@ -201,3 +201,11 @@ La evidencia reproducida queda en \`artifacts/vertical-slice/\`. Pasan \`npm tes
 - La finalización registra puntuación, estrellas, máximo span, eventos `ANIMALS_WM` y desbloquea la Estación 3 por perfil.
 - Evidencia: `npm test` 87/87, `npm run build` PASS (28 archivos, 1.54 MB), `npm run test:e2e` PASS con Chrome real; el E2E declara PointerEvent simulado y no tacto físico.
 - Ledger: `STATION_2=VERIFIED`; `STATION_3`, `STATION_4` y `GLOBAL_INTEGRATION` siguen pendientes.
+
+## Estado Estación 3 — Ruta de Rescate — 19-09-2026
+
+- Implementada e integrada como módulo web-first con paradigma Go/No-Go y Stop-Signal para control inhibitorio motor.
+- Tres niveles: semáforo predecible, obstáculos de fauna y cambio dinámico verde→rojo; incluye Eco-Gas, Stop-Brake, comisión, anticipación, omisión Go y latencia SSD.
+- Usa `GameModule` con clock/RNG/scheduler inyectables, audio procedural, pausa/reanudación, resultados, persistencia por perfil, telemetría `RESCUE_SST` y desbloqueo de Estación 4.
+- Evidencia: `npm test` 99/99 y `npm run build` PASS (30 archivos, 1.59 MB). La validación E2E específica y capturas de rescate todavía deben incorporarse al gate final.
+- Ledger: `STATION_2=VERIFIED`, `STATION_3=COMPLETED_PENDING_E2E`; `STATION_4`, `GLOBAL_INTEGRATION`, `ANDROID_QA` y `FINAL_AUDIT` siguen pendientes.

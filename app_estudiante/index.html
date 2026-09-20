@@ -348,6 +348,117 @@
     </div>
 
     <!-- ========================================================== -->
+    <!-- PANTALLA 7: MINIJUEGO 3 - RUTA DE RESCATE (STOP-SIGNAL)     -->
+    <!-- Control Inhibitorio Motor con Ambulancia Ecológica          -->
+    <!-- ========================================================== -->
+    <div class="app-screen" id="screen-game-rescue">
+      <!-- HUD Superior del Juego -->
+      <div class="game-top-hud" role="region" aria-label="Panel de misión Ruta de Rescate">
+        <!-- Grupo Izquierdo: Carné, Nivel y Progreso -->
+        <div class="hud-cluster hud-cluster-mission">
+          <div class="hud-pill hud-pill-player" title="Carné de explorador activo">
+            <span class="hud-icon" id="hudKidAvatarRescue">🚑</span>
+            <span class="hud-player-name" id="hudKidNameRescue">EXPLORADOR</span>
+          </div>
+          <div class="hud-pill hud-level-pill" id="hudRescueLevelBadge" title="Nivel de rescate actual">
+            🚑 Nivel 1: Semáforo de Rescate
+          </div>
+          <div class="hud-pill hud-pill-goal" id="hudRescueGoalProgress" title="Tramo actual / Meta">
+            🛣️ Tramo 1 / 3
+          </div>
+          <div class="hud-pill hud-pill-score" id="hudRescueScore" title="Puntuación acumulada">
+            ⭐ 0 Pts
+          </div>
+          <div class="hud-pill hud-pill-energy" id="hudRescueEnergy" title="Eco-Energía de la ambulancia" style="color: #38bdf8;">
+            🔋 Eco-Energía: 100%
+          </div>
+        </div>
+
+        <!-- Grupo Central: Consigna Amable TDAH -->
+        <div class="hud-cluster hud-cluster-center">
+          <div class="hud-instruction" id="hudRescueInstruction" role="status" aria-live="polite">
+            ⚡ <b>Misión:</b> ¡Mantén presionado <b>ECO-GAS</b> para avanzar! Toca <b>FRENO</b> ante la luz roja o fauna.
+          </div>
+        </div>
+
+        <!-- Grupo Derecho: Velocímetro y Botón Pausa -->
+        <div class="hud-cluster hud-cluster-actions">
+          <div class="hud-pill hud-pill-speed" id="hudRescueSpeed" title="Velocidad actual">
+            ⚡ 0 km/h
+          </div>
+          <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseRescueGame" title="Pausar Misión (P)" aria-label="Pausar misión de rescate">
+            <span>⏸️</span>
+            <span class="hud-btn-text">Pausa</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Contenedor Principal de la Ruta de Rescate -->
+      <div class="rescue-game-viewport">
+        <!-- Paisaje de Fondo: Horizonte Costero de la Isla -->
+        <div class="rescue-island-horizon">
+          <div class="rescue-sun-glow"></div>
+          <div class="rescue-hills-silhouette"></div>
+          <div class="rescue-trees-layer"></div>
+        </div>
+
+        <!-- Calzada y Perspectiva de Carretera 3D -->
+        <div class="rescue-road-container" id="rescueRoadContainer">
+          <div class="rescue-road-surface">
+            <div class="rescue-road-shoulder left"></div>
+            <div class="rescue-road-stripes">
+              <div class="road-stripe s1"></div>
+              <div class="road-stripe s2"></div>
+              <div class="road-stripe s3"></div>
+            </div>
+            <div class="rescue-road-shoulder right"></div>
+          </div>
+        </div>
+
+        <!-- Semáforo Inteligente de Señal Go / Stop -->
+        <div class="rescue-signal-box" id="rescueSignalBox">
+          <div class="signal-housing">
+            <div class="signal-lamp red" id="rescueSignalLight"></div>
+          </div>
+          <div class="signal-text-badge font-fun" id="rescueSignalText">VÍA LIBRE: ACELERAR</div>
+        </div>
+
+        <!-- Contenedor de Obstáculo de Fauna de la Isla -->
+        <div class="rescue-obstacle-layer" id="rescueObstacleLayer">
+          <div class="rescue-obstacle-sprite" id="rescueObstacleSprite" aria-hidden="true"></div>
+        </div>
+
+        <!-- Domo de Fuerza Magnética de Emergencia -->
+        <div class="rescue-magnetic-dome" id="rescueMagneticDome">
+          <div class="dome-bubble-card font-fun">
+            🛡️ ¡ESCUDO MAGNÉTICO ACTIVADO! Fauna protegida al 100%
+          </div>
+        </div>
+
+        <!-- Barra Inferior de Pedales Táctiles (>=48px touch targets) -->
+        <div class="rescue-pedals-bar" role="group" aria-label="Controles de conducción">
+          <button type="button" class="pedal-btn pedal-brake" id="btnRescueBrake" aria-label="Freno de Emergencia">
+            <span class="pedal-icon">🛑</span>
+            <span class="pedal-label">STOP-FRENO</span>
+          </button>
+
+          <div class="pedal-rule-hint">
+            <span>🛑 Luz Roja o Fauna = <b>FRENO</b></span>
+            <span>⚡ Luz Verde = <b>ECO-GAS</b></span>
+          </div>
+
+          <button type="button" class="pedal-btn pedal-gas" id="btnRescueGas" aria-label="Acelerador Eco-Gas">
+            <span class="pedal-icon">⚡</span>
+            <span class="pedal-label">ECO-GAS</span>
+          </button>
+        </div>
+
+        <!-- Toast de Retroalimentación Inmediata -->
+        <div class="rescue-feedback-toast" id="rescueFeedbackToast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
     <!-- MODAL: ESTACIÓN BLOQUEADA POR CIRCUITO                     -->
     <!-- ========================================================== -->
     <div class="modal-backdrop" id="modalLocked">

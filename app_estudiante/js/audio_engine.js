@@ -815,6 +815,126 @@ class AudioEngine {
   playCameraShutter() { this.playShutterSound(); }
   playWaterSplash() { this.playWaterBreach(); }
   playSeagull() { this.playSeagullCall(); }
+
+  // ==========================================================
+  // ESTACIÓN 3: PROCEDURAL AUDIO (AMBULANCIA & STOP-SIGNAL)
+  // ==========================================================
+
+  // Zumbido suave de aceleración de motor eléctrico ecológico
+  playEngineHum() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const filter = this.ctx.createBiquadFilter();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(240, now + 0.35);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(400, now);
+      filter.frequency.exponentialRampToValueAtTime(700, now + 0.35);
+
+      gain.gain.setValueAtTime(0.04, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.42);
+      this.triggerHaptic(15);
+    } catch (e) {}
+  }
+
+  // Frenado suave sin estridencia ni aspereza (sonido magnético / decrescendo)
+  playBrakeGentle() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const filter = this.ctx.createBiquadFilter();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(90, now + 0.28);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(600, now);
+
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.32);
+      this.triggerHaptic([25, 15, 20]);
+    } catch (e) {}
+  }
+
+  // Alerta acústica Stop-Signal clara y agradable (doble chime)
+  playStopSignalAlert() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const freqs = [659.25, 523.25]; // E5, C5
+      const now = this.ctx.currentTime;
+      freqs.forEach((freq, idx) => {
+        const t = now + idx * 0.08;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.2);
+      });
+      this.triggerHaptic([35, 20, 35]);
+    } catch (e) {}
+  }
+
+  // Escudo magnético de emergencia: domo protector de fauna
+  playMagneticDome() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(440, now + 0.2);
+      osc.frequency.exponentialRampToValueAtTime(330, now + 0.4);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.48);
+      this.triggerHaptic([15, 30, 15]);
+    } catch (e) {}
+  }
+
+  // Chime celebratorio de rescate oportuno
+  playEmergencyRescueChime() {
+    this.playPositiveReward();
+  }
 }
 
 const audio = new AudioEngine();

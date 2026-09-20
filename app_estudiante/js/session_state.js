@@ -77,6 +77,16 @@
           starsWon: 0,
           maxSpan: 0,
           levels: {}
+        },
+        game3_rescue: {
+          completed: false,
+          totalScore: 0,
+          starsWon: 0,
+          successfulStops: 0,
+          commissions: 0,
+          anticipations: 0,
+          meanSSD: 0,
+          levels: {}
         }
       };
 
@@ -282,6 +292,70 @@
       );
     }
 
+    recordGame3Completion(results = {}) {
+      if (!this.metrics.game3_rescue) {
+        this.metrics.game3_rescue = {
+          completed: false,
+          totalScore: 0,
+          starsWon: 0,
+          successfulStops: 0,
+          commissions: 0,
+          anticipations: 0,
+          meanSSD: 0,
+          levels: {}
+        };
+      }
+      this.metrics.game3_rescue.completed = true;
+      this.metrics.game3_rescue.totalScore = (this.metrics.game3_rescue.totalScore || 0) + (results.score || 0);
+      this.metrics.game3_rescue.starsWon = results.starsWon || 3;
+      this.metrics.game3_rescue.successfulStops = (this.metrics.game3_rescue.successfulStops || 0) + (results.successfulStops || 0);
+      this.metrics.game3_rescue.commissions = (this.metrics.game3_rescue.commissions || 0) + (results.commissions || 0);
+      this.metrics.game3_rescue.anticipations = (this.metrics.game3_rescue.anticipations || 0) + (results.anticipations || 0);
+      this.metrics.game3_rescue.meanSSD = results.meanSSD || this.metrics.game3_rescue.meanSSD || 0;
+      this.metrics.game3_rescue.rescueAllLevelsCompleted = true;
+      this.metrics.game3_rescue.levels = Object.assign({}, this.metrics.game3_rescue.levels, results.levels || {});
+
+      this.totalStars += results.starsWon || 3;
+
+      // Desbloquear Estación 4: Acuario Marino
+      if (!this.circuit.unlocked.includes(4)) {
+        this.circuit.unlocked.push(4);
+      }
+
+      this.savePersistedState();
+    }
+
+    recordRescueLevelProgress(levelNumber, score, details = {}) {
+      if (!this.metrics.game3_rescue) {
+        this.metrics.game3_rescue = { levels: {} };
+      }
+      if (!this.metrics.game3_rescue.levels) {
+        this.metrics.game3_rescue.levels = {};
+      }
+      this.metrics.game3_rescue.levels[levelNumber] = {
+        completed: true,
+        score: score,
+        timestamp: new Date().toISOString(),
+        ...details
+      };
+      if (levelNumber === 3) {
+        this.metrics.game3_rescue.rescueAllLevelsCompleted = true;
+        if (!this.circuit.unlocked.includes(4)) {
+          this.circuit.unlocked.push(4);
+        }
+      }
+      this.savePersistedState();
+    }
+
+    hasCompletedRescueLevel3() {
+      return Boolean(
+        this.metrics &&
+        this.metrics.game3_rescue &&
+        (this.metrics.game3_rescue.rescueAllLevelsCompleted ||
+          (this.metrics.game3_rescue.levels && this.metrics.game3_rescue.levels[3]))
+      );
+    }
+
     resetCircuit() {
       this.circuit = {
         order: [1, 2, 3, 4],
@@ -290,6 +364,7 @@
       };
       if (this.metrics.game1_cpt) this.metrics.game1_cpt.completed = false;
       if (this.metrics.game2_animals) this.metrics.game2_animals.completed = false;
+      if (this.metrics.game3_rescue) this.metrics.game3_rescue.completed = false;
       this.savePersistedState();
     }
 

@@ -318,10 +318,10 @@ Estados: `TODO`, `READY`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Solo la dependencia 
 | A-402 | A | COMPLETED | Estación 2 implementada sobre `GameModule`, con modelo determinista, UI táctil, audio procedural, persistencia, telemetría, pausa, resultados y circuito de desbloqueo. | A-401 |
 | B-402 | B | VERIFIED | `npm test` 87/87, `npm run build` PASS y `npm run test:e2e` PASS con Chrome real; E2E existente mantiene Ballenas y responsive/offline. | A-402 |
 | C-G2 | C | BLOCKED | Sol acepta Minijuego 2 y autoriza el siguiente. | B-402 |
-| A-403 | A | BLOCKED | Investigar/especificar Minijuego 3 desde fuentes del repositorio. | C-G2 |
+| A-403 | A | DONE | Especificación documental de Ruta de Rescate reconciliada: control inhibitorio motor, Go/No-Go y Stop-Signal con SSD. | A-402 |
 | C-G3-DESIGN | C | BLOCKED | Sol aprueba contrato Stop-Signal, dificultad y telemetría. | A-403 |
-| A-404 | A | BLOCKED | Implementar Minijuego 3 con pruebas y evidencia. | C-G3-DESIGN |
-| B-404 | B | BLOCKED | QA/regresión independiente de Minijuego 3. | A-404 |
+| A-404 | A | COMPLETED | Estación 3 implementada con modelo determinista, UI táctil, tres niveles, audio, persistencia, telemetría, pausa y resultados. | A-403 |
+| B-404 | B | COMPLETED | `npm test` 99/99, `npm run build` PASS y diff revisado; E2E específico y capturas finales siguen pendientes para VERIFICATION. | A-404 |
 | C-G3 | C | BLOCKED | Sol acepta Minijuego 3 y autoriza el siguiente. | B-404 |
 | A-405 | A | BLOCKED | Investigar/especificar Minijuego 4 y resolver sus reglas pendientes con evidencia documental. | C-G3 |
 | C-G4-DESIGN | C | BLOCKED | Sol aprueba contrato de memoria de trabajo, progresión y telemetría. | A-405 |

@@ -232,6 +232,66 @@
     };
   }
 
+  /**
+   * Registra un ensayo de Control Inhibitorio Motor / Stop-Signal Task
+   * (Estación 3: Ruta de Rescate).
+   * Compatible con el esquema de exportación JSON/CSV (StorageRepository).
+   */
+  function createRescueTrialEvent(params) {
+    const {
+      sessionId,
+      anonChildId,
+      trialIndex,
+      level,
+      signalType,
+      obstacle,
+      ssdMs,
+      goOnsetTimestamp,
+      stopOnsetTimestamp,
+      actionTimestamp,
+      action,
+      outcome,
+      extraContext
+    } = params;
+
+    let rawTR = null;
+    if (actionTimestamp != null && stopOnsetTimestamp != null) {
+      rawTR = Math.round(actionTimestamp - stopOnsetTimestamp);
+    } else if (actionTimestamp != null && goOnsetTimestamp != null) {
+      rawTR = Math.round(actionTimestamp - goOnsetTimestamp);
+    }
+
+    const eventId = generateUid('EVT_SST');
+    const stimulus = obstacle ? `fauna_${obstacle}` : (signalType === 'STOP' ? 'traffic_light_red' : 'traffic_light_green');
+
+    return {
+      eventId,
+      sessionId: sessionId || 'SES_UNASSIGNED',
+      anonChildId: anonChildId || 'NINO_01',
+      trialIndex: Number(trialIndex) || 0,
+      schemaVersion: SCHEMA_VERSION,
+      timestampIso: new Date().toISOString(),
+      game: 'RESCUE_SST',
+      level: Number(level) || 1,
+      signalType: signalType || 'STOP',
+      stimulus,
+      stimulusType: obstacle ? 'animal_obstacle' : 'traffic_signal',
+      isTarget: signalType === 'STOP',
+      ssdMs: ssdMs != null ? Math.round(ssdMs) : null,
+      goOnsetTimestamp: goOnsetTimestamp != null ? Math.round(goOnsetTimestamp) : null,
+      stopOnsetTimestamp: stopOnsetTimestamp != null ? Math.round(stopOnsetTimestamp) : null,
+      onsetObservedAt: (stopOnsetTimestamp != null ? stopOnsetTimestamp : goOnsetTimestamp) != null
+        ? Math.round(stopOnsetTimestamp != null ? stopOnsetTimestamp : goOnsetTimestamp)
+        : null,
+      tapTimestamp: actionTimestamp != null ? Math.round(actionTimestamp) : null,
+      recordedAt: new Date().toISOString(),
+      action: action || 'NO_ACTION',
+      rawReactionTimeMs: rawTR,
+      outcome: outcome || 'UNKNOWN',
+      context: extraContext || {}
+    };
+  }
+
   return {
     SCHEMA_VERSION,
     ANTICIPATION_THRESHOLD_MS,
@@ -239,6 +299,7 @@
     createSession,
     createTrialEvent,
     createMemoryTrialEvent,
+    createRescueTrialEvent,
     calculateMeanRT,
     calculateSDRT,
     aggregateLevelMetrics
