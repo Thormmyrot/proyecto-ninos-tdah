@@ -9,7 +9,7 @@
     "build": "node scripts/build_static.js",
     "preview": "node scripts/dev_server.js",
     "test": "node tests/run_all.js",
-    "test:e2e": "node tests/e2e/smoke_e2e.js",
+    "test:e2e": "node tests/e2e/smoke_e2e.js && node tests/e2e/stations_e2e.js",
     "cap": "cap",
     "cap:sync": "cap sync android",
     "cap:open": "cap open android",

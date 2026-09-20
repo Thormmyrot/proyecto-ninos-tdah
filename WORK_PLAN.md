@@ -611,3 +611,5 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - B-406: IN_PROGRESS; `npm test` 114/114, `npm run build` PASS y smoke E2E PASS, pero falta E2E específico de Acuario con capturas.
 - A-407: READY después de B-406; debe demostrar el circuito real 1→2→3→4 y sus regresiones.
 - GLOBAL_INTEGRATION, ANDROID_QA y FINAL_AUDIT siguen pendientes. No declarar TASK_COMPLETE sin ledger VERIFIED.
+
+- B-406 actualizado: `node tests/e2e/stations_e2e.js` PASS con Chrome real; estaciones 2, 3 y 4 ejecutan ensayos mediante controles DOM y generan `e2e_station_2_animals_result_1280x800.png`, `e2e_station_3_rescue_result_1280x800.png` y `e2e_station_4_aquarium_result_1280x800.png`. La evidencia se inspeccionó visualmente. El E2E usa únicamente el seam QA para reducir la meta de rondas en esta regresión aislada; no sustituye aún el circuito 1→2→3→4 de producción.

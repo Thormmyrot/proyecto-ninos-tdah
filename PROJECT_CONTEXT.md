@@ -216,3 +216,5 @@ La evidencia reproducida queda en \`artifacts/vertical-slice/\`. Pasan \`npm tes
 - Estación 4 está integrada en el working tree: modelo determinista, coordinador DOM, pantalla, CSS, audio, sesión, telemetría, precache y build estático. La batería actual es `114/114` y `npm run build` PASS (32 archivos, 1.67 MB); sigue `COMPLETED_PENDING_E2E`.
 - El smoke E2E general es PASS y comprueba el shell v1.0.6 y los módulos de Acuario, pero aún no demuestra el circuito jugable completo.
 - GLOBAL_INTEGRATION, ANDROID_QA y FINAL_AUDIT permanecen pendientes.
+
+- QA adicional: `node tests/e2e/stations_e2e.js` PASS con Chrome real. Se inspeccionaron capturas de resultado de Selva y Rescate y una captura de gameplay de Acuario; los controles y modales quedan dentro del viewport 1280×800. Este E2E aislado acelera rondas mediante el seam QA y no acredita todavía el circuito completo ni la matriz Android.
