@@ -38,6 +38,8 @@ const ESSENTIAL_FILES = [
   'js/animals_game_coordinator.js',
   'js/rescue_game_model.js',
   'js/rescue_game_coordinator.js',
+  'js/aquarium_game_model.js',
+  'js/aquarium_game_coordinator.js',
   'js/field_journal.js',
   'js/calibration_controller.js',
   'js/audio_engine.js',

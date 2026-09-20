@@ -87,6 +87,15 @@
           anticipations: 0,
           meanSSD: 0,
           levels: {}
+        },
+        game4_aquarium: {
+          completed: false,
+          totalScore: 0,
+          starsWon: 0,
+          welfare: 100,
+          updatingErrors: 0,
+          repetitions: 0,
+          phases: {}
         }
       };
 
@@ -365,7 +374,66 @@
       if (this.metrics.game1_cpt) this.metrics.game1_cpt.completed = false;
       if (this.metrics.game2_animals) this.metrics.game2_animals.completed = false;
       if (this.metrics.game3_rescue) this.metrics.game3_rescue.completed = false;
+      if (this.metrics.game4_aquarium) this.metrics.game4_aquarium.completed = false;
       this.savePersistedState();
+    }
+
+    recordAquariumPhaseProgress(phaseNumber, score, details = {}) {
+      if (!this.metrics.game4_aquarium) {
+        this.metrics.game4_aquarium = { phases: {} };
+      }
+      if (!this.metrics.game4_aquarium.phases) {
+        this.metrics.game4_aquarium.phases = {};
+      }
+      this.metrics.game4_aquarium.phases[phaseNumber] = {
+        completed: true,
+        score: score,
+        timestamp: new Date().toISOString(),
+        ...details
+      };
+      if (phaseNumber === 4) {
+        this.metrics.game4_aquarium.aquariumAllPhasesCompleted = true;
+        this.circuit.completed = true;
+      }
+      this.savePersistedState();
+    }
+
+    recordGame4Completion(results = {}) {
+      if (!this.metrics.game4_aquarium) {
+        this.metrics.game4_aquarium = {
+          completed: false,
+          totalScore: 0,
+          starsWon: 0,
+          welfare: 100,
+          updatingErrors: 0,
+          repetitions: 0,
+          phases: {}
+        };
+      }
+      this.metrics.game4_aquarium.completed = true;
+      this.metrics.game4_aquarium.totalScore = (this.metrics.game4_aquarium.totalScore || 0) + (results.score || 0);
+      this.metrics.game4_aquarium.starsWon = results.starsWon || 3;
+      this.metrics.game4_aquarium.welfare = results.welfare !== undefined ? results.welfare : (this.metrics.game4_aquarium.welfare || 100);
+      this.metrics.game4_aquarium.updatingErrors = (this.metrics.game4_aquarium.updatingErrors || 0) + (results.updatingErrors || 0);
+      this.metrics.game4_aquarium.repetitions = (this.metrics.game4_aquarium.repetitions || 0) + (results.repetitions || 0);
+      this.metrics.game4_aquarium.aquariumAllPhasesCompleted = true;
+      this.metrics.game4_aquarium.phases = Object.assign({}, this.metrics.game4_aquarium.phases, results.phases || {});
+
+      this.totalStars += results.starsWon || 3;
+
+      // Finalizar circuito obligatorio de la Isla de la Plata al completar Estación 4
+      this.circuit.completed = true;
+
+      this.savePersistedState();
+    }
+
+    hasCompletedAquariumPhase4() {
+      return Boolean(
+        this.metrics &&
+        this.metrics.game4_aquarium &&
+        (this.metrics.game4_aquarium.aquariumAllPhasesCompleted ||
+          (this.metrics.game4_aquarium.phases && this.metrics.game4_aquarium.phases[4]))
+      );
     }
 
     unlockAllStations() {

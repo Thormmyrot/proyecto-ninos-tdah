@@ -13,4 +13,5 @@ await import('./whale_model_deterministic.test.js');
 await import('./animals_model_deterministic.test.js');
 await import('./animals_e2e_flow.test.js');
 await import('./rescue_model_deterministic.test.js');
+await import('./aquarium_model_deterministic.test.js');
 await import('./platform_adapter.test.js');

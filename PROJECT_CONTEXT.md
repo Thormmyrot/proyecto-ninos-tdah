@@ -209,3 +209,10 @@ La evidencia reproducida queda en \`artifacts/vertical-slice/\`. Pasan \`npm tes
 - Usa `GameModule` con clock/RNG/scheduler inyectables, audio procedural, pausa/reanudación, resultados, persistencia por perfil, telemetría `RESCUE_SST` y desbloqueo de Estación 4.
 - Evidencia: `npm test` 99/99 y `npm run build` PASS (30 archivos, 1.59 MB). La validación E2E específica y capturas de rescate todavía deben incorporarse al gate final.
 - Ledger: `STATION_2=VERIFIED`, `STATION_3=COMPLETED_PENDING_E2E`; `STATION_4`, `GLOBAL_INTEGRATION`, `ANDROID_QA` y `FINAL_AUDIT` siguen pendientes.
+## Estado maestro vigente tras recuperar Estación 4 — 19-09-2026
+
+- Estación 2 conserva `VERIFIED` en `a4ad768`.
+- Estación 3 conserva implementación en `d3c2ba6`, pero sigue `COMPLETED_PENDING_E2E` hasta disponer de flujo específico y capturas.
+- Estación 4 está integrada en el working tree: modelo determinista, coordinador DOM, pantalla, CSS, audio, sesión, telemetría, precache y build estático. La batería actual es `114/114` y `npm run build` PASS (32 archivos, 1.67 MB); sigue `COMPLETED_PENDING_E2E`.
+- El smoke E2E general es PASS y comprueba el shell v1.0.6 y los módulos de Acuario, pero aún no demuestra el circuito jugable completo.
+- GLOBAL_INTEGRATION, ANDROID_QA y FINAL_AUDIT permanecen pendientes.

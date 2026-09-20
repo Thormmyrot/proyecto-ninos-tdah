@@ -60,6 +60,16 @@ import {
 } from './rescue_game_coordinator.js';
 
 import {
+  initAquariumGameControls,
+  startAquariumGameSession,
+  stopAquariumGameSession,
+  pauseAquariumGame,
+  resumeAquariumGame,
+  getAquariumGame,
+  getAquariumGameQA
+} from './aquarium_game_coordinator.js';
+
+import {
   FIELD_JOURNAL_DATA,
   initFieldJournal,
   openFieldJournal,
@@ -170,6 +180,24 @@ function setupBackButtonCascade(platform) {
       resumeRescueGame();
       return true;
     }
+    const modalAquariumVictory = document.getElementById('modalAquariumVictory');
+    if (modalAquariumVictory && modalAquariumVictory.classList.contains('show')) {
+      modalAquariumVictory.classList.remove('show');
+      showScreen('screen-map');
+      return true;
+    }
+    const modalAquariumPhaseComplete = document.getElementById('modalAquariumPhaseComplete');
+    if (modalAquariumPhaseComplete && modalAquariumPhaseComplete.classList.contains('show')) {
+      modalAquariumPhaseComplete.classList.remove('show');
+      showScreen('screen-map');
+      return true;
+    }
+    const modalAquariumPause = document.getElementById('modalAquariumPause');
+    if (modalAquariumPause && modalAquariumPause.classList.contains('show')) {
+      modalAquariumPause.classList.remove('show');
+      resumeAquariumGame();
+      return true;
+    }
     return false;
   }, 100);
 
@@ -228,6 +256,24 @@ function setupBackButtonCascade(platform) {
         return true;
       }
       stopRescueGameSession();
+      showScreen('screen-map');
+      return true;
+    }
+
+    if (screenId === 'screen-game-aquarium') {
+      const pauseModal = document.getElementById('modalAquariumPause');
+      if (pauseModal && pauseModal.classList.contains('show')) {
+        pauseModal.classList.remove('show');
+        stopAquariumGameSession();
+        showScreen('screen-map');
+        return true;
+      }
+      const aquarium = getAquariumGame();
+      if (aquarium && aquarium.isRunning && !aquarium.isPaused) {
+        pauseAquariumGame();
+        return true;
+      }
+      stopAquariumGameSession();
       showScreen('screen-map');
       return true;
     }
@@ -328,6 +374,12 @@ export function initApp() {
       stopRescueGameSession();
     }
 
+    if (screenId === 'screen-game-aquarium') {
+      startAquariumGameSession();
+    } else {
+      stopAquariumGameSession();
+    }
+
     if (screenId === 'screen-map') {
       refreshMapCircuit();
     }
@@ -344,6 +396,7 @@ export function initApp() {
   initWhaleGameControls({ showScreen });
   initAnimalsGameControls({ showScreen });
   initRescueGameControls({ showScreen });
+  initAquariumGameControls({ showScreen });
   initFieldJournal({
     showScreen,
     getWhaleGame,
@@ -468,6 +521,23 @@ function setupTransientGlobalAdapters() {
   } catch (_e) {
     window.rescueGame = getRescueGame();
   }
+
+  // Estación 4: Acuario Marino (Memoria de Trabajo y Updating)
+  window.startAquariumGameSession = startAquariumGameSession;
+  window.stopAquariumGameSession = stopAquariumGameSession;
+  window.pauseAquariumGame = pauseAquariumGame;
+  window.resumeAquariumGame = resumeAquariumGame;
+  window.getAquariumGame = getAquariumGame;
+  window.getAquariumGameQA = getAquariumGameQA;
+  try {
+    Object.defineProperty(window, 'aquariumGame', {
+      get: () => getAquariumGame(),
+      set: (val) => { /* compat */ },
+      configurable: true
+    });
+  } catch (_e) {
+    window.aquariumGame = getAquariumGame();
+  }
 }
 
 // Disparador de arranque seguro respetando el ciclo de vida del DOM
@@ -520,6 +590,13 @@ export {
   resumeRescueGame,
   getRescueGame,
   getRescueGameQA,
+  initAquariumGameControls,
+  startAquariumGameSession,
+  stopAquariumGameSession,
+  pauseAquariumGame,
+  resumeAquariumGame,
+  getAquariumGame,
+  getAquariumGameQA,
   FIELD_JOURNAL_DATA,
   initFieldJournal,
   openFieldJournal,

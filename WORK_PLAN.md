@@ -605,3 +605,9 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - Validación: \`npm test\` 71/71, \`npm run test:e2e\` PASS, \`npm run build\` PASS, \`npx cap sync android\` PASS y \`android/gradlew.bat --offline --no-daemon assembleDebug\` PASS.
 - APK generado: \`android/app/build/outputs/apk/debug/app-debug.apk\`. API 31 arrancó, instaló el APK y dejó \`MainActivity\` en foreground sin errores \`AndroidRuntime\`.
 - El AVD API 33 faltante fue creado como \`Pixel_4_API33\`; quedan \`Pixel_4_API31\`, \`Pixel_4_API33\` y \`Pixel_4_API36\`. Los tests/lint Android completos siguen fuera del gate offline por dependencias Android Test no cacheadas.
+## Estado maestro vigente tras recuperar Estación 4 — 19-09-2026
+
+- A-405/A-406: COMPLETED en el working tree; Acuario Marino ya tiene modelo determinista, coordinador DOM, pantalla responsive, pausa, resultados, audio, persistencia y telemetría.
+- B-406: IN_PROGRESS; `npm test` 114/114, `npm run build` PASS y smoke E2E PASS, pero falta E2E específico de Acuario con capturas.
+- A-407: READY después de B-406; debe demostrar el circuito real 1→2→3→4 y sus regresiones.
+- GLOBAL_INTEGRATION, ANDROID_QA y FINAL_AUDIT siguen pendientes. No declarar TASK_COMPLETE sin ledger VERIFIED.

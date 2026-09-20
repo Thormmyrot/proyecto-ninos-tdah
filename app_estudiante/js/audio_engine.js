@@ -935,6 +935,151 @@ class AudioEngine {
   playEmergencyRescueChime() {
     this.playPositiveReward();
   }
+
+  // ==========================================================
+  // ESTACIÓN 4: PROCEDURAL AUDIO (ACUARIO MARINO & UPDATING)
+  // ==========================================================
+
+  // Burbuja acuática suave y orgánica (pop acuático)
+  playBubblePop() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(380, now);
+      osc.frequency.exponentialRampToValueAtTime(840, now + 0.08);
+
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.11);
+      this.triggerHaptic(12);
+    } catch (e) {}
+  }
+
+  // Acción de herramienta marina (swoosh de agua y aplicación)
+  playToolAction() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      const filter = this.ctx.createBiquadFilter();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(260, now + 0.18);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(900, now);
+
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.22);
+      this.triggerHaptic(18);
+    } catch (e) {}
+  }
+
+  // Alarma marina de reordenamiento (Updating): 3 notas de campana marina clara
+  playAlarmReorder() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const notes = [440, 554.37, 659.25]; // A4, C#5, E5
+      const now = this.ctx.currentTime;
+      notes.forEach((freq, idx) => {
+        const t = now + idx * 0.12;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(t);
+        osc.stop(t + 0.32);
+      });
+      this.triggerHaptic([30, 20, 40]);
+    } catch (e) {}
+  }
+
+  // Éxito de cuidado del acuario (acorde marino alegre)
+  playAquariumSuccess() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const chords = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+      const now = this.ctx.currentTime;
+      chords.forEach((freq, idx) => {
+        const t = now + idx * 0.06;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.09, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(t);
+        osc.stop(t + 0.38);
+      });
+      this.triggerHaptic([20, 15, 25]);
+    } catch (e) {}
+  }
+
+  // Error amable en el acuario: timbre cálido y suave que invita a reintentar
+  playAquariumGentleMistake() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(293.66, now); // D4
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.28); // A3
+
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.32);
+      this.triggerHaptic([20, 20]);
+    } catch (e) {}
+  }
 }
 
 const audio = new AudioEngine();

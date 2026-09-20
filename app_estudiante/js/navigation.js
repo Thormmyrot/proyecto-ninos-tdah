@@ -178,16 +178,16 @@ export function initMapStations() {
     }, 'Jugar Ruta de Rescate');
   }
 
-  // Estacion 4: Acuario Marino (En preparacion tras completar Estacion 3)
+  // Estacion 4: Acuario Marino (Productiva tras completar Estacion 3)
   const st4 = document.getElementById('station-4');
   if (st4) {
     bindAccessibleActivation(st4, () => {
       if (window.sessionState && window.sessionState.canAccessGame(4)) {
-        openStationPreview(4);
+        showScreen('screen-game-aquarium');
       } else {
         showLockedStationModal(4);
       }
-    }, 'Abrir estacion 4');
+    }, 'Jugar Acuario Marino');
   }
 }
 

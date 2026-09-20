@@ -292,6 +292,69 @@
     };
   }
 
+  /**
+   * Registra un ensayo de Memoria de Trabajo y Actualización (Updating)
+   * (Estación 4: Acuario Marino).
+   * Compatible con el esquema de exportación JSON/CSV (StorageRepository).
+   */
+  function createAquariumTrialEvent(params) {
+    const {
+      sessionId,
+      anonChildId,
+      trialIndex,
+      phase,
+      stepIndex,
+      targetTool,
+      targetSpecies,
+      usedTool,
+      speciesId,
+      outcome,
+      isSuccess,
+      onsetTimestamp,
+      actionTimestamp,
+      alarmFired,
+      extraContext
+    } = params;
+
+    let rawTR = null;
+    if (actionTimestamp != null && onsetTimestamp != null) {
+      rawTR = Math.max(0, Math.round(actionTimestamp - onsetTimestamp));
+    }
+
+    const eventId = generateUid('EVT_AQ');
+    const stimulus = `${targetTool || 'unknown'}_to_${targetSpecies || 'unknown'}`;
+
+    return {
+      eventId,
+      sessionId: sessionId || 'SES_UNASSIGNED',
+      anonChildId: anonChildId || 'NINO_01',
+      trialIndex: Number(trialIndex) || 0,
+      schemaVersion: SCHEMA_VERSION,
+      timestampIso: new Date().toISOString(),
+      game: 'AQUARIUM_UPDATING',
+      level: Number(phase) || 1,
+      phase: Number(phase) || 1,
+      stepIndex: Number(stepIndex) || 0,
+      stimulus,
+      stimulusType: 'aquarium_care_order',
+      isTarget: true,
+      targetTool: targetTool || null,
+      targetSpecies: targetSpecies || null,
+      usedTool: usedTool || null,
+      speciesId: speciesId || null,
+      alarmFired: Boolean(alarmFired),
+      onsetTimestamp: onsetTimestamp != null ? Math.round(onsetTimestamp) : null,
+      onsetObservedAt: onsetTimestamp != null ? Math.round(onsetTimestamp) : null,
+      tapTimestamp: actionTimestamp != null ? Math.round(actionTimestamp) : null,
+      recordedAt: new Date().toISOString(),
+      action: usedTool ? `APPLY_${usedTool.toUpperCase()}` : 'NO_ACTION',
+      rawReactionTimeMs: rawTR,
+      outcome: outcome || 'UNKNOWN',
+      isSuccess: Boolean(isSuccess),
+      context: extraContext || {}
+    };
+  }
+
   return {
     SCHEMA_VERSION,
     ANTICIPATION_THRESHOLD_MS,
@@ -300,6 +363,7 @@
     createTrialEvent,
     createMemoryTrialEvent,
     createRescueTrialEvent,
+    createAquariumTrialEvent,
     calculateMeanRT,
     calculateSDRT,
     aggregateLevelMetrics

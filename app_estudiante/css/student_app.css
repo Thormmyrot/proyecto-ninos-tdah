@@ -2624,3 +2624,430 @@ body,
     opacity: 1;
   }
 }
+
+/* ==========================================================================
+   ESTACIÓN 4: ACUARIO MARINO (MEMORIA DE TRABAJO & UPDATING)
+   ========================================================================== */
+#screen-game-aquarium {
+  position: relative;
+  background: radial-gradient(circle at center, #0284c7 0%, #0369a1 45%, #075985 80%, #0c4a6e 100%);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.aquarium-game-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: clamp(60px, 9.5vh, 80px) 16px 14px 16px;
+  box-sizing: border-box;
+}
+
+/* Indicador de Bienestar en HUD */
+.hud-pill-welfare {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-welfare-bar {
+  width: 60px;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  overflow: hidden;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.hud-welfare-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981, #34d399);
+  transition: width 0.3s ease;
+}
+
+/* Banner de Alerta Marina de Actualización (Updating) */
+.aquarium-alarm-banner {
+  display: none;
+  position: absolute;
+  top: clamp(65px, 10vh, 88px);
+  z-index: 50;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #ffffff;
+  padding: 8px 22px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: clamp(13px, 1.8vw, 16px);
+  box-shadow: 0 8px 24px rgba(220, 38, 38, 0.45);
+  border: 2px solid #fca5a5;
+  align-items: center;
+  gap: 10px;
+}
+
+.aquarium-alarm-banner.show {
+  display: flex;
+  animation: popIn 0.3s ease-out;
+}
+
+.aquarium-alarm-banner.ringing {
+  animation: alarmPulse 0.4s infinite alternate ease-in-out;
+}
+
+@keyframes alarmPulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+
+/* Tablero de Órdenes a Memorizar y Ejecutar */
+.aquarium-orders-board {
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(8px);
+  border: 2px solid rgba(56, 189, 248, 0.35);
+  border-radius: 18px;
+  padding: 8px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+  z-index: 10;
+  max-width: 95%;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.orders-board-label {
+  font-size: clamp(12px, 1.5vw, 14px);
+  font-weight: 800;
+  color: #38bdf8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aquarium-orders-container {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.order-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: clamp(12px, 1.4vw, 13.5px);
+  color: #f1f5f9;
+  transition: all 0.2s ease;
+}
+
+.order-pill.current {
+  background: rgba(56, 189, 248, 0.32);
+  border-color: #38bdf8;
+  color: #ffffff;
+  font-weight: 800;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.5);
+  transform: scale(1.05);
+}
+
+.order-pill.completed {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: #34d399;
+  color: #a7f3d0;
+  opacity: 0.8;
+}
+
+.order-step-num {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.order-pill.completed .order-step-num {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.order-pill.current .order-step-num {
+  background: #38bdf8;
+  color: #0c4a6e;
+}
+
+.order-tool-emoji {
+  font-size: 16px;
+}
+
+.order-arrow {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.order-species-emoji {
+  font-size: 16px;
+}
+
+.order-text {
+  font-size: 12.5px;
+}
+
+/* Rejilla de Especies Marinas (Touch Targets >= 48px) */
+.aquarium-species-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(10px, 2vw, 18px);
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  max-width: 900px;
+  flex: 1;
+  padding: 6px 10px;
+  box-sizing: border-box;
+}
+
+.aquarium-species-card {
+  position: relative;
+  min-width: clamp(100px, 15vw, 135px);
+  min-height: clamp(90px, 14vh, 120px);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  border: 2.5px solid rgba(255, 255, 255, 0.3);
+  border-radius: 20px;
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.aquarium-species-card:hover,
+.aquarium-species-card:focus {
+  transform: translateY(-3px) scale(1.04);
+  border-color: #38bdf8;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+  outline: none;
+}
+
+.aquarium-species-card:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+.aquarium-species-card.target-active {
+  border-color: #38bdf8;
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.32), rgba(14, 165, 233, 0.15));
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
+  animation: cardTargetGlow 1.8s infinite alternate ease-in-out;
+}
+
+@keyframes cardTargetGlow {
+  from {
+    border-color: #38bdf8;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+  }
+  to {
+    border-color: #7dd3fc;
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.7);
+  }
+}
+
+.aquarium-species-card.completed {
+  border-color: #34d399;
+  opacity: 0.85;
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.1));
+}
+
+.aquarium-species-card.distractor {
+  border-color: rgba(244, 114, 182, 0.45);
+}
+
+.species-bubble-anim {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  top: 10px;
+  right: 12px;
+  animation: bubbleFloat 2.5s infinite ease-in-out;
+}
+
+@keyframes bubbleFloat {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.3;
+  }
+  50% {
+    transform: translateY(-6px);
+    opacity: 0.8;
+  }
+}
+
+.species-emoji {
+  font-size: clamp(32px, 5vw, 46px);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.species-name {
+  font-size: clamp(11.5px, 1.4vw, 13.5px);
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: 4px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.species-status-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #bae6fd;
+  background: rgba(0, 0, 0, 0.28);
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-top: 4px;
+  pointer-events: none;
+}
+
+.aquarium-species-card.completed .species-status-pill {
+  color: #a7f3d0;
+  background: rgba(6, 95, 70, 0.45);
+}
+
+.aquarium-species-card.target-active .species-status-pill {
+  color: #fef08a;
+  background: rgba(14, 116, 144, 0.55);
+  font-weight: 800;
+}
+
+/* Bandeja de Herramientas (Touch Targets >= 48px) */
+.aquarium-tools-tray {
+  display: flex;
+  gap: clamp(8px, 2vw, 16px);
+  justify-content: center;
+  align-items: center;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 22px;
+  padding: 8px 16px;
+  width: auto;
+  max-width: 95%;
+  box-sizing: border-box;
+  z-index: 10;
+  margin-top: auto;
+}
+
+.aquarium-tool-btn {
+  min-width: clamp(65px, 10.5vw, 92px);
+  min-height: 50px;
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+  border: 2px solid #475569;
+  border-radius: 16px;
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.aquarium-tool-btn:hover,
+.aquarium-tool-btn:focus {
+  border-color: #38bdf8;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  outline: none;
+}
+
+.aquarium-tool-btn:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+.aquarium-tool-btn.selected {
+  border-color: #38bdf8;
+  background: linear-gradient(145deg, #0369a1, #0284c7);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.65);
+  transform: translateY(-3px) scale(1.05);
+}
+
+.aquarium-tool-btn .tool-icon {
+  font-size: clamp(20px, 3vw, 26px);
+  pointer-events: none;
+}
+
+.aquarium-tool-btn .tool-label {
+  font-size: clamp(10.5px, 1.3vw, 12px);
+  font-weight: 700;
+  margin-top: 2px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Toast de Retroalimentación de Acuario */
+.aquarium-feedback-toast {
+  position: absolute;
+  bottom: clamp(75px, 13vh, 95px);
+  left: 50%;
+  transform: translateX(-50%) translateY(30px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 60;
+  padding: 12px 22px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(92vw, 560px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  box-sizing: border-box;
+}
+
+.aquarium-feedback-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+
+.aquarium-feedback-toast.success {
+  background: #ecfdf5;
+  border: 2px solid #34d399;
+  color: #065f46;
+}
+
+.aquarium-feedback-toast.gentle-error {
+  background: #fffbeb;
+  border: 2px solid #fde68a;
+  color: #92400e;
+}
