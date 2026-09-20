@@ -227,3 +227,8 @@ La evidencia reproducida queda en \`artifacts/vertical-slice/\`. Pasan \`npm tes
 - A-407: VERIFIED en web. `tests/e2e/full_circuit_e2e.js` completa 1→2→3→4 por UI productiva, sin desbloqueo global artificial, y comprueba `sessionState.circuit.completed`. Se corrigió el botón de avance de nivel ausente en el modal de Rescate.
 - Android gate actualizado: APK regenerado tras el circuito global; API31 y API33 instalaron y abrieron `MainActivity` mediante el runner protegido, con proceso vivo y cierre limpio de cada AVD. API36 conserva boot validado previamente. Esto no acredita todavía gameplay Android ni pruebas instrumentadas.
 - Ledger vigente auditado: las cuatro estaciones y la integración global están VERIFIED en web; `WEB_QA=VERIFIED`. `ANDROID_QA=PARTIAL` y `FINAL_AUDIT=PENDING`, por lo que el objetivo maestro permanece abierto.
+
+## Smoke APK actualizado en API36 — 20-09-2026
+
+- El APK debug posterior al circuito completo se validó en el AVD API36 mediante el runner protegido: boot completado, instalación `Success`, `MainActivity` en foco y proceso de la app vivo; no se encontró `AndroidRuntime` ni `FATAL EXCEPTION` en el logcat acotado.
+- API31, API33 y API36 tienen ahora evidencia equivalente de instalación/arranque del APK actualizado, con un solo AVD por vez y cierre limpio. La validación sigue siendo un smoke del contenedor Android; no debe confundirse con evidencia de gameplay WebView o rendimiento en Android.
