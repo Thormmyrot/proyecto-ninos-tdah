@@ -225,3 +225,4 @@ La evidencia reproducida queda en \`artifacts/vertical-slice/\`. Pasan \`npm tes
 - B-406: VERIFIED para la regresión aislada de Estaciones 2–4 mediante controles DOM reales.
 - A-407: ACTIVE; pendiente E2E del circuito productivo completo 1→2→3→4 sin desbloqueo global artificial.
 - A-407: VERIFIED en web. `tests/e2e/full_circuit_e2e.js` completa 1→2→3→4 por UI productiva, sin desbloqueo global artificial, y comprueba `sessionState.circuit.completed`. Se corrigió el botón de avance de nivel ausente en el modal de Rescate.
+- Android gate actualizado: APK regenerado tras el circuito global; API31 instaló y abrió `MainActivity` mediante el runner protegido, con proceso vivo y cierre limpio del AVD. Esto no acredita todavía gameplay Android ni validación completa API33/API36.
