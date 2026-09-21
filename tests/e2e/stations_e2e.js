@@ -74,20 +74,22 @@ async function solveRescueRound(page) {
   await page.waitForFunction(() => ['DRIVING_GO', 'STOP_SIGNAL'].includes(window.rescueGame?.state), { timeout: 8000 });
   const state = await page.evaluate(() => window.rescueGame.qa.getState());
   if (state === 'STOP_SIGNAL') {
+    await wait(180);
     await page.tap('#btnRescueBrake');
   } else {
-    const gas = '#btnRescueGas';
-    await page.evaluate((selector) => {
-      const el = document.querySelector(selector);
-      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'touch' }));
-    }, gas);
-    await page.waitForFunction(() => ['FEEDBACK', 'LEVEL_COMPLETE', 'VICTORY'].includes(window.rescueGame?.state), { timeout: 5000 });
-    await page.evaluate((selector) => {
-      const el = document.querySelector(selector);
-      el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerType: 'touch' }));
-    }, gas);
+    const gas = await page.$('#btnRescueGas');
+    const box = await gas?.boundingBox();
+    assert.ok(box, 'El pedal Eco-Gas debe estar disponible para la interacciÃ³n real');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForFunction(() => ['FEEDBACK', 'STOP_SIGNAL', 'LEVEL_COMPLETE', 'VICTORY'].includes(window.rescueGame?.state), { timeout: 5000 });
+    await page.mouse.up();
+    if (await page.evaluate(() => window.rescueGame?.qa?.getState() === 'STOP_SIGNAL')) {
+      await wait(180);
+      await page.tap('#btnRescueBrake');
+    }
   }
-  await page.waitForSelector('#modalRescueLevelComplete.show, #modalRescueVictory.show', { timeout: 6000 });
+  await page.waitForSelector('#modalRescueLevelComplete.show, #modalRescueVictory.show', { timeout: 8000 });
 }
 
 async function solveAquariumRound(page) {
