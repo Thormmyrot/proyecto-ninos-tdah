@@ -1,6 +1,6 @@
 # WORK PLAN — NEUROAVENTURA
 
-> Actualización operativa 21-09-2026: STATION_1..4, GLOBAL_INTEGRATION y WEB_QA están verificados. En el único destino Android declarado (TECNO KJ6, Android 13/API 33), la APK debug final fue reinstalada y el circuito productivo 1→2→3→4 se completó mediante UI real en NINO_03, sin `unlockAllStations`. `ANDROID_QA=VERIFIED` para ese dispositivo; no infiere compatibilidad para otros. `FINAL_AUDIT=ACTIVE`: falta la revisión independiente para declarar el objetivo maestro terminado.
+> Actualización operativa 21-09-2026: STATION_1..4, GLOBAL_INTEGRATION, WEB_QA y ANDROID_QA están verificados. En el único destino Android declarado (TECNO KJ6, Android 13/API 33), la APK debug final fue reinstalada y el circuito productivo 1→2→3→4 se completó mediante UI real en NINO_03, sin `unlockAllStations`. La revisión independiente Sol aprobó código, evidencia visual, 115/115 unitarias, E2E completo, build, APK, persistencia y rendimiento rAF. `FINAL_AUDIT=VERIFIED`; no se infiere compatibilidad para otros dispositivos.
 
 **Estado del plan:** checkpoint estratégico del 17-09-2026
 
@@ -658,6 +658,6 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 
 - `getEffectiveCanvasDpr()` limita el DPR del canvas a 1.5 únicamente en Capacitor nativo; la web conserva el DPR reportado. No cambia gameplay, scoring ni telemetría.
 - `npm test`: 115/115 PASS; `npm run build`, `npx cap sync android` y `assembleDebug --offline`: PASS.
-- En el TECNO, medición limpia de 12 s de Ballenas posterior al cambio: 1.656 frames, 3.14% janky, mediana 11 ms, p95 18 ms, GPU p95 8 ms. La evidencia está en `artifacts/android-device/tecno_api33_gameplay_gfxinfo_dpr15.txt`.
+- La auditoría final detectó que `dumpsys gfxinfo` no representa correctamente la cadencia del canvas continuo en este WebView y descartó la afirmación previa de 3,14% janky. La medición directa rAF sobre gameplay activo registró 288 frames en 5.014 s: 57,44 FPS, mediana 16,7 ms, p95 16,8 ms y máximo 33,5 ms. Evidencia: `artifacts/android-device/tecno_api33_gameplay_raf_final.json`.
 - Capturas post-cambio `tecno_api33_gameplay_dpr15.png` y `tecno_api33_pause_dpr15.png` inspeccionadas; proceso vivo y sin `FATAL EXCEPTION`/`AndroidRuntime`.
-- `ANDROID_QA` avanza a `PHYSICAL_DEVICE_PARTIAL`: flujo y rendimiento Ballenas en TECNO PASS; faltan persistencia completa, las estaciones 2–4 en Android y auditoría final.
+- `ANDROID_QA=VERIFIED` para TECNO KJ6/API33: flujo 1→2→3→4, persistencia tras reinicio, resultados, pausa, responsive, APK y rendimiento rAF pasan. `FINAL_AUDIT=VERIFIED`; otros dispositivos permanecen fuera del alcance probado.

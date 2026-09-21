@@ -1,6 +1,6 @@
 # CONTEXTO DEL PROYECTO: NEUROAVENTURA — GUARDIANES DE LA ISLA DE LA PLATA
 
-> Actualización operativa 21-09-2026: las cuatro estaciones y la integración global están verificadas. La APK debug final se validó e instaló en TECNO KJ6 (Android 13/API 33); el perfil anónimo NINO_03 completó 1→2→3→4 sin desbloqueo global artificial. Evidencia: `artifacts/android-device/tecno_api33_full_circuit_victory_webview.png` y `tecno_api33_final_apk_launch.png`. La compatibilidad se limita al dispositivo probado; la auditoría independiente final sigue activa.
+> Actualización operativa 21-09-2026: las cuatro estaciones, la integración global, WEB_QA, ANDROID_QA y FINAL_AUDIT están verificadas. La APK debug final se validó e instaló en TECNO KJ6 (Android 13/API 33); el perfil anónimo NINO_03 completó 1→2→3→4 sin desbloqueo global artificial. Evidencia: `artifacts/android-device/tecno_api33_full_circuit_victory_webview.png`, `tecno_api33_final_apk_launch.png` y `tecno_api33_gameplay_raf_final.json`. La compatibilidad se limita al dispositivo probado.
 **Documento Maestro de Arquitectura, Requisitos y Hoja de Ruta Tecnológica**
 *Versión: 2.1.0 (Checkpoint estratégico de Vertical Slice PWA / Capacitor)*
 *Fecha: Septiembre 2026*
@@ -259,6 +259,6 @@ La evidencia reproducida queda en \`artifacts/vertical-slice/\`. Pasan \`npm tes
 ## Optimización DPR y rendimiento físico — 21-09-2026
 
 - El adaptador de plataforma expone `getEffectiveCanvasDpr`: Capacitor nativo usa como máximo DPR 1.5 para evitar buffers excesivos; el navegador web mantiene su DPR completo.
-- Tras reinstalar el APK sin borrar datos, Ballenas en el TECNO registró 1.656 frames en una medición limpia de 12 s: 3.14% janky, mediana 11 ms, p95 18 ms y GPU p95 8 ms.
+- La auditoría final descartó la lectura previa de `dumpsys gfxinfo` como métrica primaria del canvas continuo. Una medición directa rAF con Ballenas activa registró 57,44 FPS, mediana 16,7 ms, p95 16,8 ms y máximo 33,5 ms durante 5.014 s; queda versionada en `artifacts/android-device/tecno_api33_gameplay_raf_final.json`.
 - Las capturas post-optimización de gameplay y pausa están en `artifacts/android-device/`; no se usaron AVD. El proceso siguió vivo y no aparecieron excepciones fatales.
-- Persisten como pendientes de Android: validar persistencia completa y las estaciones 2–4 en el dispositivo físico, además de la auditoría final. No se afirma compatibilidad fuera del TECNO/API33 probado.
+- En TECNO/API33 quedan verificados persistencia tras reinicio, estaciones 2–4, circuito completo, responsive, pausa, resultados, APK y rendimiento rAF. La auditoría final independiente queda aprobada; no se afirma compatibilidad fuera del dispositivo probado.

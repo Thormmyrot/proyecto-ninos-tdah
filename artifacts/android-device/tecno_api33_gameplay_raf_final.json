@@ -1,0 +1,30 @@
+{
+  "schema": "neuroaventura.android-performance.raf.v1",
+  "capturedAt": "2026-09-21T11:42:57.8349509-05:00",
+  "device": {
+    "manufacturer": "TECNO",
+    "model": "TECNO KJ6",
+    "androidApi": 33,
+    "serial": "10892373C79572E7",
+    "displayRefreshHz": 60
+  },
+  "applicationId": "ec.gob.neuroaventura.estudiante",
+  "scene": "Ballenas nivel 1 en gameplay activo",
+  "webView": {
+    "cssViewport": [800, 600],
+    "devicePixelRatio": 1.0000000298023224,
+    "canvasBackingStore": [800, 600]
+  },
+  "requestAnimationFrame": {
+    "durationMs": 5013.999999998487,
+    "frames": 288,
+    "fps": 57.43917032311267,
+    "medianFrameMs": 16.70000000001164,
+    "p95FrameMs": 16.800000000046566,
+    "maxFrameMs": 33.5
+  },
+  "notes": [
+    "Medicion directa en la pagina WebView mediante requestAnimationFrame.",
+    "dumpsys gfxinfo no se usa como metrica primaria del canvas continuo porque sus percentiles contradicen la cadencia rAF observada."
+  ]
+}
