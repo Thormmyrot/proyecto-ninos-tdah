@@ -2693,6 +2693,19 @@ body,
   align-items: center;
 }
 
+/* Estas pantallas definen su propio layout flex. Sin este restablecimiento,
+   la regla especifica de Estacion 2/4 vence a .app-screen y una estacion
+   cerrada permanece en el flujo, desplazando los modales de la siguiente. */
+#screen-game-animals,
+#screen-game-aquarium {
+  display: none;
+}
+
+#screen-game-animals.active,
+#screen-game-aquarium.active {
+  display: flex;
+}
+
 .aquarium-game-viewport {
   position: relative;
   width: 100%;
