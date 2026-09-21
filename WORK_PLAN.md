@@ -635,3 +635,9 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - PASS: `npm test` 114/114, `npm run build`, `npx cap sync android`, `android/gradlew.bat --offline --no-daemon assembleDebug`.
 - Evidencia visual nueva inspeccionada en API31: portada/CTA y selector de perfil completos en `artifacts/vertical-slice/android_api31_responsive_v2.png` y `artifacts/vertical-slice/android_api31_login_v2.png`.
 - Estado maestro: `STATION_1..4=VERIFIED`, `GLOBAL_INTEGRATION=VERIFIED`, `WEB_QA=VERIFIED`, `ANDROID_QA=PARTIAL`, `FINAL_AUDIT=PENDING`. Siguiente bloque: gameplay Android/rendimiento y auditoría final.
+
+## Android gameplay — siguiente gate — 20-09-2026
+
+- API31 demostró por ADB la ruta `portada → perfil → narrativa → mapa → Estación 1 → gameplay`; evidencia nueva inspeccionada en `artifacts/vertical-slice/android_api31_narrative.png`, `android_api31_map.png` y `android_api31_station1_entry.png`.
+- Se añadió ajuste compacto de `pause-modal-card` para landscape, pero la captura posterior quedó incompleta por inestabilidad ADB y no se marca `PAUSE PASS`.
+- Mantener `ANDROID_QA=PARTIAL` y `FINAL_AUDIT=PENDING`; repetir pausa, completar una interacción de gameplay y medir rendimiento antes del gate final.

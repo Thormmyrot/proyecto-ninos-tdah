@@ -240,3 +240,9 @@ La evidencia reproducida queda en \`artifacts/vertical-slice/\`. Pasan \`npm tes
 - Evidencia inspeccionada: `artifacts/vertical-slice/android_api31_responsive_v2.png` y `artifacts/vertical-slice/android_api31_login_v2.png`. No se modificaron evidencias PNG preexistentes.
 - Validación: `npm test` 114/114, `npm run build` PASS, `npx cap sync android` PASS y Gradle offline `assembleDebug` PASS. API31 instaló el APK, limpió datos de prueba, abrió portada y perfil mediante ADB y se cerró por runner protegido.
 - `ANDROID_QA` permanece `PARTIAL`: gameplay Android instrumentado, rendimiento sostenido y tests Android completos siguen pendientes; `FINAL_AUDIT` permanece `PENDING`.
+
+## Gate gameplay Android inicial — 20-09-2026
+
+- API31 recorrió mediante ADB la entrada productiva `portada → perfil → narrativa → mapa → Estación 1 → gameplay`; se inspeccionaron `android_api31_narrative.png`, `android_api31_map.png` y `android_api31_station1_entry.png`.
+- Se añadió ajuste responsive compacto para `pause-modal-card` en landscape (`max-height`, padding, tipografía y gaps) para conservar todos los controles táctiles.
+- La captura posterior del menú de pausa no se pudo completar por una sesión ADB inestable y el AVD fue cerrado limpiamente; no se acredita todavía `PAUSE PASS` ni gameplay Android completo.
