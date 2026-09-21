@@ -1,4 +1,6 @@
 # CONTEXTO DEL PROYECTO: NEUROAVENTURA — GUARDIANES DE LA ISLA DE LA PLATA
+
+> Actualización operativa 21-09-2026: las cuatro estaciones y la integración global están verificadas. La APK debug final se validó e instaló en TECNO KJ6 (Android 13/API 33); el perfil anónimo NINO_03 completó 1→2→3→4 sin desbloqueo global artificial. Evidencia: `artifacts/android-device/tecno_api33_full_circuit_victory_webview.png` y `tecno_api33_final_apk_launch.png`. La compatibilidad se limita al dispositivo probado; la auditoría independiente final sigue activa.
 **Documento Maestro de Arquitectura, Requisitos y Hoja de Ruta Tecnológica**
 *Versión: 2.1.0 (Checkpoint estratégico de Vertical Slice PWA / Capacitor)*
 *Fecha: Septiembre 2026*

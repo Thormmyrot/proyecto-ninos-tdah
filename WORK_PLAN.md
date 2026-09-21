@@ -1,5 +1,7 @@
 # WORK PLAN — NEUROAVENTURA
 
+> Actualización operativa 21-09-2026: STATION_1..4, GLOBAL_INTEGRATION y WEB_QA están verificados. En el único destino Android declarado (TECNO KJ6, Android 13/API 33), la APK debug final fue reinstalada y el circuito productivo 1→2→3→4 se completó mediante UI real en NINO_03, sin `unlockAllStations`. `ANDROID_QA=VERIFIED` para ese dispositivo; no infiere compatibilidad para otros. `FINAL_AUDIT=ACTIVE`: falta la revisión independiente para declarar el objetivo maestro terminado.
+
 **Estado del plan:** checkpoint estratégico del 17-09-2026
 
 **Fuente de verdad operativa:** este archivo para ejecución; `PROJECT_CONTEXT.md` para decisiones estables; código y Git prevalecen ante contradicciones.

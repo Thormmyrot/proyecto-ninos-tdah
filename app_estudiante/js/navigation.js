@@ -270,27 +270,15 @@ export function showLockedStationModal(gameNum) {
 }
 
 /**
- * Muestra el estado de preparacion para estaciones desbloqueadas fuera de la vertical slice.
+ * Compatibilidad para llamadas históricas: las estaciones productivas no tienen
+ * vista previa; si una llamada obsoleta llega aquí, conserva el bloqueo pedagógico.
  */
 export function openStationPreview(gameNum) {
-  const modal = document.getElementById('modalLocked');
-  if (!modal) return;
-
-  const titleEl = document.getElementById('lockedStationTitle');
-  if (titleEl) titleEl.innerText = `Estación ${gameNum} en preparación`;
-
-  const msgEl = document.getElementById('lockedStationMsg');
-  if (msgEl) {
-    msgEl.innerText =
-      'Esta parada ya está desbloqueada, pero su experiencia jugable aún no forma parte de la vertical slice validada.';
-  }
-
-  modal.classList.add('show');
-  if (window.audioEngine) window.audioEngine.playButtonTap();
+  showLockedStationModal(gameNum);
 }
 
 /**
- * Cierra el modal de estacion bloqueada / en preparacion.
+ * Cierra el modal de estación bloqueada.
  */
 export function closeLockedModal() {
   const modal = document.getElementById('modalLocked');
