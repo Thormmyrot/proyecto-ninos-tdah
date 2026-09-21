@@ -19,8 +19,16 @@ import {
   PlatformAdapter,
   initPlatformAdapter,
   getPlatformAdapter,
-  isCapacitorNativePlatform
+  isCapacitorNativePlatform,
+  getEffectiveCanvasDpr
 } from '../app_estudiante/js/platform_adapter.js';
+
+test('A-203 Android: limita DPR del canvas nativo sin alterar el DPR web', () => {
+  assert.equal(getEffectiveCanvasDpr(3, true), 1.5);
+  assert.equal(getEffectiveCanvasDpr(2, true), 1.5);
+  assert.equal(getEffectiveCanvasDpr(2, false), 2);
+  assert.equal(getEffectiveCanvasDpr(undefined, true), 1);
+});
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

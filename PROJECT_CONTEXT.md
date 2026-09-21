@@ -253,3 +253,10 @@ La evidencia reproducida queda en \`artifacts/vertical-slice/\`. Pasan \`npm tes
 - La pausa de Ballenas usa `pause-level-actions` para mantener Reiniciar/Regresar en una fila y `pause-secondary-actions` para Diario/Audio. Se conserva el mínimo táctil de 48 px.
 - El APK actualizado pasó instalación y apertura; el flujo portada → perfil → narrativa → mapa → Ballenas → pausa → regreso al mapa quedó inspeccionado visualmente. Evidencia en `artifacts/android-device/`.
 - La medición limpia de `gfxinfo` en gameplay mostró 538 frames, 91.82% janky, mediana 40 ms y p95 57 ms. Android QA no queda aprobado: el rendimiento WebView requiere optimización y nueva medición.
+
+## Optimización DPR y rendimiento físico — 21-09-2026
+
+- El adaptador de plataforma expone `getEffectiveCanvasDpr`: Capacitor nativo usa como máximo DPR 1.5 para evitar buffers excesivos; el navegador web mantiene su DPR completo.
+- Tras reinstalar el APK sin borrar datos, Ballenas en el TECNO registró 1.656 frames en una medición limpia de 12 s: 3.14% janky, mediana 11 ms, p95 18 ms y GPU p95 8 ms.
+- Las capturas post-optimización de gameplay y pausa están en `artifacts/android-device/`; no se usaron AVD. El proceso siguió vivo y no aparecieron excepciones fatales.
+- Persisten como pendientes de Android: validar persistencia completa y las estaciones 2–4 en el dispositivo físico, además de la auditoría final. No se afirma compatibilidad fuera del TECNO/API33 probado.

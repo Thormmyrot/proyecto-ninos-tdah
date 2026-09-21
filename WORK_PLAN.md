@@ -651,3 +651,11 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - Logcat acotado sin `FATAL EXCEPTION` ni `AndroidRuntime`; proceso `ec.gob.neuroaventura.estudiante` vivo tras volver al mapa.
 - Medición limpia de gameplay con `dumpsys gfxinfo` no alcanza un gate de rendimiento: 538 frames, 91.82% janky, mediana 40 ms y p95 57 ms. Se conserva como limitación real pendiente; no afirmar rendimiento Android aprobado.
 - `ANDROID_QA` permanece `PARTIAL` y `FINAL_AUDIT` `PENDING`. Siguiente pendiente: optimizar o acotar el coste de render de Ballenas en WebView Android y repetir medición en el TECNO, sin matrices de emulador.
+
+## Optimización de render Android — 21-09-2026
+
+- `getEffectiveCanvasDpr()` limita el DPR del canvas a 1.5 únicamente en Capacitor nativo; la web conserva el DPR reportado. No cambia gameplay, scoring ni telemetría.
+- `npm test`: 115/115 PASS; `npm run build`, `npx cap sync android` y `assembleDebug --offline`: PASS.
+- En el TECNO, medición limpia de 12 s de Ballenas posterior al cambio: 1.656 frames, 3.14% janky, mediana 11 ms, p95 18 ms, GPU p95 8 ms. La evidencia está en `artifacts/android-device/tecno_api33_gameplay_gfxinfo_dpr15.txt`.
+- Capturas post-cambio `tecno_api33_gameplay_dpr15.png` y `tecno_api33_pause_dpr15.png` inspeccionadas; proceso vivo y sin `FATAL EXCEPTION`/`AndroidRuntime`.
+- `ANDROID_QA` avanza a `PHYSICAL_DEVICE_PARTIAL`: flujo y rendimiento Ballenas en TECNO PASS; faltan persistencia completa, las estaciones 2–4 en Android y auditoría final.

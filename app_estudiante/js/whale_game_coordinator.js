@@ -4,6 +4,7 @@ import {
   SystemRNG,
   SystemScheduler
 } from './game_module.js';
+import { getEffectiveCanvasDpr, isCapacitorNativePlatform } from './platform_adapter.js';
 
 export {
   GameModule,
@@ -93,7 +94,10 @@ export function handleViewportResize() {
     } else {
       // Releer DPR en cada cambio de viewport: Android/WebView puede cambiar
       // densidad efectiva al pasar entre ventanas o emulación sin reconstruir el motor.
-      const dpr = Number.isFinite(window.devicePixelRatio) ? window.devicePixelRatio : undefined;
+      const dpr = getEffectiveCanvasDpr(
+        window.devicePixelRatio,
+        isCapacitorNativePlatform()
+      );
       whaleGame.resize(undefined, undefined, dpr);
     }
   }

@@ -15,6 +15,20 @@ const PROCESS_STATE_STORAGE_KEY = 'neuroaventura_process_state_v1';
 const MAX_PROCESS_STATE_AGE_MS = 24 * 60 * 60 * 1000; // 24 horas
 
 /**
+ * DPR efectivo para canvas: el WebView nativo evita buffers excesivos, pero
+ * el navegador conserva su densidad completa para la matriz responsive.
+ */
+export function getEffectiveCanvasDpr(devicePixelRatio = 1, isNative = false, nativeCap = 1.5) {
+  const dpr = Number.isFinite(Number(devicePixelRatio)) && Number(devicePixelRatio) > 0
+    ? Number(devicePixelRatio)
+    : 1;
+  const cap = Number.isFinite(Number(nativeCap)) && Number(nativeCap) > 0
+    ? Number(nativeCap)
+    : 1.5;
+  return isNative ? Math.min(dpr, cap) : dpr;
+}
+
+/**
  * Clase que encapsula los servicios de plataforma desacoplados.
  * Admite inyeccion de dependencias para pruebas unitarias deterministas en Node.js.
  */
