@@ -13,7 +13,7 @@
  *      la carga local del WebViewAssetLoader nativo.
  */
 
-const CACHE_VERSION = 'neuroaventura-shell-v1.0.6';
+const CACHE_VERSION = 'neuroaventura-shell-v1.0.7';
 
 // CORE SHELL OBLIGATORIO: Si alguno falla, la instalación falla para no declarar falso éxito
 const CORE_SHELL_ASSETS = [

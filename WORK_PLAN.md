@@ -627,3 +627,11 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - API36 se inició exclusivamente con `C:\Users\Tommy\Desktop\LAUNCHER\supervisor\android_runner.py`; el runner confirmó `Crashreporting disabled` y la imagen `google_apis/x86_64` API 36.
 - Con `sys.boot_completed=1`, el APK debug regenerado se instaló con `adb install -r` (`Success`), `MainActivity` recibió foco y el proceso `ec.gob.neuroaventura.estudiante` quedó vivo; el extracto de logcat no contiene `AndroidRuntime` ni `FATAL EXCEPTION`.
 - El AVD se cerró inmediatamente y se confirmó que no quedan dispositivos ADB conectados. `ANDROID_QA` permanece `PARTIAL`: este smoke acredita contenedor, instalación y arranque API31/API33/API36, no gameplay WebView instrumentado ni rendimiento en Android. `FINAL_AUDIT` sigue `PENDING`.
+
+## Gate Android responsive — 20-09-2026
+
+- Corregido fallback de altura para WebView Android: `#app-viewport` y `.app-screen` usan `100%` al final de la cascada, evitando el recorte observado con `100dvh` en landscape.
+- Service Worker actualizado a `v1.0.7`; tests de precache/versionado sincronizados.
+- PASS: `npm test` 114/114, `npm run build`, `npx cap sync android`, `android/gradlew.bat --offline --no-daemon assembleDebug`.
+- Evidencia visual nueva inspeccionada en API31: portada/CTA y selector de perfil completos en `artifacts/vertical-slice/android_api31_responsive_v2.png` y `artifacts/vertical-slice/android_api31_login_v2.png`.
+- Estado maestro: `STATION_1..4=VERIFIED`, `GLOBAL_INTEGRATION=VERIFIED`, `WEB_QA=VERIFIED`, `ANDROID_QA=PARTIAL`, `FINAL_AUDIT=PENDING`. Siguiente bloque: gameplay Android/rendimiento y auditoría final.

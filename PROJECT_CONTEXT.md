@@ -232,3 +232,11 @@ La evidencia reproducida queda en \`artifacts/vertical-slice/\`. Pasan \`npm tes
 
 - El APK debug posterior al circuito completo se validó en el AVD API36 mediante el runner protegido: boot completado, instalación `Success`, `MainActivity` en foco y proceso de la app vivo; no se encontró `AndroidRuntime` ni `FATAL EXCEPTION` en el logcat acotado.
 - API31, API33 y API36 tienen ahora evidencia equivalente de instalación/arranque del APK actualizado, con un solo AVD por vez y cierre limpio. La validación sigue siendo un smoke del contenedor Android; no debe confundirse con evidencia de gameplay WebView o rendimiento en Android.
+
+## Corrección WebView Android y evidencia visual — 20-09-2026
+
+- La invalidación del Service Worker se elevó a `neuroaventura-shell-v1.0.7`; el contrato correspondiente de `tests/app_modules.test.js` quedó actualizado.
+- En WebView landscape API31, `100dvh` dejaba el `app-viewport` con altura efectiva insuficiente. Se añadió fallback final `height/min-height: 100%` para `#app-viewport` y `.app-screen`, conservando la regla compacta responsive.
+- Evidencia inspeccionada: `artifacts/vertical-slice/android_api31_responsive_v2.png` y `artifacts/vertical-slice/android_api31_login_v2.png`. No se modificaron evidencias PNG preexistentes.
+- Validación: `npm test` 114/114, `npm run build` PASS, `npx cap sync android` PASS y Gradle offline `assembleDebug` PASS. API31 instaló el APK, limpió datos de prueba, abrió portada y perfil mediante ADB y se cerró por runner protegido.
+- `ANDROID_QA` permanece `PARTIAL`: gameplay Android instrumentado, rendimiento sostenido y tests Android completos siguen pendientes; `FINAL_AUDIT` permanece `PENDING`.

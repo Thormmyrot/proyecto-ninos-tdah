@@ -540,11 +540,11 @@ test('A-101B: Polaroids aisladas por perfil de estudiante y clearStudentWhaleSes
   assert.deepEqual(polaroids2, {}, 'NINO_02 debe tener su propio almacén de polaroids');
 });
 
-test('A-101B / A-102 / A-120: Service Worker precachea los modulos ES del shell (CORE_SHELL_ASSETS) y gestiona version v1.0.6', () => {
+test('A-101B / A-102 / A-120: Service Worker precachea los modulos ES del shell (CORE_SHELL_ASSETS) y gestiona version v1.0.7', () => {
   const swPath = path.resolve(ROOT_DIR, 'app_estudiante', 'sw.js');
   const swContent = fs.readFileSync(swPath, 'utf8');
 
-  assert.ok(swContent.includes('neuroaventura-shell-v1.0.6'), 'sw.js debe incrementar version a v1.0.6');
+  assert.ok(swContent.includes('neuroaventura-shell-v1.0.7'), 'sw.js debe incrementar version a v1.0.7');
   assert.ok(swContent.includes("'./js/game_module.js'"), 'sw.js debe precachear game_module.js en CORE_SHELL_ASSETS (A-102)');
   assert.ok(swContent.includes("'./js/navigation.js'"), 'sw.js debe precachear navigation.js');
   assert.ok(swContent.includes("'./js/whale_game_coordinator.js'"), 'sw.js debe precachear whale_game_coordinator.js');
