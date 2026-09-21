@@ -228,7 +228,7 @@ La evidencia reproducida queda en \`artifacts/vertical-slice/\`. Pasan \`npm tes
 - A-407: ACTIVE; pendiente E2E del circuito productivo completo 1→2→3→4 sin desbloqueo global artificial.
 - A-407: VERIFIED en web. `tests/e2e/full_circuit_e2e.js` completa 1→2→3→4 por UI productiva, sin desbloqueo global artificial, y comprueba `sessionState.circuit.completed`. Se corrigió el botón de avance de nivel ausente en el modal de Rescate.
 - Android gate actualizado: APK regenerado tras el circuito global; API31 y API33 instalaron y abrieron `MainActivity` mediante el runner protegido, con proceso vivo y cierre limpio de cada AVD. API36 conserva boot validado previamente. Esto no acredita todavía gameplay Android ni pruebas instrumentadas.
-- Ledger vigente auditado: las cuatro estaciones y la integración global están VERIFIED en web; `WEB_QA=VERIFIED`. `ANDROID_QA=PARTIAL` y `FINAL_AUDIT=PENDING`, por lo que el objetivo maestro permanece abierto.
+- Ledger de este checkpoint histórico, posteriormente superado: las cuatro estaciones y la integración global estaban VERIFIED en web; `WEB_QA=VERIFIED`, mientras `ANDROID_QA=PARTIAL` y `FINAL_AUDIT=PENDING`. El estado vigente está en la cabecera y en el gate TECNO final.
 
 ## Smoke APK actualizado en API36 — 20-09-2026
 

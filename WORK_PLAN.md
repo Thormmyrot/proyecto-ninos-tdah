@@ -622,13 +622,13 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - A-407: ACTIVE. El siguiente bloque es demostrar el circuito productivo 1→2→3→4 sin `unlockAllStations`; no declarar el objetivo maestro completo hasta validar ese circuito.
 - A-407: VERIFIED en web. `node tests/e2e/full_circuit_e2e.js` recorre el flujo productivo real 1→2→3→4 sin `unlockAllStations`; usa solo seams QA para reducir rondas, ejecuta controles DOM/canvas reales y concluye con `sessionState.circuit.completed=true`. Se corrigió además el botón ausente `btnNextRescueLevel` del modal de nivel de Rescate. `npm test` permanece 114/114 PASS.
 - Android gate actualizado: `npx cap sync android` PASS, `android/gradlew.bat --offline --no-daemon assembleDebug` PASS y APK debug regenerado. API31 y API33 mediante `android_runner.py`: instalación `Success`, `MainActivity` en foreground y proceso vivo; ambos AVD cerrados inmediatamente. API36 conserva boot validado previamente; gameplay Android completo e instrumentación siguen pendientes.
-- Ledger vigente auditado: `STATION_1=VERIFIED`, `STATION_2=VERIFIED`, `STATION_3=VERIFIED`, `STATION_4=VERIFIED`, `GLOBAL_INTEGRATION=VERIFIED` en web. `WEB_QA=VERIFIED`. `ANDROID_QA=PARTIAL` (APK, API31, API33 y API36 smoke; falta gameplay/instrumentación). `FINAL_AUDIT=PENDING`; no declarar `TASK_COMPLETE`.
+- Ledger de este checkpoint histórico, posteriormente superado: `STATION_1=VERIFIED`, `STATION_2=VERIFIED`, `STATION_3=VERIFIED`, `STATION_4=VERIFIED`, `GLOBAL_INTEGRATION=VERIFIED` en web. `WEB_QA=VERIFIED`. En ese momento `ANDROID_QA=PARTIAL` y `FINAL_AUDIT=PENDING`; el estado vigente está en la cabecera y en el gate TECNO final.
 
 ## Evidencia Android API36 actualizada — 20-09-2026
 
 - API36 se inició exclusivamente con `C:\Users\Tommy\Desktop\LAUNCHER\supervisor\android_runner.py`; el runner confirmó `Crashreporting disabled` y la imagen `google_apis/x86_64` API 36.
 - Con `sys.boot_completed=1`, el APK debug regenerado se instaló con `adb install -r` (`Success`), `MainActivity` recibió foco y el proceso `ec.gob.neuroaventura.estudiante` quedó vivo; el extracto de logcat no contiene `AndroidRuntime` ni `FATAL EXCEPTION`.
-- El AVD se cerró inmediatamente y se confirmó que no quedan dispositivos ADB conectados. `ANDROID_QA` permanece `PARTIAL`: este smoke acredita contenedor, instalación y arranque API31/API33/API36, no gameplay WebView instrumentado ni rendimiento en Android. `FINAL_AUDIT` sigue `PENDING`.
+- El AVD se cerró inmediatamente y se confirmó que no quedan dispositivos ADB conectados. En este checkpoint histórico `ANDROID_QA` permanecía `PARTIAL` y `FINAL_AUDIT` seguía `PENDING`; este smoke acreditaba contenedor, instalación y arranque, no gameplay WebView ni rendimiento.
 
 ## Gate Android responsive — 20-09-2026
 
@@ -636,13 +636,13 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - Service Worker actualizado a `v1.0.7`; tests de precache/versionado sincronizados.
 - PASS: `npm test` 114/114, `npm run build`, `npx cap sync android`, `android/gradlew.bat --offline --no-daemon assembleDebug`.
 - Evidencia visual nueva inspeccionada en API31: portada/CTA y selector de perfil completos en `artifacts/vertical-slice/android_api31_responsive_v2.png` y `artifacts/vertical-slice/android_api31_login_v2.png`.
-- Estado maestro: `STATION_1..4=VERIFIED`, `GLOBAL_INTEGRATION=VERIFIED`, `WEB_QA=VERIFIED`, `ANDROID_QA=PARTIAL`, `FINAL_AUDIT=PENDING`. Siguiente bloque: gameplay Android/rendimiento y auditoría final.
+- Estado de este checkpoint histórico: `STATION_1..4=VERIFIED`, `GLOBAL_INTEGRATION=VERIFIED`, `WEB_QA=VERIFIED`, `ANDROID_QA=PARTIAL`, `FINAL_AUDIT=PENDING`. Ese pendiente se resolvió posteriormente en el TECNO físico.
 
 ## Android gameplay — siguiente gate — 20-09-2026
 
 - API31 demostró por ADB la ruta `portada → perfil → narrativa → mapa → Estación 1 → gameplay`; evidencia nueva inspeccionada en `artifacts/vertical-slice/android_api31_narrative.png`, `android_api31_map.png` y `android_api31_station1_entry.png`.
 - Se añadió ajuste compacto de `pause-modal-card` para landscape, pero la captura posterior quedó incompleta por inestabilidad ADB y no se marca `PAUSE PASS`.
-- Mantener `ANDROID_QA=PARTIAL` y `FINAL_AUDIT=PENDING`; repetir pausa, completar una interacción de gameplay y medir rendimiento antes del gate final.
+- El criterio de este checkpoint histórico fue mantener `ANDROID_QA=PARTIAL` y `FINAL_AUDIT=PENDING` hasta repetir pausa, interacción y rendimiento; esas comprobaciones se completaron posteriormente en el TECNO físico.
 
 ## Gate TECNO KJ6 — 21-09-2026
 
@@ -652,7 +652,7 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - `npm test`: 114/114 PASS en la ejecución estable; `npm run build`, `npx cap sync android` y `android/gradlew.bat --offline --no-daemon assembleDebug`: PASS.
 - Logcat acotado sin `FATAL EXCEPTION` ni `AndroidRuntime`; proceso `ec.gob.neuroaventura.estudiante` vivo tras volver al mapa.
 - Medición limpia de gameplay con `dumpsys gfxinfo` no alcanza un gate de rendimiento: 538 frames, 91.82% janky, mediana 40 ms y p95 57 ms. Se conserva como limitación real pendiente; no afirmar rendimiento Android aprobado.
-- `ANDROID_QA` permanece `PARTIAL` y `FINAL_AUDIT` `PENDING`. Siguiente pendiente: optimizar o acotar el coste de render de Ballenas en WebView Android y repetir medición en el TECNO, sin matrices de emulador.
+- En este checkpoint histórico `ANDROID_QA` permanecía `PARTIAL` y `FINAL_AUDIT` `PENDING`; el gate posterior de rAF resolvió la medición en el TECNO sin matrices de emulador.
 
 ## Optimización de render Android — 21-09-2026
 
