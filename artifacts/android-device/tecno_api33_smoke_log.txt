@@ -1,0 +1,59 @@
+﻿
+09-21 09:57:21.508   899   899 I BufferQueueProducer: [ec.gob.neuroaventura.estudiante/ec.gob.neuroaventura.estudiante.
+MainActivity#1894](this:0xb400006fa03bcff8,id:-1,api:0,p:-1,c:899) queueBuffer: fps=42.93 dur=1001.71 max=34.03 
+min=15.97
+09-21 09:57:22.511   899   899 I BufferQueueProducer: [ec.gob.neuroaventura.estudiante/ec.gob.neuroaventura.estudiante.
+MainActivity#1894](this:0xb400006fa03bcff8,id:-1,api:0,p:-1,c:899) queueBuffer: fps=41.91 dur=1002.04 max=34.39 
+min=15.72
+09-21 09:57:23.529   899   899 I BufferQueueProducer: [ec.gob.neuroaventura.estudiante/ec.gob.neuroaventura.estudiante.
+MainActivity#1894](this:0xb400006fa03bcff8,id:-1,api:0,p:-1,c:899) queueBuffer: fps=38.28 dur=1018.90 max=34.19 
+min=15.84
+09-21 09:57:24.532   899   899 I BufferQueueProducer: [ec.gob.neuroaventura.estudiante/ec.gob.neuroaventura.estudiante.
+MainActivity#1894](this:0xb400006fa03bcff8,id:-1,api:0,p:-1,c:899) queueBuffer: fps=39.91 dur=1002.22 max=33.96 
+min=15.83
+09-21 09:57:24.598  3871 24295 I Kolun_AI: SystemEventSubscribe: onPublishData {"type":"media_event","time":17900026445
+94,"data":"{\"audioPkg\":\"ec.gob.neuroaventura.estudiante\",\"audioState\":1,\"cameraId\":\"-1\",\"cameraState\":-1,\"
+micState\":-1}","provider":"dc","dc_version":2030200000,"data_version":1,"user_id":0}
+09-21 09:57:24.607  3871  4160 I Kolun_AI: SystemEventSubscribe: onPublishData {"type":"media_event","time":17900026445
+94,"data":"{\"audioPkg\":\"ec.gob.neuroaventura.estudiante\",\"audioState\":1,\"cameraId\":\"-1\",\"cameraState\":-1,\"
+micState\":-1}","provider":"dc","dc_version":2030200000,"data_version":1,"user_id":0}
+09-21 09:57:25.534   899   899 I BufferQueueProducer: [ec.gob.neuroaventura.estudiante/ec.gob.neuroaventura.estudiante.
+MainActivity#1894](this:0xb400006fa03bcff8,id:-1,api:0,p:-1,c:899) queueBuffer: fps=40.92 dur=1001.91 max=34.45 
+min=15.96
+09-21 09:57:26.536   899   899 I BufferQueueProducer: [ec.gob.neuroaventura.estudiante/ec.gob.neuroaventura.estudiante.
+MainActivity#1894](this:0xb400006fa03bcff8,id:-1,api:0,p:-1,c:899) queueBuffer: fps=37.92 dur=1001.98 max=34.53 
+min=16.00
+09-21 09:57:27.555   899   899 I BufferQueueProducer: [ec.gob.neuroaventura.estudiante/ec.gob.neuroaventura.estudiante.
+MainActivity#1894](this:0xb400006fa03bcff8,id:-1,api:0,p:-1,c:899) queueBuffer: fps=37.29 dur=1019.04 max=34.13 
+min=15.90
+09-21 09:57:28.556   899   899 I BufferQueueProducer: [ec.gob.neuroaventura.estudiante/ec.gob.neuroaventura.estudiante.
+MainActivity#1894](this:0xb400006fa03bcff8,id:-1,api:0,p:-1,c:899) queueBuffer: fps=34.94 dur=1001.86 max=116.42 
+min=15.91
+09-21 09:57:28.969  3871 24295 I Kolun_AI: SystemEventSubscribe: onPublishData {"type":"media_event","time":17900026489
+64,"data":"{\"audioPkg\":\"ec.gob.neuroaventura.estudiante\",\"audioState\":0,\"cameraId\":\"-1\",\"cameraState\":-1,\"
+micState\":-1}","provider":"dc","dc_version":2030200000,"data_version":1,"user_id":0}
+09-21 09:57:28.979  3871  4160 I Kolun_AI: SystemEventSubscribe: onPublishData {"type":"media_event","time":17900026489
+64,"data":"{\"audioPkg\":\"ec.gob.neuroaventura.estudiante\",\"audioState\":0,\"cameraId\":\"-1\",\"cameraState\":-1,\"
+micState\":-1}","provider":"dc","dc_version":2030200000,"data_version":1,"user_id":0}
+09-21 09:57:29.558   899   899 I BufferQueueProducer: [ec.gob.neuroaventura.estudiante/ec.gob.neuroaventura.estudiante.
+MainActivity#1894](this:0xb400006fa03bcff8,id:-1,api:0,p:-1,c:899) queueBuffer: fps=45.91 dur=1001.97 max=34.05 
+min=15.84
+09-21 09:57:30.117   899   899 I SurfaceFlinger: operator()(), mtkRenderCntDebug 119, screenshot 
+(ec.gob.neuroaventura.estudiante/ec.gob.neuroaventura.estudiante.MainActivity#1894)
+09-21 09:57:30.299  1609  2476 I game_scn: powerNotifyForegroundApp multi_resumed_app_info: pid: 23622, packname: 
+ec.gob.neuroaventura.estudiante, actname: ec.gob.neuroaventura.estudiante.MainActivity
+09-21 09:57:30.315  3585  4638 I THubApi : isTheMainScreen classname: ec.gob.neuroaventura.estudiante.MainActivity  
+pkg:ec.gob.neuroaventura.estudiante
+09-21 09:57:30.319  3585  4638 I THubApi : isTheMainScreen classname: ec.gob.neuroaventura.estudiante.MainActivity  
+pkg:ec.gob.neuroaventura.estudiante
+09-21 09:57:30.325  3585  4638 I THubApi : isTheMainScreen classname: ec.gob.neuroaventura.estudiante.MainActivity  
+pkg:ec.gob.neuroaventura.estudiante
+09-21 09:57:30.330  3585  4638 I THubApi : isTheMainScreen classname: ec.gob.neuroaventura.estudiante.MainActivity  
+pkg:ec.gob.neuroaventura.estudiante
+09-21 09:57:30.405  1609  2476 I game_scn: powerNotifyForegroundApp multi_resumed_app_info: pid: 23622, packname: 
+ec.gob.neuroaventura.estudiante, actname: ec.gob.neuroaventura.estudiante.MainActivity
+09-21 09:57:30.560   899   899 I BufferQueueProducer: [ec.gob.neuroaventura.estudiante/ec.gob.neuroaventura.estudiante.
+MainActivity#1894](this:0xb400006fa03bcff8,id:-1,api:0,p:-1,c:899) queueBuffer: fps=51.90 dur=1001.97 max=33.79 
+min=16.29
+
+

@@ -246,3 +246,10 @@ La evidencia reproducida queda en \`artifacts/vertical-slice/\`. Pasan \`npm tes
 - API31 recorrió mediante ADB la entrada productiva `portada → perfil → narrativa → mapa → Estación 1 → gameplay`; se inspeccionaron `android_api31_narrative.png`, `android_api31_map.png` y `android_api31_station1_entry.png`.
 - Se añadió ajuste responsive compacto para `pause-modal-card` en landscape (`max-height`, padding, tipografía y gaps) para conservar todos los controles táctiles.
 - La captura posterior del menú de pausa no se pudo completar por una sesión ADB inestable y el AVD fue cerrado limpiamente; no se acredita todavía `PAUSE PASS` ni gameplay Android completo.
+
+## Validación física TECNO KJ6 y pausa compacta — 21-09-2026
+
+- El objetivo Android normal queda fijado al TECNO KJ6 (Android 13 / API 33, serial `10892373C79572E7`); no se iniciaron AVD durante esta validación.
+- La pausa de Ballenas usa `pause-level-actions` para mantener Reiniciar/Regresar en una fila y `pause-secondary-actions` para Diario/Audio. Se conserva el mínimo táctil de 48 px.
+- El APK actualizado pasó instalación y apertura; el flujo portada → perfil → narrativa → mapa → Ballenas → pausa → regreso al mapa quedó inspeccionado visualmente. Evidencia en `artifacts/android-device/`.
+- La medición limpia de `gfxinfo` en gameplay mostró 538 frames, 91.82% janky, mediana 40 ms y p95 57 ms. Android QA no queda aprobado: el rendimiento WebView requiere optimización y nueva medición.

@@ -1,0 +1,11 @@
+﻿
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+  Native Heap    55334    55312        8       26    56704    71964    36603     5304
+  Dalvik Heap    22834    22792        0       80    25628    28970     4394    24576
+   EGL mtrack    71092    71092        0        0    71092                           
+    GL mtrack   198868   198868        0        0   198868                           
+        TOTAL   446779   372788    32488      168   592932   100934    40997    29880
+         Native Heap:    55312                          56704
+           TOTAL PSS:   446779            TOTAL RSS:   592932       TOTAL SWAP PSS:      168
+
+

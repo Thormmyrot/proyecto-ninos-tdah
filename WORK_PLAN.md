@@ -641,3 +641,13 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - API31 demostró por ADB la ruta `portada → perfil → narrativa → mapa → Estación 1 → gameplay`; evidencia nueva inspeccionada en `artifacts/vertical-slice/android_api31_narrative.png`, `android_api31_map.png` y `android_api31_station1_entry.png`.
 - Se añadió ajuste compacto de `pause-modal-card` para landscape, pero la captura posterior quedó incompleta por inestabilidad ADB y no se marca `PAUSE PASS`.
 - Mantener `ANDROID_QA=PARTIAL` y `FINAL_AUDIT=PENDING`; repetir pausa, completar una interacción de gameplay y medir rendimiento antes del gate final.
+
+## Gate TECNO KJ6 — 21-09-2026
+
+- APK actualizado instalado en el dispositivo físico `TECNO KJ6`, Android 13 / API 33, serial `10892373C79572E7`; no se iniciaron AVD ni emuladores.
+- Flujo físico comprobado por ADB: portada → perfil → narrativa → mapa → Ballenas → pausa → regreso al mapa. Evidencia nueva bajo `artifacts/android-device/`.
+- La pausa ahora agrupa explícitamente Reiniciar/Regresar y Diario/Audio en filas de dos columnas; la captura `tecno_api33_pause_compact.png` muestra los cuatro controles y Continuar completos, sin scroll.
+- `npm test`: 114/114 PASS en la ejecución estable; `npm run build`, `npx cap sync android` y `android/gradlew.bat --offline --no-daemon assembleDebug`: PASS.
+- Logcat acotado sin `FATAL EXCEPTION` ni `AndroidRuntime`; proceso `ec.gob.neuroaventura.estudiante` vivo tras volver al mapa.
+- Medición limpia de gameplay con `dumpsys gfxinfo` no alcanza un gate de rendimiento: 538 frames, 91.82% janky, mediana 40 ms y p95 57 ms. Se conserva como limitación real pendiente; no afirmar rendimiento Android aprobado.
+- `ANDROID_QA` permanece `PARTIAL` y `FINAL_AUDIT` `PENDING`. Siguiente pendiente: optimizar o acotar el coste de render de Ballenas en WebView Android y repetir medición en el TECNO, sin matrices de emulador.

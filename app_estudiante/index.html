@@ -893,13 +893,18 @@
         <p style="font-size: 15px; color: #64748b; line-height: 1.5; margin-bottom: 24px;">
           El barco ha bajado la marcha. Tómate un respiro, Guardián.
         </p>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="pause-action-list" style="display: flex; flex-direction: column; gap: 12px;">
           <button class="btn-primary" id="btnResumePause" style="justify-content: center; font-size: 17px; padding: 14px;">
             ▶️ Continuar Expedición
           </button>
-          <button class="btn-secondary" id="btnRestartLevelPause" style="justify-content: center; font-size: 15px; padding: 12px; background: #e0f2fe; color: #0369a1; border-color: #bae6fd;">
-            🔄 Reiniciar este Nivel
-          </button>
+          <div class="pause-level-actions" aria-label="Controles del nivel">
+            <button class="btn-secondary" id="btnRestartLevelPause" style="justify-content: center; font-size: 15px; padding: 12px; background: #e0f2fe; color: #0369a1; border-color: #bae6fd;">
+              🔄 Reiniciar este Nivel
+            </button>
+            <button class="btn-secondary" id="btnExitPauseToMap" style="justify-content: center; font-size: 15px; padding: 12px; background: #fee2e2; color: #b91c1c; border-color: #fca5a5;">
+              🗺️ Regresar al Mapa
+            </button>
+          </div>
           <div class="pause-secondary-actions" aria-label="Opciones de la expedición">
             <button type="button" class="btn-secondary pause-secondary-btn" id="btnOpenJournalHUD" title="Abrir Diario de Campo" aria-label="Abrir diario de campo">
               📖 Diario
@@ -908,9 +913,6 @@
               🔊 Audio
             </button>
           </div>
-          <button class="btn-secondary" id="btnExitPauseToMap" style="justify-content: center; font-size: 15px; padding: 12px; background: #fee2e2; color: #b91c1c; border-color: #fca5a5;">
-            🗺️ Regresar al Mapa de la Isla
-          </button>
         </div>
 
         <!-- Portal Supervisor / Docente (A-111: Protegido contra toques infantiles accidentales) -->

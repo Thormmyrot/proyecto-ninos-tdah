@@ -169,6 +169,13 @@ body,
   width: 100%;
 }
 
+.pause-level-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
 .pause-secondary-btn {
   min-height: 48px;
   width: 100%;
@@ -3097,12 +3104,17 @@ body,
     margin-bottom: 8px !important;
   }
 
-  .pause-modal-card > div:last-child {
+  .pause-action-list {
     gap: 6px !important;
   }
 
   .pause-modal-card button {
     min-height: 48px;
     padding: 8px !important;
+  }
+
+  .pause-modal-card .pause-level-actions,
+  .pause-modal-card .pause-secondary-actions {
+    gap: 6px;
   }
 }

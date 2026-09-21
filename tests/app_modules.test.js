@@ -689,6 +689,7 @@ test('A-112: Rediseño HUD Infantil - Jerarquía en clusters, touch targets >= 4
   // 2. Botones interactivos con clases hud-btn y accesibilidad
   assert.ok(htmlContent.includes('class="hud-pill hud-btn hud-btn-pause"'), 'btnPauseGame debe tener clase hud-btn');
   assert.ok(htmlContent.includes('class="pause-secondary-actions"'), 'La pausa debe agrupar acciones secundarias');
+  assert.ok(htmlContent.includes('class="pause-level-actions"'), 'La pausa debe agrupar controles del nivel en landscape');
   assert.ok(htmlContent.includes('id="btnOpenJournalHUD"'), 'La pausa debe conservar el acceso al diario');
   assert.ok(htmlContent.includes('id="btnToggleAudio"'), 'La pausa debe conservar el acceso al audio');
   assert.ok(htmlContent.includes('id="btnExitPauseToMap"'), 'La pausa debe conservar el acceso a salir');
