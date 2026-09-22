@@ -240,6 +240,12 @@ const BaseGameModule = (typeof globalThis !== 'undefined' && globalThis.GameModu
     destroy() { this.stop(); this.isDestroyed = true; }
   };
 
+const clamp01 = (value) => Math.max(0, Math.min(1, value));
+const smoothStep01 = (value) => {
+  const t = clamp01(value);
+  return t * t * (3 - (2 * t));
+};
+
 class WhaleCanvasEngine extends BaseGameModule {
   constructor(canvasId, hudCallbacks = {}, options = {}) {
     const combinedOptions = Object.assign(
@@ -1129,7 +1135,12 @@ class WhaleCanvasEngine extends BaseGameModule {
       preBreachTime: 0.55,
       startTime: this.now(),
       onsetTimestamp: null,
-      flipperPhase: 0
+      flipperPhase: 0,
+      // Estado visual separado del estado clínico: nunca afecta duración ni hitbox.
+      visualPhase: this.random() * Math.PI * 2,
+      visualSpeed: 2.6 + this.random() * 0.9,
+      impactPulse: 0,
+      bodyRoll: 0
     };
 
     this.whales.push(whale);
@@ -1157,10 +1168,13 @@ class WhaleCanvasEngine extends BaseGameModule {
 
       w.progress += dt / w.duration;
       w.flipperPhase += dt * 4;
+      w.visualPhase += dt * w.visualSpeed;
+      w.impactPulse = Math.max(0, (w.impactPulse || 0) - dt * 3.6);
 
       // 1. Momento exacto de retorno y salpicadura en el agua (p = 1.0)
       if (w.progress >= 1.0 && !w.returnedToWater) {
         w.returnedToWater = true;
+        w.impactPulse = 1;
         this.createWaterSplash(w.x, w.waterY, Math.round(22 * w.z), w.z);
         if (window.audioEngine && w.z > 0.6) window.audioEngine.playWaterSplash();
         if (!w.hitCaptured && !w.omissionCounted) {
@@ -1206,7 +1220,9 @@ class WhaleCanvasEngine extends BaseGameModule {
         if (w.alpha >= 0.05 && w.onsetTimestamp === null) {
           w.onsetTimestamp = this.now(); // Umbral de visibilidad e interactividad clínica alcanzado
         }
-        w.x = w.startX + (w.targetX - w.startX) * p;
+        // La progresión clínica permanece lineal; solo la trayectoria visual usa easing.
+        const travelP = smoothStep01(p);
+        w.x = w.startX + (w.targetX - w.startX) * travelP;
 
         // Dinámica de altura según comportamiento:
         if (w.behavior === 'breach') {
@@ -1214,6 +1230,7 @@ class WhaleCanvasEngine extends BaseGameModule {
           const jumpH = this.height * 0.18 * w.z;
           w.y = w.waterY - Math.sin(p * Math.PI) * jumpH;
           w.angle = -0.42 + p * 0.84;
+          w.bodyRoll = Math.sin(w.visualPhase) * 0.025 + (p - 0.5) * 0.05;
           if (p > 0.35 && !w.spoutDone) {
             w.spoutDone = true;
             this.createWaterSpout(w.x + w.facing * 30 * w.z, w.y - 30 * w.z, w.z);
@@ -1223,10 +1240,12 @@ class WhaleCanvasEngine extends BaseGameModule {
           const archH = 22 * w.z;
           w.y = w.waterY - Math.sin(p * Math.PI) * archH;
           w.angle = p < 0.4 ? -0.15 : 0.35; // Se inclina hacia abajo
+          w.bodyRoll = Math.sin(w.visualPhase) * 0.035;
         } else if (w.behavior === 'pectoral_slap') {
           // En superficie batiendo la aleta
           w.y = w.waterY - Math.sin(p * Math.PI) * (14 * w.z);
           w.angle = 0.05;
+          w.bodyRoll = Math.sin(w.visualPhase) * 0.045;
           // Salpicaduras rítmicas al golpear el agua
           if ((p > 0.35 && p < 0.4) || (p > 0.65 && p < 0.7)) {
             this.createWaterSplash(w.x, w.waterY, 4, w.z);
@@ -1235,6 +1254,7 @@ class WhaleCanvasEngine extends BaseGameModule {
           // 'spout_logging': asomo tranquilo de lomo
           w.y = w.waterY - Math.sin(p * Math.PI) * (18 * w.z);
           w.angle = 0;
+          w.bodyRoll = Math.sin(w.visualPhase) * 0.02;
           if (p > 0.25 && !w.spoutDone) {
             w.spoutDone = true;
             this.createWaterSpout(w.x + w.facing * 25 * w.z, w.y - 25 * w.z, w.z);
@@ -1247,6 +1267,7 @@ class WhaleCanvasEngine extends BaseGameModule {
         w.y = w.waterY + (60 * w.z) * subP; // Desciende por debajo de la línea de agua
         w.angle = (w.angle || 0) * (1 - subP) + (w.facing * 0.22) * subP;
         w.alpha = Math.max(0, 1.0 - subP); // Atenuación suave y progresiva
+        w.bodyRoll = Math.sin(w.visualPhase) * 0.03;
       }
     }
   }
@@ -2426,13 +2447,15 @@ class WhaleCanvasEngine extends BaseGameModule {
   renderWhale(w) {
     this.renderMarineAnimalUnified(w, () => {
       this.ctx.scale(w.scale * w.facing, w.scale);
-      this.ctx.rotate(w.angle);
+      this.ctx.rotate(w.angle + (w.bodyRoll || 0));
 
       const poseSprite = this.whaleSprites[w.behavior] || this.whaleSprites.default;
       if (poseSprite) {
         const breathingScale = 1 + Math.sin(w.progress * Math.PI) * 0.035;
+        this.renderWhaleRigBack(w);
         this.ctx.scale(breathingScale, 1);
         this.ctx.drawImage(poseSprite, -190, -126, 380, 253);
+        this.renderWhaleRigFront(w);
       } else if (w.behavior === 'fluke_dive') {
         this.renderWhaleFlukeDive(w);
       } else if (w.behavior === 'pectoral_slap') {
@@ -2441,6 +2464,69 @@ class WhaleCanvasEngine extends BaseGameModule {
         this.renderWhaleBody(w);
       }
     });
+  }
+
+  // Rig visual ligero: el PNG sigue aportando el acabado principal, mientras las
+  // piezas secundarias se mueven con fases propias para evitar el efecto de recorte
+  // rígido. No participa en coordenadas de interacción ni en telemetría.
+  renderWhaleRigBack(w) {
+    const phase = w.visualPhase || 0;
+    const swim = Math.sin(phase);
+    const tailSwing = swim * 0.16 + (w.behavior === 'fluke_dive' ? Math.sin(phase * 0.7) * 0.22 : 0);
+    const depthGlow = 0.10 + (w.z || 0.8) * 0.08;
+
+    this.ctx.save();
+    this.ctx.translate(-168, 4 + swim * 2.5);
+    this.ctx.rotate(tailSwing);
+    this.ctx.globalAlpha *= 0.72;
+    this.ctx.fillStyle = `rgba(3, 15, 38, ${0.72 + depthGlow})`;
+    this.ctx.beginPath();
+    this.ctx.moveTo(8, 0);
+    this.ctx.bezierCurveTo(-28, -24, -58, -42, -86, -34);
+    this.ctx.bezierCurveTo(-62, -12, -34, -4, -8, 0);
+    this.ctx.bezierCurveTo(-34, 5, -62, 14, -86, 36);
+    this.ctx.bezierCurveTo(-54, 43, -25, 25, 8, 0);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.restore();
+  }
+
+  renderWhaleRigFront(w) {
+    const phase = w.visualPhase || 0;
+    const finWave = Math.sin(phase * 1.17 + 0.8);
+    const breachLift = w.behavior === 'breach' ? Math.sin(clamp01(w.progress) * Math.PI) : 0;
+    const impact = w.impactPulse || 0;
+
+    this.ctx.save();
+    this.ctx.translate(18, 18 - breachLift * 5);
+    this.ctx.rotate(0.34 + finWave * 0.16 + impact * 0.08);
+    this.ctx.globalAlpha *= 0.82;
+    const finGrad = this.ctx.createLinearGradient(0, 0, -22, 92);
+    finGrad.addColorStop(0, '#334155');
+    finGrad.addColorStop(0.45, '#cbd5e1');
+    finGrad.addColorStop(1, '#f8fafc');
+    this.ctx.fillStyle = finGrad;
+    this.ctx.beginPath();
+    this.ctx.moveTo(0, 0);
+    this.ctx.bezierCurveTo(-12, 28, -34, 70, -56, 98);
+    this.ctx.bezierCurveTo(-40, 89, -17, 53, 8, 12);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.strokeStyle = 'rgba(15, 23, 42, 0.58)';
+    this.ctx.lineWidth = 1.8;
+    this.ctx.stroke();
+    this.ctx.restore();
+
+    if (w.behavior === 'breach' && (w.progress > 0.18 && w.progress < 0.96)) {
+      this.ctx.save();
+      this.ctx.globalAlpha *= 0.35 + breachLift * 0.25;
+      this.ctx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
+      this.ctx.lineWidth = 2.4;
+      this.ctx.beginPath();
+      this.ctx.arc(0, 72, 42 + breachLift * 12, Math.PI * 0.08, Math.PI * 0.92);
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
   }
 
   renderWhaleBody(w) {

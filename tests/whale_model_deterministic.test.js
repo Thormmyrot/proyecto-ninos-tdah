@@ -1138,6 +1138,46 @@ test('A-116 Integración real: motor -> TelemetryEngine -> StorageRepository con
 // SUITE 9: Dimensiones Lógicas de Renderizado y Backing Cache DPR (A-113)
 // ============================================================================
 
+test('A-120: rig visual de ballena evoluciona sin alterar progress clínico', () => {
+  const { canvas } = createFakeCanvas(1200, 700);
+  const engine = new EngineClass(canvas, {}, {
+    clock: new DeterministicClock(1000),
+    rng: new DeterministicRNG([0.2, 0.4, 0.6]),
+    scheduler: new DeterministicScheduler()
+  });
+  engine.setLevel(1);
+  const whale = {
+    id: 'A120_VISUAL',
+    x: 200,
+    y: 300,
+    startX: 200,
+    targetX: 800,
+    waterY: 330,
+    scale: 1,
+    z: 0.9,
+    facing: 1,
+    progress: 0.2,
+    duration: 3,
+    behavior: 'breach',
+    isPreBreach: false,
+    hitCaptured: false,
+    onsetTimestamp: 1000,
+    visualPhase: 0.2,
+    visualSpeed: 3,
+    impactPulse: 0,
+    bodyRoll: 0
+  };
+  engine.whales.push(whale);
+  const progressBefore = whale.progress;
+  const phaseBefore = whale.visualPhase;
+  engine.updateWhales(0.2);
+  assert.equal(whale.progress, progressBefore + (0.2 / whale.duration));
+  assert.ok(whale.visualPhase > phaseBefore, 'La fase visual debe avanzar independientemente');
+  assert.notEqual(whale.bodyRoll, 0, 'El cuerpo debe adquirir una oscilación secundaria');
+  assert.ok(whale.x > whale.startX && whale.x < whale.targetX, 'La trayectoria suavizada debe permanecer en rango');
+  engine.destroy();
+});
+
 test('A-113: WhaleCanvasEngine dibuja bgCanvas y bgBowCanvas en render() con dimensiones lógicas this.width/this.height', () => {
   const recordedDrawImages = [];
   const fakeCtx = new Proxy({}, {
