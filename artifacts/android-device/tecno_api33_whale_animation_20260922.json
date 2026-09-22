@@ -1,0 +1,40 @@
+{
+  "schema": "neuroaventura.android-animation.v1",
+  "capturedAt": "2026-09-22",
+  "device": {
+    "manufacturer": "TECNO",
+    "model": "TECNO KJ6",
+    "androidApi": 33,
+    "serial": "10892373C79572E7"
+  },
+  "applicationId": "ec.gob.neuroaventura.estudiante",
+  "animation": {
+    "video": "artifacts/android-device/tecno_api33_whale_animation_20260922.mp4",
+    "sampleFrames": [
+      "artifacts/android-device/tecno_api33_whale_animation_play_000.png",
+      "artifacts/android-device/tecno_api33_whale_animation_play_130.png",
+      "artifacts/android-device/tecno_api33_whale_animation_play_260.png",
+      "artifacts/android-device/tecno_api33_whale_animation_play_390.png"
+    ],
+    "observations": [
+      "breach con trayectoria curva y balanceo corporal",
+      "cola y aleta pectoral con fase secundaria perceptible",
+      "arco de agua, splash y particulas en impacto",
+      "regreso al agua y limpieza de la escena sin salto visible"
+    ]
+  },
+  "requestAnimationFrame": {
+    "durationMs": 5010,
+    "frames": 279,
+    "fps": 55.69,
+    "medianFrameMs": 16.7,
+    "p95FrameMs": 33.4,
+    "maxFrameMs": 66.8
+  },
+  "validation": {
+    "apkInstalled": true,
+    "logcatFatalException": false,
+    "avdUsed": false,
+    "aestheticApproval": "pending-human-review"
+  }
+}

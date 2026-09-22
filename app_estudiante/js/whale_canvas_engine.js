@@ -361,6 +361,7 @@ class WhaleCanvasEngine extends BaseGameModule {
     this.distantBirds = [];
     this.sunGlints = [];
     this.confetti = [];
+    this.rigFrameCounter = 0;
 
     // Inicializar bandada lejana en el horizonte
     for (let i = 0; i < 5; i++) {
@@ -2452,10 +2453,13 @@ class WhaleCanvasEngine extends BaseGameModule {
       const poseSprite = this.whaleSprites[w.behavior] || this.whaleSprites.default;
       if (poseSprite) {
         const breathingScale = 1 + Math.sin(w.progress * Math.PI) * 0.035;
-        this.renderWhaleRigBack(w);
+        // El cuerpo/sprite conserva la cadencia completa; el detalle secundario
+        // se actualiza a 30 Hz para mantener margen en WebView Android.
+        const renderRig = ((this.rigFrameCounter++) & 1) === 0;
+        if (renderRig) this.renderWhaleRigBack(w);
         this.ctx.scale(breathingScale, 1);
         this.ctx.drawImage(poseSprite, -190, -126, 380, 253);
-        this.renderWhaleRigFront(w);
+        if (renderRig) this.renderWhaleRigFront(w);
       } else if (w.behavior === 'fluke_dive') {
         this.renderWhaleFlukeDive(w);
       } else if (w.behavior === 'pectoral_slap') {
@@ -2501,11 +2505,7 @@ class WhaleCanvasEngine extends BaseGameModule {
     this.ctx.translate(18, 18 - breachLift * 5);
     this.ctx.rotate(0.34 + finWave * 0.16 + impact * 0.08);
     this.ctx.globalAlpha *= 0.82;
-    const finGrad = this.ctx.createLinearGradient(0, 0, -22, 92);
-    finGrad.addColorStop(0, '#334155');
-    finGrad.addColorStop(0.45, '#cbd5e1');
-    finGrad.addColorStop(1, '#f8fafc');
-    this.ctx.fillStyle = finGrad;
+    this.ctx.fillStyle = '#dbeafe';
     this.ctx.beginPath();
     this.ctx.moveTo(0, 0);
     this.ctx.bezierCurveTo(-12, 28, -34, 70, -56, 98);

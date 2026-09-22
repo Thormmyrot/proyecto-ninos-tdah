@@ -654,6 +654,14 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - Medición limpia de gameplay con `dumpsys gfxinfo` no alcanza un gate de rendimiento: 538 frames, 91.82% janky, mediana 40 ms y p95 57 ms. Se conserva como limitación real pendiente; no afirmar rendimiento Android aprobado.
 - En este checkpoint histórico `ANDROID_QA` permanecía `PARTIAL` y `FINAL_AUDIT` `PENDING`; el gate posterior de rAF resolvió la medición en el TECNO sin matrices de emulador.
 
+## Refinamiento visual Ballenas — 22-09-2026
+
+- Rig modular procedural ligero sobre Canvas 2D: fase visual, easing de trayectoria, balanceo, cola, aleta pectoral, arco de agua y pulso de impacto, conservando textura y mecánica clínica.
+- Overlays limitados a 30 Hz para preservar fluidez en WebView; cuerpo y simulación mantienen cadencia normal.
+- Evidencia temporal en TECNO KJ6/API33: `artifacts/android-device/tecno_api33_whale_animation_20260922.mp4` y frames `tecno_api33_whale_animation_play_000/130/260/390.png`.
+- rAF tras optimización: 279 frames en 5.010 s, 55.69 FPS, mediana 16.7 ms, P95 33.4 ms, máximo 66.8 ms.
+- Aprobación estética final pendiente de Tommy; implementación, evidencia, build e instalación física completados.
+
 ## Optimización de render Android — 21-09-2026
 
 - `getEffectiveCanvasDpr()` limita el DPR del canvas a 1.5 únicamente en Capacitor nativo; la web conserva el DPR reportado. No cambia gameplay, scoring ni telemetría.

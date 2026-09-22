@@ -256,6 +256,13 @@ La evidencia reproducida queda en \`artifacts/vertical-slice/\`. Pasan \`npm tes
 - El APK actualizado pasó instalación y apertura; el flujo portada → perfil → narrativa → mapa → Ballenas → pausa → regreso al mapa quedó inspeccionado visualmente. Evidencia en `artifacts/android-device/`.
 - La medición limpia de `gfxinfo` en gameplay mostró 538 frames, 91.82% janky, mediana 40 ms y p95 57 ms. Android QA no queda aprobado: el rendimiento WebView requiere optimización y nueva medición.
 
+## Refinamiento visual Ballenas — 22-09-2026
+
+- Ballenas combina el sprite existente con overlays procedurales de cola, aleta, arco de agua y pulso de impacto; la trayectoria usa easing visual sin alterar `progress`, scoring ni telemetría.
+- Secuencia aproximación/brecha/impacto/regreso validada mediante vídeo y frames en TECNO KJ6, sin AVD.
+- Overlays a 30 Hz: 55.69 FPS rAF durante 5.010 s, mediana 16.7 ms y P95 33.4 ms. APK debug actualizado instalado y abierto correctamente.
+- Tests/build/sync/Gradle pasan; valoración estética definitiva corresponde a Tommy.
+
 ## Optimización DPR y rendimiento físico — 21-09-2026
 
 - El adaptador de plataforma expone `getEffectiveCanvasDpr`: Capacitor nativo usa como máximo DPR 1.5 para evitar buffers excesivos; el navegador web mantiene su DPR completo.
