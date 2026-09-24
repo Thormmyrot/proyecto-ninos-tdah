@@ -9,6 +9,43 @@
  * - Fanfarria de victoria y narración en español del Capitán Pelícano.
  */
 
+// Catalogo unico para sustituir voces, efectos y musica sin recorrer la logica
+// de cada estacion. `source` admite una ruta local futura; mientras sea null se
+// usa el fallback procedural existente, cuando lo haya.
+const STATION_AUDIO_CATALOG = Object.freeze({
+  station_1: Object.freeze({
+    id: 'station_1',
+    voice: 'captain_pelican',
+    backgroundMusic: Object.freeze({ source: null, loop: true, volume: 0.06, fallback: 'ocean' }),
+    effects: Object.freeze(['pre_breach_rumble', 'water_splash', 'camera_shutter'])
+  }),
+  station_2: Object.freeze({
+    id: 'station_2',
+    voice: 'jungle_explorer',
+    backgroundMusic: Object.freeze({ source: null, loop: true, volume: 0.05, fallback: null }),
+    effects: Object.freeze(['animal_call', 'sequence_step', 'sequence_correct'])
+  }),
+  station_3: Object.freeze({
+    id: 'station_3',
+    voice: 'rescue_dispatch',
+    backgroundMusic: Object.freeze({ source: null, loop: true, volume: 0.05, fallback: null }),
+    effects: Object.freeze(['engine_hum', 'brake_gentle', 'stop_signal_alert'])
+  }),
+  station_4: Object.freeze({
+    id: 'station_4',
+    voice: 'aquarium_keeper',
+    backgroundMusic: Object.freeze({ source: null, loop: true, volume: 0.05, fallback: null }),
+    effects: Object.freeze(['bubble_pop', 'tool_action', 'alarm_reorder'])
+  })
+});
+
+const SCREEN_TO_STATION_AUDIO = Object.freeze({
+  'screen-game-whale': 'station_1',
+  'screen-game-animals': 'station_2',
+  'screen-game-rescue': 'station_3',
+  'screen-game-aquarium': 'station_4'
+});
+
 class AudioEngine {
   constructor() {
     this.ctx = null;
@@ -19,6 +56,8 @@ class AudioEngine {
     this.lfo = null;
     this.ambientStopTimer = null;
     this.soundEnabled = true;
+    this.activeStationAudio = null;
+    this.stationMusicElement = null;
   }
 
   init() {
@@ -42,6 +81,52 @@ class AudioEngine {
       this.ambientGain.gain.setValueAtTime(0.08, this.ctx.currentTime);
     }
     return this.soundEnabled;
+  }
+
+  getStationAudioProfile(stationId) {
+    return STATION_AUDIO_CATALOG[stationId] || null;
+  }
+
+  getStationForScreen(screenId) {
+    return SCREEN_TO_STATION_AUDIO[screenId] || null;
+  }
+
+  startStationAudio(stationId) {
+    const profile = this.getStationAudioProfile(stationId);
+    if (!profile) {
+      this.stopStationAudio(true);
+      return null;
+    }
+    if (this.activeStationAudio === stationId) return profile;
+
+    this.stopStationAudio(true);
+    this.activeStationAudio = stationId;
+    const music = profile.backgroundMusic;
+    if (music.source && typeof Audio !== 'undefined') {
+      const element = new Audio(music.source);
+      element.loop = music.loop;
+      element.volume = music.volume;
+      this.stationMusicElement = element;
+      if (this.soundEnabled) element.play().catch(() => {});
+    } else if (music.fallback === 'ocean') {
+      this.startOceanAmbience();
+    }
+    return profile;
+  }
+
+  stopStationAudio(immediate = false) {
+    if (this.stationMusicElement) {
+      this.stationMusicElement.pause();
+      this.stationMusicElement.currentTime = 0;
+      this.stationMusicElement = null;
+    }
+    this.stopOceanAmbience(immediate);
+    this.activeStationAudio = null;
+  }
+
+  syncStationAudioForScreen(screenId) {
+    const stationId = this.getStationForScreen(screenId);
+    return stationId ? this.startStationAudio(stationId) : (this.stopStationAudio(false), null);
   }
 
   // Paisaje sonoro marino continuo (oleaje suave y respiración calmante)
@@ -1086,8 +1171,10 @@ const audio = new AudioEngine();
 if (typeof window !== 'undefined') {
   window.audioEngine = audio;
   window.AudioEngine = AudioEngine;
+  window.StationAudioCatalog = STATION_AUDIO_CATALOG;
 }
 if (typeof globalThis !== 'undefined') {
   globalThis.audioEngine = audio;
   globalThis.AudioEngine = AudioEngine;
+  globalThis.StationAudioCatalog = STATION_AUDIO_CATALOG;
 }

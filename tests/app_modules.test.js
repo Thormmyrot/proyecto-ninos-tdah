@@ -907,6 +907,23 @@ test('A-118 AudioEngine: Lifecycle de ambiente marino, detención inmediata, fad
   engine.stopOceanAmbience(true);
 });
 
+test('A-118 AudioEngine: catalogo de estacion centraliza musica y ciclo de vida', async () => {
+  await import('../app_estudiante/js/audio_engine.js');
+  const AudioEngineClass = globalThis.AudioEngine || window.AudioEngine;
+  const engine = new AudioEngineClass();
+
+  assert.equal(globalThis.StationAudioCatalog.station_1.voice, 'captain_pelican');
+  assert.equal(engine.getStationForScreen('screen-game-rescue'), 'station_3');
+  assert.equal(engine.getStationAudioProfile('station_4').backgroundMusic.loop, true);
+
+  const jungleProfile = engine.startStationAudio('station_2');
+  assert.equal(jungleProfile.id, 'station_2');
+  assert.equal(engine.activeStationAudio, 'station_2');
+
+  engine.syncStationAudioForScreen('screen-map');
+  assert.equal(engine.activeStationAudio, null, 'Salir de gameplay libera la musica de estacion');
+});
+
 test('A-118 WhaleGameCoordinator: cleanupWhaleGameControls libera listeners de resize y keydown', () => {
   const winListeners = new Map();
   const origAdd = globalThis.window.addEventListener;

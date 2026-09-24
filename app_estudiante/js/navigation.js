@@ -37,6 +37,7 @@ export function showScreen(screenId) {
   }
 
   if (window.audioEngine) {
+    window.audioEngine.syncStationAudioForScreen(screenId);
     window.audioEngine.playButtonTap();
   }
 }
