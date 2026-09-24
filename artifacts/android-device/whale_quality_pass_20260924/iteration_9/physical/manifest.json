@@ -1,0 +1,22 @@
+{
+  "station": "ballenas",
+  "iteration": 9,
+  "device": "TECNO KJ6 (API 33)",
+  "package": "ec.gob.neuroaventura.estudiante",
+  "build": "android/app/build/outputs/apk/debug/app-debug.apk",
+  "install": "adb install -r: success",
+  "evidence": {
+    "validGameplayScreenshot": "gameplay_retry.png",
+    "continuousRecording": "whale_iteration9_retry.mp4",
+    "navigationCapture": "initial.png"
+  },
+  "checks": {
+    "logcatFatalException": false,
+    "logcatAndroidRuntime": false
+  },
+  "limits": [
+    "The initial capture stopped on the level selector while its transition settled and is navigation-only evidence.",
+    "gameplay_retry.png and whale_iteration9_retry.mp4 are the physical gameplay evidence.",
+    "The MP4 is temporal device evidence, not a formal performance benchmark."
+  ]
+}

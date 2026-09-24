@@ -688,3 +688,156 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - La auditoría final detectó que `dumpsys gfxinfo` no representa correctamente la cadencia del canvas continuo en este WebView y descartó la afirmación previa de 3,14% janky. La medición directa rAF sobre gameplay activo registró 288 frames en 5.014 s: 57,44 FPS, mediana 16,7 ms, p95 16,8 ms y máximo 33,5 ms. Evidencia: `artifacts/android-device/tecno_api33_gameplay_raf_final.json`.
 - Capturas post-cambio `tecno_api33_gameplay_dpr15.png` y `tecno_api33_pause_dpr15.png` inspeccionadas; proceso vivo y sin `FATAL EXCEPTION`/`AndroidRuntime`.
 - `ANDROID_QA=VERIFIED` para TECNO KJ6/API33: flujo 1→2→3→4, persistencia tras reinicio, resultados, pausa, responsive, APK y rendimiento rAF pasan. `FINAL_AUDIT=VERIFIED`; otros dispositivos permanecen fuera del alcance probado.
+
+## Refinamiento estructural Ballenas — Fase 0/1 — 24-09-2026
+
+- Auditoría del renderer de `63a7285`: la paleta, el vientre y la aleta pectoral ya apuntaban a una jorobada, pero la cabeza acabada en punta, la masa frontal escasa y una cola de lectura ambigua mantenían la impresión de pez grande.
+- Fase 1 modifica únicamente `renderWhaleHero`: cráneo frontal más ancho y redondeado, torso más profundo, vientre reposicionado, aleta pectoral larga bajo el hombro y dos lóbulos caudales mejor separados. Las coordenadas clínicas, hit-testing, telemetría y estaciones 2–4 no cambian.
+- Pendiente para aceptar esta fase: captura comparativa real, crítica visual de la nueva silueta y un segundo rediseño antes de refinar locomoción o pulido.
+
+### Crítica 1, Fase 2 y Fase 3
+
+- La secuencia de Fase 1 confirmó una cabeza y vientre mejores, pero reveló dorsal demasiado alto y flukes que se fundían en una elipse lateral. Fase 2 amplió la separación vertical de los dos lóbulos caudales y redujo la dorsal para evitar lectura de tiburón/pez.
+- La secuencia temporal de Fase 2 confirmó lectura de ballena más inmediata. Persistía movimiento de cola demasiado rotacional, por lo que Fase 3 convierte la señal del rig en un golpe dorsoventral con ataque rápido, recuperación pesada, deriva lateral reducida y pectoral de amplitud secundaria. Sigue aplicado solamente como transformación visual.
+- Evidencia web por etapa: `artifacts/vertical-slice/whale_quality_pass_20260924/iteration_1/`, `iteration_2/` y `motion/`; cada una contiene siete frames Chromium de gameplay real a 180 ms.
+
+### Fase 4 y validación de integración
+
+- Pulido limitado a preservar el volumen, vientre, pliegues, ojo y agua existentes después de resolver silueta y movimiento; no se añadieron detalles para ocultar defectos estructurales.
+- `npm.cmd test` pasó 117/117; `node --check app_estudiante/js/whale_canvas_engine.js`, `npm.cmd run build`, `npx.cmd cap sync android` y `android\\gradlew.bat --offline --no-daemon assembleDebug` pasaron. `git diff --check` pasó.
+- APK instalada en TECNO KJ6/API33 (`10892373C79572E7`), proceso vivo y logcat sin `FATAL EXCEPTION` ni `AndroidRuntime`. La ruta real llegó a Ballenas y capturó `artifacts/android-device/whale_quality_pass_20260924/final/gameplay_3.png` y `gameplay_4.png`; la secuencia web final está en `artifacts/vertical-slice/whale_quality_pass_20260924/final/`.
+- Cierre bloqueado intencionalmente hasta revisión crítica independiente de Sol de referencias, evidencia inicial/final, anatomía, locomoción y regresiones. No hacer commit antes de ese gate.
+
+### Gate Sol independiente — RECHAZADO — 24-09-2026
+
+- La comparación con `whale_style_ref.png` y la evidencia de `63a7285` confirma mejora material de cabeza, vientre, volumen y pectorales; la criatura final se reconoce mejor como ballena. No obstante, la cola sigue proyectando un lóbulo arriba y otro abajo en varias poses, por lo que no comunica de forma inequívoca flukes horizontales.
+- El movimiento todavía no demuestra transferencia de energía torso posterior → pedúnculo → flukes: `renderWhaleHero` desplaza/rota la cola, pero la masa corporal permanece rígida salvo escalado y bob global. La fórmula `sign(sin) * abs(sin)^0.68` cambia la curva de amplitud, pero conserva simetría temporal; no demuestra una recuperación más lenta que el impulso.
+- `gameplay_3.png` y `gameplay_4.png` acreditan gameplay real en TECNO y poses distintas, pero no son una secuencia temporal controlada con intervalos registrados. Falta evidencia Android cuadro a cuadro de al menos un ciclo completo y una medición rAF posterior a este cambio.
+- Corrección requerida antes de reabrir el gate: orientar los flukes en perspectiva horizontal legible, incorporar flexión visual encadenada del torso posterior/pedúnculo sin tocar `w.x/w.y`, usar una curva de fase realmente asimétrica y capturar una secuencia TECNO temporizada con manifest. Mantener el commit bloqueado.
+
+### Corrección Terra posterior al gate Sol — Android pendiente — 24-09-2026
+
+- La cola ahora se aplana en perspectiva para comunicar una pareja de flukes horizontales y el torso posterior/pedúnculo usa `bodyFlex` visual encadenado; no se modifican `w.x`, `w.y`, hit-testing ni telemetría.
+- La locomoción reemplaza la curva simétrica por fases alternadas de anticipación, impulso corto, recuperación larga y asentamiento. La corrección se comprobó en Chromium con siete frames nuevos en `artifacts/vertical-slice/whale_quality_pass_20260924/correction/`.
+- `node --check app_estudiante/js/whale_canvas_engine.js`, `npm.cmd test` (117/117), `git diff --check`, `npm.cmd run build` y el `npx.cmd cap sync android` ejecutado desde la raíz pasaron. No se reutiliza la APK ni la evidencia TECNO anterior como validación de esta corrección.
+- La compilación/instalación Android corregida y la secuencia TECNO temporizada siguen pendientes: la solicitud de acceso elevado requerida para Gradle/ADB fue rechazada antes de ejecutarse por límite de uso de la plataforma. Mantener commit y gate Sol bloqueados hasta recuperar esa validación.
+
+### Validación TECNO de la corrección — lista para gate Sol — 24-09-2026
+
+- Recuperado el acceso de Gradle: `assembleDebug --offline` compiló el APK sincronizado y `adb install -r` lo instaló correctamente en `TECNO KJ6` / API 33 (`10892373C79572E7`).
+- La utilidad `tests/e2e/android_whale_correction_capture.js` recorre la ruta productiva hasta `Ballenas → Nivel 1 → Navegar`, reanuda la sesión pública y registra siete capturas WebView para diagnóstico más rAF. La pantalla Canvas acelerada no aparece en las capturas CDP, por lo que no se usan para juzgar el diseño.
+- Evidencia física válida: `artifacts/android-device/whale_quality_pass_20260924/correction/device_00.png` a `device_06.png` fueron obtenidas con `adb screencap`; el vídeo continuo `whale_correction_20260924.mp4` dura cinco segundos. `device_manifest.json` distingue ambas fuentes y sus límites.
+- rAF con WebView remoto: 52.69 FPS, mediana 16.7 ms, p95 33.4 ms; es evidencia diagnóstica, no una nueva aprobación de rendimiento sin depuración. Logcat limpio de `FATAL EXCEPTION` y crashes `AndroidRuntime` durante el recorrido.
+- La implementación, evidencia y validaciones están listas para una nueva crítica independiente de Sol. El commit sigue bloqueado hasta que el gate evalúe silueta, anatomía y vídeo temporal; no incluir artefactos preexistentes ajenos.
+
+### Segundo gate Sol independiente — RECHAZADO — 24-09-2026
+
+- La corrección técnica es real: el rig usa una fase asimétrica y `bodyFlex` deforma torso posterior y pedúnculo sin alterar coordenadas clínicas. Sin embargo, la evidencia física `device_00.png` a `device_05.png` mantiene defectos anatómicos materiales que impiden afirmar que ya no parece un pez grande.
+- La cola continúa dibujándose como dos lóbulos separados arriba/abajo y forma una `X` en vista lateral. El `scaleY` reduce altura, pero no cambia la construcción fundamental de los flukes ni comunica un plano horizontal inequívoco.
+- La cabeza termina en una cúspide frontal donde convergen los contornos superior e inferior. Falta el hocico ancho, redondeado y continuo de la referencia; el cuerpo conserva una sección torpedo y la dorsal triangular alta refuerza lectura de pez/tiburón.
+- La aleta pectoral delantera se superpone al vientre como una segunda aleta ventral fina. Debe nacer claramente detrás del hombro, tener raíz ancha, borde posterior orgánico y longitud visible sin confundirse con el vientre.
+- Los PNG `device_*` son capturas físicas válidas, pero no una secuencia cuadro a cuadro del mismo actor: cada `adb screencap` introduce latencia y el motor puede sustituir la ballena entre archivos. El MP4 ADB continuo es la evidencia temporal correcta, pero el gate actual no puede sostener aprobación del movimiento únicamente con fotogramas de actores distintos.
+- Corrección obligatoria antes del próximo gate: reconstruir primero la silueta en monocromo con frente romo y masa craneal mayor; redibujar flukes como una sola forma horizontal en perspectiva, con pedúnculo central y hendidura legible; reducir y retrasar la dorsal; rehacer la raíz y forma de la pectoral. Después capturar un vídeo continuo con un único actor determinista y extraer fotogramas temporizados del mismo ciclo.
+- No hacer commit. Las validaciones técnicas aprobadas se conservan, pero el criterio visual 1 y la evidencia temporal 5 del objetivo global aún no se cumplen.
+
+### Tercera reconstrucción estructural Terra — en validación — 24-09-2026
+
+- A partir del segundo gate Sol se reconstruyó `renderWhaleHero` sin tocar simulación, `w.x/w.y`, hit-testing ni telemetría: frente en arco romo, vientre frontal más ancho, dorsal baja y retrasada, pectoral con raíz más ancha y extremo redondeado.
+- Los flukes se rehacen como dos alas compactas y aplanadas dentro de un plano único con hendidura central en el pedúnculo; se elimina la silueta larga en X de la iteración anterior.
+- Pendiente: secuencia Chromium, APK TECNO y crítica visual independiente. No hacer commit ni declarar cierre.
+
+### Quinta iteración de masa y validación TECNO — lista para gate Sol — 24-09-2026
+
+- La evidencia de la tercera reconstrucción mantuvo una lectura torpedo, por lo que se hizo una cuarta corrección de flukes/pectoral y una quinta de distribución de masa: cráneo frontal ocupa el torso delantero, vientre y pliegues son más amplios, posterior se estrecha, dorsal queda residual y la pectoral conserva raíz azul ancha.
+- AI-ANIMATION-LAB fue evaluado con su adaptador de ballena y descartado para integración: su cuerpo elíptico y cola segmentada regresan a una anatomía más genérica que el renderer Canvas. Se conserva como herramienta de QA temporal, no como asset productivo de esta iteración.
+- Evidencia web real: `artifacts/vertical-slice/whale_quality_pass_20260924/iteration_5/` contiene siete frames Chromium a 180 ms. La lectura de cabeza/vientre y flukes es materialmente más cercana a la referencia que `iteration_3`/`iteration_4`.
+- Validación TECNO/API33: build, Capacitor sync, `assembleDebug --offline`, instalación ADB y apertura pasan. La ruta productiva genera `artifacts/android-device/whale_quality_pass_20260924/iteration_5/manifest.json`, la captura física `device_gameplay.png` y vídeo continuo `whale_iteration_5_20260924.mp4`; logcat no contiene `FATAL EXCEPTION` ni crash `AndroidRuntime`.
+- `npm.cmd test` pasó 117/117, `node --check` y `git diff --check` pasaron. La métrica rAF con WebView remoto (39.12 FPS, p95 33.5 ms) queda etiquetada como diagnóstico bajo depuración, no como regresión ni aprobación de rendimiento.
+- Solicitar tercer gate Sol: debe comparar referencia, `iteration_3`, `iteration_5` y el MP4 físico; comprobar especialmente que el aumento de masa no recorte de forma inaceptable la cola o la pectoral en el viewport. Mantener commit bloqueado.
+
+### Pre-gate Terra — evidencia y límites de inspección — 24-09-2026
+
+- Comparación local de `whale_style_ref.png`, `iteration_3/whale_03_540ms.png`, `iteration_5/whale_03_540ms.png` y `iteration_5/device_gameplay.png`: la quinta iteración mejora de forma visible la cabeza redondeada, el volumen craneal, vientre plegado, dorsal residual y flukes respecto de la tercera; ya lee mejor como cetáceo que como pez.
+- Hallazgo que debe decidir el gate: la captura física disponible muestra al actor demasiado cercano y recorta la zona posterior/pectoral en el borde derecho. No debe utilizarse como prueba aislada de silueta completa. El vídeo ADB continuo `whale_iteration_5_20260924.mp4` sigue siendo la evidencia temporal primaria.
+- Se intentó obtener una crítica independiente de solo lectura mediante el runner seguro de Antigravity, sin `agy -c` ni `--continue`; no devolvió JSON ni veredicto, por lo que no se interpreta como aprobación. Tampoco hay decodificador MP4 local disponible para extraer frames adicionales sin introducir una dependencia no solicitada.
+- Mantener el commit bloqueado. El siguiente turno debe ser un gate Sol real que acepte o rechace explícitamente, no una autoaprobación de Terra.
+
+### Tercer gate Sol independiente — RECHAZADO — 24-09-2026
+
+- La quinta iteración supera materialmente a `63a7285`: la cabeza es roma y voluminosa, el vientre plegado domina la masa inferior, la dorsal ya no produce lectura de tiburón y la criatura se reconoce inmediatamente como ballena cartoon. Este progreso es real, pero no basta para cerrar el objetivo exigente del propietario.
+- Defecto estructural principal: en `iteration_5/whale_01_180ms.png`, `whale_03_540ms.png`, `whale_05_900ms.png` y en el vídeo físico, los flukes continúan proyectándose como dos hojas estrechas apiladas arriba/abajo. La unión al pedúnculo es pinzada y la hendidura central no compone una sola ala caudal horizontal inequívoca; todavía conserva lectura lateral de pez.
+- La pectoral delantera nace mejor del hombro, pero su contorno permanece demasiado recto y afilado, cruza el vientre como una lanza y no alcanza la raíz ancha y el borde orgánico de la referencia. Es un defecto secundario pero visible en las poses de salto.
+- El MP4 ADB sí es una grabación física continua del mismo actor y dura 4,986 s. Sol extrajo siete frames temporizados en `iteration_5/motion_frames/`. El actor solo es legible entre 0,25 y 2,5 s y abandona el viewport antes de completar el ciclo calculado de 3,3–4,4 s; los frames posteriores muestran solo el mar. La evidencia permite ver traslación global, pero no defender transferencia clara torso posterior → pedúnculo → flukes ni recuperación con peso.
+- La captura física y el vídeo además enmascaran parte del vientre/pectoral con la línea de agua y el HUD. La métrica rAF remota sigue siendo diagnóstica y no cambia este veredicto artístico.
+- Corrección requerida: rehacer los flukes como una única silueta caudal ancha con dos lóbulos laterales, hendidura central y foreshortening consistente; suavizar y ensanchar la raíz/contorno de la pectoral. Después generar una evidencia QA determinista del mismo actor, completamente dentro del viewport y a profundidad media, durante al menos 4,5 s, sin alterar `w.x/w.y` productivos ni las coordenadas clínicas.
+- Mantener el commit bloqueado. El siguiente paso corresponde a Terra/Antigravity para una sexta corrección acotada de cola, pectoral y captura temporal; no se requieren cambios en estaciones 2–4.
+
+### Sexta corrección Terra y nueva evidencia física — pendiente de gate Sol — 24-09-2026
+
+- Se añadió un actor `qa-visual-whale` aislado, visible sólo para evidencia: congela sin modificar los actores clínicos y no participa en `whales`, hit-testing, puntuación ni telemetría. Esto permite observar el mismo ejemplar de profundidad media durante un ciclo completo sin tocar `w.x`/`w.y` productivos.
+- La cola se aplana adicionalmente y se rehace como un contorno continuo con pedúnculo menos pinzado, dos lóbulos laterales y hendidura exterior. La pectoral adquiere raíz de hombro más ancha, curvatura orgánica y punta redondeada. El rig incrementa la flexión posterior y la amplitud de patada conservando la fase asimétrica.
+- Evidencia web: `artifacts/vertical-slice/whale_quality_pass_20260924/iteration_6/` contiene diez frames Chromium del mismo actor separados 500 ms (4,5 s). La escena muestra una sola ballena mantenida dentro del viewport.
+- Evidencia física válida: tras reinicio por la ruta normal mapa → Ballenas → Nivel 1 → reanudar, `artifacts/android-device/whale_quality_pass_20260924/iteration_6/device_physical_cycle_00.png` a `_05.png` muestran el mismo actor de preview a intervalos de 800 ms con temporizador visible 1:48 → 1:37. `device_physical_cycle_manifest.json` documenta origen, intervalos y límites; también queda `whale_quality_iteration_6.mp4` como grabación continua física, aunque el Chromium disponible no decodifica su códec.
+- Validación de esta iteración: `npm.cmd test` 117/117, `npm.cmd run build`, `npx.cmd cap sync android`, `android\\gradlew.bat --offline --no-daemon assembleDebug` y `git diff --check`: PASS. APK instalada en TECNO KJ6/API33 y logcat posterior sin `FATAL EXCEPTION` ni `Process: ec.gob.neuroaventura.estudiante`.
+- Observación crítica Terra: la cabeza/vientre/masa ya son inequívocamente de ballena cartoon, pero la vista lateral aún puede hacer que los dos flukes parezcan apilados. Este riesgo debe ser evaluado por Sol sin asumir que la mejora constituye aprobación. Commit bloqueado hasta ese veredicto.
+
+### Séptima corrección de fluke — validación TECNO pendiente — 24-09-2026
+
+- La crítica local de `iteration_6` confirmó que la superposición vertical de las dos hojas seguía siendo un riesgo material. Se sustituyó por un perfil de fluke único, bajo y horizontal en foreshortening: una masa continua con una hendidura interior sugerida, sin dos siluetas separadas arriba/abajo. La corrección no toca trayectoria clínica, `w.x`/`w.y`, hit-testing, puntuación ni telemetría.
+- Chromium generó diez capturas del mismo actor determinista a intervalos de 500 ms en `artifacts/vertical-slice/whale_quality_pass_20260924/iteration_7/`. La lectura de cola ya no forma una X ni dos pétalos apilados; queda pendiente que Sol evalúe si la sugerencia bilateral es suficiente para la vista lateral.
+- PASS: `node --check app_estudiante/js/whale_canvas_engine.js`, `npm.cmd test` 117/117, `npm.cmd run build`, `npx.cmd cap sync android` y `git diff --check`.
+- `assembleDebug --offline` también pasa para esta APK. La instalación y evidencia física de la séptima geometría están bloqueadas temporalmente: tras el build, ADB devolvió `no devices/emulators found`; no reutilizar evidencia TECNO de otra versión ni abrir gate Sol todavía. Commit bloqueado.
+
+### Foundation de audio por estación — 24-09-2026
+
+- `STATION_AUDIO_CATALOG` centraliza voz, efectos y `backgroundMusic` para las cuatro estaciones. Las rutas futuras se sustituyen en un único perfil; la lógica de los juegos no necesita conocer archivos concretos.
+- `AudioEngine.startStationAudio`, `stopStationAudio` y `syncStationAudioForScreen` gestionan el inicio/salida por pantalla. Ballenas conserva el fallback procedural de oleaje; las estaciones 2–4 quedan listas para sus assets locales definitivos sin introducir audio provisional.
+- Validación: `node --check` de audio/navigation, `npm.cmd test` 118/118, `npm.cmd run build` y `git diff --check`: PASS.
+
+### Iteración 7 Ballenas — evidencia TECNO recuperada — 24-09-2026
+
+- ADB volvió a detectar el TECNO KJ6/API33 (`10892373C79572E7`). Tras `cap sync android`, `assembleDebug --offline` y `adb install -r`, la APK actual se abrió en `MainActivity`.
+- Evidencia física nueva: `artifacts/android-device/whale_quality_pass_20260924/iteration_7/physical/device_awake.png`, seis capturas ADB y `whale_iteration7.mp4`. El manifiesto declara que el vídeo continuo es la evidencia temporal primaria y que los primeros PNG no son una secuencia de intervalos uniformes.
+- Logcat posterior sin `FATAL EXCEPTION` ni `AndroidRuntime`. Muestras BufferQueue de 56.88/59.89/59.88 FPS son diagnósticas, no un nuevo gate formal de rendimiento.
+- La silueta física actual se ve en gameplay real, pero la aceptación anatómica queda reservada para gate Sol. No hacer commit todavía.
+
+### Cuarto gate Sol independiente — RECHAZADO — 24-09-2026
+
+- La cabeza roma, el volumen craneal, el vientre plegado y la pectoral con raíz de hombro ya comunican una ballena cartoon de forma suficiente. La séptima iteración también elimina la antigua cola en `X` y los dos pétalos verticales; estas mejoras se conservan.
+- El defecto bloqueante permanece en la cola. El path actual de `renderWhaleHero` es una cápsula/almendra cerrada y aplanada: parte de `(16,-7)`, recorre un borde hasta `(-139,-3)` y vuelve a `(16,7)` sin ninguna concavidad central en el contorno. La supuesta hendidura sólo es una línea interior corta y no divide visualmente dos flukes.
+- La referencia `whale_style_ref.png`, los diez frames Chromium de `iteration_7` y `physical/device_awake.png` coinciden: la cola se lee como una pala u hoja única lateral, no como una aleta caudal bilateral. El problema es estructural, no de color ni detalle.
+- La pectoral delantera ya tiene raíz y punta más orgánicas y deja de ser el motivo de rechazo principal. El movimiento conserva variación de pedúnculo y fase asimétrica, pero no puede resolver una silueta caudal que carece de dos lóbulos reconocibles.
+- Corrección exacta requerida: reemplazar la cápsula por una sola silueta compuesta con pedúnculo central, lóbulo cercano ancho, lóbulo lejano parcialmente ocluido y una concavidad/V real en el borde exterior. Mantener foreshortening bajo y evitar volver a dos hojas apiladas o una `X`. No tocar `w.x/w.y`, hit-testing, puntuación, telemetría ni el actor QA.
+- Generar `iteration_8` con el mismo preview determinista de 4,5 s, inspeccionar al menos tres fases extremas y después repetir una captura física TECNO. No hacer commit antes de ese gate.
+
+### Octava corrección caudal Terra — lista para gate Sol — 24-09-2026
+
+- Se sustituyó únicamente el contorno caudal rechazado por una silueta compuesta: pedúnculo común, lóbulo lejano parcialmente ocluido, lóbulo cercano dominante y una V real en el borde exterior. El cuerpo, la pectoral, `w.x/w.y`, hit-testing, puntuación, telemetría y el actor QA no se modificaron.
+- Evidencia Chromium determinista: `artifacts/vertical-slice/whale_quality_pass_20260924/iteration_8/` contiene diez capturas a 500 ms durante 4,5 s; se inspeccionaron las fases 0, 2,0 y 4,0 s. La cola ya presenta dos lóbulos separados por una concavidad exterior, sin recuperar una X ni pétalos apilados.
+- Evidencia TECNO KJ6/API33: tras `assembleDebug --offline`, `adb install -r` y la ruta normal hasta Nivel 1, `artifacts/android-device/whale_quality_pass_20260924/iteration_8/physical/gameplay.png` confirma el gameplay real y `whale_iteration8.mp4` es captura continua de cinco segundos. `manifest.json` declara límites. Logcat posterior no contuvo `FATAL EXCEPTION` ni `AndroidRuntime`.
+- Validación: `node --check app_estudiante/js/whale_canvas_engine.js`, `npm.cmd test` 118/118, `npm.cmd run build`, `npx.cmd cap sync android`, `assembleDebug --offline` y `git diff --check`: PASS.
+- Pendiente: gate Sol independiente de anatomía/lectura de la iteración 8. Commit bloqueado hasta su veredicto.
+
+### Quinto gate Sol independiente — RECHAZADO — 24-09-2026
+
+- La iteración 8 corrige el fallo literal de la 7: el contorno ya posee una concavidad/V exterior real y dos ramas distinguibles. El cuerpo, cráneo, vientre y pectoral permanecen aprobados; no deben reabrirse.
+- El cierre artístico se rechaza porque los dos lóbulos continúan demasiado estrechos. El `scale(1, 0.52 + ...)` comprime un recorrido caudal de aproximadamente 167 px hasta dos láminas de muy poca superficie. En los frames de 0, 2,0 y 4,0 s se leen como dos cintas o púas paralelas; en la captura TECNO la línea de agua reduce todavía más su masa.
+- La comparación directa `iteration_7/whale_00_0ms.png` frente a `iteration_8/whale_00_0ms.png` demuestra progreso —pala única a bifurcación visible—, pero aún no alcanza la aleta caudal ancha, redondeada y con peso de `whale_style_ref.png`.
+- Corrección final acotada: conservar el pedúnculo y la V; aumentar la altura/superficie de ambos lóbulos, especialmente el cercano, con bordes redondeados y asimetría de oclusión. Reducir la compresión vertical o compensarla en los puntos de control. No crear dos paths separados, una X ni pétalos simétricos. No tocar cuerpo, pectoral, rig, `w.x/w.y`, QA, hit-testing, puntuación, telemetría ni audio.
+- Producir `iteration_9` con el mismo preview determinista de 4,5 s y una captura TECNO de gameplay real. El criterio de aprobación será lectura inmediata de cola bilateral con superficie incluso al tamaño móvil, no sólo existencia matemática de la V. Commit bloqueado.
+
+### Novena corrección caudal Terra — lista para gate Sol — 24-09-2026
+
+- Se mantuvieron el pedúnculo, la V exterior y el path único. Sólo se amplió la superficie caudal: la compresión vertical pasó de `0.52` a `0.68`, el lóbulo lejano conserva menor presencia por oclusión y el cercano es más bajo, lleno y redondeado. No se cambió cuerpo, pectoral, rig, `w.x/w.y`, QA, hit-testing, puntuación, telemetría ni audio.
+- Evidencia Chromium: `artifacts/vertical-slice/whale_quality_pass_20260924/iteration_9/` contiene diez frames deterministas de 0 a 4,5 s. Las fases 0, 2,0 y 4,0 s conservan dos lóbulos con masa y V exterior legible.
+- Evidencia TECNO KJ6/API33: `physical/gameplay_retry.png` y `whale_iteration9_retry.mp4` documentan gameplay real; el primer intento quedó en el selector por transición pendiente y se declara sólo como navegación. `manifest.json` preserva esta distinción. Logcat posterior no muestra `FATAL EXCEPTION` ni `AndroidRuntime`.
+- Validación: `node --check app_estudiante/js/whale_canvas_engine.js`, `npm.cmd test` 118/118, `npm.cmd run build`, `npx.cmd cap sync android`, `assembleDebug --offline`, `adb install -r` y `git diff --check`: PASS.
+- Pendiente: gate Sol independiente. No hacer commit ni continuar a Estación 2 hasta su veredicto.
+
+### Gate Sol de Ballenas — APROBADO — 24-09-2026
+
+- Sol comparó la referencia artística, la iteración 8, tres fases deterministas de la iteración 9 y el gameplay real del TECNO KJ6/API33.
+- La iteración 9 supera el defecto bloqueante: la cola se reconoce de inmediato como una aleta caudal bilateral, conserva una muesca exterior central clara y presenta masa suficiente en ambos lóbulos al tamaño móvil. El lóbulo cercano domina y el lejano mantiene oclusión parcial sin convertirse en una cinta.
+- La diferencia de escorzo frente a la referencia es una decisión estilística compatible con la vista lateral y no justifica otra corrección. Cuerpo, cabeza, vientre y pectoral continúan aprobados.
+- Gate visual de Ballenas cerrado. No continuar iterando esta anatomía salvo que aparezca una regresión verificable.
+- Siguiente etapa autorizada: corregir la identidad y la integración narrativa del Capitán Pelícano en Estación 1; después consolidar el commit coherente de Ballenas/audio y avanzar a la auditoría de Estación 2.

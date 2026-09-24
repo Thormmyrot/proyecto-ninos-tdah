@@ -3,7 +3,9 @@ import path from 'node:path';
 import { createDevServer } from '../../scripts/dev_server.js';
 
 const ROOT_DIR = path.resolve(process.cwd());
-const OUT_DIR = path.join(ROOT_DIR, 'artifacts', 'vertical-slice', 'whale-renderer-sequence-20260924');
+const stage = process.env.WHALE_SEQUENCE_STAGE || 'final';
+const visualPreview = process.env.WHALE_SEQUENCE_PREVIEW === '1';
+const OUT_DIR = path.join(ROOT_DIR, 'artifacts', 'vertical-slice', 'whale_quality_pass_20260924', stage);
 const PORT = 8090;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 const chromePath = [
@@ -37,17 +39,25 @@ try {
   await page.waitForSelector('#whale-game-canvas');
   await page.waitForFunction(() => document.getElementById('whale-game-canvas')?.width > 0);
   await new Promise((resolve) => setTimeout(resolve, 2200));
+  if (visualPreview) {
+    await page.evaluate(() => window.whaleGame.qa.startWhaleVisualPreview());
+  }
+  const intervalMs = visualPreview ? 500 : 180;
+  const frameCount = visualPreview ? 10 : 7;
   const frames = [];
-  for (let i = 0; i < 7; i += 1) {
-    const name = `whale_${String(i).padStart(2, '0')}_${i * 180}ms.png`;
+  for (let i = 0; i < frameCount; i += 1) {
+    const name = `whale_${String(i).padStart(2, '0')}_${i * intervalMs}ms.png`;
     const output = path.join(OUT_DIR, name);
     await page.screenshot({ path: output, fullPage: false });
     frames.push({ name, bytes: fs.statSync(output).size });
-    await new Promise((resolve) => setTimeout(resolve, 180));
+    if (i < frameCount - 1) await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }
   fs.writeFileSync(path.join(OUT_DIR, 'manifest.json'), `${JSON.stringify({
     source: 'Chromium real, local production gameplay, station 1 Ballenas',
     viewport: '1280x800',
+    stage,
+    visualPreview,
+    intervalMs,
     renderer: 'app_estudiante/js/whale_canvas_engine.js::renderWhaleHero',
     frames
   }, null, 2)}\n`);

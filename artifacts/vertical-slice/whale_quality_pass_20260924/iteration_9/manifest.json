@@ -1,0 +1,50 @@
+{
+  "source": "Chromium real, local production gameplay, station 1 Ballenas",
+  "viewport": "1280x800",
+  "stage": "iteration_9",
+  "visualPreview": true,
+  "intervalMs": 500,
+  "renderer": "app_estudiante/js/whale_canvas_engine.js::renderWhaleHero",
+  "frames": [
+    {
+      "name": "whale_00_0ms.png",
+      "bytes": 386191
+    },
+    {
+      "name": "whale_01_500ms.png",
+      "bytes": 386249
+    },
+    {
+      "name": "whale_02_1000ms.png",
+      "bytes": 385024
+    },
+    {
+      "name": "whale_03_1500ms.png",
+      "bytes": 384379
+    },
+    {
+      "name": "whale_04_2000ms.png",
+      "bytes": 384584
+    },
+    {
+      "name": "whale_05_2500ms.png",
+      "bytes": 384181
+    },
+    {
+      "name": "whale_06_3000ms.png",
+      "bytes": 384101
+    },
+    {
+      "name": "whale_07_3500ms.png",
+      "bytes": 385315
+    },
+    {
+      "name": "whale_08_4000ms.png",
+      "bytes": 384320
+    },
+    {
+      "name": "whale_09_4500ms.png",
+      "bytes": 385143
+    }
+  ]
+}

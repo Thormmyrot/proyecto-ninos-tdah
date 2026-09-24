@@ -617,6 +617,46 @@ class WhaleCanvasEngine extends BaseGameModule {
         };
       },
 
+      startWhaleVisualPreview: (options = {}) => {
+        // Seam de evidencia exclusivamente visual. No entra en this.whales,
+        // no participa en taps, ni telemetría, ni coordenadas clínicas.
+        const z = options.z ?? 0.66;
+        const scale = options.scale ?? 0.72;
+        const x = options.x ?? this.width * 0.50;
+        const y = options.y ?? this.height * 0.40;
+        const waterY = options.waterY ?? this.height * 0.43;
+        this.qaVisualWhale = {
+          id: 'qa-visual-whale',
+          behavior: 'spout_logging',
+          z,
+          scale,
+          x,
+          y,
+          waterY,
+          facing: options.facing ?? 1,
+          angle: 0,
+          bodyRoll: 0,
+          alpha: 1,
+          progress: 0.5,
+          visualPhase: options.phase ?? 0,
+          visualSpeed: options.visualSpeed ?? 2.9,
+          flipperPhase: 0,
+          impactPulse: 0,
+          swimBob: 0,
+          tailKick: 0,
+          bodyFlex: 0,
+          finWave: 0,
+          visualOffsetX: 0,
+          visualOffsetY: 0,
+          isQaVisualPreview: true
+        };
+        return { id: this.qaVisualWhale.id, x, y, waterY, z, scale };
+      },
+
+      stopWhaleVisualPreview: () => {
+        this.qaVisualWhale = null;
+      },
+
       spawnDistractor: (type = 'booby', options = {}) => {
         const immediate = options.immediate !== false;
         this.spawnDistractor(type);
@@ -1017,16 +1057,18 @@ class WhaleCanvasEngine extends BaseGameModule {
     this.updateFlyingFishes(dt);
 
     // 5. Spawning Concurrente según Nivel
-    if (!this.isLevelWon) {
-      this.updateWhaleSpawning(dt);
-      this.updateDistractorSpawning(dt);
+    if (this.qaVisualWhale) {
+      // Preview QA: congela actores clínicos sin borrarlos ni cambiar sus
+      // coordenadas; solo actualiza el espécimen visual aislado.
+      this.updateQaWhalePreview(dt);
+    } else {
+      if (!this.isLevelWon) {
+        this.updateWhaleSpawning(dt);
+        this.updateDistractorSpawning(dt);
+      }
+      this.updateWhales(dt);
+      this.updateDistractors(dt);
     }
-
-    // 6. Actualizar Ballenas Activas
-    this.updateWhales(dt);
-
-    // 7. Actualizar Distractores Activos
-    this.updateDistractors(dt);
 
     // 8. Retícula dinámica de disparo
     if (this.activeReticle) {
@@ -1123,6 +1165,7 @@ class WhaleCanvasEngine extends BaseGameModule {
       // duración e interacción clínica continúan usando los campos anteriores.
       swimBob: 0,
       tailKick: 0,
+      bodyFlex: 0,
       finWave: 0,
       visualOffsetX: 0,
       visualOffsetY: 0
@@ -1130,6 +1173,37 @@ class WhaleCanvasEngine extends BaseGameModule {
 
     this.whales.push(whale);
     if (window.audioEngine && z > 0.6) window.audioEngine.playSubaquaticRumble();
+  }
+
+  updateWhaleVisualRig(w, dt) {
+    w.flipperPhase += dt * 4;
+    w.visualPhase += dt * w.visualSpeed;
+    w.impactPulse = Math.max(0, (w.impactPulse || 0) - dt * 3.6);
+    const strokeCount = Math.floor((w.visualPhase * 0.55) / (Math.PI * 2));
+    const strokeP = ((w.visualPhase * 0.55) / (Math.PI * 2)) - strokeCount;
+    const strokeDirection = strokeCount % 2 === 0 ? 1 : -1;
+    let strokeShape;
+    if (strokeP < 0.18) {
+      strokeShape = -0.14 * (strokeP / 0.18); // anticipación
+    } else if (strokeP < 0.36) {
+      strokeShape = -0.14 - 0.86 * ((strokeP - 0.18) / 0.18); // impulso breve
+    } else if (strokeP < 0.82) {
+      strokeShape = -1 + 0.88 * ((strokeP - 0.36) / 0.46); // recuperación lenta
+    } else {
+      strokeShape = -0.12 * (1 - ((strokeP - 0.82) / 0.18)); // asentamiento
+    }
+    const tailDrive = strokeShape * strokeDirection;
+    w.swimBob = tailDrive * (2.4 + w.z * 1.8);
+    w.tailKick = tailDrive * 0.28;
+    w.bodyFlex = tailDrive * (16 + w.z * 6);
+    w.finWave = Math.sin(w.visualPhase * 0.58 + 0.8) * 0.085;
+    w.visualOffsetX = Math.sin(w.visualPhase * 0.34) * (1.45 * w.z);
+    w.visualOffsetY = 0;
+  }
+
+  updateQaWhalePreview(dt) {
+    if (!this.qaVisualWhale) return;
+    this.updateWhaleVisualRig(this.qaVisualWhale, dt);
   }
 
   updateWhales(dt) {
@@ -1152,14 +1226,7 @@ class WhaleCanvasEngine extends BaseGameModule {
       }
 
       w.progress += dt / w.duration;
-      w.flipperPhase += dt * 4;
-      w.visualPhase += dt * w.visualSpeed;
-      w.impactPulse = Math.max(0, (w.impactPulse || 0) - dt * 3.6);
-      w.swimBob = Math.sin(w.visualPhase * 0.82) * (3.5 + w.z * 2.5);
-      w.tailKick = Math.sin(w.visualPhase * 1.45) * 0.18;
-      w.finWave = Math.sin(w.visualPhase * 1.12 + 0.8) * 0.16;
-      w.visualOffsetX = Math.sin(w.visualPhase * 0.55) * (3.5 * w.z);
-      w.visualOffsetY = 0;
+      this.updateWhaleVisualRig(w, dt);
 
       // 1. Momento exacto de retorno y salpicadura en el agua (p = 1.0)
       if (w.progress >= 1.0 && !w.returnedToWater) {
@@ -2214,9 +2281,13 @@ class WhaleCanvasEngine extends BaseGameModule {
 
     // 6. RENDERIZAR TODOS LOS ACTORES ORDENADOS POR PROFUNDIDAD Z (Far -> Near)
     const renderList = [];
-    this.whales.forEach(w => {
-      if (!w.isPreBreach) renderList.push({ kind: 'whale', z: w.z, actor: w });
-    });
+    if (this.qaVisualWhale) {
+      renderList.push({ kind: 'whale', z: this.qaVisualWhale.z, actor: this.qaVisualWhale });
+    } else {
+      this.whales.forEach(w => {
+        if (!w.isPreBreach) renderList.push({ kind: 'whale', z: w.z, actor: w });
+      });
+    }
     this.distractors.forEach(d => {
       renderList.push({ kind: 'distractor', z: d.z, actor: d });
     });
@@ -2457,20 +2528,24 @@ class WhaleCanvasEngine extends BaseGameModule {
   renderWhaleHero(w) {
     const phase = w.visualPhase || 0;
     const breath = 1 + Math.sin(phase * 0.48) * 0.025;
-    const tailKick = w.tailKick || Math.sin(phase * 1.45) * 0.18;
+    const tailKick = w.tailKick ?? Math.sin(phase * 1.45) * 0.18;
     const finWave = w.finWave || Math.sin(phase * 1.12 + 0.8) * 0.16;
     const breachLift = w.behavior === 'breach' ? Math.sin(clamp01(w.progress) * Math.PI) : 0;
     const flukeLift = w.behavior === 'fluke_dive' ? Math.sin(clamp01(w.progress) * Math.PI) : 0;
     const slap = w.behavior === 'pectoral_slap' ? Math.sin(phase * 2.1) * 0.32 : 0;
+    const rearFlex = w.bodyFlex || tailKick * 38;
 
     this.ctx.save();
     this.ctx.scale(breath, 1 - Math.abs(tailKick) * 0.045);
 
     // Cola: se ancla primero para que el pedúnculo y el cuerpo la integren.
     this.ctx.save();
-    this.ctx.translate(-132, 2 - flukeLift * 26);
-    this.ctx.rotate(tailKick + flukeLift * 0.16);
-    const tailGrad = this.ctx.createLinearGradient(-98, -44, 12, 40);
+    this.ctx.translate(-132, 2 - flukeLift * 26 + rearFlex * 0.82);
+    this.ctx.rotate(tailKick * 0.50 + flukeLift * 0.16);
+    // Plano caudal único en tres cuartos: dos lóbulos con suficiente masa
+    // sobreviven la lectura móvil; la V sigue siendo parte del borde exterior.
+    this.ctx.scale(1, 0.68 + Math.abs(tailKick) * 0.035);
+    const tailGrad = this.ctx.createLinearGradient(-144, -58, 16, 58);
     tailGrad.addColorStop(0, '#1a5fb4');
     tailGrad.addColorStop(0.52, '#278dcc');
     tailGrad.addColorStop(1, '#0b4d91');
@@ -2478,30 +2553,34 @@ class WhaleCanvasEngine extends BaseGameModule {
     this.ctx.strokeStyle = '#083e7a';
     this.ctx.lineWidth = 3;
     this.ctx.beginPath();
-    this.ctx.moveTo(12, 0);
-    this.ctx.bezierCurveTo(-14, -28, -53, -57, -96, -48);
-    this.ctx.bezierCurveTo(-79, -23, -56, -7, -22, -2);
-    this.ctx.lineTo(-8, -7);
-    this.ctx.lineTo(2, -1);
-    this.ctx.bezierCurveTo(-34, 9, -70, 24, -96, 51);
-    this.ctx.bezierCurveTo(-49, 56, -17, 31, 12, 0);
+    this.ctx.moveTo(16, -9);
+    // Lóbulo lejano: queda parcialmente detrás y más corto.
+    this.ctx.bezierCurveTo(-16, -19, -49, -43, -84, -47);
+    this.ctx.bezierCurveTo(-118, -51, -151, -40, -166, -23);
+    // V exterior real: vuelve hacia el cuerpo antes de abrir el lóbulo cercano.
+    this.ctx.bezierCurveTo(-155, -10, -140, -3, -116, 0);
+    this.ctx.bezierCurveTo(-139, 9, -158, 25, -160, 42);
+    // Lóbulo cercano: más lleno, bajo y redondeado que el lejano ocluido.
+    this.ctx.bezierCurveTo(-126, 49, -88, 38, -52, 20);
+    this.ctx.bezierCurveTo(-25, 10, -5, 5, 16, 9);
     this.ctx.closePath();
     this.ctx.fill();
     this.ctx.stroke();
     this.ctx.strokeStyle = 'rgba(213, 239, 255, 0.7)';
     this.ctx.lineWidth = 2;
     this.ctx.beginPath();
-    this.ctx.moveTo(-13, -1);
-    this.ctx.bezierCurveTo(-40, -18, -65, -30, -83, -29);
-    this.ctx.moveTo(-13, 3);
-    this.ctx.bezierCurveTo(-39, 17, -64, 30, -82, 31);
+    this.ctx.moveTo(5, -3);
+    this.ctx.bezierCurveTo(-33, -17, -75, -37, -117, -31);
+    // Esta línea nace en la V y aclara la superposición sin crear dos pétalos.
+    this.ctx.moveTo(-119, 0);
+    this.ctx.quadraticCurveTo(-78, 2, -35, 8);
     this.ctx.stroke();
     this.ctx.restore();
 
     // Aleta trasera, con un desfase pequeño respecto a la cola.
     this.ctx.save();
-    this.ctx.translate(-28, 18);
-    this.ctx.rotate(-0.28 + finWave * 0.42);
+    this.ctx.translate(-28, 18 + rearFlex * 0.56);
+    this.ctx.rotate(-0.28 + finWave * 0.42 + rearFlex * 0.012);
     this.ctx.fillStyle = '#176eb3';
     this.ctx.strokeStyle = '#083e7a';
     this.ctx.lineWidth = 2.5;
@@ -2524,13 +2603,16 @@ class WhaleCanvasEngine extends BaseGameModule {
     this.ctx.strokeStyle = '#073f7f';
     this.ctx.lineWidth = 3.5;
     this.ctx.beginPath();
-    this.ctx.moveTo(143, -4);
-    this.ctx.bezierCurveTo(126, -35, 90, -52, 37, -53);
-    this.ctx.bezierCurveTo(-13, -55, -64, -41, -105, -20);
-    this.ctx.bezierCurveTo(-130, -10, -140, -1, -132, 7);
-    this.ctx.bezierCurveTo(-100, 34, -47, 53, 15, 49);
-    this.ctx.bezierCurveTo(78, 46, 123, 25, 146, 5);
-    this.ctx.bezierCurveTo(151, 1, 149, -1, 143, -4);
+    // Cráneo dominante y torso posterior en huso corto: distribución de masa
+    // propia de una jorobada cartoon, no de un pez torpedo.
+    this.ctx.moveTo(176, -45);
+    this.ctx.bezierCurveTo(165, -73, 128, -87, 66, -85);
+    this.ctx.bezierCurveTo(3, -80, -56, -51 + rearFlex * 0.24, -107, -24 + rearFlex);
+    this.ctx.bezierCurveTo(-132, -12 + rearFlex * 1.16, -143, -2 + rearFlex * 1.18, -132, 8 + rearFlex);
+    this.ctx.bezierCurveTo(-99, 43 + rearFlex * 0.72, -40, 66 + rearFlex * 0.22, 28, 66);
+    this.ctx.bezierCurveTo(91, 65, 141, 55, 171, 49);
+    // Frente redondeada: un arco continuo sustituye el morro en punta.
+    this.ctx.bezierCurveTo(204, 39, 207, -17, 176, -45);
     this.ctx.closePath();
     this.ctx.fill();
     this.ctx.stroke();
@@ -2542,10 +2624,10 @@ class WhaleCanvasEngine extends BaseGameModule {
     sheen.addColorStop(1, 'rgba(213, 246, 255, 0)');
     this.ctx.fillStyle = sheen;
     this.ctx.beginPath();
-    this.ctx.ellipse(25, -27, 100, 19, -0.12, 0, Math.PI * 2);
+    this.ctx.ellipse(56, -43, 112, 28, -0.12, 0, Math.PI * 2);
     this.ctx.fill();
     this.ctx.fillStyle = 'rgba(16, 84, 158, 0.46)';
-    [[-5, -33, 5], [18, -38, 3], [43, -31, 5], [66, -25, 3], [85, -18, 4], [102, -12, 3]].forEach(([x, y, r]) => {
+    [[0, -48, 5], [30, -56, 3], [61, -49, 5], [94, -39, 3], [122, -30, 4], [148, -22, 3]].forEach(([x, y, r]) => {
       this.ctx.beginPath();
       this.ctx.ellipse(x, y, r, r * 0.55, -0.2, 0, Math.PI * 2);
       this.ctx.fill();
@@ -2558,39 +2640,41 @@ class WhaleCanvasEngine extends BaseGameModule {
     bellyGrad.addColorStop(1, '#8cc5e7');
     this.ctx.fillStyle = bellyGrad;
     this.ctx.beginPath();
-    this.ctx.moveTo(139, 5);
-    this.ctx.bezierCurveTo(109, 25, 65, 43, 9, 43);
-    this.ctx.bezierCurveTo(-38, 42, -77, 28, -101, 12);
-    this.ctx.bezierCurveTo(-60, 19, -11, 23, 37, 19);
-    this.ctx.bezierCurveTo(84, 16, 120, 8, 139, 5);
+    this.ctx.moveTo(183, 23);
+    this.ctx.bezierCurveTo(138, 53, 79, 67, 15, 63);
+    this.ctx.bezierCurveTo(-35, 57 + rearFlex * 0.3, -78, 34 + rearFlex * 0.78, -103, 12 + rearFlex);
+    this.ctx.bezierCurveTo(-58, 26 + rearFlex * 0.38, -3, 34, 54, 30);
+    this.ctx.bezierCurveTo(111, 28, 159, 17, 183, 23);
     this.ctx.closePath();
     this.ctx.fill();
     this.ctx.strokeStyle = 'rgba(47, 116, 164, 0.48)';
     this.ctx.lineWidth = 1.35;
     for (let g = 0; g < 10; g++) {
-      const x = 122 - g * 18;
+      const x = 154 - g * 21;
       this.ctx.beginPath();
-      this.ctx.moveTo(x, 11 + g * 0.7);
-      this.ctx.bezierCurveTo(x - 26, 28, x - 51, 33, x - 72, 23);
+      this.ctx.moveTo(x, 19 + g * 0.8);
+      this.ctx.bezierCurveTo(x - 30, 42, x - 59, 49, x - 83, 32);
       this.ctx.stroke();
     }
 
-    // Aleta delantera: su arco y onda propia hacen visible el nado.
+    // Aleta delantera: raíz de hombro amplia, borde blando y punta redondeada.
     this.ctx.save();
-    this.ctx.translate(37, 15 - breachLift * 6);
-    this.ctx.rotate(0.48 + finWave * 0.72 + slap);
-    const finGrad = this.ctx.createLinearGradient(-5, 0, -66, 105);
+    this.ctx.translate(74, 19 - breachLift * 6);
+    this.ctx.rotate(0.37 + finWave * 0.52 + slap);
+    const finGrad = this.ctx.createLinearGradient(-4, 0, -68, 94);
     finGrad.addColorStop(0, '#2a8fc9');
-    finGrad.addColorStop(0.38, '#e3f6ff');
-    finGrad.addColorStop(1, '#b5e1f8');
+    finGrad.addColorStop(0.52, '#5fb9df');
+    finGrad.addColorStop(1, '#d7f2ff');
     this.ctx.fillStyle = finGrad;
     this.ctx.strokeStyle = '#0b528f';
     this.ctx.lineWidth = 2.8;
     this.ctx.beginPath();
-    this.ctx.moveTo(3, -2);
-    this.ctx.bezierCurveTo(-17, 33, -44, 76, -72, 108);
-    this.ctx.bezierCurveTo(-57, 107, -30, 72, -5, 24);
-    this.ctx.bezierCurveTo(4, 10, 10, 2, 3, -2);
+    this.ctx.moveTo(16, -8);
+    this.ctx.bezierCurveTo(0, 20, -25, 58, -52, 88);
+    this.ctx.bezierCurveTo(-67, 105, -83, 106, -88, 94);
+    this.ctx.bezierCurveTo(-94, 80, -73, 53, -48, 27);
+    this.ctx.bezierCurveTo(-27, 5, -5, -7, 12, -11);
+    this.ctx.bezierCurveTo(15, -11, 17, -10, 16, -8);
     this.ctx.closePath();
     this.ctx.fill();
     this.ctx.stroke();
@@ -2605,28 +2689,28 @@ class WhaleCanvasEngine extends BaseGameModule {
     // Cara: ojo cálido, sonrisa ligera y respiraderos sin estética clínica.
     this.ctx.fillStyle = '#0a4b89';
     this.ctx.beginPath();
-    this.ctx.moveTo(-37, -45);
-    this.ctx.bezierCurveTo(-44, -63, -53, -68, -61, -67);
-    this.ctx.bezierCurveTo(-54, -56, -48, -48, -43, -39);
+    this.ctx.moveTo(-13, -61);
+    this.ctx.bezierCurveTo(-14, -66, -18, -69, -22, -66);
+    this.ctx.bezierCurveTo(-20, -62, -18, -58, -16, -54);
     this.ctx.closePath();
     this.ctx.fill();
     this.ctx.fillStyle = '#083d72';
     this.ctx.beginPath();
-    this.ctx.ellipse(97, -9, 8.1, 6.2, 0.08, 0, Math.PI * 2);
+    this.ctx.ellipse(143, -20, 9.5, 7.4, 0.08, 0, Math.PI * 2);
     this.ctx.fill();
     this.ctx.fillStyle = '#ffffff';
     this.ctx.beginPath();
-    this.ctx.arc(99.5, -11, 2.25, 0, Math.PI * 2);
+    this.ctx.arc(145.8, -22.5, 2.5, 0, Math.PI * 2);
     this.ctx.fill();
     this.ctx.strokeStyle = 'rgba(6, 55, 104, 0.72)';
     this.ctx.lineWidth = 2.1;
     this.ctx.beginPath();
-    this.ctx.quadraticCurveTo(113, 8, 126, 5);
+    this.ctx.quadraticCurveTo(160, 17, 177, 10);
     this.ctx.stroke();
     this.ctx.fillStyle = '#073a6d';
     this.ctx.beginPath();
-    this.ctx.ellipse(22, -50, 4, 1.8, -0.25, 0, Math.PI * 2);
-    this.ctx.ellipse(30, -49, 4, 1.8, -0.25, 0, Math.PI * 2);
+    this.ctx.ellipse(38, -64, 4.5, 2, -0.25, 0, Math.PI * 2);
+    this.ctx.ellipse(47, -63, 4.5, 2, -0.25, 0, Math.PI * 2);
     this.ctx.fill();
 
     // Arco de agua sólo en el salto: comunica peso y entrada, no añade actores.
