@@ -405,6 +405,38 @@ test('A-103 Spawn y Onset: Ballena Jorobada (Go Target) cumple pre-breach y umbr
   engine.destroy();
 });
 
+test('Ballenas visuales: deriva y bob no alteran coordenadas clínicas ni hit-testing', () => {
+  const clock = new DeterministicClock(1000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas } = createFakeCanvas();
+  const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+
+  engine.setLevel(1);
+  engine.start();
+  engine.spawnWhale();
+  const w = engine.whales[0];
+  w.behavior = 'spout_logging';
+
+  engine.updateWhales(0.55);
+  clock.advance(100);
+  engine.updateWhales(0.1);
+
+  const p = w.progress;
+  const eased = p * p * (3 - (2 * p));
+  const expectedX = w.startX + (w.targetX - w.startX) * eased;
+  const expectedY = w.waterY - Math.sin(p * Math.PI) * (18 * w.z);
+
+  assert.ok(Math.abs(w.x - expectedX) < 1e-9, 'w.x conserva la trayectoria clínica sin deriva visual');
+  assert.ok(Math.abs(w.y - expectedY) < 1e-9, 'w.y conserva la trayectoria clínica sin bob visual');
+  assert.notEqual(w.visualOffsetX, 0, 'la deriva expresiva existe como offset exclusivo de render');
+  assert.notEqual(w.visualOffsetY, 0, 'el bob expresivo existe como offset exclusivo de render');
+
+  const hit = engine.processTapAt(w.x, w.y);
+  assert.equal(hit.type, 'hit', 'la hitbox permanece centrada en las coordenadas clínicas');
+  engine.destroy();
+});
+
 test('A-103 Spawn y Onset: Distractores No-Go adquieren onset únicamente al ingresar en el viewport', () => {
   const clock = new DeterministicClock(2000);
   const rng = new DeterministicRNG([0.1]); // Provoca dir = -1 o spawneo controlado

@@ -299,27 +299,6 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.bgBowCanvas = null;
     }
 
-    // Sprite ilustrado de producción. El modelado procedural se conserva como
-    // fallback para que una carga fallida nunca bloquee el gameplay.
-    this.whaleSprites = {};
-    if (typeof Image !== 'undefined') {
-      const whaleSpriteFiles = {
-        default: 'assets/whale-humpback-sprite-v2.png',
-        fluke_dive: 'assets/whale-humpback-fluke-v2.png',
-        pectoral_slap: 'assets/whale-humpback-pectoral-v2.png'
-      };
-      Object.entries(whaleSpriteFiles).forEach(([pose, src]) => {
-        const sprite = new Image();
-        sprite.onload = () => {
-          this.whaleSprites[pose] = sprite;
-        };
-        sprite.onerror = () => {
-          delete this.whaleSprites[pose];
-        };
-        sprite.src = src;
-      });
-    }
-
     // Sistema de Niveles y Calibración en Vivo
     this.customTuning = this.loadPersistedTuning();
     this.currentLevel = 1;
@@ -361,8 +340,6 @@ class WhaleCanvasEngine extends BaseGameModule {
     this.distantBirds = [];
     this.sunGlints = [];
     this.confetti = [];
-    this.rigFrameCounter = 0;
-
     // Inicializar bandada lejana en el horizonte
     for (let i = 0; i < 5; i++) {
       this.distantBirds.push({
@@ -1141,7 +1118,14 @@ class WhaleCanvasEngine extends BaseGameModule {
       visualPhase: this.random() * Math.PI * 2,
       visualSpeed: 2.6 + this.random() * 0.9,
       impactPulse: 0,
-      bodyRoll: 0
+      bodyRoll: 0,
+      // Fases del rig visual. Son puramente expresivas: la trayectoria,
+      // duración e interacción clínica continúan usando los campos anteriores.
+      swimBob: 0,
+      tailKick: 0,
+      finWave: 0,
+      visualOffsetX: 0,
+      visualOffsetY: 0
     };
 
     this.whales.push(whale);
@@ -1171,6 +1155,11 @@ class WhaleCanvasEngine extends BaseGameModule {
       w.flipperPhase += dt * 4;
       w.visualPhase += dt * w.visualSpeed;
       w.impactPulse = Math.max(0, (w.impactPulse || 0) - dt * 3.6);
+      w.swimBob = Math.sin(w.visualPhase * 0.82) * (3.5 + w.z * 2.5);
+      w.tailKick = Math.sin(w.visualPhase * 1.45) * 0.18;
+      w.finWave = Math.sin(w.visualPhase * 1.12 + 0.8) * 0.16;
+      w.visualOffsetX = Math.sin(w.visualPhase * 0.55) * (3.5 * w.z);
+      w.visualOffsetY = 0;
 
       // 1. Momento exacto de retorno y salpicadura en el agua (p = 1.0)
       if (w.progress >= 1.0 && !w.returnedToWater) {
@@ -1223,6 +1212,8 @@ class WhaleCanvasEngine extends BaseGameModule {
         }
         // La progresión clínica permanece lineal; solo la trayectoria visual usa easing.
         const travelP = smoothStep01(p);
+        // La coordenada clínica sigue siendo determinista. La deriva visual
+        // se aplica al contexto de dibujo y no desplaza la hitbox.
         w.x = w.startX + (w.targetX - w.startX) * travelP;
 
         // Dinámica de altura según comportamiento:
@@ -1230,6 +1221,7 @@ class WhaleCanvasEngine extends BaseGameModule {
           // Salto pesado amplio a ras de agua (no alto como delfín)
           const jumpH = this.height * 0.18 * w.z;
           w.y = w.waterY - Math.sin(p * Math.PI) * jumpH;
+          w.visualOffsetY = w.swimBob * 0.35;
           w.angle = -0.42 + p * 0.84;
           w.bodyRoll = Math.sin(w.visualPhase) * 0.025 + (p - 0.5) * 0.05;
           if (p > 0.35 && !w.spoutDone) {
@@ -1240,11 +1232,13 @@ class WhaleCanvasEngine extends BaseGameModule {
           // Inmersión con coletazo: el cuerpo se sumerge y la cola sube
           const archH = 22 * w.z;
           w.y = w.waterY - Math.sin(p * Math.PI) * archH;
+          w.visualOffsetY = w.swimBob * 0.28;
           w.angle = p < 0.4 ? -0.15 : 0.35; // Se inclina hacia abajo
           w.bodyRoll = Math.sin(w.visualPhase) * 0.035;
         } else if (w.behavior === 'pectoral_slap') {
           // En superficie batiendo la aleta
           w.y = w.waterY - Math.sin(p * Math.PI) * (14 * w.z);
+          w.visualOffsetY = w.swimBob * 0.45;
           w.angle = 0.05;
           w.bodyRoll = Math.sin(w.visualPhase) * 0.045;
           // Salpicaduras rítmicas al golpear el agua
@@ -1254,6 +1248,7 @@ class WhaleCanvasEngine extends BaseGameModule {
         } else {
           // 'spout_logging': asomo tranquilo de lomo
           w.y = w.waterY - Math.sin(p * Math.PI) * (18 * w.z);
+          w.visualOffsetY = w.swimBob;
           w.angle = 0;
           w.bodyRoll = Math.sin(w.visualPhase) * 0.02;
           if (p > 0.25 && !w.spoutDone) {
@@ -1262,6 +1257,8 @@ class WhaleCanvasEngine extends BaseGameModule {
           }
         }
       } else {
+        w.visualOffsetX = 0;
+        w.visualOffsetY = 0;
         // --- FASE DE INMERSIÓN PROFUNDA (Desvanecerse en la profundidad) ---
         const subP = (p - 1.0) / 0.35; // 0.0 -> 1.0
         w.x = w.targetX + (w.facing * 75 * w.z) * subP;
@@ -2447,32 +2444,208 @@ class WhaleCanvasEngine extends BaseGameModule {
   // =========================================================================
   renderWhale(w) {
     this.renderMarineAnimalUnified(w, () => {
+      this.ctx.translate(w.visualOffsetX || 0, w.visualOffsetY || 0);
       this.ctx.scale(w.scale * w.facing, w.scale);
       this.ctx.rotate(w.angle + (w.bodyRoll || 0));
-
-      const poseSprite = this.whaleSprites[w.behavior] || this.whaleSprites.default;
-      if (poseSprite) {
-        const breathingScale = 1 + Math.sin(w.progress * Math.PI) * 0.035;
-        // El cuerpo/sprite conserva la cadencia completa; el detalle secundario
-        // se actualiza a 30 Hz para mantener margen en WebView Android.
-        const renderRig = ((this.rigFrameCounter++) & 1) === 0;
-        if (renderRig) this.renderWhaleRigBack(w);
-        this.ctx.scale(breathingScale, 1);
-        this.ctx.drawImage(poseSprite, -190, -126, 380, 253);
-        if (renderRig) this.renderWhaleRigFront(w);
-      } else if (w.behavior === 'fluke_dive') {
-        this.renderWhaleFlukeDive(w);
-      } else if (w.behavior === 'pectoral_slap') {
-        this.renderWhalePectoralSlap(w);
-      } else {
-        this.renderWhaleBody(w);
-      }
+      this.renderWhaleHero(w);
     });
   }
 
-  // Rig visual ligero: el PNG sigue aportando el acabado principal, mientras las
-  // piezas secundarias se mueven con fases propias para evitar el efecto de recorte
-  // rígido. No participa en coordenadas de interacción ni en telemetría.
+  // Ballena infantil de volumen claro, dibujada como un rig compacto en vez de
+  // una imagen rígida. El diseño toma la referencia azul del laboratorio:
+  // vientre luminoso, ojo amable, pliegues gulares y cola amplia.
+  renderWhaleHero(w) {
+    const phase = w.visualPhase || 0;
+    const breath = 1 + Math.sin(phase * 0.48) * 0.025;
+    const tailKick = w.tailKick || Math.sin(phase * 1.45) * 0.18;
+    const finWave = w.finWave || Math.sin(phase * 1.12 + 0.8) * 0.16;
+    const breachLift = w.behavior === 'breach' ? Math.sin(clamp01(w.progress) * Math.PI) : 0;
+    const flukeLift = w.behavior === 'fluke_dive' ? Math.sin(clamp01(w.progress) * Math.PI) : 0;
+    const slap = w.behavior === 'pectoral_slap' ? Math.sin(phase * 2.1) * 0.32 : 0;
+
+    this.ctx.save();
+    this.ctx.scale(breath, 1 - Math.abs(tailKick) * 0.045);
+
+    // Cola: se ancla primero para que el pedúnculo y el cuerpo la integren.
+    this.ctx.save();
+    this.ctx.translate(-132, 2 - flukeLift * 26);
+    this.ctx.rotate(tailKick + flukeLift * 0.16);
+    const tailGrad = this.ctx.createLinearGradient(-98, -44, 12, 40);
+    tailGrad.addColorStop(0, '#1a5fb4');
+    tailGrad.addColorStop(0.52, '#278dcc');
+    tailGrad.addColorStop(1, '#0b4d91');
+    this.ctx.fillStyle = tailGrad;
+    this.ctx.strokeStyle = '#083e7a';
+    this.ctx.lineWidth = 3;
+    this.ctx.beginPath();
+    this.ctx.moveTo(12, 0);
+    this.ctx.bezierCurveTo(-14, -28, -53, -57, -96, -48);
+    this.ctx.bezierCurveTo(-79, -23, -56, -7, -22, -2);
+    this.ctx.lineTo(-8, -7);
+    this.ctx.lineTo(2, -1);
+    this.ctx.bezierCurveTo(-34, 9, -70, 24, -96, 51);
+    this.ctx.bezierCurveTo(-49, 56, -17, 31, 12, 0);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+    this.ctx.strokeStyle = 'rgba(213, 239, 255, 0.7)';
+    this.ctx.lineWidth = 2;
+    this.ctx.beginPath();
+    this.ctx.moveTo(-13, -1);
+    this.ctx.bezierCurveTo(-40, -18, -65, -30, -83, -29);
+    this.ctx.moveTo(-13, 3);
+    this.ctx.bezierCurveTo(-39, 17, -64, 30, -82, 31);
+    this.ctx.stroke();
+    this.ctx.restore();
+
+    // Aleta trasera, con un desfase pequeño respecto a la cola.
+    this.ctx.save();
+    this.ctx.translate(-28, 18);
+    this.ctx.rotate(-0.28 + finWave * 0.42);
+    this.ctx.fillStyle = '#176eb3';
+    this.ctx.strokeStyle = '#083e7a';
+    this.ctx.lineWidth = 2.5;
+    this.ctx.beginPath();
+    this.ctx.moveTo(4, -4);
+    this.ctx.bezierCurveTo(-18, 23, -46, 65, -66, 91);
+    this.ctx.bezierCurveTo(-46, 86, -18, 44, 12, 8);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+    this.ctx.restore();
+
+    // Cuerpo dorsal: forma suave y azul saturado, legible sobre el océano.
+    const bodyGrad = this.ctx.createLinearGradient(-132, -58, 132, 62);
+    bodyGrad.addColorStop(0, '#1463aa');
+    bodyGrad.addColorStop(0.30, '#237fc2');
+    bodyGrad.addColorStop(0.68, '#46acd8');
+    bodyGrad.addColorStop(1, '#1e76ba');
+    this.ctx.fillStyle = bodyGrad;
+    this.ctx.strokeStyle = '#073f7f';
+    this.ctx.lineWidth = 3.5;
+    this.ctx.beginPath();
+    this.ctx.moveTo(143, -4);
+    this.ctx.bezierCurveTo(126, -35, 90, -52, 37, -53);
+    this.ctx.bezierCurveTo(-13, -55, -64, -41, -105, -20);
+    this.ctx.bezierCurveTo(-130, -10, -140, -1, -132, 7);
+    this.ctx.bezierCurveTo(-100, 34, -47, 53, 15, 49);
+    this.ctx.bezierCurveTo(78, 46, 123, 25, 146, 5);
+    this.ctx.bezierCurveTo(151, 1, 149, -1, 143, -4);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Volumen dorsal y manchas amigables inspiradas en la referencia.
+    const sheen = this.ctx.createLinearGradient(-88, -42, 91, 19);
+    sheen.addColorStop(0, 'rgba(156, 227, 250, 0.12)');
+    sheen.addColorStop(0.55, 'rgba(213, 246, 255, 0.52)');
+    sheen.addColorStop(1, 'rgba(213, 246, 255, 0)');
+    this.ctx.fillStyle = sheen;
+    this.ctx.beginPath();
+    this.ctx.ellipse(25, -27, 100, 19, -0.12, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.fillStyle = 'rgba(16, 84, 158, 0.46)';
+    [[-5, -33, 5], [18, -38, 3], [43, -31, 5], [66, -25, 3], [85, -18, 4], [102, -12, 3]].forEach(([x, y, r]) => {
+      this.ctx.beginPath();
+      this.ctx.ellipse(x, y, r, r * 0.55, -0.2, 0, Math.PI * 2);
+      this.ctx.fill();
+    });
+
+    // Vientre claro y sus pliegues: refuerzan la silueta de jorobada.
+    const bellyGrad = this.ctx.createLinearGradient(18, 2, 16, 55);
+    bellyGrad.addColorStop(0, '#f6fdff');
+    bellyGrad.addColorStop(0.62, '#c9e8fb');
+    bellyGrad.addColorStop(1, '#8cc5e7');
+    this.ctx.fillStyle = bellyGrad;
+    this.ctx.beginPath();
+    this.ctx.moveTo(139, 5);
+    this.ctx.bezierCurveTo(109, 25, 65, 43, 9, 43);
+    this.ctx.bezierCurveTo(-38, 42, -77, 28, -101, 12);
+    this.ctx.bezierCurveTo(-60, 19, -11, 23, 37, 19);
+    this.ctx.bezierCurveTo(84, 16, 120, 8, 139, 5);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.strokeStyle = 'rgba(47, 116, 164, 0.48)';
+    this.ctx.lineWidth = 1.35;
+    for (let g = 0; g < 10; g++) {
+      const x = 122 - g * 18;
+      this.ctx.beginPath();
+      this.ctx.moveTo(x, 11 + g * 0.7);
+      this.ctx.bezierCurveTo(x - 26, 28, x - 51, 33, x - 72, 23);
+      this.ctx.stroke();
+    }
+
+    // Aleta delantera: su arco y onda propia hacen visible el nado.
+    this.ctx.save();
+    this.ctx.translate(37, 15 - breachLift * 6);
+    this.ctx.rotate(0.48 + finWave * 0.72 + slap);
+    const finGrad = this.ctx.createLinearGradient(-5, 0, -66, 105);
+    finGrad.addColorStop(0, '#2a8fc9');
+    finGrad.addColorStop(0.38, '#e3f6ff');
+    finGrad.addColorStop(1, '#b5e1f8');
+    this.ctx.fillStyle = finGrad;
+    this.ctx.strokeStyle = '#0b528f';
+    this.ctx.lineWidth = 2.8;
+    this.ctx.beginPath();
+    this.ctx.moveTo(3, -2);
+    this.ctx.bezierCurveTo(-17, 33, -44, 76, -72, 108);
+    this.ctx.bezierCurveTo(-57, 107, -30, 72, -5, 24);
+    this.ctx.bezierCurveTo(4, 10, 10, 2, 3, -2);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+    this.ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let bump = 1; bump <= 5; bump++) {
+      this.ctx.beginPath();
+      this.ctx.arc(-bump * 12, bump * 18, 2.3, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
+    this.ctx.restore();
+
+    // Cara: ojo cálido, sonrisa ligera y respiraderos sin estética clínica.
+    this.ctx.fillStyle = '#0a4b89';
+    this.ctx.beginPath();
+    this.ctx.moveTo(-37, -45);
+    this.ctx.bezierCurveTo(-44, -63, -53, -68, -61, -67);
+    this.ctx.bezierCurveTo(-54, -56, -48, -48, -43, -39);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.fillStyle = '#083d72';
+    this.ctx.beginPath();
+    this.ctx.ellipse(97, -9, 8.1, 6.2, 0.08, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.fillStyle = '#ffffff';
+    this.ctx.beginPath();
+    this.ctx.arc(99.5, -11, 2.25, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.strokeStyle = 'rgba(6, 55, 104, 0.72)';
+    this.ctx.lineWidth = 2.1;
+    this.ctx.beginPath();
+    this.ctx.quadraticCurveTo(113, 8, 126, 5);
+    this.ctx.stroke();
+    this.ctx.fillStyle = '#073a6d';
+    this.ctx.beginPath();
+    this.ctx.ellipse(22, -50, 4, 1.8, -0.25, 0, Math.PI * 2);
+    this.ctx.ellipse(30, -49, 4, 1.8, -0.25, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // Arco de agua sólo en el salto: comunica peso y entrada, no añade actores.
+    if (w.behavior === 'breach' && breachLift > 0.08) {
+      this.ctx.save();
+      this.ctx.globalAlpha *= 0.34 + breachLift * 0.28;
+      this.ctx.strokeStyle = '#e4f8ff';
+      this.ctx.lineWidth = 3.2;
+      this.ctx.beginPath();
+      this.ctx.arc(-8, 72, 46 + breachLift * 18, Math.PI * 0.08, Math.PI * 0.92);
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
+    this.ctx.restore();
+  }
+
+  // Renderers anteriores conservados temporalmente como rollback hasta el gate
+  // visual humano. No se invocan ni cargan assets en runtime: renderWhaleHero
+  // es la unica ruta productiva de la ballena.
   renderWhaleRigBack(w) {
     const phase = w.visualPhase || 0;
     const swim = Math.sin(phase);

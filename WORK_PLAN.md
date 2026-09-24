@@ -662,6 +662,25 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - rAF tras optimización: 279 frames en 5.010 s, 55.69 FPS, mediana 16.7 ms, P95 33.4 ms, máximo 66.8 ms.
 - Aprobación estética final pendiente de Tommy; implementación, evidencia, build e instalación física completados.
 
+### Iteración vectorial posterior — 23-09-2026
+
+- Se reemplazó la dependencia visual de la pose PNG durante gameplay por un renderer Canvas 2D vectorial inspirado en `AI-ANIMATION-LAB/.../references/whale_style_ref.png`: silueta azul de volumen, vientre claro con pliegues, marcas, ojo, aletas y cola bilobulada.
+- El rig ahora calcula oscilación corporal, bob vertical, cola y aleta con fases desfasadas, más una deriva visual mínima y arco de agua para el salto. Duración, hitbox, scoring, telemetría y estaciones restantes no cambian.
+- Corrección Sol: `w.x`/`w.y` vuelven a representar exclusivamente la trayectoria clínica y el hit-testing; la deriva y el bob viven en `visualOffsetX/Y` y se aplican solo al contexto Canvas. Se eliminó la carga runtime de los tres PNG y el contador de rig inactivo; los renderers anteriores quedan temporalmente documentados como rollback sin invocación hasta el gate visual humano.
+- Validación reproducida tras la corrección: `npm.cmd test` 117/117 PASS (incluye regresión determinista de coordenadas clínicas), `npm.cmd run build` PASS (32 archivos, 1.68 MB) y `node --check app_estudiante/js/whale_canvas_engine.js` PASS. `npx.cmd cap sync android` había pasado antes de esta corrección web.
+- Auditoría de evidencia: las secuencias `tecno_api33_whale_animation_final_*` y `tecno_api33_whale_animation_sample_*` no muestran gameplay ni la ballena; contienen portada, perfil o selector de nivel. No son evidencia válida del renderer ni de movimiento.
+- Revisión Sol independiente: el riesgo de hit-testing quedó corregido, pero el gate estético permanece **NO APROBADO** hasta capturar una secuencia temporal real de gameplay y medir el renderer final en navegador o TECNO. Chromium no pudo arrancar dentro del sandbox (`spawn EPERM`) y Gradle requiere acceso elevado a su caché global antes de reinstalar en el TECNO conectado.
+
+### Evidencia visual real del renderer vectorial — 24-09-2026
+
+- Chromium real ejecutó la ruta productiva splash → perfil → narrativa → mapa → Ballenas y generó `artifacts/vertical-slice/whale-renderer-sequence-20260924/` con 7 frames temporales de 1280×800 separados 180 ms y `manifest.json`.
+- La secuencia muestra el renderer `renderWhaleHero`: volumen azul, vientre claro con pliegues, ojo, manchas, aleta y cola bilobulada; la posición y la silueta cambian de forma continua entre fases de superficie/inmersión.
+- La captura `artifacts/vertical-slice/ux_05_whale_game_1280x800.png` fue regenerada por E2E y ya muestra el renderer vectorial actual, no la pose PNG histórica. Evidencia previa `tecno_api33_whale_animation_final_*` permanece descartada por contener pantallas no-gameplay.
+- `npm.cmd run test:e2e` PASS con Chromium real: smoke responsive/offline e interacción clínica, estaciones 2–4 y rendimiento desktop estimado 59.5 FPS.
+- APK regenerado con `npx.cmd cap sync android` y `android\\gradlew.bat --offline --no-daemon assembleDebug` PASS desde `android/`; instalado en TECNO KJ6/API33 (`10892373C79572E7`) con `adb install -r` y proceso `ec.gob.neuroaventura.estudiante` vivo.
+- ADB generó seis capturas físicas temporales en `artifacts/android-device/tecno_api33_whale_sequence_20260924/`; la ruta splash → perfil → narrativa → mapa → nivel 1 → gameplay fue comprobada con taps ADB y la evidencia muestra el renderer vectorial actualizado en WebView Android.
+- Logcat acotado posterior al arranque sin `FATAL EXCEPTION` ni `AndroidRuntime`. Esta evidencia Android acredita instalación, arranque y gameplay visual de la estación 1; no sustituye una medición prolongada de rendimiento ni una matriz de dispositivos.
+
 ## Optimización de render Android — 21-09-2026
 
 - `getEffectiveCanvasDpr()` limita el DPR del canvas a 1.5 únicamente en Capacitor nativo; la web conserva el DPR reportado. No cambia gameplay, scoring ni telemetría.

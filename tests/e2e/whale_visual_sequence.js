@@ -1,0 +1,58 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createDevServer } from '../../scripts/dev_server.js';
+
+const ROOT_DIR = path.resolve(process.cwd());
+const OUT_DIR = path.join(ROOT_DIR, 'artifacts', 'vertical-slice', 'whale-renderer-sequence-20260924');
+const PORT = 8090;
+const BASE_URL = `http://127.0.0.1:${PORT}`;
+const chromePath = [
+  process.env.CHROME_PATH,
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
+].filter(Boolean).find((candidate) => fs.existsSync(candidate));
+if (!chromePath) throw new Error('No se encontró Chrome o Edge para la secuencia visual');
+
+fs.mkdirSync(OUT_DIR, { recursive: true });
+const server = createDevServer();
+await new Promise((resolve) => server.listen(PORT, '127.0.0.1', resolve));
+let browser;
+try {
+  const puppeteerModule = await import('puppeteer-core');
+  const puppeteer = puppeteerModule.default || puppeteerModule;
+  browser = await puppeteer.launch({ executablePath: chromePath, headless: true, args: ['--no-sandbox'] });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle0' });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.tap('#btnStartApp');
+  await page.waitForSelector('.avatar-card');
+  await page.tap('.avatar-card');
+  await page.waitForSelector('#btnNarrativeNext');
+  await page.tap('#btnNarrativeNext');
+  await page.waitForSelector('#station-1');
+  await page.tap('#station-1');
+  await page.waitForSelector('#whale-game-canvas');
+  await page.waitForFunction(() => document.getElementById('whale-game-canvas')?.width > 0);
+  await new Promise((resolve) => setTimeout(resolve, 2200));
+  const frames = [];
+  for (let i = 0; i < 7; i += 1) {
+    const name = `whale_${String(i).padStart(2, '0')}_${i * 180}ms.png`;
+    const output = path.join(OUT_DIR, name);
+    await page.screenshot({ path: output, fullPage: false });
+    frames.push({ name, bytes: fs.statSync(output).size });
+    await new Promise((resolve) => setTimeout(resolve, 180));
+  }
+  fs.writeFileSync(path.join(OUT_DIR, 'manifest.json'), `${JSON.stringify({
+    source: 'Chromium real, local production gameplay, station 1 Ballenas',
+    viewport: '1280x800',
+    renderer: 'app_estudiante/js/whale_canvas_engine.js::renderWhaleHero',
+    frames
+  }, null, 2)}\n`);
+  console.log(JSON.stringify({ output: OUT_DIR, frames }, null, 2));
+} finally {
+  if (browser) await browser.close();
+  await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+}
