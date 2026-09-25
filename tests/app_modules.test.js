@@ -83,6 +83,46 @@ test('A-112C: mapa usa progreso real y layout compacto con estaciones acotadas',
   assert.match(css, /#screen-map \.station-card[\s\S]*?min-width: 0/);
 });
 
+test('Estación 1: el Capitán Pelícano tiene asset propio y transición narrativa acotada', () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/css/student_app.css'), 'utf8');
+  const navigationSource = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/js/navigation.js'), 'utf8');
+  const pelicanAsset = path.join(ROOT_DIR, 'app_estudiante/assets/captain-pelican.svg');
+  const narrativeStart = html.indexOf('id="screen-narrative"');
+  const mapStart = html.indexOf('id="screen-map"');
+  const narrativeMarkup = html.slice(narrativeStart, mapStart);
+
+  assert.ok(fs.existsSync(pelicanAsset), 'El Capitán debe usar un SVG local reemplazable');
+  assert.match(fs.readFileSync(pelicanAsset, 'utf8'), /bolsa gular/i);
+  assert.ok(narrativeStart >= 0 && mapStart > narrativeStart, 'La narrativa debe estar delimitada antes del mapa');
+  assert.match(narrativeMarkup, /captain-pelican\.svg/);
+  assert.match(narrativeMarkup, /captain-pelican-stage/);
+  assert.doesNotMatch(narrativeMarkup, /🦆/u);
+  assert.match(css, /captain-perch/);
+  assert.match(css, /narrative-is-leaving/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.match(navigationSource, /leaveNarrativeForMap/);
+  assert.match(navigationSource, /NARRATIVE_FAREWELL_MS/);
+});
+
+test('Estación 2: la escucha integra exploración selvática sin revelar animales antes del recuerdo', () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/css/student_app.css'), 'utf8');
+  const coordinator = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/js/animals_game_coordinator.js'), 'utf8');
+
+  assert.match(html, /id="animalsExpeditionScene"/, 'la escucha debe presentar una escena de expedición');
+  assert.match(html, /jungle-lagoon/, 'el mundo debe dar contexto de laguna al delfín');
+  assert.match(html, /jungle-discovery-banner/, 'el descubrimiento debe ocurrir al entrar en recuerdo');
+  assert.match(css, /faunaReveal/, 'los animales deben aparecer escalonadamente durante el recuerdo');
+  assert.match(css, /jungle-foreground-vines/, 'la fauna debe conservar vegetación en primer plano');
+  assert.match(css, /\.jungle-explorer/, 'la escena debe tener un explorador animado');
+  assert.match(css, /\.animals-game-viewport\.is-retaining/, 'la retención debe producir una reacción visual');
+  assert.match(coordinator, /is-recalling/, 'el coordinador debe sincronizar la fase narrativa con RECALL');
+  assert.match(coordinator, /listenStage\.style\.display = 'flex'/, 'RECALL debe conservar la escena explorada');
+  assert.match(coordinator, /animal-world-choice/, 'las respuestas deben presentarse como actores del mundo');
+  assert.match(coordinator, /desde la vegetación/, 'la escucha no debe nombrar ni mostrar el animal antes del recuerdo');
+});
+
 test('A-117B: portal supervisor expone exportacion y borrado local protegidos', () => {
   const html = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/index.html'), 'utf8');
   const controller = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/js/calibration_controller.js'), 'utf8');

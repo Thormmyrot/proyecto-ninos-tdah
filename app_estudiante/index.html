@@ -91,12 +91,17 @@
     <div class="app-screen" id="screen-narrative">
       <div class="narrative-overlay"></div>
 
-      <div class="pelican-dialog-box">
-        <div class="pelican-avatar-box">
-          🦆
-        </div>
+      <div class="narrative-breeze" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
 
+      <figure class="captain-pelican-stage" aria-label="Capitán Pelícano, vigía del mirador">
+        <img src="assets/captain-pelican.svg" alt="Capitán Pelícano posado en el mirador" width="420" height="420">
+      </figure>
+
+      <div class="pelican-dialog-box">
         <div class="pelican-text-area">
+          <p class="pelican-speaker"><span aria-hidden="true">🪶</span> Capitán Pelícano</p>
           <h3 id="narrativeGreeting">¡Bienvenido a la Isla de la Plata, <span id="narrativeKidName">Explorador Ballena</span>!</h3>
           <p>
             Soy el <b>Capitán Pelícano</b>, vigía de las costas ecuatorianas. Hoy recorreremos los 4 biomas de la isla en un circuito guiado. Recuerda que no hay prisa y que equivocarse es parte de aprender. ¡Respira la brisa del mar y diviértete!
@@ -308,21 +313,41 @@
 
       <!-- Contenedor Principal del Minijuego -->
       <div class="animals-game-viewport">
+        <div class="jungle-ambient-layer" aria-hidden="true">
+          <div class="jungle-canopy jungle-canopy-far"></div>
+          <div class="jungle-depth jungle-depth-back"></div>
+          <div class="jungle-depth jungle-depth-middle"></div>
+          <div class="jungle-depth jungle-depth-front"></div>
+          <div class="jungle-canopy jungle-canopy-near"></div>
+          <div class="jungle-fireflies"><span></span><span></span><span></span><span></span></div>
+        </div>
         <!-- Fase 1: Escucha (Oculta las tarjetas de selección para no sesgar memoria) -->
         <div class="animals-stage-container listening-stage" id="animalsListeningStage">
-          <div class="listening-radar-box">
-            <div class="radar-pulse-ring ring-3"></div>
-            <div class="radar-pulse-ring ring-2"></div>
-            <div class="radar-pulse-ring ring-1"></div>
-            <div class="listening-icon-center" id="animalsListeningPulseIcon">🌿</div>
+          <div class="jungle-expedition-scene" id="animalsExpeditionScene" aria-label="Explorador recorriendo la selva">
+            <div class="jungle-path"></div>
+            <div class="jungle-lagoon" aria-hidden="true"></div>
+            <div class="jungle-foreground-vines" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="jungle-sound-source" aria-hidden="true">
+              <span class="sound-wave sound-wave-one"></span>
+              <span class="sound-wave sound-wave-two"></span>
+              <span class="sound-wave sound-wave-three"></span>
+              <span class="listening-icon-center" id="animalsListeningPulseIcon">👂</span>
+            </div>
+            <div class="jungle-explorer" id="animalsExplorer" aria-hidden="true">
+              <span class="jungle-sprite jungle-sprite-explorer"></span>
+            </div>
           </div>
-          <h2 class="font-fun animals-listening-title" id="animalsListeningHeading">¡Oídos atentos a la selva!</h2>
-          <div class="animals-listening-status" id="animalsListeningText">Preparando los cantos de los animales...</div>
-          <p class="animals-listening-hint">Escucha el orden en que canta cada animalito.</p>
+          <div class="animals-narrative-copy">
+            <p class="animals-scene-kicker">EXPEDICIÓN SELVÁTICA</p>
+            <h2 class="font-fun animals-listening-title" id="animalsListeningHeading">Camina y escucha la selva</h2>
+            <div class="animals-listening-status" id="animalsListeningText">Los sonidos llegan desde la vegetación...</div>
+            <p class="animals-listening-hint">Recuerda el orden: los animales se mostrarán cuando la exploración se detenga.</p>
+          </div>
         </div>
 
         <!-- Fase 2: Recuerdo y Selección Táctil Ordenada -->
         <div class="animals-stage-container recall-stage" id="animalsRecallStage" style="display: none;">
+          <div class="jungle-discovery-banner" aria-hidden="true"><span>🌿</span> ¡Mira quién se asoma entre las hojas! <span>🌿</span></div>
           <div class="recall-header-bar">
             <span class="recall-prompt font-fun">¿En qué orden cantaron?</span>
             <div class="recall-tools">

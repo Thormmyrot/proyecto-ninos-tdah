@@ -124,12 +124,23 @@ function handleStateChange(state, info) {
   const listenStage = document.getElementById('animalsListeningStage');
   const recallStage = document.getElementById('animalsRecallStage');
   const instructionEl = document.getElementById('hudAnimalsInstruction');
+  const viewport = document.querySelector('#screen-game-animals .animals-game-viewport');
+
+  if (viewport && viewport.classList) {
+    const setNarrativePhase = (className, enabled) => {
+      if (enabled) viewport.classList.add(className);
+      else viewport.classList.remove(className);
+    };
+    setNarrativePhase('is-listening', state === STATES.LISTENING);
+    setNarrativePhase('is-retaining', state === STATES.RETENTION);
+    setNarrativePhase('is-recalling', state === STATES.RECALL || state === STATES.FEEDBACK);
+  }
 
   if (state === STATES.LISTENING) {
     if (listenStage) listenStage.style.display = 'flex';
     if (recallStage) recallStage.style.display = 'none';
     if (instructionEl) {
-      instructionEl.innerHTML = '👂 <b>Misión:</b> ¡Escucha los cantos con atención!';
+      instructionEl.innerHTML = '👂 <b>Misión:</b> Camina con calma y escucha los sonidos de la selva.';
     }
     // Si nivel 3, activar distractor suave de viento ambiental
     if (animalsGame && animalsGame.levelConfig.environmentalDistractor && window.audioEngine) {
@@ -140,13 +151,16 @@ function handleStateChange(state, info) {
     if (recallStage) recallStage.style.display = 'none';
     const visualizerText = document.getElementById('animalsListeningText');
     if (visualizerText) {
-      visualizerText.textContent = '🧠 ¡Guarda los sonidos en tu memoria!';
+      visualizerText.textContent = 'El explorador se detiene: guarda los sonidos en tu memoria.';
     }
+    const heading = document.getElementById('animalsListeningHeading');
+    if (heading) heading.textContent = 'Algo se mueve entre las hojas...';
   } else if (state === STATES.RECALL) {
-    if (listenStage) listenStage.style.display = 'none';
+    // La escena no desaparece: el recuerdo sucede en el mismo claro que el niño exploró.
+    if (listenStage) listenStage.style.display = 'flex';
     if (recallStage) recallStage.style.display = 'flex';
     if (instructionEl) {
-      instructionEl.innerHTML = '👆 <b>Misión:</b> Toca los animales en el orden en que cantaron.';
+      instructionEl.innerHTML = '👆 <b>Misión:</b> Descubre y toca los animales en el orden en que cantaron.';
     }
     renderRecallInterface();
   } else if (state === STATES.FEEDBACK) {
@@ -157,7 +171,7 @@ function handleStateChange(state, info) {
 function handleListeningStep({ stepIndex, totalSteps, animalId, animal }) {
   const visualizerText = document.getElementById('animalsListeningText');
   if (visualizerText) {
-    visualizerText.textContent = `🔊 Cantando animal ${stepIndex + 1} de ${totalSteps}...`;
+    visualizerText.textContent = `🔊 Un canto llega desde la vegetación (${stepIndex + 1} de ${totalSteps})...`;
   }
 
   const iconPulse = document.getElementById('animalsListeningPulseIcon');
@@ -228,11 +242,11 @@ function renderRecallInterface() {
 
       const cardBtn = document.createElement('button');
       cardBtn.type = 'button';
-      cardBtn.className = 'animal-choice-card-btn';
+      cardBtn.className = 'animal-choice-card-btn animal-world-choice';
       cardBtn.setAttribute('data-animal', animalKey);
       cardBtn.setAttribute('aria-label', `Elegir ${anim.name}`);
       cardBtn.innerHTML = `
-        <span class="animal-card-emoji">${anim.emoji}</span>
+        <span class="animal-card-art jungle-sprite jungle-sprite-${animalKey}" aria-hidden="true"></span>
         <span class="animal-card-label">${anim.name}</span>
       `;
 

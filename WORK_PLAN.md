@@ -841,3 +841,95 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - La diferencia de escorzo frente a la referencia es una decisión estilística compatible con la vista lateral y no justifica otra corrección. Cuerpo, cabeza, vientre y pectoral continúan aprobados.
 - Gate visual de Ballenas cerrado. No continuar iterando esta anatomía salvo que aparezca una regresión verificable.
 - Siguiente etapa autorizada: corregir la identidad y la integración narrativa del Capitán Pelícano en Estación 1; después consolidar el commit coherente de Ballenas/audio y avanzar a la auditoría de Estación 2.
+
+### Gate de alcance Estación 1 — Capitán Pelícano — 24-09-2026
+
+- Auditoría visual confirmada en Chromium y Android: el personaje nombrado Capitán Pelícano se representa con el emoji de pato `U+1F986` dentro de un medallón; la escena funciona, pero el personaje no está integrado en el mirador y la transición al mapa es instantánea.
+- Alcance aprobado: asset SVG local original y reconocible como pelícano; presencia escénica posada en el mirador; entrada, reacción ambiental y despedida/transición breves; soporte responsive, safe areas y `prefers-reduced-motion`; preservar texto español, voz y objetivos táctiles.
+- Fuera de alcance: `whale_canvas_engine.js`, coordenadas y reglas clínicas, telemetría, catálogo de audio ya aprobado y estaciones 2–4.
+- La subtarea exacta se envió una vez por `agy_runner.py --json`. El runner no emitió JSON, salida ni cambios durante 60 segundos y se interrumpió sólo su proceso poseído. No se infiere éxito, cuota ni `FALLBACK_LUNA`, y no debe repetirse en bucle.
+- Siguiente ejecutor: Luna/Terra local debe implementar exactamente este alcance, añadir pruebas focales de contrato DOM/asset/transición y producir evidencia web y TECNO antes del nuevo gate Sol.
+
+### Implementación Terra — Capitán Pelícano — pendiente de gate físico Sol — 24-09-2026
+
+- Se sustituyó el pato `U+1F986` por `app_estudiante/assets/captain-pelican.svg`, un vector local original con pico largo, bolsa gular, patas palmeadas y silueta de vigía costero. El nombre del personaje permanece en la conversación y el SVG aporta la identificación visual principal.
+- La pantalla narrativa incorpora brisa ambiental, entrada y balanceo sutiles del personaje posado en el mirador, y una despedida de 420 ms antes de abrir el mapa. `prefers-reduced-motion` ya neutraliza estas animaciones mediante la política global existente. Se retiró un rótulo redundante que quedaba cubierto en viewport corto.
+- Cobertura focal: `tests/app_modules.test.js` verifica asset local, ausencia del pato dentro de `screen-narrative`, escena del capitán y contrato de transición; `tests/e2e/captain_pelican_narrative_capture.js` recorre splash → perfil → narrativa → mapa y comprueba asset, layout equivalente a TECNO y objetivo táctil.
+- Validación web: 119/119 `npm.cmd test`; build estático; Chromium real produjo `artifacts/vertical-slice/station1_captain_pelican_20260924/` con estado inicial, viewport TECNO CSS y despedida. En 1230×540 CSS, personaje y diálogo son visibles y el botón principal cumple 48 px.
+- Android: `npx cap sync android` y `assembleDebug --offline` PASS. `adb devices` y `adb reconnect` no detectaron el TECNO, por lo que instalación, interacción, captura física y logcat quedan pendientes y no se declaran como ejecutados.
+- Siguiente tarea exacta: cuando reaparezca el TECNO KJ6, instalar `android/app/build/outputs/apk/debug/app-debug.apk`, recorrer la narrativa real, capturar inicio/despedida/mapa y revisar logcat; después solicitar gate Sol y hacer el commit aislado de Estación 1.
+
+### Estación 2 — primera transición narrativa de selva — 24-09-2026
+
+- La fase de escucha deja de ser un radar aislado: ahora presenta una expedición con explorador en marcha, camino, copas de vegetación, fuego fatuo ambiental y ondas de sonido desde la maleza. No se revela el animal durante la escucha, para conservar el requisito de memoria auditiva.
+- La retención detiene y hace reaccionar al explorador; el recuerdo revela explícitamente el descubrimiento antes de las opciones táctiles. La asociación animal→sonido→respuesta, el modelo, telemetría y `audio_engine.js` se preservan sin cambios.
+- Cobertura añadida: contrato DOM/CSS/coordinador para escena, retención y descubrimiento. Tras adaptar la manipulación de clases al seam DOM, `npm.cmd test` pasó 120/120, `npm.cmd run build` y `git diff --check` pasaron.
+- La suite Chromium se inició fuera del sandbox y regeneró artefactos generales, incluido resultado de Estación 2, pero no produjo una captura especializada verificable de escucha→retención→recuerdo; este límite debe resolverse antes del gate visual. ADB sigue ausente, por lo que la validación TECNO de Estación 2 está pendiente.
+- Siguiente tarea: crear/ejecutar captura visual especializada de las tres fases en viewport TECNO, autocriticar composición y sólo entonces continuar con el pulido o con Estación 3.
+
+### Estación 2 — evidencia visual web y autocrítica — 24-09-2026
+
+- `tests/e2e/animals_narrative_capture.js` recorrió la ruta productiva hasta la Estación 2 y produjo `artifacts/vertical-slice/station2_jungle_narrative_20260924/01_listening_tecno_css.png`, `02_retention_tecno_css.png` y `03_recall_tecno_css.png` en 1230×540 CSS, DPR 2 y emulación touch.
+- Contratos visuales: escena y explorador visibles; opciones ocultas durante escucha; reacción y texto de retención activos; descubrimiento visible, escucha oculta y targets >=48 px al recordar. Una primera captura reveló recorte temporal de composición; se añadió aserción `scrollY === 0`, se recapturó y los tres frames finales quedan completos.
+- Autocrítica: la secuencia ya comunica exploración→sonido→pausa→descubrimiento→respuesta, evitando tarjetas durante escucha. El lenguaje visual sigue siendo vectorial/emoji ligero y requiere gate Sol y verificación TECNO antes de considerar la estación terminada; no se declara evidencia Android.
+- Siguiente tarea: gate visual Sol de Estación 2 sobre estos tres frames o, si el TECNO reaparece antes, instalar la APK y repetir navegación/capturas físicas.
+
+### Gate Sol de Estación 2 — RECHAZADO — 24-09-2026
+
+- Se acepta el progreso funcional/narrativo: las opciones permanecen ocultas durante escucha, existe transición escucha→retención→recuerdo, la reacción de retención es legible, los targets cumplen tamaño y la evidencia Chromium es reproducible.
+- El gate visual se rechaza porque la pantalla aún se percibe como ejercicio escolar con decoración. En escucha, el explorador es una cabeza emoji flotante con gorra dentro de un recuadro redondeado; no existe cuerpo, caminata legible ni integración espacial con el camino. La “selva” es un fondo verde con manchas y dos emojis vegetales, sin profundidad/parallax convincente.
+- El defecto más importante aparece en recuerdo: desaparece la escena y regresan tres tarjetas blancas rectangulares sobre una bandeja oscura. El texto anuncia animales entre las hojas, pero visualmente no emergen de vegetación ni reaccionan; por tanto la promesa narrativa no se cumple.
+- Corrección exacta: conservar modelo, telemetría, audio y estados ya aprobados; reemplazar la cabeza flotante por un explorador de cuerpo completo reconocible; convertir el recuadro en un tramo de selva que ocupe la escena; añadir al menos tres planos de profundidad con desplazamiento ambiental; durante recuerdo mantener el entorno y presentar animales integrados entre vegetación, usando controles táctiles transparentes o placas mínimas en vez de tarjetas blancas dominantes.
+- Coherencia animal: sustituir iconos equívocos —especialmente el piquero representado como pato— por arte local reconocible y estilísticamente consistente. Usar las referencias disponibles del workspace para delfín/piquero y mantener asociación animal↔sonido↔respuesta.
+- Evidencia requerida: tres frames corregidos en el mismo viewport más una secuencia temporal corta que demuestre caminata, pausa/reacción y aparición de animales. No iniciar Estación 3 ni hacer commit de Estación 2 hasta el nuevo gate.
+
+### Estación 2 — corrección visual Terra — lista para nuevo gate Sol — 24-09-2026
+
+- Se sustituyó el explorador emoji por el asset local `app_estudiante/assets/jungle-expedition-sprites.png`: un explorador de cuerpo completo en marcha y fauna consistente. El piquero tiene pico largo y patas palmeadas azules legibles; ya no usa el icono de pato.
+- El tramo de escucha dejó de estar enmarcado: usa planos de selva de fondo, medio y primer plano con parallax, camino y personaje en el espacio. El mismo entorno queda visible en recuerdo; los animales se presentan como controles circulares de vegetación, sin tarjetas blancas dominantes.
+- Se conservaron sin cambios `animals_game_model.js`, sonidos, telemetría, secuencias, estados, catálogo de audio, Ballenas y Estaciones 3/4. `tests/e2e/animals_narrative_capture.js` añade tres frames temporales de caminata.
+- Validación local: `node --check app_estudiante/js/animals_game_coordinator.js`, `npm.cmd test` 120/120, `npm.cmd run build`, `git diff --check` y captura Chromium real PASS. Evidencia: `artifacts/vertical-slice/station2_jungle_narrative_20260924/`.
+- Pendiente: nuevo gate Sol sobre los tres frames corregidos y `motion_walk_00..02.png`; ADB/TECNO continúa como validación física pendiente. No hacer commit ni comenzar Estación 3 antes del gate.
+
+### Segundo gate Sol de Estación 2 — RECHAZADO — 24-09-2026
+
+- Se acepta la mejora sustancial: el explorador ya tiene cuerpo completo, el piquero es reconocible, desaparecieron las tarjetas blancas y las tres capas ambientales producen movimiento real. La mecánica cognitiva y sus pruebas permanecen intactas.
+- El gate sigue rechazado por continuidad narrativa. Al entrar en `RECALL`, el coordinador oculta por completo `animalsListeningStage`; con ello desaparecen explorador, sendero y fuente del sonido. Sólo queda el fondo abstracto y una bandeja oscura de selección. No se ve que los animales salgan del lugar que el jugador estaba observando.
+- Los animales todavía están encerrados en círculos con borde dentro de un panel horizontal. Es una presentación más cuidada, pero sigue leyendo como selector de respuestas superpuesto, no como fauna descubierta en el mundo. La ruta marrón también se percibe como una línea gruesa que cruza la composición, no como un sendero con volumen.
+- La secuencia `motion_walk_00..02.png` contiene frames diferentes y demuestra movimiento durante escucha, pero no demuestra la transición requerida completa: caminar → detenerse/reaccionar → aparición escalonada de animales. El frame de recuerdo es una captura separada posterior.
+- Falta evidencia del caso móvil más exigente: nivel 2/3 con cinco opciones y cuatro casillas. El gate no puede asumir que la composición de tres animales del nivel 1 escala sin solapamiento o pérdida de área táctil.
+- Corrección acotada requerida: mantener visible la escena base durante `RECALL`; convertir las opciones en actores ubicados entre capas de vegetación o junto a un borde de laguna para que el delfín tenga contexto; usar hit areas transparentes o halos mínimos, sin bandeja dominante ni círculos uniformes; dar al explorador una reacción visible; y animar la aparición escalonada mediante la clase de fase.
+- Nueva evidencia: una secuencia temporal continua con timestamps/estado que incluya caminata, pausa y aparición; capturas de recuerdo en nivel 1 y nivel 3 (cinco animales/cuatro casillas) en 1230×540; luego gate Sol. No comenzar Estación 3 ni hacer commit de Estación 2 todavía.
+
+### Estación 2 — tercera corrección Terra — lista para gate Sol — 24-09-2026
+
+- `RECALL` conserva ahora el mismo claro de exploración: sendero con perspectiva, laguna y vegetación permanecen detrás de la mecánica. El explorador se aparta al borde y reacciona, en vez de desaparecer junto con el contexto narrativo.
+- Las opciones usan fauna ilustrada con hit areas transparentes y halos mínimos, reveladas escalonadamente (`faunaReveal`) entre el follaje y junto a la laguna. Se eliminó la bandeja dominante y el patrón de círculos uniformes, manteniendo intactos modelo, telemetría, secuencias y audio.
+- La captura Chromium productiva genera una secuencia temporal continua `01_walking.png` → `02_reacting.png` → `03_fauna_reveal.png`, además de recuerdo nivel 1 y `04_recall_level3_tecno_css.png` (cinco animales/cuatro casillas) en 1230×540 CSS con touch emulado.
+- Validación de esta iteración: `node --check` del coordinador y capturador, `npm.cmd test` 120/120, E2E Chromium especializado, `npm.cmd run build` y `git diff --check`: PASS. `adb devices` no detecta el TECNO, por lo que no existe validación física declarada.
+- Autocrítica: la composición ya comunica lugar, pausa, descubrimiento y respuesta dentro del mismo mundo; el selector sigue intencionalmente legible para la tarea cognitiva. Requiere gate Sol independiente antes de commit o de iniciar Estación 3.
+
+### Tercer gate Sol de Estación 2 — RECHAZADO — 24-09-2026
+
+- Se aprueban la continuidad del claro durante `RECALL`, el sendero con volumen, la laguna, la fauna reconocible, la eliminación de la bandeja dominante y el escalado de cinco animales/cuatro casillas. Modelo cognitivo, telemetría, audio y targets táctiles permanecen correctos.
+- El frame `02_reacting.png` no muestra al explorador: el capturador declara `reacts: true` comprobando únicamente la clase `is-retaining`, no la presencia visual del personaje. Por tanto la evidencia no demuestra la pausa/reacción narrativa requerida.
+- En los recalls el explorador queda cortado por el borde izquierdo, mostrando sólo una fracción del cuerpo. Es legible como artefacto de layout y debilita la continuidad del personaje.
+- `03_fauna_reveal.png` y `03_recall_tecno_css.png` tienen el mismo SHA-256. La evidencia confirma el estado final, pero no demuestra la aparición escalonada: falta al menos un frame intermedio donde se vea una cantidad parcial de animales y timestamps/estado en el manifiesto.
+- Corrección acotada: mantener visible y completo al explorador durante retención y recuerdo; fortalecer el capturador para verificar rectángulo dentro del viewport y estilo visible; capturar reacción real y dos instantes de `faunaReveal` (parcial/final) con tiempo y estado. No modificar modelo, audio, fauna, sendero, laguna, Ballenas ni Estaciones 3/4.
+- No hacer commit ni iniciar Estación 3 hasta repetir este gate con la evidencia corregida.
+
+### Estación 2 — cuarta corrección Terra — lista para gate Sol — 24-09-2026
+
+- El explorador recibe reglas explícitas de presencia durante `RETENTION` y `RECALL`: queda íntegro dentro del viewport, por delante del claro y con reacción visible al detenerse. Se eliminó el recorte lateral sin reabrir la mecánica ni el arte de fauna.
+- El capturador ahora verifica rectángulo completo, `display`, `visibility` y opacidad del explorador en pausa y recuerdo. Congela el frame antes de escribir cada PNG para evitar carreras de animación: `03_fauna_partial.png` y `04_fauna_final.png` tienen hashes distintos, estados `RECALL`, `scrollY: 0` y conteos 1/3 en el manifiesto; `05_recall_level3_tecno_css.png` mantiene cinco opciones/cuatro casillas.
+- Validación: `node --check` del coordinador/capturador, `npm.cmd test` 120/120, capturador Chromium real, `npm.cmd run build` y `git diff --check`: PASS. `adb devices` sigue sin TECNO, por lo que no se declara evidencia física.
+- Autocrítica: la pausa ya conserva personaje, contexto y motivo narrativo antes del descubrimiento; la aparición de fauna está demostrada por dos estados distintos y medibles. Pendiente: cuarto gate Sol; no commit ni Estación 3.
+
+### Cuarto gate Sol de Estación 2 — APROBADO (web) — 24-09-2026
+
+- Sol inspeccionó el diff, el capturador, el manifiesto y los cinco frames actuales. El explorador permanece completo y visible en escucha, retención y recuerdo; la pausa/reacción ya está demostrada visualmente y no sólo inferida por una clase.
+- La secuencia de descubrimiento queda probada con dos estados reales y distintos: `03_fauna_partial.png` registra `RECALL`, `scrollY: 0` y un animal visible; `04_fauna_final.png` registra el mismo estado y tres animales visibles. Sus SHA-256 son distintos (`759EE0EB...` y `66185A0D...`).
+- `05_recall_level3_tecno_css.png` conserva dentro del viewport cinco opciones, cuatro casillas y objetivos táctiles válidos. La escena, el sendero, la laguna y el personaje continúan detrás de la tarea cognitiva sin volver a una bandeja de tarjetas.
+- Gate narrativo/visual web aprobado. Se preservaron modelo cognitivo, telemetría, asociaciones animal-sonido-respuesta y arquitectura de audio. `git diff --check` permanece limpio; las validaciones de la corrección fueron 120/120 tests, E2E Chromium especializado y build estático.
+- Límite explícito: emulación táctil Chromium no equivale a evidencia del TECNO KJ6. La instalación, interacción, captura y logcat físicos siguen pendientes porque ADB no detecta el dispositivo; esta ausencia no bloquea la auditoría independiente de Estación 3.
+- Siguiente tarea exacta: Terra debe aislar y crear un commit coherente para la narrativa web aprobada (Capitán Pelícano y Estación 2, sin artefactos ajenos), y luego iniciar únicamente la auditoría visual/responsive de Estación 3 antes de rediseñarla. Mantener pendiente el gate físico de Estaciones 1/2 para cuando reaparezca el TECNO.

@@ -1,0 +1,19 @@
+{
+  "source": "Chromium real, ruta productiva splash → perfil → narrativa → mapa",
+  "viewport": "1280x800",
+  "checks": {
+    "assetLoaded": true,
+    "duckInNarrative": false,
+    "narrativeActive": true,
+    "mobileLayout": {
+      "stageVisible": true,
+      "dialogVisible": true,
+      "nextTouchTarget": true
+    }
+  },
+  "evidence": [
+    "narrative_ready_1280x800.png",
+    "narrative_ready_tecno_landscape_css.png",
+    "narrative_farewell_1280x800.png"
+  ]
+}

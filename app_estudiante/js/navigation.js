@@ -5,6 +5,24 @@
  */
 
 const screenChangeListeners = [];
+const NARRATIVE_FAREWELL_MS = 420;
+
+function leaveNarrativeForMap() {
+  const narrative = document.getElementById('screen-narrative');
+  const nextButton = document.getElementById('btnNarrativeNext');
+  if (!narrative || narrative.dataset.leaving === 'true') return;
+
+  narrative.dataset.leaving = 'true';
+  narrative.classList.add('narrative-is-leaving');
+  if (nextButton) nextButton.disabled = true;
+
+  window.setTimeout(() => {
+    narrative.classList.remove('narrative-is-leaving');
+    delete narrative.dataset.leaving;
+    if (nextButton) nextButton.disabled = false;
+    showScreen('screen-map');
+  }, NARRATIVE_FAREWELL_MS);
+}
 
 /**
  * Registra un callback para cambios de pantalla (utilizado por el coordinador del juego).
@@ -73,7 +91,7 @@ export function initScreenNavigation() {
   const btnNarrativeNext = document.getElementById('btnNarrativeNext');
   if (btnNarrativeNext) {
     btnNarrativeNext.addEventListener('click', () => {
-      showScreen('screen-map');
+      leaveNarrativeForMap();
     });
   }
 

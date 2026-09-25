@@ -1,0 +1,60 @@
+{
+  "source": "Chromium real; ruta splash → perfil → narrativa → mapa → Estación 2",
+  "viewport": "1230x540 CSS, DPR 2, mobile/touch emulation",
+  "checks": {
+    "listening": {
+      "sceneVisible": true,
+      "explorerVisible": true,
+      "choicesHidden": true
+    },
+    "retaining": {
+      "reacts": true,
+      "headline": "Algo se mueve entre las hojas...",
+      "scrollY": 0,
+      "explorer": {
+        "fullyInsideViewport": true,
+        "visible": true
+      }
+    },
+    "recall": {
+      "discoveryVisible": true,
+      "choiceTarget": true,
+      "sceneVisible": true,
+      "explorerVisible": true
+    }
+  },
+  "evidence": [
+    "01_listening_tecno_css.png",
+    "02_retention_tecno_css.png",
+    "03_fauna_partial.png",
+    "04_fauna_final.png",
+    "05_recall_level3_tecno_css.png"
+  ],
+  "temporalSequence": [
+    "01_walking.png",
+    "02_reacting.png",
+    {
+      "file": "03_fauna_partial.png",
+      "state": "RECALL",
+      "capturedAtMs": 6084,
+      "scrollY": 0,
+      "visibleFauna": 1
+    },
+    {
+      "file": "04_fauna_final.png",
+      "state": "RECALL",
+      "capturedAtMs": 7552,
+      "scrollY": 0,
+      "visibleFauna": 3
+    }
+  ],
+  "levelThreeRecall": {
+    "choices": 5,
+    "slots": 4,
+    "allTargetsVisible": true,
+    "allSlotsVisible": true
+  },
+  "limits": [
+    "Evidencia web Chromium; no sustituye validación física TECNO."
+  ]
+}
