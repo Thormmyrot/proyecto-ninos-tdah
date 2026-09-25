@@ -1040,3 +1040,9 @@ Terra debe crear un commit acotado de la segunda pasada de Estación 4 con códi
 ## Siguiente tarea exacta
 
 Terra debe consolidar esta documentación en un commit pequeño, separado del cambio de Estación 4. Después puede realizar una revisión de rendimiento/móvil final o cerrar el modo nocturno si no surge una debilidad concreta y verificable.
+
+### Cierre de alcance nocturno — 25-09-2026
+
+- Con el commit `59fbdbf`, la revisión transversal y el circuito productivo completo PASS, las cuatro estaciones recibieron el trabajo sustancial previsto y la arquitectura de audio/música queda desacoplada y configurable.
+- No se autoriza una nueva reconstrucción sin una debilidad concreta. El único backlog opcional es sustituir el atlas de fauna de Estación 4 por variantes individuales o una hoja con sangría segura para eliminar residuos gráficos menores.
+- Estado final del objetivo nocturno: COMPLETE. Preservar los artefactos genéricos/históricos no relacionados que continúan fuera de los commits de etapa.

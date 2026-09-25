@@ -1,4 +1,4 @@
-STATUS: RUNNING
+STATUS: COMPLETE
 
 # Modo nocturno autÃ³nomo â€” 2026-09-24
 
@@ -366,3 +366,15 @@ Sol debe revisar el diff y la evidencia de Estación 4. Si aprueba esta primera 
 - Validación de integración: `npm.cmd run test:e2e:circuit` PASS mediante UI productiva completa 1→2→3→4. No se generaron cambios de producto durante la auditoría.
 - Backlog no bloqueante: pequeños residuos de recorte del atlas de fauna de Estación 4; no afectan interacción, reconocimiento ni validación móvil. Resolver sólo con un asset de reemplazo seguro, no con edición manual del sprite actual.
 - Siguiente tarea exacta: commit documental breve de esta revisión y decisión de cierre nocturno o de un último gate móvil/rendimiento si existe evidencia nueva. `STATUS: RUNNING`.
+
+## Cierre nocturno — 25-09-2026
+
+- Ballenas: mejora profunda conservada; Capitán Pelícano corregido como personaje coherente, con continuidad narrativa validada.
+- Audio: catálogo central por estación con voz, efectos y música reemplazable; navegación sincroniza inicio/parada por pantalla.
+- Estación 2: experiencia de exploración selvática aprobada, con caminata, escucha, reacción, descubrimiento y recuerdo preservando la asociación sonido→animal→orden.
+- Estación 3: experiencia de conducción 2.5D aprobada con ambulancia, carretera, señales, controles grandes y respuesta GO/STOP; validada en TECNO.
+- Estación 4: Santuario aprobado tras segunda pasada con fauna integrada, plan→cuidado→alarma, transición visible, evidencia web y TECNO; commit `59fbdbf`.
+- Integración: circuito UI productivo 1→2→3→4 PASS; pruebas unitarias 122/122, build estático, E2E especializados, sync/Gradle/APK/TECNO según cada etapa y `git diff --check` sin errores en los cambios confirmados.
+- Commits de esta fase: `d90e17d`, `3497eea`, `ea12661`, `bd7c29a`, `59fbdbf`, `20e42c8`.
+- Limitación no bloqueante: atlas de fauna de Estación 4 presenta pequeños residuos de recorte. No afecta reconocimiento, interacción ni Android; reemplazar sólo mediante asset individual o atlas con sangría segura si se retoma pulido visual.
+- No queda trabajo sustancial razonable dentro del alcance nocturno. Los artefactos históricos/genéricos no relacionados del worktree se preservan sin modificar. `STATUS: COMPLETE`.
