@@ -299,6 +299,17 @@ Luna/Terra local debe implementar únicamente la primera corrección narrativa/v
 - Limitaciones: no hay evidencia TECNO de esta iteración; Chromium touch no sustituye Android físico. Las siluetas actuales son una primera capa visual y requieren crítica Sol antes de declarar cierre.
 - Checkpoint creado: `ea12661` (`feat(aquarium): integra santuario narrativo`).
 
+## Estación 4 — validación TECNO KJ6/API33 — 2026-09-25
+
+- APK actual sincronizada, compilada desde `android/` e instalada. Se recorrió splash → perfil → narrativa → mapa → Estación 4 por WebView físico; el desbloqueo de estaciones fue sólo el seam de aislamiento y la interacción herramienta→especie fue DOM productivo.
+- Evidencia física: `artifacts/android-device/station4_aquarium_narrative_20260925/01_preview_device.png`, `02_care_feedback_device.png`, `03_alarm_device.png`, `03_phase4_device.png` y `manifest.json`.
+- El viewport WebView 800×600 mantiene fase 4 con seis especies, cinco herramientas y todos los targets >=48 px dentro de pantalla. Alarma, nuevas órdenes y actor objetivo son visibles; el feedback de cuidado queda localizado.
+- `cap sync`, Gradle offline desde `android/`, `adb install -r` y logcat sin `FATAL EXCEPTION`/AndroidRuntime de la app: PASS. Las muestras BufferQueue durante depuración no se presentan como medición de rendimiento.
+
+## Siguiente tarea exacta
+
+Sol debe hacer el gate visual/técnico final de Estación 4 sobre el diff y la evidencia web/física actual. No implementar una segunda pasada sin una observación concreta de ese gate; después realizar revisión transversal de coherencia de las cuatro estaciones.
+
 ## Siguiente tarea exacta
 
 Sol debe revisar el diff y la evidencia de Estación 4. Si aprueba esta primera pasada, crear el commit aislado; si identifica una debilidad visual concreta, aplicar sólo esa corrección y repetir captura. Después validar TECNO cuando ADB esté disponible.

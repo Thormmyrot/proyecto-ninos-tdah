@@ -1,0 +1,20 @@
+{
+  "device": "TECNO KJ6 Android 13/API 33; WebView remoto",
+  "route": "splash -> perfil -> narrativa -> mapa -> Estación 4",
+  "testSeam": "unlockAllStations para aislar el viewport; interacción herramienta/especie usa DOM productivo",
+  "evidence": {
+    "state": "PREVIEW_ORDERS",
+    "species": 6,
+    "tools": 5,
+    "viewport": {
+      "width": 800,
+      "height": 600
+    },
+    "targetsInsideViewport": true,
+    "alarm": {
+      "state": "ALARM_UPDATE",
+      "bannerVisible": true,
+      "worldAlarm": true
+    }
+  }
+}

@@ -973,3 +973,12 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - Autocrítica: la lectura ya es santuario vivo y la acción cambia el mundo, pero las criaturas siguen usando siluetas estilizadas de emoji/DOM y no hay validación TECNO de esta iteración. No se declara cierre.
 - Siguiente tarea: revisar el diff como Sol, validar safe areas en TECNO si ADB reaparece y decidir si hace falta una segunda pasada visual antes del commit definitivo.
 - Checkpoint creado: `ea12661` (`feat(aquarium): integra santuario narrativo`). La primera pasada queda comprometida; no equivale al cierre artístico final ni al gate Android.
+
+### Estación 4 — validación TECNO KJ6/API33 — 25-09-2026
+
+- Tras `cap sync`, `assembleDebug --offline` ejecutado desde `android/` e instalación `adb -r`, se validó la APK actual en el WebView físico del TECNO KJ6.
+- Ruta física: splash → perfil → narrativa → mapa → Estación 4. El desbloqueo de estaciones se aplicó únicamente como seam de prueba para aislar el viewport; la selección herramienta→especie y la navegación restante usan DOM productivo.
+- Evidencia: `artifacts/android-device/station4_aquarium_narrative_20260925/01_preview_device.png`, `02_care_feedback_device.png`, `03_alarm_device.png` y `03_phase4_device.png`. La fase 4 declara seis especies, cinco herramientas, objetivos >=48 px y todos dentro del viewport WebView 800×600.
+- La alarma física actualiza banner, órdenes y actor objetivo; el feedback de cuidado es visible y localizado. `logcat` posterior no contiene `FATAL EXCEPTION` ni AndroidRuntime atribuible a la app.
+- Nota de rigor: las muestras BufferQueue bajo depuración WebView no son una medición de FPS/rendimiento. Este run valida layout, interacción y ausencia de crash, no rendimiento prolongado.
+- Siguiente tarea: gate Sol de Estación 4 sobre evidencia web/física y diff; no iniciar una segunda pasada salvo observación visual concreta.
