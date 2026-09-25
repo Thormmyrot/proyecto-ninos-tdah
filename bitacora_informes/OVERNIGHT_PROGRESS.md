@@ -289,3 +289,15 @@ Crear el commit acotado de Estación 3 incluyendo sólo código, pruebas, captur
 ## Siguiente tarea exacta
 
 Luna/Terra local debe implementar únicamente la primera corrección narrativa/visual de Estación 4 según el alcance Sol anterior, sin tocar `aquarium_game_model.js`, telemetría, audio ni otras estaciones. Después ejecutar pruebas/build/diff-check y producir evidencia web especializada antes de un nuevo gate Sol.
+
+## Estación 4 — primera implementación narrativa local — 2026-09-25
+
+- Trabajo realizado: el Acuario ahora se presenta como santuario submarino con corrientes, luz, burbujas, arrecife, vegetación y contexto de cuidado antes de la visita del Capitán. La fauna sigue siendo interactiva y conserva targets táctiles.
+- Reacción de mundo: herramienta seleccionada, alarma y feedback de cuidado sincronizan clases visuales; la especie atendida pulsa o expresa error localizado sin cambiar clasificación ni telemetría.
+- Evidencia Chromium real: `artifacts/vertical-slice/station4_aquarium_narrative_20260925/01_preview_orders.png`, `02_executing_orders.png`, `03_care_feedback.png`, `04_alarm_update.png`, `05_phase4_preview.png` y `manifest.json`. Se comprobaron estados PREVIEW, EXECUTING, FEEDBACK, ALARM y fase 4 con seis especies/cinco herramientas.
+- Validaciones: E2E especializado PASS, `npm.cmd test` 122/122, `node --check`, `npm.cmd run build` y `git diff --check` PASS.
+- Limitaciones: no hay evidencia TECNO de esta iteración; Chromium touch no sustituye Android físico. Las siluetas actuales son una primera capa visual y requieren crítica Sol antes de declarar cierre.
+
+## Siguiente tarea exacta
+
+Sol debe revisar el diff y la evidencia de Estación 4. Si aprueba esta primera pasada, crear el commit aislado; si identifica una debilidad visual concreta, aplicar sólo esa corrección y repetir captura. Después validar TECNO cuando ADB esté disponible.

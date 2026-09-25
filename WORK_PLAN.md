@@ -963,3 +963,12 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - Fuera de alcance: `aquarium_game_model.js`, reglas de cuatro fases, métricas, telemetría, audio catalog, Ballenas y Estaciones 1–3. No crear framework, 3D ni historia extensa.
 - Evidencia requerida: capturas 1230×540 de PREVIEW, EXECUTING, FEEDBACK y ALARM; secuencia temporal breve de una acción de cuidado; nivel/fase exigente con seis especies y cinco herramientas dentro del viewport; después crítica Sol y TECNO.
 - La delegación única mediante `agy_runner.py --json` no emitió JSON ni cambios tras 90 s y se interrumpió sólo su proceso poseído. No se infiere éxito, cuota ni `FALLBACK_LUNA`. La subtarea queda preparada para Luna/Terra local, sin reintentar el runner en bucle.
+
+### Estación 4 — primera implementación narrativa local — 25-09-2026
+
+- Por indisponibilidad observable del runner, Luna ejecutó el alcance autorizado sin tocar el modelo: el viewport ahora contiene corrientes de agua, luz, burbujas, arrecife, vegetación y contexto de santuario; la fauna permanece como control táctil integrado.
+- El coordinador sincroniza herramienta seleccionada, estado de alarma y reacción localizada (`care-success`/`care-mistake`) en la especie atendida. `aquarium_game_model.js`, telemetría, audio y reglas permanecen intactos.
+- Evidencia Chromium real: `artifacts/vertical-slice/station4_aquarium_narrative_20260925/` contiene PREVIEW, EXECUTING, FEEDBACK, ALARM y fase 4. La fase 4 muestra seis especies y cinco herramientas dentro de 1230×540 CSS.
+- Validación: captura E2E especializada PASS, `npm.cmd test` 122/122, `node --check`, `npm.cmd run build` (34 archivos, 3.04 MB) y `git diff --check` PASS.
+- Autocrítica: la lectura ya es santuario vivo y la acción cambia el mundo, pero las criaturas siguen usando siluetas estilizadas de emoji/DOM y no hay validación TECNO de esta iteración. No se declara cierre.
+- Siguiente tarea: revisar el diff como Sol, validar safe areas en TECNO si ADB reaparece y decidir si hace falta una segunda pasada visual antes del commit definitivo.

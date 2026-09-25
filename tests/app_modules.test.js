@@ -140,6 +140,22 @@ test('Estación 3: la Ruta de Rescate presenta vehículo, carretera y controles 
   assert.match(coordinator, /is-stop-signal/, 'STOP debe cambiar visualmente el mundo sin alterar el modelo clínico');
 });
 
+test('Estación 4: el Acuario ocurre dentro de un santuario vivo y reacciona a cuidado/alarma', () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/css/student_app.css'), 'utf8');
+  const coordinator = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/js/aquarium_game_coordinator.js'), 'utf8');
+
+  assert.match(html, /aquarium-world-header/, 'el acuario debe comunicar un contexto de santuario');
+  assert.match(html, /aquarium-reef-silhouette/, 'el entorno debe contener arrecife y profundidad');
+  assert.match(css, /aquarium-game-viewport::before/, 'el agua debe tener movimiento ambiental');
+  assert.match(css, /aquarium-species-card\.care-success/, 'la especie debe reaccionar al cuidado correcto');
+  assert.match(css, /aquarium-game-viewport\.alarm-active/, 'la alarma debe alterar visualmente el mundo');
+  assert.match(css, /prefers-reduced-motion/, 'la animación debe respetar accesibilidad');
+  assert.match(coordinator, /selectedTool/, 'la herramienta seleccionada debe tener estado visual de mundo');
+  assert.match(coordinator, /care-success/, 'el coordinador debe localizar la reacción en la especie atendida');
+  assert.match(coordinator, /alarm-active/, 'el coordinador debe sincronizar la alarma con el entorno');
+});
+
 test('A-117B: portal supervisor expone exportacion y borrado local protegidos', () => {
   const html = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/index.html'), 'utf8');
   const controller = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/js/calibration_controller.js'), 'utf8');

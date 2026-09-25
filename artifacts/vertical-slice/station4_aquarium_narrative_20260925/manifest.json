@@ -1,0 +1,29 @@
+{
+  "source": "Chromium real; ruta productiva hasta Estación 4",
+  "viewport": "1230x540 CSS, DPR 2, mobile/touch emulation",
+  "evidence": {
+    "preview": {
+      "state": "PREVIEW_ORDERS",
+      "species": 2,
+      "header": "SANTUARIO DE LA ISLA\n          Cuida el arrecife antes de la visita del Capitán"
+    },
+    "executing": {
+      "state": "EXECUTING_ORDERS",
+      "selectedTarget": "clownfish"
+    },
+    "feedback": {
+      "state": "FEEDBACK",
+      "carePulse": true
+    },
+    "alarm": {
+      "state": "ALARM_UPDATE",
+      "alarm": true,
+      "worldAlarm": true
+    },
+    "phase4": {
+      "state": "PREVIEW_ORDERS",
+      "species": 6,
+      "tools": 5
+    }
+  }
+}

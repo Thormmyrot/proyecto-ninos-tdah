@@ -149,6 +149,8 @@ function handleWelfareChange(newWelfare) {
 }
 
 function handleSelectedToolChange(toolId, meta = {}) {
+  const viewport = document.querySelector('#screen-game-aquarium .aquarium-game-viewport');
+  if (viewport) viewport.dataset.selectedTool = toolId || '';
   const toolButtons = document.querySelectorAll('.aquarium-tool-btn');
   toolButtons.forEach((btn) => {
     if (btn.getAttribute('data-tool') === toolId) {
@@ -238,6 +240,11 @@ function updateSpeciesTanksStatus(orders, activeStepIndex) {
 }
 
 function handleAlarm({ newOrders, message }) {
+  const viewport = document.querySelector('#screen-game-aquarium .aquarium-game-viewport');
+  if (viewport) {
+    viewport.classList.add('alarm-active');
+    setTimeout(() => viewport.classList.remove('alarm-active'), 2300);
+  }
   const alarmBanner = document.getElementById('aquariumAlarmBanner');
   if (alarmBanner) {
     alarmBanner.classList.add('show', 'ringing');
@@ -254,6 +261,12 @@ function handleAlarm({ newOrders, message }) {
 }
 
 function handleStateChange(state, info) {
+  const viewport = document.querySelector('#screen-game-aquarium .aquarium-game-viewport');
+  if (viewport) {
+    viewport.dataset.aquariumState = state;
+    viewport.classList.toggle('orders-visible', state === STATES.PREVIEW_ORDERS);
+    viewport.classList.toggle('care-active', state === STATES.EXECUTING_ORDERS);
+  }
   updateHUD();
 
   const instructionEl = document.getElementById('hudAquariumInstruction');
@@ -273,6 +286,13 @@ function handleStateChange(state, info) {
 function handleStepFeedback(trialResult) {
   const toast = document.getElementById('aquariumFeedbackToast');
   const { outcome, isSuccess, speciesName, usedTool, alarmFired } = trialResult;
+  const targetCard = trialResult.speciesId
+    ? document.querySelector(`.aquarium-species-card[data-species="${trialResult.speciesId}"]`)
+    : null;
+  if (targetCard) {
+    targetCard.classList.add(isSuccess ? 'care-success' : 'care-mistake');
+    setTimeout(() => targetCard.classList.remove('care-success', 'care-mistake'), 1500);
+  }
 
   if (toast) {
     toast.className = 'aquarium-feedback-toast show';
