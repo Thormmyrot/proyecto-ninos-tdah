@@ -15,6 +15,11 @@
       "state": "ALARM_UPDATE",
       "bannerVisible": true,
       "worldAlarm": true
+    },
+    "transition": {
+      "previewHash": "82c92afd85ee1dc8521fe18f3ecb7fb9eb7fccb42fb1cf4087afc8aacd533aa9",
+      "executingHash": "53d97e00fcef8ec5b08335a41a6d2a625bd173eb41431dbaba7d30a61b38f2f4",
+      "distinct": true
     }
   }
 }

@@ -40,6 +40,15 @@ export function startAquariumGameSession(phase = 1) {
     aquariumGame.destroy();
   }
 
+  const viewport = document.querySelector('#screen-game-aquarium .aquarium-game-viewport');
+  if (viewport) {
+    viewport.classList.remove('alarm-active', 'world-care-success', 'orders-visible', 'care-active');
+    delete viewport.dataset.selectedTool;
+    delete viewport.dataset.aquariumState;
+  }
+  const alarmBanner = document.getElementById('aquariumAlarmBanner');
+  if (alarmBanner) alarmBanner.classList.remove('show', 'ringing');
+
   aquariumGame = new AquariumGameModel({
     onStateChange: handleStateChange,
     onOrdersChange: handleOrdersChange,
@@ -267,6 +276,14 @@ function handleStateChange(state, info) {
     viewport.classList.toggle('orders-visible', state === STATES.PREVIEW_ORDERS);
     viewport.classList.toggle('care-active', state === STATES.EXECUTING_ORDERS);
   }
+  const worldMessage = document.getElementById('aquariumWorldMessage');
+  if (worldMessage) {
+    worldMessage.textContent = state === STATES.PREVIEW_ORDERS
+      ? 'Observa las rutas de cuidado del arrecife'
+      : state === STATES.EXECUTING_ORDERS
+        ? 'Elige una herramienta y ayuda a quien la necesita'
+        : 'El santuario está listo para recibirte';
+  }
   updateHUD();
 
   const instructionEl = document.getElementById('hudAquariumInstruction');
@@ -292,6 +309,11 @@ function handleStepFeedback(trialResult) {
   if (targetCard) {
     targetCard.classList.add(isSuccess ? 'care-success' : 'care-mistake');
     setTimeout(() => targetCard.classList.remove('care-success', 'care-mistake'), 1500);
+  }
+  const viewport = document.querySelector('#screen-game-aquarium .aquarium-game-viewport');
+  if (viewport && isSuccess) {
+    viewport.classList.add('world-care-success');
+    setTimeout(() => viewport.classList.remove('world-care-success'), 1500);
   }
 
   if (toast) {
@@ -433,13 +455,13 @@ function renderSpeciesGrid() {
 
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = `aquarium-species-card ${sp.isDistractor ? 'distractor' : ''}`;
+    card.className = `aquarium-species-card species-${spKey} ${sp.isDistractor ? 'distractor' : ''}`;
     card.setAttribute('data-species', spKey);
     card.setAttribute('aria-label', `Especie ${sp.name}`);
 
     card.innerHTML = `
       <div class="species-bubble-anim"></div>
-      <div class="species-emoji">${sp.emoji}</div>
+      <div class="species-art species-art-${spKey}" aria-hidden="true"></div>
       <div class="species-name">${sp.name}</div>
       <div class="species-status-pill">Esperando</div>
     `;

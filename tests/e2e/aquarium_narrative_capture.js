@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createDevServer } from '../../scripts/dev_server.js';
@@ -42,8 +43,13 @@ try {
   evidence.preview = await page.evaluate(() => ({ state: window.aquariumGame.state, species: document.querySelectorAll('.aquarium-species-card').length, header: document.querySelector('.aquarium-world-header')?.textContent.trim() }));
 
   await page.waitForFunction(() => window.aquariumGame?.state === 'EXECUTING_ORDERS', { timeout: 8000 });
+  await page.waitForFunction(() => document.querySelector('.aquarium-game-viewport')?.dataset.aquariumState === 'EXECUTING_ORDERS');
   await page.screenshot({ path: path.join(OUT_DIR, '02_executing_orders.png'), fullPage: false });
   evidence.executing = await page.evaluate(() => ({ state: window.aquariumGame.state, selectedTarget: document.querySelector('.aquarium-species-card.target-active')?.getAttribute('data-species') || null }));
+  const previewHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(OUT_DIR, '01_preview_orders.png'))).digest('hex');
+  const executingHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(OUT_DIR, '02_executing_orders.png'))).digest('hex');
+  assert.notEqual(previewHash, executingHash, 'PREVIEW y EXECUTING deben producir evidencia visual distinta');
+  evidence.transition = { previewHash, executingHash, distinct: previewHash !== executingHash };
   const order = await page.evaluate(() => window.aquariumGame.targetOrders[window.aquariumGame.currentStepIndex]);
   assert.ok(order?.tool && order?.species, 'orden de acuario ausente');
   await page.click(`[data-tool="${order.tool}"]`);
@@ -59,6 +65,7 @@ try {
 
   await page.evaluate(() => window.startAquariumGameSession(4));
   await page.waitForFunction(() => window.aquariumGame?.state === 'PREVIEW_ORDERS', { timeout: 12000 });
+  await page.waitForFunction(() => !document.getElementById('aquariumAlarmBanner')?.classList.contains('show'));
   await page.screenshot({ path: path.join(OUT_DIR, '05_phase4_preview.png'), fullPage: false });
   evidence.phase4 = await page.evaluate(() => ({ state: window.aquariumGame.state, species: document.querySelectorAll('.aquarium-species-card').length, tools: document.querySelectorAll('.aquarium-tool-btn').length }));
 

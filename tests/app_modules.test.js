@@ -147,7 +147,11 @@ test('Estación 4: el Acuario ocurre dentro de un santuario vivo y reacciona a c
 
   assert.match(html, /aquarium-world-header/, 'el acuario debe comunicar un contexto de santuario');
   assert.match(html, /aquarium-reef-silhouette/, 'el entorno debe contener arrecife y profundidad');
+  assert.match(html, /aquariumWorldMessage/, 'la transición de fase debe comunicar una misión de mundo');
   assert.match(css, /aquarium-game-viewport::before/, 'el agua debe tener movimiento ambiental');
+  assert.match(css, /aquarium-sanctuary-fauna-v1\.png/, 'la fauna debe usar arte local y no depender de emoji');
+  assert.match(css, /data-aquarium-state="PREVIEW_ORDERS"/, 'PREVIEW debe tener una lectura visual propia');
+  assert.match(css, /data-aquarium-state="EXECUTING_ORDERS"/, 'EXECUTING debe tener una lectura visual propia');
   assert.match(css, /aquarium-species-card\.care-success/, 'la especie debe reaccionar al cuidado correcto');
   assert.match(css, /aquarium-game-viewport\.alarm-active/, 'la alarma debe alterar visualmente el mundo');
   assert.match(css, /prefers-reduced-motion/, 'la animación debe respetar accesibilidad');

@@ -313,3 +313,43 @@ Sol debe hacer el gate visual/técnico final de Estación 4 sobre el diff y la e
 ## Siguiente tarea exacta
 
 Sol debe revisar el diff y la evidencia de Estación 4. Si aprueba esta primera pasada, crear el commit aislado; si identifica una debilidad visual concreta, aplicar sólo esa corrección y repetir captura. Después validar TECNO cuando ADB esté disponible.
+
+### Gate Sol Estación 4 — intento mediante runner seguro — 25-09-2026
+
+- Se solicitó una única revisión independiente y de solo lectura mediante `agy_runner.py --json`, limitada al commit `ea12661`, evidencia web/física y contratos de Estación 4. El proceso propio no emitió JSON ni salida durante 90 s y fue interrumpido sin afectar otros procesos.
+- No se infiere aprobación, rechazo, cuota ni `FALLBACK_LUNA` del silencio del runner. No se modifica código ni se inicia una segunda pasada visual sin un veredicto concreto.
+- Verificación Codex posterior: el árbol productivo sigue sin cambios; `git diff --check` no reporta errores, salvo aviso CRLF de un artefacto histórico no tocado.
+- Siguiente tarea exacta: reintentar el gate Sol de Estación 4 sólo cuando el runner pueda producir un resultado observable; si aprueba, realizar la revisión transversal de las cuatro estaciones. `STATUS: RUNNING`.
+
+### Gate Sol Estación 4 — segundo intento por continuidad explícita — 25-09-2026
+
+- La continuidad solicitada autorizó un segundo y último intento en este tramo, nuevamente con `agy_runner.py --json` y el mismo alcance de revisión de solo lectura. Tras 90 s no hubo JSON, texto ni cambios; se interrumpió sólo el proceso poseído.
+- El resultado vacío no es evidencia de `FALLBACK_LUNA`, cuota, aprobación ni rechazo. No existe una corrección concreta que ejecutar y no se repite el runner en este turno.
+- Siguiente tarea exacta: esperar una nueva continuidad o disponibilidad observable del runner para obtener el gate Sol; después, sólo si es aprobado, ejecutar la revisión transversal. `STATUS: RUNNING`.
+
+### Gate Sol Estación 4 — RECHAZADO con alcance localizado — 25-09-2026
+
+- Sol inspeccionó el diff de `ea12661`, los cinco frames Chromium, los cuatro frames TECNO/API33 y ambos manifiestos. La base técnica es sana: `node --check` del coordinador y capturador, `npm.cmd test` 122/122, `npm.cmd run build` y `git diff --check` pasan.
+- Aprobado: contexto de santuario, safe area móvil, seis especies/cinco herramientas en fase 4, alarma visible, feedback localizado y preservación del modelo cognitivo/telemetría.
+- Rechazo visual: la composición sigue dominada por cápsulas/tarjetas translúcidas y una bandeja de botones; la fauna se percibe como opciones flotantes sobre un fondo acuático, no como actores distribuidos en un santuario. El cuidado correcto sólo pulsa la tarjeta y muestra un toast, sin consecuencia espacial clara en el mundo.
+- Rechazo de evidencia: `01_preview_orders.png` y `02_executing_orders.png` son byte a byte idénticos (SHA-256 `8DA7C020A5C886367C56C244682721522228CFB37C51CBDC14A690028B6C78E6`), así que no demuestran transición PREVIEW→EXECUTING.
+- Corrección mínima autorizada: mantener `aquarium_game_model.js`, reglas, telemetría y audio; integrar las especies en zonas del arrecife/agua reduciendo el marco de tarjeta, convertir selección/cuidado en efectos localizados del hábitat y hacer que EXECUTING sea visualmente distinto de PREVIEW. Regenerar PREVIEW, EXECUTING, FEEDBACK, ALARM y fase 4; exigir hashes distintos para PREVIEW/EXECUTING y repetir evidencia TECNO sólo si cambia el layout móvil.
+- Siguiente tarea exacta: Terra/Luna implementa únicamente esta corrección visual y de capturador; después vuelve a gate Sol. `STATUS: RUNNING`.
+
+### Estación 4 — segunda pasada visual y Android — 25-09-2026
+
+- Terminado: fauna ilustrada y distribuida como actores del santuario mediante `aquarium-sanctuary-fauna-v1.png`; se retiró el aspecto dominante de tarjeta y se diferenciaron PREVIEW (plan/silencio visual) y EXECUTING (actores/herramientas activos). El feedback correcto añade onda ambiental y pulso del arrecife. Ninguna regla de `aquarium_game_model.js`, métrica, telemetría o audio fue modificada.
+- Evidencia Chromium real: cinco estados regenerados en `artifacts/vertical-slice/station4_aquarium_narrative_20260925/`. El capturador exige y obtuvo hashes distintos PREVIEW/EXECUTING: `b189fb6561b7aaf389ff9682d48fbb61d66f18dfbdbd51c47c0efd914c52c058` vs `9dc17b37a08f8223fadaf138d00cbfbc57e3355dfbc86df3d3d6d8104234fbb2`.
+- Evidencia Android renovada: APK sincronizada, compilada offline e instalada en TECNO KJ6/API33; recorrido WebView splash→perfil→narrativa→mapa→Estación 4 PASS. `01_preview_device.png`, `02_executing_device.png`, `02_care_feedback_device.png`, `03_alarm_device.png` y `04_phase4_device.png` prueban el recorrido. Fase 4 declara seis especies, cinco herramientas, viewport 800×600 y todos los targets dentro de pantalla.
+- Validaciones: `node --check` coordinador y capturadores, `npm.cmd test` 122/122, `npm.cmd run build` (35 archivos, 4.86 MB), `cap sync`, Gradle offline, ADB install y E2E WebView: PASS. `git diff --check` no reporta errores (sólo avisos CRLF de archivos existentes).
+- Autocrítica: las criaturas ahora se leen como habitantes repartidos de un acuario y la transición de fase ya es observable; el encabezado de órdenes y la bandeja de herramientas se mantienen deliberadamente como anclajes cognitivos, no como sustitutos del mundo. La aprobación final de composición sigue pendiente de gate Sol.
+- Siguiente tarea exacta: gate Sol del segundo pase de Estación 4 sobre diff y evidencia renovada. No crear commit hasta ese veredicto. `STATUS: RUNNING`.
+
+### Gate Sol — segunda pasada de Estación 4 APROBADA — 25-09-2026
+
+- Sol inspeccionó el diff productivo, contratos, atlas y cinco estados Chromium. La pantalla ahora se entiende como santuario interactivo: fauna integrada espacialmente, plan de cuidado, ejecución, respuesta del mundo y alarma narrativa.
+- PREVIEW/EXECUTING dejan de ser evidencia duplicada: Chromium registra hashes `b189fb65…`/`9dc17b37…` y TECNO `82c92afd…`/`53d97e00…`, todos distintos dentro de cada plataforma.
+- FEEDBACK muestra respuesta localizada y pulso ambiental; ALARM modifica órdenes, banner y ambiente; fase 4 presenta seis habitantes y cinco herramientas dentro del viewport. Se preservan modelo cognitivo, métricas, telemetría y audio.
+- Validación Sol independiente: `npm.cmd test` 122/122, `npm.cmd run build` PASS (35 archivos, 4.86 MB), `node --check` de coordinador y ambos capturadores PASS, `git diff --check` sin errores.
+- Limitación no bloqueante: el atlas contiene pequeños residuos de recorte junto a algunos sprites; no impiden reconocimiento ni interacción. Se registra para el pulido transversal, sin reabrir este gate.
+- Siguiente tarea exacta: Terra crea commit aislado del segundo pase de Estación 4, excluyendo artefactos ajenos, y continúa con revisión transversal de las cuatro estaciones. `STATUS: RUNNING`.

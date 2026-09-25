@@ -5,11 +5,16 @@
     "preview": {
       "state": "PREVIEW_ORDERS",
       "species": 2,
-      "header": "SANTUARIO DE LA ISLA\n          Cuida el arrecife antes de la visita del Capitán"
+      "header": "SANTUARIO DE LA ISLA\n          Observa las rutas de cuidado del arrecife"
     },
     "executing": {
       "state": "EXECUTING_ORDERS",
       "selectedTarget": "clownfish"
+    },
+    "transition": {
+      "previewHash": "b189fb6561b7aaf389ff9682d48fbb61d66f18dfbdbd51c47c0efd914c52c058",
+      "executingHash": "9dc17b37a08f8223fadaf138d00cbfbc57e3355dfbc86df3d3d6d8104234fbb2",
+      "distinct": true
     },
     "feedback": {
       "state": "FEEDBACK",

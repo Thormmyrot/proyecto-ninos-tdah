@@ -982,3 +982,45 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - La alarma física actualiza banner, órdenes y actor objetivo; el feedback de cuidado es visible y localizado. `logcat` posterior no contiene `FATAL EXCEPTION` ni AndroidRuntime atribuible a la app.
 - Nota de rigor: las muestras BufferQueue bajo depuración WebView no son una medición de FPS/rendimiento. Este run valida layout, interacción y ausencia de crash, no rendimiento prolongado.
 - Siguiente tarea: gate Sol de Estación 4 sobre evidencia web/física y diff; no iniciar una segunda pasada salvo observación visual concreta.
+
+### Estado operativo — gate final Estación 4 pendiente — 25-09-2026
+
+- Se lanzó una vez el gate Sol de solo lectura mediante el runner seguro requerido. No hubo JSON ni salida durante 90 s; se detuvo únicamente el proceso poseído. Esto no equivale a `FALLBACK_LUNA`, aprobación, rechazo ni fallo de cuota.
+- No hay cambios productivos sin confirmar. `git diff --check` queda limpio, salvo un aviso de normalización CRLF en un artefacto histórico que no fue modificado.
+- Próximo paso: obtener un veredicto Sol observable sobre `ea12661` y la evidencia de Estación 4; no iniciar correcciones ni la revisión transversal hasta entonces.
+
+### Seguimiento del runner — 25-09-2026
+
+- Un segundo intento, iniciado por continuidad explícita, tampoco produjo JSON ni salida tras 90 s. Se detuvo solamente el proceso propio. No se clasifica como `FALLBACK_LUNA` ni como un resultado Sol.
+- Sin un veredicto concreto no hay corrección segura que ejecutar. Mantener el gate de Estación 4 como dependencia de la revisión transversal y conservar `STATUS: RUNNING`.
+
+### Gate Sol final de Estación 4 — RECHAZADO — 25-09-2026
+
+- La implementación cumple contratos, responsive y estados funcionales, pero no supera aún el criterio visual: fauna y herramientas siguen leyéndose como tarjetas/botones sobre un fondo decorado; el feedback no produce una consecuencia ambiental suficientemente visible.
+- La evidencia PREVIEW y EXECUTING es el mismo PNG y mismo SHA-256, por lo que no prueba el cambio de fase.
+- Alcance Terra/Luna: sin tocar modelo, métricas, telemetría ni audio, distribuir fauna como actores en zonas del santuario, reducir contenedores de tarjeta, añadir efecto localizado de herramienta/cuidado y diferenciar claramente PREVIEW de EXECUTING. Actualizar capturador para exigir hashes/estado visual distintos y recapturar los cinco estados.
+- Validación actual de referencia: `node --check` PASS, `npm.cmd test` 122/122, build estático PASS y `git diff --check` sin errores.
+
+### Estación 4 — corrección visual de actores y validación TECNO — 25-09-2026
+
+- Se sustituyeron las siluetas de emoji por una plancha propia de seis ilustraciones de fauna integrada (`app_estudiante/assets/aquarium-sanctuary-fauna-v1.png`), creada a partir de las referencias locales autorizadas. Tortuga, pez, delfín, pulpo, cangrejo y medusa ahora se distribuyen como actores del santuario, sin marcos de tarjeta opacos.
+- PREVIEW reduce y silencia fauna/herramientas mientras muestra el plan; EXECUTING devuelve saturación, foco y objetivos activos. El cuidado correcto activa una onda ambiental y un pulso de arrecife; al iniciar una fase se limpia explícitamente el estado de alarma anterior.
+- El capturador Chromium exige hashes distintos para PREVIEW/EXECUTING. Resultado actual: `b189fb65…` y `9dc17b37…`, distintos; también captura FEEDBACK, ALARM y fase 4 con seis especies y cinco herramientas.
+- TECNO KJ6/API33: `cap sync`, Gradle offline, instalación APK y recorrido WebView real PASS. A 800×600 todos los targets permanecen dentro del viewport; la evidencia renovada incluye `01_preview_device.png`, `02_executing_device.png`, `02_care_feedback_device.png`, `03_alarm_device.png` y `04_phase4_device.png`.
+- Validaciones de esta pasada: `node --check` coordinador/capturadores, `npm.cmd test` 122/122, build estático y `git diff --check` sin errores. Cambios sin commit aún: requieren gate Sol visual/técnico antes de aislar el commit.
+
+## Siguiente tarea exacta
+
+Sol debe revisar el segundo pase de Estación 4 usando el diff actual y las capturas web/TECNO renovadas. Si lo aprueba, aislar un commit sin artefactos ajenos y continuar con la revisión transversal; si detecta una deficiencia concreta, corregir sólo ese punto.
+
+### Gate Sol — segunda pasada de Estación 4 APROBADA — 25-09-2026
+
+- La composición ya no está dominada por tarjetas de fauna: las seis especies se distribuyen como habitantes reconocibles del tanque y conservan objetivos táctiles accesibles. El tablero de órdenes y la bandeja de herramientas permanecen como anclajes cognitivos, no como sustitutos del mundo.
+- PREVIEW y EXECUTING tienen jerarquías distintas: observación atenúa actores y controles mientras destaca el plan; ejecución activa herramienta, objetivo y mensaje contextual. Los hashes son distintos tanto en Chromium como en TECNO, corrigiendo la deficiencia probatoria anterior.
+- FEEDBACK produce consecuencia localizada y ambiental; ALARM altera simultáneamente banner, órdenes y tono del santuario. La fase 4 conserva seis especies, cinco herramientas y lectura espacial suficiente dentro de 1230×540 y 800×600.
+- El diff no toca `aquarium_game_model.js`, reglas clínicas, métricas, telemetría ni catálogo de audio. Las pruebas independientes pasan: 122/122, build estático de 35 archivos/4.86 MB, tres `node --check` y `git diff --check` sin errores.
+- Observación no bloqueante: el atlas generado deja pequeños residuos gráficos cerca de algunos actores (especialmente delfín/pulpo). No afectan reconocimiento, targets ni mecánica; pueden limpiarse en el pulido transversal si no introduce otra regeneración costosa.
+
+## Siguiente tarea exacta
+
+Terra debe crear un commit acotado de la segunda pasada de Estación 4 con código, asset, pruebas, capturadores, evidencia específica y registros, excluyendo artefactos históricos/genéricos. Después iniciar la revisión transversal de coherencia de las cuatro estaciones, empezando por narrativa, transiciones, audio y cierre.
