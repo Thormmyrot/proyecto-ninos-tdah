@@ -353,3 +353,16 @@ Sol debe revisar el diff y la evidencia de Estación 4. Si aprueba esta primera 
 - Validación Sol independiente: `npm.cmd test` 122/122, `npm.cmd run build` PASS (35 archivos, 4.86 MB), `node --check` de coordinador y ambos capturadores PASS, `git diff --check` sin errores.
 - Limitación no bloqueante: el atlas contiene pequeños residuos de recorte junto a algunos sprites; no impiden reconocimiento ni interacción. Se registra para el pulido transversal, sin reabrir este gate.
 - Siguiente tarea exacta: Terra crea commit aislado del segundo pase de Estación 4, excluyendo artefactos ajenos, y continúa con revisión transversal de las cuatro estaciones. `STATUS: RUNNING`.
+
+### Commit de Estación 4 — 25-09-2026
+
+- `59fbdbf` (`feat(aquarium): integra fauna narrativa`) confirmado. Contiene sólo código, asset, pruebas, capturadores y evidencia específica de Estación 4 aprobada; no absorbe los artefactos históricos o genéricos del worktree.
+- Siguiente tarea exacta: auditoría transversal read-only de Ballenas, Selva, Rescate y Santuario sobre arco narrativo, transiciones, feedback, cierre, catálogo de audio/música y continuidad móvil. `STATUS: RUNNING`.
+
+### Revisión transversal — 25-09-2026
+
+- Resultado: coherencia narrativa aprobada. Ballenas, Selva, Rescate y Santuario preservan entorno→evento→tarea→respuesta→continuidad; no hay regresión a ejercicios desacoplados. Las transiciones comunes, pausa, victorias y retorno a mapa permanecen coordinados.
+- Audio: `StationAudioCatalog` contiene voz, efectos y música configurable por las cuatro estaciones; la navegación sincroniza inicio/parada con cada pantalla. Las estaciones sin pista temporal conservan `source: null` explícito y reemplazable, sin rutas hardcodeadas en lógica.
+- Validación de integración: `npm.cmd run test:e2e:circuit` PASS mediante UI productiva completa 1→2→3→4. No se generaron cambios de producto durante la auditoría.
+- Backlog no bloqueante: pequeños residuos de recorte del atlas de fauna de Estación 4; no afectan interacción, reconocimiento ni validación móvil. Resolver sólo con un asset de reemplazo seguro, no con edición manual del sprite actual.
+- Siguiente tarea exacta: commit documental breve de esta revisión y decisión de cierre nocturno o de un último gate móvil/rendimiento si existe evidencia nueva. `STATUS: RUNNING`.

@@ -1024,3 +1024,19 @@ Sol debe revisar el segundo pase de Estación 4 usando el diff actual y las capt
 ## Siguiente tarea exacta
 
 Terra debe crear un commit acotado de la segunda pasada de Estación 4 con código, asset, pruebas, capturadores, evidencia específica y registros, excluyendo artefactos históricos/genéricos. Después iniciar la revisión transversal de coherencia de las cuatro estaciones, empezando por narrativa, transiciones, audio y cierre.
+
+### Commit de Estación 4 — 25-09-2026
+
+- Commit `59fbdbf` (`feat(aquarium): integra fauna narrativa`) creado tras gate Sol. Incluye únicamente presentación productiva, atlas local, contratos, capturadores, evidencia de Estación 4 y registros; los artefactos genéricos e históricos permanecen fuera del índice.
+- Siguiente tarea exacta: revisión transversal read-only de las cuatro estaciones. Verificar consistencia de arco narrativo, introducción, transición, feedback, cierre, audio configurable y layout móvil antes de autorizar cualquier pulido localizado.
+
+### Revisión transversal — coherencia de las cuatro estaciones — 25-09-2026
+
+- Ballenas conserva el arco del Capitán Pelícano y el encuentro de avistamiento; Selva mantiene exploración→escucha→descubrimiento→recuerdo; Rescate comunica viaje, carretera y señales; Santuario encadena plan→cuidado→actualización de prioridad. No se detectó una regresión que convierta alguna estación en una pantalla aislada de botones.
+- Entradas, retornos al mapa, pausa y victorias siguen usando la navegación común. `StationAudioCatalog` mantiene una entrada configurable por estación y `syncStationAudioForScreen` inicia/detiene la pista asociada por pantalla; los `source: null` de las estaciones 2–4 son placeholders explícitos para audio futuro, no rutas dispersas.
+- Integración independiente: `npm.cmd run test:e2e:circuit` PASS, recorriendo UI productiva 1→2→3→4 y confirmando circuito completo. No se alteraron modelos clínicos ni se crearon cambios productivos durante esta revisión.
+- Backlog de pulido no bloqueante: limpiar residuos de recorte del atlas de fauna de Estación 4 cuando se pueda producir un atlas individual por actor o una hoja con sangría segura. No reabrir Estación 4 sólo por ello.
+
+## Siguiente tarea exacta
+
+Terra debe consolidar esta documentación en un commit pequeño, separado del cambio de Estación 4. Después puede realizar una revisión de rendimiento/móvil final o cerrar el modo nocturno si no surge una debilidad concreta y verificable.
