@@ -272,3 +272,20 @@ Terra debe revisar el índice de cambios y crear un commit coherente de la narra
 ## Siguiente tarea exacta
 
 Crear el commit acotado de Estación 3 incluyendo sólo código, pruebas, capturador, evidencia específica y documentación durable. Después auditar Estación 4 en instrucciones, código y capturas antes de implementar narrativa o presentación.
+
+## Estación 3 — commit cerrado — 2026-09-25
+
+- Commit `3497eea` (`feat(rescue): integra experiencia de conducción`) contiene únicamente código, pruebas, evidencia específica y documentación de Estación 3. Los artefactos históricos/genéricos del worktree quedaron fuera.
+
+## Estación 4 — auditoría Sol y alcance de corrección — 2026-09-25
+
+- Propósito confirmado: memoria de trabajo y updating mediante órdenes herramienta→especie, alarma que cambia prioridades y distractores en la fase 4. La mecánica y telemetría existentes se conservan.
+- Gate visual inicial rechazado: la pantalla actual es fondo azul con tarjetas y botones; no comunica santuario, cuidado de fauna ni consecuencia del mundo y todavía parece un ejercicio escolar decorado.
+- Alcance autorizado: santuario acuático con profundidad/ambiente, fauna integrada como actores accesibles, reacción localizada a herramientas, alarma ambiental, contexto breve de cuidado antes de la visita del Capitán, safe areas, targets >=48 px y `prefers-reduced-motion`.
+- Referencias: `recursos/aquarium_gameplay.jpg` y fauna local del workspace AI-ANIMATION-LAB (tortuga marina, delfín, medusa y cangrejo). No introducir red ni dependencias externas.
+- Evidencia requerida: PREVIEW, EXECUTING, FEEDBACK y ALARM a 1230×540; secuencia temporal de cuidado; fase 4 con seis especies/cinco herramientas; luego gate Sol y validación TECNO.
+- El runner seguro no emitió JSON ni cambios tras 90 s; se interrumpió sólo el proceso poseído. No se infiere éxito, cuota ni `FALLBACK_LUNA` y no se reintenta en bucle.
+
+## Siguiente tarea exacta
+
+Luna/Terra local debe implementar únicamente la primera corrección narrativa/visual de Estación 4 según el alcance Sol anterior, sin tocar `aquarium_game_model.js`, telemetría, audio ni otras estaciones. Después ejecutar pruebas/build/diff-check y producir evidencia web especializada antes de un nuevo gate Sol.
