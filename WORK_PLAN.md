@@ -933,3 +933,22 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - Gate narrativo/visual web aprobado. Se preservaron modelo cognitivo, telemetría, asociaciones animal-sonido-respuesta y arquitectura de audio. `git diff --check` permanece limpio; las validaciones de la corrección fueron 120/120 tests, E2E Chromium especializado y build estático.
 - Límite explícito: emulación táctil Chromium no equivale a evidencia del TECNO KJ6. La instalación, interacción, captura y logcat físicos siguen pendientes porque ADB no detecta el dispositivo; esta ausencia no bloquea la auditoría independiente de Estación 3.
 - Siguiente tarea exacta: Terra debe aislar y crear un commit coherente para la narrativa web aprobada (Capitán Pelícano y Estación 2, sin artefactos ajenos), y luego iniciar únicamente la auditoría visual/responsive de Estación 3 antes de rediseñarla. Mantener pendiente el gate físico de Estaciones 1/2 para cuando reaparezca el TECNO.
+
+### Estación 3 — Ruta de Rescate: auditoría, corrección y evidencia Terra — 24-09-2026
+
+- Causa confirmada: el HTML y el coordinador ya contenían la estructura de la escena, pero no existían reglas CSS para `rescue-game-viewport`, carretera, controles ni actor de vehículo. No era un problema de Canvas, capas ocultas ni viewport: faltaba la presentación visual de la escena.
+- Implementación acotada: carretera 2.5D con franjas animadas vinculadas al estado de conducción existente, ambulancia ecológica visible, horizonte, misión contextual, semáforo, feedback de parada y pedales `STOP-FRENO`/`ECO-GAS` de 62 px mínimos. Modelo SST, parámetros clínicos, telemetría y lógica de ensayos permanecen sin cambios.
+- Evidencia web Chromium: `artifacts/vertical-slice/station3_rescue_narrative_20260924/` captura GO y STOP y comprueba vehículo, carretera, controles, clase de movimiento y señal. Autocrítica/corrección: el obstáculo inicialmente competía con el vehículo; se reubicó al lateral y se incorporó el estado narrativo del mundo.
+- Evidencia TECNO KJ6 real: APK sincronizada, compilada offline e instalada; navegación UI real perfil → narrativa → mapa → `screen-game-rescue`. `03_stop_gameplay_tecno.png` y `04_driving_gameplay_tecno.png` en `artifacts/android-device/station3_rescue_narrative_20260924/` muestran la escena dentro del viewport físico y la respuesta STOP. Logcat no contiene `FATAL EXCEPTION` ni crash de la app.
+- Validaciones: `node --check` (coordinador y capturador), E2E especializado, `npm.cmd test` 121/121, `npm.cmd run build` (34 archivos, 3.03 MB), `npx.cmd cap sync android`, `gradlew.bat assembleDebug --offline`, ADB install/interacción/capturas: PASS.
+- Siguiente tarea exacta: gate Sol de Estación 3 sobre diff, evidencia web y evidencia TECNO; si se aprueba, aislar y confirmar el commit sin incluir artefactos históricos o genéricos. Luego auditar Estación 4.
+
+### Gate Sol Estación 3 — APROBADO — 25-09-2026
+
+- La escena comunica de inmediato conducción: ambulancia visible, carretera en perspectiva, horizonte, semáforo, fauna como evento del mundo y pedales grandes forman una composición única. Ya no se reduce a mensajes y botones aislados.
+- GO y STOP producen cambios verificables: movimiento de carretera/vehículo, luz verde o roja, aparición de fauna, desaceleración visual y feedback protector. La misión de llevar el botiquín al mirador aporta contexto sin alterar la tarea Stop-Signal.
+- En 1230×540 CSS y en el TECNO KJ6 físico, automóvil, carretera y controles permanecen dentro del viewport. Los pedales superan el mínimo táctil y el estado STOP conserva legibilidad.
+- Se preservaron `rescue_game_model.js`, parámetros, telemetría y arquitectura de audio. El cambio queda limitado a presentación DOM/CSS, sincronización visual del coordinador, contrato focal y capturador E2E.
+- Observación de evidencia: los nombres heredados de las dos capturas físicas no coinciden con el estado visible. `artifacts/android-device/station3_rescue_narrative_20260924/manifest.json` registra el contenido real; no se reinterpretan ni renombran archivos históricos.
+- Gate narrativo/visual/técnico aprobado. Siguiente tarea: commit aislado de Estación 3 y auditoría inicial de Estación 4 antes de cualquier rediseño.
+- Revalidación del gate: `node --check` de coordinador/capturador, 121/121 pruebas, build y `git diff --check` pasan. La recaptura Chromium de esta corrida fue impedida por `spawn EPERM`; se conserva como evidencia la ejecución previa documentada y los frames ya inspeccionados.

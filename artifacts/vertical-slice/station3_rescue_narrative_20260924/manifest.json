@@ -1,0 +1,27 @@
+{
+  "source": "Chromium real; ruta splash → perfil → narrativa → mapa → Estación 3",
+  "viewport": "1230x540 CSS, DPR 2, mobile/touch emulation",
+  "checks": {
+    "driving": {
+      "vehicleVisible": true,
+      "roadVisible": true,
+      "pedalsVisible": true,
+      "driving": true,
+      "roadMoving": true
+    },
+    "stopped": {
+      "stopWorld": true,
+      "redLight": true,
+      "obstacleVisible": true,
+      "vehicleVisible": true
+    }
+  },
+  "evidence": [
+    "01_driving_tecno_css.png",
+    "02_stop_signal_tecno_css.png"
+  ],
+  "limits": [
+    "Los cambios de GO/STOP usan el seam QA del modelo ya existente para captura determinista.",
+    "Evidencia web Chromium; no sustituye validación física TECNO."
+  ]
+}

@@ -250,3 +250,25 @@ Solicitar gate visual Sol de Estación 2 sobre la nueva secuencia temporal y los
 ## Siguiente tarea exacta
 
 Terra debe revisar el índice de cambios y crear un commit coherente de la narrativa web ya aprobada, excluyendo artefactos ajenos o históricos. Después debe auditar Estación 3 en código y evidencia responsive para determinar por qué automóvil, carretera y controles fallan en móvil antes de implementar. Si el TECNO reaparece, intercalar la validación física pendiente de Estaciones 1/2.
+
+## Estación 3 — Ruta de Rescate: corrección visual y validación TECNO — 2026-09-24
+
+- Auditoría: la causa no era Canvas ni responsive oculto. Existía el DOM/controlador de rescate, pero faltaban por completo las reglas CSS de viewport, carretera, controles y vehículo.
+- Terminado: se integraron carretera en perspectiva y movimiento condicionado por estado, ambulancia ecológica, entorno, objetivo narrativo, semáforo, feedback y controles grandes dentro del área segura. Se conserva la mecánica Go/No-Go, sus parámetros, telemetría y analítica.
+- Evidencia: Chromium GO/STOP en `artifacts/vertical-slice/station3_rescue_narrative_20260924/`; TECNO KJ6 navegó por UI real hasta `screen-game-rescue` y las capturas `03_stop_gameplay_tecno.png`/`04_driving_gameplay_tecno.png` quedan en `artifacts/android-device/station3_rescue_narrative_20260924/`. La escena es visible y los controles son utilizables; la parada actualiza señal, mundo y feedback. Logcat sin `FATAL EXCEPTION` ni crash de la app.
+- Validaciones: `node --check`, E2E especializado, `npm.cmd test` 121/121, `npm.cmd run build` (34 archivos, 3.03 MB), `cap sync`, Gradle offline, instalación ADB e interacción/capturas: PASS.
+- Auditoría Codex/Luna: se repitieron `node --check app_estudiante/js/rescue_game_coordinator.js`, `npm.cmd test` (121/121), `npm.cmd run build` y `git diff --check`: PASS. El diff queda acotado a la presentación de Estación 3, sus contratos y bitácoras.
+- Delegación al runner seguro para revisión independiente: sin JSON ni salida observable tras 90 s; se interrumpió únicamente el proceso poseído. No se infiere éxito, cuota, fallback ni aprobación Sol.
+- Estado: cambios de Estación 3 sin commit, pendientes de gate Sol. No se inicia Estación 4 hasta ese veredicto; tampoco se mezclan los artefactos Android/web ajenos ya presentes en el worktree. `STATUS: RUNNING`.
+
+## Gate Sol Estación 3 — APROBADO — 2026-09-25
+
+- La experiencia ya se lee como conducción: ambulancia, carretera 2.5D, desplazamiento, señal, fauna y pedales conviven en el mundo; GO/STOP produce respuesta visual y conserva el paradigma inhibitorio existente.
+- Evidencia aprobada: dos estados Chromium deterministas a 1230×540 CSS y dos capturas físicas TECNO KJ6/API33. Controles, vehículo y carretera permanecen dentro del viewport.
+- Los nombres heredados de las capturas físicas están cruzados respecto al contenido visible. Se añadió un manifiesto que describe cada frame con precisión; no se usan los nombres como prueba del estado.
+- Modelo clínico, métricas, telemetría y audio permanecen sin cambios. Gate aprobado para commit aislado.
+- Revalidación Sol: `node --check` del coordinador/capturador, `npm.cmd test` 121/121, build estático y `git diff --check` pasan. La regeneración E2E Chromium de esta corrida no inició por `spawn EPERM`; el gate visual usa la evidencia previa existente e inspeccionada, no una captura nueva.
+
+## Siguiente tarea exacta
+
+Crear el commit acotado de Estación 3 incluyendo sólo código, pruebas, capturador, evidencia específica y documentación durable. Después auditar Estación 4 en instrucciones, código y capturas antes de implementar narrativa o presentación.

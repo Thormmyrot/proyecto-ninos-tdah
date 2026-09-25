@@ -123,6 +123,23 @@ test('Estación 2: la escucha integra exploración selvática sin revelar animal
   assert.match(coordinator, /desde la vegetación/, 'la escucha no debe nombrar ni mostrar el animal antes del recuerdo');
 });
 
+test('Estación 3: la Ruta de Rescate presenta vehículo, carretera y controles dentro de la escena', () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/css/student_app.css'), 'utf8');
+  const coordinator = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/js/rescue_game_coordinator.js'), 'utf8');
+
+  assert.match(html, /id="rescueVehicle"/, 'la ambulancia debe existir como actor visible del mundo');
+  assert.match(html, /id="rescueWorldStatus"/, 'la escena debe comunicar el propósito del viaje');
+  assert.match(html, /class="rescue-road-container"/, 'la carretera debe permanecer dentro de la escena');
+  assert.match(css, /\.rescue-game-viewport/, 'la estación debe tener layout propio y no depender de estilos inexistentes');
+  assert.match(css, /rescue-road-rush/, 'acelerar debe producir desplazamiento visual de la carretera');
+  assert.match(css, /\.rescue-vehicle\.driving/, 'el vehículo debe reaccionar al acelerador');
+  assert.match(css, /\.rescue-pedals-bar/, 'los pedales deben tener layout explícito para móvil');
+  assert.match(css, /\.rescue-world-status/, 'la consigna narrativa debe vivir dentro del mundo de conducción');
+  assert.match(coordinator, /rescueVehicle/, 'el coordinador debe sincronizar movimiento del vehículo con el estado existente');
+  assert.match(coordinator, /is-stop-signal/, 'STOP debe cambiar visualmente el mundo sin alterar el modelo clínico');
+});
+
 test('A-117B: portal supervisor expone exportacion y borrado local protegidos', () => {
   const html = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/index.html'), 'utf8');
   const controller = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/js/calibration_controller.js'), 'utf8');

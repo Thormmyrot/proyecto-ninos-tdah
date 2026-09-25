@@ -120,6 +120,8 @@ function handleScoreChange(newScore) {
 
 function handleDrivingStateChange({ isDriving, speed }) {
   const road = document.getElementById('rescueRoadContainer');
+  const vehicle = document.getElementById('rescueVehicle');
+  const viewport = document.querySelector('#screen-game-rescue .rescue-game-viewport');
   if (road) {
     if (isDriving) {
       road.classList.add('driving');
@@ -127,6 +129,8 @@ function handleDrivingStateChange({ isDriving, speed }) {
       road.classList.remove('driving');
     }
   }
+  if (vehicle) vehicle.classList.toggle('driving', Boolean(isDriving));
+  if (viewport) viewport.classList.toggle('is-driving', Boolean(isDriving));
 
   const speedBadge = document.getElementById('hudRescueSpeed');
   if (speedBadge) {
@@ -142,6 +146,9 @@ function handleSignalChange({ signalType, obstacle, text }) {
   const light = document.getElementById('rescueSignalLight');
   const signalLabel = document.getElementById('rescueSignalText');
   const obstacleSprite = document.getElementById('rescueObstacleSprite');
+  const viewport = document.querySelector('#screen-game-rescue .rescue-game-viewport');
+
+  if (viewport) viewport.classList.toggle('is-stop-signal', signalType === 'STOP');
 
   if (light) {
     if (signalType === 'STOP') {
@@ -178,9 +185,11 @@ function handleStateChange(state, info) {
   updateHUD();
 
   const instructionEl = document.getElementById('hudRescueInstruction');
+  const worldStatus = document.getElementById('rescueWorldStatus');
   if (!instructionEl) return;
 
   if (state === STATES.PREPARING) {
+    if (worldStatus) worldStatus.textContent = 'Ambulancia ecológica lista: lleva el botiquín al mirador.';
     instructionEl.innerHTML = '🚦 <b>Preparado:</b> Revisa la carretera y mantén listos tus pedales.';
     const light = document.getElementById('rescueSignalLight');
     if (light) {
@@ -188,8 +197,10 @@ function handleStateChange(state, info) {
       light.classList.remove('green');
     }
   } else if (state === STATES.DRIVING_GO) {
+    if (worldStatus) worldStatus.textContent = 'Camino libre: avanza con calma hacia el mirador.';
     instructionEl.innerHTML = '⚡ <b>Misión:</b> ¡Mantén presionado <b>ECO-GAS</b> para avanzar!';
   } else if (state === STATES.STOP_SIGNAL) {
+    if (worldStatus) worldStatus.textContent = '¡Alto en la ruta! Protege a la fauna y frena a tiempo.';
     instructionEl.innerHTML = '🛑 <b>¡ALTO!</b> Suelta el gas y toca <b>FRENO</b> de inmediato.';
   } else if (state === STATES.FEEDBACK) {
     // Mantener la instrucción visible

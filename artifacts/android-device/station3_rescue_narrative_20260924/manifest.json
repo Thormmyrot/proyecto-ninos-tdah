@@ -1,0 +1,21 @@
+{
+  "device": "TECNO KJ6, Android 13 / API 33",
+  "resolution": "2460x1080 physical pixels, landscape",
+  "route": "perfil -> narrativa -> mapa -> screen-game-rescue",
+  "evidence": {
+    "03_stop_gameplay_tecno.png": "Estado de preparacion/verde con escena, ambulancia, carretera y controles visibles; el nombre heredado del archivo no describe con precision este frame.",
+    "04_driving_gameplay_tecno.png": "Estado STOP/feedback con luz roja y respuesta protectora del mundo; el nombre heredado del archivo no describe con precision este frame."
+  },
+  "checks": {
+    "gameplayScreenVisible": true,
+    "vehicleVisible": true,
+    "roadVisible": true,
+    "controlsInsideViewport": true,
+    "stopStateVisible": true,
+    "fatalExceptionObserved": false
+  },
+  "limits": [
+    "Las capturas son frames fisicos del dispositivo, no una medicion temporal de animacion.",
+    "La evidencia temporal de GO/STOP se apoya ademas en el capturador Chromium determinista y en las clases de estado verificadas."
+  ]
+}
