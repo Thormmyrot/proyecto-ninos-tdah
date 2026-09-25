@@ -972,3 +972,4 @@ El TECNO KJ6 es un dispositivo de validación Android 13 y aspect ratio extremo,
 - Validación: captura E2E especializada PASS, `npm.cmd test` 122/122, `node --check`, `npm.cmd run build` (34 archivos, 3.04 MB) y `git diff --check` PASS.
 - Autocrítica: la lectura ya es santuario vivo y la acción cambia el mundo, pero las criaturas siguen usando siluetas estilizadas de emoji/DOM y no hay validación TECNO de esta iteración. No se declara cierre.
 - Siguiente tarea: revisar el diff como Sol, validar safe areas en TECNO si ADB reaparece y decidir si hace falta una segunda pasada visual antes del commit definitivo.
+- Checkpoint creado: `ea12661` (`feat(aquarium): integra santuario narrativo`). La primera pasada queda comprometida; no equivale al cierre artístico final ni al gate Android.

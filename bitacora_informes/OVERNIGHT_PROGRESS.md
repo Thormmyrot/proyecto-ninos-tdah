@@ -297,6 +297,7 @@ Luna/Terra local debe implementar únicamente la primera corrección narrativa/v
 - Evidencia Chromium real: `artifacts/vertical-slice/station4_aquarium_narrative_20260925/01_preview_orders.png`, `02_executing_orders.png`, `03_care_feedback.png`, `04_alarm_update.png`, `05_phase4_preview.png` y `manifest.json`. Se comprobaron estados PREVIEW, EXECUTING, FEEDBACK, ALARM y fase 4 con seis especies/cinco herramientas.
 - Validaciones: E2E especializado PASS, `npm.cmd test` 122/122, `node --check`, `npm.cmd run build` y `git diff --check` PASS.
 - Limitaciones: no hay evidencia TECNO de esta iteración; Chromium touch no sustituye Android físico. Las siluetas actuales son una primera capa visual y requieren crítica Sol antes de declarar cierre.
+- Checkpoint creado: `ea12661` (`feat(aquarium): integra santuario narrativo`).
 
 ## Siguiente tarea exacta
 
