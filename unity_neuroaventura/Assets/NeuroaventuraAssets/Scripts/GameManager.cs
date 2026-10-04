@@ -42,6 +42,15 @@ namespace Neuroaventura.WhaleLookout
                 whaleSpawner.OnAllTrialsCompleted += HandleLevelCompleted;
             }
 
+            if (uiManager != null)
+            {
+                uiManager.SetupPauseHandlers(
+                    onTogglePause: () => TogglePause(),
+                    onResume: () => ResumeGame(),
+                    onRestart: () => RestartCurrentLevel()
+                );
+            }
+
             ShowLevelInstructions();
         }
 

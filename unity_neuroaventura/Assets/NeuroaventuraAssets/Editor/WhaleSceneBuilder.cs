@@ -30,6 +30,7 @@ namespace Neuroaventura.WhaleLookout.EditorScripts
             cam.backgroundColor = new Color(0.11f, 0.32f, 0.46f, 1f); // Azul marino profundo
             camObj.transform.position = new Vector3(0, 0, -10);
             camObj.AddComponent<AudioListener>();
+            camObj.AddComponent<UnityEngine.EventSystems.Physics2DRaycaster>();
 
             // 3. EventSystem
             var eventSysObj = new GameObject("EventSystem");
@@ -38,6 +39,7 @@ namespace Neuroaventura.WhaleLookout.EditorScripts
 
             EnsureSpriteImport("Assets/NeuroaventuraAssets/Sprites/whale_boat_open_sea_bg.jpg");
             EnsureSpriteImport("Assets/NeuroaventuraAssets/Sprites/whale-humpback-sprite-v2.png");
+            EnsureSpriteImport("Assets/NeuroaventuraAssets/Sprites/whale-humpback-fluke-v2.png");
 
             // 4. Background
             var bgObj = new GameObject("Background_Sea");
@@ -65,6 +67,7 @@ namespace Neuroaventura.WhaleLookout.EditorScripts
 
             // Asignar Sprites y Sonidos al Spawner
             var whaleSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/NeuroaventuraAssets/Sprites/whale-humpback-sprite-v2.png");
+            var flukeSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/NeuroaventuraAssets/Sprites/whale-humpback-fluke-v2.png");
             var splashAudio = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/NeuroaventuraAssets/Audio/splash.wav");
             var chimeAudio = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/NeuroaventuraAssets/Audio/chime.wav");
             var warningAudio = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/NeuroaventuraAssets/Audio/warning.wav");
@@ -94,6 +97,7 @@ namespace Neuroaventura.WhaleLookout.EditorScripts
             // Asignar serializables con SerializedObject
             SerializedObject spawnerSO = new SerializedObject(spawner);
             spawnerSO.FindProperty("targetSprite").objectReferenceValue = whaleSprite;
+            spawnerSO.FindProperty("distractorSprite").objectReferenceValue = flukeSprite;
             spawnerSO.FindProperty("splashSound").objectReferenceValue = splashAudio;
             spawnerSO.FindProperty("chimeSound").objectReferenceValue = chimeAudio;
             spawnerSO.FindProperty("warningSound").objectReferenceValue = warningAudio;
@@ -123,7 +127,7 @@ namespace Neuroaventura.WhaleLookout.EditorScripts
             // Paneles UI
             var instructionsPanel = CreatePanel(canvasObj.transform, "InstructionsPanel", new Color(0.08f, 0.22f, 0.35f, 0.92f));
             var hudPanel = CreatePanel(canvasObj.transform, "HUDPanel", Color.clear);
-            var pausePanel = CreatePanel(canvasObj.transform, "PausePanel", new Color(0.05f, 0.15f, 0.25f, 0.88f));
+            var pausePanel = CreatePanel(canvasObj.transform, "PausePanel", new Color(0.05f, 0.15f, 0.25f, 0.92f));
             var resultsPanel = CreatePanel(canvasObj.transform, "ResultsPanel", new Color(0.08f, 0.25f, 0.38f, 0.95f));
 
             // Setup UI Manager Fields
@@ -136,20 +140,54 @@ namespace Neuroaventura.WhaleLookout.EditorScripts
             // Elementos HUD
             var levelTxtObj = CreateText(hudPanel.transform, "LevelText", "Nivel 1", 32, TextAnchor.UpperLeft, new Vector2(40, -40), new Vector2(300, 60));
             var progressTxtObj = CreateText(hudPanel.transform, "ProgressText", "0 / 12", 30, TextAnchor.UpperCenter, new Vector2(0, -40), new Vector2(300, 60));
-            var scoreTxtObj = CreateText(hudPanel.transform, "ScoreText", "Puntos: 0", 30, TextAnchor.UpperRight, new Vector2(-40, -40), new Vector2(300, 60));
+            var scoreTxtObj = CreateText(hudPanel.transform, "ScoreText", "Puntos: 0", 30, TextAnchor.UpperRight, new Vector2(-120, -40), new Vector2(300, 60));
+            var pauseBtn = CreateButton(hudPanel.transform, "PauseButton", "❚❚", new Vector2(580, 340), new Vector2(60, 60), new Color(0.18f, 0.45f, 0.65f, 0.9f));
 
             uiSO.FindProperty("levelText").objectReferenceValue = levelTxtObj.GetComponent<Text>();
             uiSO.FindProperty("progressText").objectReferenceValue = progressTxtObj.GetComponent<Text>();
             uiSO.FindProperty("scoreText").objectReferenceValue = scoreTxtObj.GetComponent<Text>();
+            uiSO.FindProperty("pauseButton").objectReferenceValue = pauseBtn.GetComponent<Button>();
+
+            // Elementos PausePanel
+            CreateText(pausePanel.transform, "PauseTitle", "JUEGO EN PAUSA", 44, TextAnchor.MiddleCenter, new Vector2(0, 100), new Vector2(600, 80));
+            var resumeBtn = CreateButton(pausePanel.transform, "ResumeButton", "CONTINUAR", new Vector2(0, 0), new Vector2(260, 65), new Color(0.18f, 0.72f, 0.38f));
+            var restartBtn = CreateButton(pausePanel.transform, "RestartButton", "REINICIAR", new Vector2(0, -90), new Vector2(260, 65), new Color(0.85f, 0.45f, 0.35f));
+            uiSO.FindProperty("resumeButton").objectReferenceValue = resumeBtn.GetComponent<Button>();
+            uiSO.FindProperty("restartButton").objectReferenceValue = restartBtn.GetComponent<Button>();
 
             // Elementos Instructions
             CreateText(instructionsPanel.transform, "Title", "¡MIRADOR DE BALLENAS!", 44, TextAnchor.MiddleCenter, new Vector2(0, 160), new Vector2(800, 80));
             CreateText(instructionsPanel.transform, "Body", "¡Hola explorador marino!\n\nObserva el mar atentamente.\nToca a las ballenas jorobadas cuando salten a la superficie.\n¡Ten cuidado de no tocar animales distractores ni señales de advertencia!", 26, TextAnchor.MiddleCenter, new Vector2(0, 20), new Vector2(800, 180));
             var startBtn = CreateButton(instructionsPanel.transform, "StartButton", "¡ZARPAR!", new Vector2(0, -150), new Vector2(260, 70), new Color(0.18f, 0.72f, 0.38f));
+            uiSO.FindProperty("startButton").objectReferenceValue = startBtn.GetComponent<Button>();
 
             // Elementos Results
-            var resTitle = CreateText(resultsPanel.transform, "ResultsTitle", "¡Gran Observación Marina!", 44, TextAnchor.MiddleCenter, new Vector2(0, 160), new Vector2(800, 80));
-            var resFeedback = CreateText(resultsPanel.transform, "ResultsFeedback", "¡Completaste el avistamiento!\nReflejos impecables.", 28, TextAnchor.MiddleCenter, new Vector2(0, 10), new Vector2(700, 180));
+            var resTitle = CreateText(resultsPanel.transform, "ResultsTitle", "¡Gran Observación Marina!", 44, TextAnchor.MiddleCenter, new Vector2(0, 170), new Vector2(800, 70));
+
+            // Estrellas de evaluación
+            var starHolder = new GameObject("StarHolder");
+            starHolder.transform.SetParent(resultsPanel.transform, false);
+            var starRect = starHolder.AddComponent<RectTransform>();
+            starRect.anchoredPosition = new Vector2(0, 105);
+            starRect.sizeDelta = new Vector2(260, 60);
+
+            var starProp = uiSO.FindProperty("resultStars");
+            starProp.arraySize = 3;
+            for (int i = 0; i < 3; i++)
+            {
+                var sObj = new GameObject($"Star_{i + 1}");
+                sObj.transform.SetParent(starHolder.transform, false);
+                var sRect = sObj.AddComponent<RectTransform>();
+                sRect.anchoredPosition = new Vector2((i - 1) * 75, 0);
+                sRect.sizeDelta = new Vector2(55, 55);
+                var sImg = sObj.AddComponent<Image>();
+                sImg.color = new Color(1f, 0.85f, 0.2f, 1f);
+                var sTxtObj = CreateText(sObj.transform, "Symbol", "★", 42, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(55, 55));
+                sTxtObj.GetComponent<Text>().color = new Color(0.1f, 0.1f, 0.1f, 0.8f);
+                starProp.GetArrayElementAtIndex(i).objectReferenceValue = sImg;
+            }
+
+            var resFeedback = CreateText(resultsPanel.transform, "ResultsFeedback", "¡Completaste el avistamiento!\nReflejos impecables.", 26, TextAnchor.MiddleCenter, new Vector2(0, 5), new Vector2(700, 160));
             var nextBtn = CreateButton(resultsPanel.transform, "NextButton", "SIGUIENTE NIVEL", new Vector2(160, -160), new Vector2(260, 65), new Color(0.18f, 0.72f, 0.38f));
             var retryBtn = CreateButton(resultsPanel.transform, "RetryButton", "REPETIR", new Vector2(-160, -160), new Vector2(220, 65), new Color(0.24f, 0.55f, 0.85f));
 

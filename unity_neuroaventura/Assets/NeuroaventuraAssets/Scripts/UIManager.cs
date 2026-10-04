@@ -14,11 +14,19 @@ namespace Neuroaventura.WhaleLookout
         [SerializeField] private GameObject pausePanel;
         [SerializeField] private GameObject resultsPanel;
 
+        [Header("Instructions Elements")]
+        [SerializeField] private Button startButton;
+
         [Header("HUD Elements")]
         [SerializeField] private Text levelText;
         [SerializeField] private Text progressText;
         [SerializeField] private Text scoreText;
+        [SerializeField] private Button pauseButton;
         [SerializeField] private Image[] hudStars;
+
+        [Header("Pause Elements")]
+        [SerializeField] private Button resumeButton;
+        [SerializeField] private Button restartButton;
 
         [Header("Results Elements")]
         [SerializeField] private Text resultsTitleText;
@@ -41,6 +49,11 @@ namespace Neuroaventura.WhaleLookout
         {
             HideAllPanels();
             if (instructionsPanel != null) instructionsPanel.SetActive(true);
+            if (startButton != null)
+            {
+                startButton.onClick.RemoveAllListeners();
+                if (onStartClicked != null) startButton.onClick.AddListener(() => onStartClicked());
+            }
         }
 
         public void ShowHUD()
@@ -59,6 +72,25 @@ namespace Neuroaventura.WhaleLookout
         public void ShowPause(bool isPaused)
         {
             if (pausePanel != null) pausePanel.SetActive(isPaused);
+        }
+
+        public void SetupPauseHandlers(Action onTogglePause, Action onResume, Action onRestart)
+        {
+            if (pauseButton != null)
+            {
+                pauseButton.onClick.RemoveAllListeners();
+                if (onTogglePause != null) pauseButton.onClick.AddListener(() => onTogglePause());
+            }
+            if (resumeButton != null)
+            {
+                resumeButton.onClick.RemoveAllListeners();
+                if (onResume != null) resumeButton.onClick.AddListener(() => onResume());
+            }
+            if (restartButton != null)
+            {
+                restartButton.onClick.RemoveAllListeners();
+                if (onRestart != null) restartButton.onClick.AddListener(() => onRestart());
+            }
         }
 
         public void ShowResults(int starsEarned, float meanRT, int hits, int omissions, int commissions, bool hasNextLevel, Action onNext, Action onRetry)

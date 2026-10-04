@@ -187,7 +187,7 @@ namespace Neuroaventura.WhaleLookout
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sortingOrder = 10;
                 var col = go.AddComponent<CircleCollider2D>();
-                col.radius = 0.8f;
+                col.radius = 1.3f;
                 go.AddComponent<StimulusObject>();
             }
 
@@ -208,6 +208,21 @@ namespace Neuroaventura.WhaleLookout
                 else if ((outcome == TrialOutcome.Commission || outcome == TrialOutcome.DistractorTap) && warningSound != null)
                 {
                     audioSource.PlayOneShot(warningSound, 0.7f);
+                }
+            }
+
+            // Puntuación dinámica en GameManager
+            if (GameManager.Instance != null)
+            {
+                if (outcome == TrialOutcome.Hit)
+                {
+                    float rt = (responseTime > 0) ? (responseTime - spawnTime) * 1000f : 1000f;
+                    float bonus = Mathf.Clamp(400f - rt * 0.2f, 0f, 50f);
+                    GameManager.Instance.AddScore(100f + bonus);
+                }
+                else if (outcome == TrialOutcome.CorrectRejection)
+                {
+                    GameManager.Instance.AddScore(50f);
                 }
             }
 
