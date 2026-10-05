@@ -5,6 +5,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 
 namespace Neuroaventura.WhaleLookout.EditorScripts
 {
@@ -32,10 +33,11 @@ namespace Neuroaventura.WhaleLookout.EditorScripts
             camObj.AddComponent<AudioListener>();
             camObj.AddComponent<UnityEngine.EventSystems.Physics2DRaycaster>();
 
-            // 3. EventSystem
+            // 3. EventSystem (Configurado con InputSystemUIInputModule para compatibilidad nativa con New Input System)
             var eventSysObj = new GameObject("EventSystem");
             eventSysObj.AddComponent<EventSystem>();
-            eventSysObj.AddComponent<StandaloneInputModule>();
+            var inputModule = eventSysObj.AddComponent<InputSystemUIInputModule>();
+            inputModule.AssignDefaultActions();
 
             EnsureSpriteImport("Assets/NeuroaventuraAssets/Sprites/whale_boat_open_sea_bg.jpg");
             EnsureSpriteImport("Assets/NeuroaventuraAssets/Sprites/whale-humpback-sprite-v2.png");
