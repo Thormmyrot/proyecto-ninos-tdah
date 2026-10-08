@@ -1,7 +1,47 @@
-tools/
-.godot/
-godot_project/.godot/
-node_modules/
-dist/
-.npm-cache/
+# Local tools and package/build caches
+/tools/
+/.npm-cache/
+/node_modules/
+/dist/
+/.godot/
+/godot_project/.godot/
+
+# Unity-generated state (the Unity project is nested in this repository)
+/unity_neuroaventura/[Ll]ibrary/
+/unity_neuroaventura/[Tt]emp/
+/unity_neuroaventura/[Oo]bj/
+/unity_neuroaventura/[Ll]ogs/
+/unity_neuroaventura/[Uu]ser[Ss]ettings/
+/unity_neuroaventura/[Bb]uild/
+/unity_neuroaventura/[Bb]uilds/
+/unity_neuroaventura/MemoryCaptures/
+/unity_neuroaventura/Recordings/
+/unity_neuroaventura/.utmp/
+
+# IDE and operating-system state
+/.vs/
+/.idea/
+*.csproj
+*.sln
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.opendb
+*.VC.db
+.DS_Store
+Thumbs.db
+
+# Generated logs and temporary files
+*.log
 *.tmp
+
+# Validation evidence stays available locally; already tracked evidence remains tracked.
+/artifacts/**
+
+# Local recovery snapshots and large external reference applications
+/.codex-recovery/
+/recursos/Juegos serios apk-*/
+*.apk
+*.aab

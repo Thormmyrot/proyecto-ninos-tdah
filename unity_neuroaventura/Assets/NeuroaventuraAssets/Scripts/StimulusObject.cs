@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 namespace Neuroaventura.WhaleLookout
 {
@@ -19,14 +20,43 @@ namespace Neuroaventura.WhaleLookout
         private Vector3 initialScale;
         private Vector3 startPosition;
         private Vector3 peakPosition;
+        private Collider2D hitCollider;
 
         private void Awake()
         {
+            hitCollider = GetComponent<Collider2D>();
             if (spriteRenderer == null)
             {
                 spriteRenderer = GetComponentInChildren<SpriteRenderer>();
             }
             initialScale = transform.localScale;
+        }
+
+        private void Update()
+        {
+            if (isInteracted || hitCollider == null || Touchscreen.current == null)
+            {
+                return;
+            }
+
+            var primaryTouch = Touchscreen.current.primaryTouch;
+            if (!primaryTouch.press.wasPressedThisFrame)
+            {
+                return;
+            }
+
+            var mainCamera = Camera.main;
+            if (mainCamera == null)
+            {
+                return;
+            }
+
+            Vector2 screenPosition = primaryTouch.position.ReadValue();
+            Vector2 worldPosition = mainCamera.ScreenToWorldPoint(screenPosition);
+            if (hitCollider.OverlapPoint(worldPosition))
+            {
+                HandleTap();
+            }
         }
 
         public void Initialize(StimulusType type, float duration, Sprite sprite, Color tint, Action<StimulusObject, TrialOutcome, float> callback)
