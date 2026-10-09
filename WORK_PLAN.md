@@ -1056,3 +1056,33 @@ Terra debe consolidar esta documentación en un commit pequeño, separado del ca
 - Salida obligatoria del gate: jerarquía escénica; paleta/materiales; tabla de capas y sorting; catálogo de estados/animaciones; límites de movimiento, partículas y contraste; plan de reutilización de assets locales; criterios de aceptación visuales y técnicos; riesgos y exclusiones explícitas. Debe priorizar la mínima reconstrucción capaz de igualar o superar el piso HTML sin introducir 3D innecesario, dependencias externas ni regresiones clínicas.
 - Después del gate: Terra implementa la reconstrucción y Sol revisa arquitectura, diff, compilación y QA. El segundo y último uso reservado de Astra LOW será la crítica visual final; no se autoriza Astra antes de ese momento ni con esfuerzo superior a LOW.
 - Restricciones operativas: no usar Luna; no usar Gemini/Antigravity automáticamente; no ejecutar workers ni providers desde shell. El controller exterior es la única autoridad de spawn.
+
+## Campaña Station 01 Canvas — inicio durable — 08-10-2026
+
+- Run: `a8e39ba4c73a4be69ba3952a39cd19d2`. El objetivo vigente es mejorar **Avistamiento de Ballenas** sobre `app_estudiante/` (HTML/CSS/JavaScript + Canvas 2D + Capacitor). No autoriza migración, reconstrucción en Unity/Godot ni cambios en Estaciones 2–4.
+- El bloque anterior de continuidad Unity pertenece a una campaña histórica y no gobierna este run. Para esta campaña, `requires_unity=false` en todas las fases.
+- Baseline recuperable: working tree limpio en `4c60881`; APK Canvas en `android/app/build/outputs/apk/debug/app-debug.apk`; evidencia Chromium en `artifacts/vertical-slice/whale_quality_pass_20260924/final/`; evidencia TECNO API 33 en `artifacts/android-device/whale_quality_pass_20260924/final/`.
+- Contratos protegidos: cinco niveles, Go/No-Go, onset observado, anticipación `<150 ms`, hit testing, comisiones, omisiones, progresión, persistencia, pausa/reanudación y telemetría. Una mejora visual no puede anticipar la identidad del estímulo ni modificar ventanas de respuesta.
+- Hallazgos visuales iniciales: el baseline ofrece POV de embarcación y profundidad, pero en dispositivo la ballena puede dominar excesivamente el viewport; las líneas del oleaje compiten con los actores; y el HUD cambia de densidad/jerarquía entre escritorio y TECNO. Estos son insumos del gate, no cambios autorizados por sí solos.
+- **Gate Astra #1: PENDING / ASTRA LOW exclusivamente.** Es un análisis creativo y técnico de solo lectura sobre capturas reales, renderer, coordinador, audio, CSS y assets. El controller exterior es la única autoridad para ejecutar el provider; este worker no lanzará Astra desde shell.
+- Salida requerida del gate: dirección artística única; tabla de capas/profundidad; catálogo de estados y animaciones de ballenas/fauna; tratamiento de océano, luz y partículas; HUD/feedback fotográfico; presupuesto sensorial y de rendimiento; plan de reutilización de assets; módulos concretos afectados; pruebas y criterios de aceptación; riesgos y exclusiones.
+- Tras el gate, Terra implementará Sprint A de forma incremental. Sol auditará diff, contratos y evidencia antes de autorizar Sprint B. No usar Luna ni Antigravity/Gemini automáticamente.
+
+### Gate Astra #1 Canvas — APROBADO POR SOL — 08-10-2026
+
+- Dossier durable: `bitacora_informes/STATION_01_ASTRA_GATE_1.md`.
+- Dirección aprobada: expedición marina diurna, luminosa y serena, conservando POV, proa, horizonte, orden `z` y renderer vectorial actuales.
+- Sprint A queda limitado a `renderMultiLayerWaves()` y `renderGodrays()`: reducir contraste y continuidad de las crestas y atenuar rayos. No cambiar actores, escalas, trayectorias, onset, hit-testing, telemetría, RNG clínico ni callbacks.
+- Control metodológico: `renderPreBreachVortex()` es una señal localizada previa al onset y queda congelada. No modificarla dentro del pulido ambiental; su tratamiento exige una decisión clínica separada.
+- La evidencia `iteration_9` declara `visualPreview=true`; es demostración visual, no baseline productivo. Terra debe capturar HEAD con preview desactivado en un directorio nuevo antes de editar runtime y repetir la misma captura después.
+- Siguiente tarea exacta: Terra ejecuta Sprint A con baseline antes/después, tests completos, medición comparable de frametime y diff acotado. Sol revisa el resultado antes de autorizar Sprint B.
+- Identidad operacional: `sprint-a-environment` representa la especificación/gate ya verificado. La ejecución productiva se registra separadamente como `sprint-a-runtime-pass` y no puede considerarse completada sin diff en el renderer, los dos directorios de evidencia, medición y resultados de pruebas. Sprint B depende de `sprint-a-runtime-pass`, no sólo del dossier.
+
+### Sprint A runtime — APROBADO POR SOL — 08-10-2026
+
+- Informe: `bitacora_informes/STATION_01_SPRINT_A.md`.
+- Se atenuaron rayos solares y crestas del oleaje conservando posiciones, amplitudes, frecuencias y fases. No cambiaron actores, escalas, trayectorias, RNG, onset, hit-testing, telemetría, callbacks ni `renderPreBreachVortex()`.
+- Evidencia productiva antes/después: `artifacts/vertical-slice/station01_sprint_a_baseline/` y `artifacts/vertical-slice/station01_sprint_a_after/`, ambas a 1280×800, DPR 1 y `visualPreview=false`. Los manifests registran commit base, blobs exactos, timestamps y muestra de frametime.
+- Rendimiento comparable: media 16.598→16.623 ms (+0.15%), p95 16.8→16.8 ms y máximo 16.9→16.9 ms. No se infiere rendimiento Android de esta muestra.
+- Validación: `npm.cmd test` 122/122, build PASS, `test:e2e` PASS y `test:e2e:circuit` PASS.
+- Gate Sol: aprobado. Siguiente tarea exacta: Terra ejecuta Sprint B sobre fauna y animación local; no puede cambiar root position, escala global, trayectorias, duración, onset ni hitboxes sin un nuevo gate Sol.

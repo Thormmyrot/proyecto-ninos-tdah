@@ -1,0 +1,55 @@
+{
+  "source": "Chromium real, local production gameplay, station 1 Ballenas",
+  "viewport": "1280x800",
+  "deviceScaleFactor": 1,
+  "sourceRevision": "4c6088155e2eea04d5900529b904b35d65f16989",
+  "rendererBlob": "9f1f87e6955a357ae0bb2fba92fdb7fadc5005c0",
+  "captureScriptBlob": "e955f69e6a69f904b173b364fdfe581ef300a69c",
+  "stage": "after",
+  "visualPreview": false,
+  "intervalMs": 180,
+  "performanceSample": {
+    "frameCount": 180,
+    "averageFrameTimeMs": 16.62333333333333,
+    "p95FrameTimeMs": 16.800000000000182,
+    "maxFrameTimeMs": 16.90000000000009
+  },
+  "renderer": "app_estudiante/js/whale_canvas_engine.js::renderWhaleHero",
+  "frames": [
+    {
+      "name": "whale_00_0ms.png",
+      "bytes": 377436,
+      "capturedAt": "2026-10-09T03:53:05.126Z"
+    },
+    {
+      "name": "whale_01_180ms.png",
+      "bytes": 377007,
+      "capturedAt": "2026-10-09T03:53:05.528Z"
+    },
+    {
+      "name": "whale_02_360ms.png",
+      "bytes": 377969,
+      "capturedAt": "2026-10-09T03:53:05.929Z"
+    },
+    {
+      "name": "whale_03_540ms.png",
+      "bytes": 378211,
+      "capturedAt": "2026-10-09T03:53:06.326Z"
+    },
+    {
+      "name": "whale_04_720ms.png",
+      "bytes": 374969,
+      "capturedAt": "2026-10-09T03:53:06.725Z"
+    },
+    {
+      "name": "whale_05_900ms.png",
+      "bytes": 373544,
+      "capturedAt": "2026-10-09T03:53:07.122Z"
+    },
+    {
+      "name": "whale_06_1080ms.png",
+      "bytes": 370268,
+      "capturedAt": "2026-10-09T03:53:07.507Z"
+    }
+  ]
+}

@@ -2368,7 +2368,7 @@ class WhaleCanvasEngine extends BaseGameModule {
     for (let i = 0; i < 5; i++) {
       const angle = (Math.PI * 0.5) + (i - 2) * 0.14 + Math.sin(this.gameTime * 0.4 + i) * 0.02;
       const rayGrad = this.ctx.createRadialGradient(sunX, sunY, 15, sunX + Math.cos(angle) * 600, sunY + Math.sin(angle) * 600, 450);
-      rayGrad.addColorStop(0, 'rgba(254, 240, 138, 0.22)');
+      rayGrad.addColorStop(0, 'rgba(254, 240, 138, 0.08)');
       rayGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
       this.ctx.fillStyle = rayGrad;
       this.ctx.beginPath();
@@ -3919,24 +3919,25 @@ class WhaleCanvasEngine extends BaseGameModule {
 
     this.ctx.save();
 
-    // 8 Capas Progresivas de Oleaje con Gradientes de Profundidad Oceánica
+    // 8 capas suaves de oleaje: conservan la geometría y el movimiento,
+    // pero dejan respirar la silueta de los actores en la zona de juego.
     const waveLayers = [
       // 1. Swell del Horizonte Lejano (Z ~ 0.42)
-      { yRatio: 0.418, amp: 2.0, freq: 0.007, phase: t * 0.9, color: 'rgba(186, 230, 253, 0.35)', lw: 1.0, fill: 'rgba(14, 165, 233, 0.06)', bandH: 12 },
+      { yRatio: 0.418, amp: 2.0, freq: 0.007, phase: t * 0.9, color: 'rgba(186, 230, 253, 0.12)', lw: 0.7, fill: 'rgba(14, 165, 233, 0.04)', bandH: 12, segment: 132, gap: 74 },
       // 2. Swell de Fondo Marino (Z ~ 0.45)
-      { yRatio: 0.442, amp: 2.8, freq: 0.009, phase: t * 1.2 + 1.2, color: 'rgba(125, 211, 252, 0.40)', lw: 1.2, fill: 'rgba(2, 132, 199, 0.08)', bandH: 14 },
+      { yRatio: 0.442, amp: 2.8, freq: 0.009, phase: t * 1.2 + 1.2, color: 'rgba(125, 211, 252, 0.14)', lw: 0.8, fill: 'rgba(2, 132, 199, 0.05)', bandH: 14, segment: 146, gap: 70 },
       // 3. Ondulación Media Lejana (Z ~ 0.48)
-      { yRatio: 0.470, amp: 3.8, freq: 0.011, phase: t * 1.5 + 2.5, color: 'rgba(56, 189, 248, 0.45)', lw: 1.4, fill: 'rgba(2, 132, 199, 0.10)', bandH: 18 },
+      { yRatio: 0.470, amp: 3.8, freq: 0.011, phase: t * 1.5 + 2.5, color: 'rgba(56, 189, 248, 0.16)', lw: 0.9, fill: 'rgba(2, 132, 199, 0.06)', bandH: 18, segment: 160, gap: 66 },
       // 4. Rompiente Media Principal (Z ~ 0.52)
-      { yRatio: 0.500, amp: 5.0, freq: 0.013, phase: t * 1.9 + 3.8, color: 'rgba(255, 255, 255, 0.55)', lw: 1.6, fill: 'rgba(3, 105, 161, 0.12)', bandH: 22 },
+      { yRatio: 0.500, amp: 5.0, freq: 0.013, phase: t * 1.9 + 3.8, color: 'rgba(217, 242, 238, 0.18)', lw: 1.0, fill: 'rgba(3, 105, 161, 0.07)', bandH: 22, segment: 174, gap: 62 },
       // 5. Swell Intermedio (Z ~ 0.56)
-      { yRatio: 0.534, amp: 6.2, freq: 0.015, phase: t * 2.3 + 4.9, color: 'rgba(224, 242, 254, 0.60)', lw: 1.8, fill: 'rgba(7, 89, 133, 0.14)', bandH: 26 },
+      { yRatio: 0.534, amp: 6.2, freq: 0.015, phase: t * 2.3 + 4.9, color: 'rgba(217, 242, 238, 0.20)', lw: 1.1, fill: 'rgba(7, 89, 133, 0.08)', bandH: 26, segment: 188, gap: 58 },
       // 6. Ola Cercana (Z ~ 0.60)
-      { yRatio: 0.568, amp: 7.5, freq: 0.017, phase: t * 2.7 + 6.1, color: 'rgba(255, 255, 255, 0.65)', lw: 2.0, fill: 'rgba(12, 74, 110, 0.16)', bandH: 30 },
+      { yRatio: 0.568, amp: 7.5, freq: 0.017, phase: t * 2.7 + 6.1, color: 'rgba(217, 242, 238, 0.23)', lw: 1.2, fill: 'rgba(12, 74, 110, 0.09)', bandH: 30, segment: 202, gap: 54 },
       // 7. Oleaje Frontal (Z ~ 0.65)
-      { yRatio: 0.605, amp: 8.5, freq: 0.019, phase: t * 3.1 + 7.4, color: 'rgba(240, 249, 255, 0.70)', lw: 2.2, fill: 'rgba(12, 74, 110, 0.18)', bandH: 34 },
+      { yRatio: 0.605, amp: 8.5, freq: 0.019, phase: t * 3.1 + 7.4, color: 'rgba(217, 242, 238, 0.25)', lw: 1.3, fill: 'rgba(12, 74, 110, 0.10)', bandH: 34, segment: 216, gap: 50 },
       // 8. Rompiente Espumosa de Primer Plano (Z ~ 0.70)
-      { yRatio: 0.645, amp: 9.5, freq: 0.022, phase: t * 3.6 + 8.6, color: 'rgba(255, 255, 255, 0.75)', lw: 2.4, fill: 'rgba(8, 47, 73, 0.20)', bandH: 38 }
+      { yRatio: 0.645, amp: 9.5, freq: 0.022, phase: t * 3.6 + 8.6, color: 'rgba(217, 242, 238, 0.28)', lw: 1.4, fill: 'rgba(8, 47, 73, 0.11)', bandH: 38, segment: 230, gap: 46 }
     ];
 
     waveLayers.forEach(w => {
@@ -3951,12 +3952,19 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.ctx.fillRect(0, baseY - w.amp, this.width, w.bandH + w.amp * 2);
 
       // 2. Cresta espumosa con armónicos ondulantes
-      this.ctx.strokeStyle = w.color;
+      const crestGradient = this.ctx.createLinearGradient(0, 0, this.width, 0);
+      crestGradient.addColorStop(0, 'rgba(217, 242, 238, 0)');
+      crestGradient.addColorStop(0.08, w.color);
+      crestGradient.addColorStop(0.92, w.color);
+      crestGradient.addColorStop(1, 'rgba(217, 242, 238, 0)');
+      this.ctx.strokeStyle = crestGradient;
       this.ctx.lineWidth = w.lw;
       this.ctx.beginPath();
       for (let x = 0; x <= this.width; x += 14) {
         const y = baseY + Math.sin(x * w.freq + w.phase) * w.amp + Math.cos(x * (w.freq * 0.5) + w.phase * 0.7) * (w.amp * 0.35);
-        if (x === 0) this.ctx.moveTo(x, y);
+        const cycle = w.segment + w.gap;
+        const inGap = ((x + w.phase * 18) % cycle) >= w.segment;
+        if (x === 0 || inGap) this.ctx.moveTo(x, y);
         else this.ctx.lineTo(x, y);
       }
       this.ctx.stroke();
