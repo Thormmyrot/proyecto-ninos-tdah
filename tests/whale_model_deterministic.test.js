@@ -350,6 +350,51 @@ test('A-103 Niveles: setLevel() conmuta niveles, limpia actores, dispara callbac
   engine.destroy();
 });
 
+test('Sprint B: articulación visual de tortuga y delfín no muta coordenadas clínicas', () => {
+  const clock = new DeterministicClock(1000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas } = createFakeCanvas(1200, 700);
+  const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+  const turtle = {
+    x: 420,
+    y: 360,
+    waterY: 360,
+    scale: 0.8,
+    facing: 1,
+    flipperPhase: 1.4,
+    onsetTimestamp: 1000
+  };
+  const dolphin = {
+    x: 760,
+    y: 310,
+    waterY: 390,
+    scale: 0.9,
+    facing: -1,
+    angle: 0.25,
+    progress: 0.42,
+    onsetTimestamp: 1000
+  };
+  const turtleClinicalState = { x: turtle.x, y: turtle.y, waterY: turtle.waterY, scale: turtle.scale };
+  const dolphinClinicalState = { x: dolphin.x, y: dolphin.y, waterY: dolphin.waterY, scale: dolphin.scale, angle: dolphin.angle, progress: dolphin.progress };
+
+  engine.renderTurtle(turtle);
+  engine.renderDolphin(dolphin);
+
+  assert.deepEqual(
+    { x: turtle.x, y: turtle.y, waterY: turtle.waterY, scale: turtle.scale },
+    turtleClinicalState,
+    'El batido local de la tortuga no debe desplazar su root ni cambiar su escala'
+  );
+  assert.deepEqual(
+    { x: dolphin.x, y: dolphin.y, waterY: dolphin.waterY, scale: dolphin.scale, angle: dolphin.angle, progress: dolphin.progress },
+    dolphinClinicalState,
+    'La articulación local del delfín no debe alterar trayectoria, orientación clínica ni progreso'
+  );
+
+  engine.destroy();
+});
+
 // ============================================================================
 // SUITE 3: Spawn y Onset Determinista (Whale Go y Distractor No-Go)
 // ============================================================================

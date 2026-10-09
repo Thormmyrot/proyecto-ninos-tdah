@@ -1086,3 +1086,12 @@ Terra debe consolidar esta documentación en un commit pequeño, separado del ca
 - Rendimiento comparable: media 16.598→16.623 ms (+0.15%), p95 16.8→16.8 ms y máximo 16.9→16.9 ms. No se infiere rendimiento Android de esta muestra.
 - Validación: `npm.cmd test` 122/122, build PASS, `test:e2e` PASS y `test:e2e:circuit` PASS.
 - Gate Sol: aprobado. Siguiente tarea exacta: Terra ejecuta Sprint B sobre fauna y animación local; no puede cambiar root position, escala global, trayectorias, duración, onset ni hitboxes sin un nuevo gate Sol.
+
+### Sprint B — APROBADO POR SOL — 08-10-2026
+
+- Informe: `bitacora_informes/STATION_01_SPRINT_B.md`.
+- Se mantuvieron intactas las articulaciones ya suficientes de ballena, piquero e iguana. La pasada se limitó a la aleta posterior de la tortuga y a la cola/aleta pectoral del delfín, siempre mediante transformaciones Canvas locales.
+- No cambiaron root position, escala, trayectoria, duración, onset, alpha, hitboxes, RNG, telemetría ni clasificación No-Go.
+- Evidencia productiva con seam de colocación identificado: `artifacts/vertical-slice/station01_sprint_b_baseline/` y `artifacts/vertical-slice/station01_sprint_b_after/`.
+- Validación: `npm.cmd test` 123/123, build PASS, `test:e2e` PASS y `test:e2e:circuit` PASS. La muestra E2E registró media 16.67 ms y p95 16.7 ms en escritorio.
+- Gate Sol: aprobado. Siguiente tarea exacta: Terra ejecuta Sprint C sobre feedback localizado de fotografía y audio breve, preservando callbacks, telemetría y visibilidad de estímulos concurrentes.

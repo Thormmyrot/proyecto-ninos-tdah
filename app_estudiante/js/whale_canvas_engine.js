@@ -3734,6 +3734,9 @@ class WhaleCanvasEngine extends BaseGameModule {
 
     // Aleta trasera (timón de dirección)
     this.ctx.save();
+    this.ctx.translate(-36, 4);
+    this.ctx.rotate(-flap * 0.16);
+    this.ctx.translate(36, -4);
     this.ctx.fillStyle = '#b45309';
     this.ctx.beginPath();
     this.ctx.moveTo(-36, 4);
@@ -3847,6 +3850,10 @@ class WhaleCanvasEngine extends BaseGameModule {
   }
 
   renderDolphinBody(d) {
+    const swimPhase = clamp01(d.progress || 0) * Math.PI * 4;
+    const tailBeat = Math.sin(swimPhase) * 0.16;
+    const flipperSweep = Math.sin(swimPhase + 0.9) * 0.10;
+
     // Cuerpo torpedo countershaded
     const capeGrad = this.ctx.createLinearGradient(0, -28, 0, 24);
     capeGrad.addColorStop(0, '#1e293b');
@@ -3876,7 +3883,11 @@ class WhaleCanvasEngine extends BaseGameModule {
     this.ctx.closePath();
     this.ctx.fill();
 
-    // Aleta pectoral
+    // Aleta pectoral articulada desde el hombro.
+    this.ctx.save();
+    this.ctx.translate(22, 9);
+    this.ctx.rotate(flipperSweep);
+    this.ctx.translate(-22, -9);
     this.ctx.fillStyle = '#334155';
     this.ctx.beginPath();
     this.ctx.moveTo(22, 9);
@@ -3884,10 +3895,12 @@ class WhaleCanvasEngine extends BaseGameModule {
     this.ctx.bezierCurveTo(0, 34, 8, 22, 14, 11);
     this.ctx.closePath();
     this.ctx.fill();
+    this.ctx.restore();
 
     // Aleta caudal bilobulada
     this.ctx.save();
     this.ctx.translate(-92, 7);
+    this.ctx.rotate(tailBeat);
     this.ctx.fillStyle = '#1e293b';
     this.ctx.beginPath();
     this.ctx.moveTo(0, 0);

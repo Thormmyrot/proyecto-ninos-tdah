@@ -1,0 +1,62 @@
+{
+  "source": "Chromium real, Station 01 production renderer with identified QA placement seam",
+  "viewport": "1280x800",
+  "deviceScaleFactor": 1,
+  "sourceRevision": "bcd5e9be63d4e3a6266aca869c757be7ce0b4eee",
+  "rendererBlob": "9f1f87e6955a357ae0bb2fba92fdb7fadc5005c0",
+  "captureScriptBlob": "82c621e8a86006bd0132c569fff551648589e3f7",
+  "stage": "baseline",
+  "visualPreview": false,
+  "placementSeam": "window.whaleGame.qa.spawnDistractor(type, { immediate: true })",
+  "intervalMs": 160,
+  "frames": [
+    {
+      "type": "turtle",
+      "name": "turtle_00_0ms.png",
+      "bytes": 357115,
+      "capturedAt": "2026-10-09T04:02:06.601Z"
+    },
+    {
+      "type": "turtle",
+      "name": "turtle_01_160ms.png",
+      "bytes": 356623,
+      "capturedAt": "2026-10-09T04:02:06.975Z"
+    },
+    {
+      "type": "turtle",
+      "name": "turtle_02_320ms.png",
+      "bytes": 412860,
+      "capturedAt": "2026-10-09T04:02:07.373Z"
+    },
+    {
+      "type": "turtle",
+      "name": "turtle_03_480ms.png",
+      "bytes": 413243,
+      "capturedAt": "2026-10-09T04:02:07.756Z"
+    },
+    {
+      "type": "dolphin",
+      "name": "dolphin_00_0ms.png",
+      "bytes": 367688,
+      "capturedAt": "2026-10-09T04:02:07.957Z"
+    },
+    {
+      "type": "dolphin",
+      "name": "dolphin_01_160ms.png",
+      "bytes": 363933,
+      "capturedAt": "2026-10-09T04:02:08.333Z"
+    },
+    {
+      "type": "dolphin",
+      "name": "dolphin_02_320ms.png",
+      "bytes": 360129,
+      "capturedAt": "2026-10-09T04:02:08.696Z"
+    },
+    {
+      "type": "dolphin",
+      "name": "dolphin_03_480ms.png",
+      "bytes": 355214,
+      "capturedAt": "2026-10-09T04:02:09.080Z"
+    }
+  ]
+}
