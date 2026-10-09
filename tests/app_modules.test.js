@@ -804,6 +804,33 @@ test('A-112: Rediseño HUD Infantil - Jerarquía en clusters, touch targets >= 4
     'El texto de la consigna debe incluir la palabra de acción "Toca"');
 });
 
+test('Sprint D: HUD de Ballenas legible y carrete de Polaroids accesible', () => {
+  const htmlContent = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/index.html'), 'utf8');
+  const cssContent = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/css/student_app.css'), 'utf8');
+  const coordinatorContent = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/js/whale_game_coordinator.js'), 'utf8');
+
+  assert.ok(
+    /#screen-game-whale\s*\{[^}]*--game-hud-visual-scale:\s*0\.9;/s.test(cssContent),
+    'La escala legible debe estar acotada a Station 01'
+  );
+  assert.ok(
+    /#screen-game-whale \.game-top-hud \.hud-pill\s*\{[^}]*font-size:\s*clamp\(11px,/s.test(cssContent),
+    'El HUD de Ballenas debe conservar texto operativo de al menos 11px'
+  );
+  assert.ok(cssContent.includes('.polaroid-thumbnail:focus-visible'), 'El carrete debe mostrar foco visible');
+  assert.match(
+    htmlContent,
+    /<button type="button" class="polaroid-thumbnail"[^>]*aria-label="Foto de expedición aún no disponible"[^>]*disabled>/,
+    'Los placeholders del carrete deben ser botones semánticos deshabilitados'
+  );
+  assert.ok(coordinatorContent.includes("document.createElement('button')"), 'Las Polaroids dinámicas deben crearse como botones');
+  assert.ok(coordinatorContent.includes("item.type = 'button'"), 'Las Polaroids no deben enviar formularios');
+  assert.ok(
+    coordinatorContent.includes("item.setAttribute('aria-label', `Ver foto de expedición: ${p.poseTitle}`)"),
+    'Cada Polaroid debe exponer un nombre accesible específico'
+  );
+});
+
 test('A-111 / A-111B: Portal Supervisor - Acceso protegido en modal de pausa y reset al salir de gameplay', () => {
   const htmlPath = path.resolve(ROOT_DIR, 'app_estudiante', 'index.html');
   const htmlContent = fs.readFileSync(htmlPath, 'utf8');

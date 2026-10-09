@@ -1115,3 +1115,23 @@ Terra debe consolidar esta documentación en un commit pequeño, separado del ca
 - Validación final: `npm.cmd test` 124/124, build PASS, `test:e2e` PASS y `test:e2e:circuit` PASS. La muestra de escritorio registró media 16.66 ms y p95 16.8 ms; no acredita Android.
 - La aserción E2E de omisión inicial ahora toma el baseline observado tras el muestreo de rendimiento, que puede completar legítimamente un estímulo; la comprobación posterior conserva el incremento exacto de una omisión.
 - Gate Sol: aprobado. Siguiente tarea exacta: Terra ejecuta Sprint D sobre HUD, jerarquía, contraste, targets táctiles y safe areas, sin reabrir feedback clínico ni modificar contratos de gameplay.
+
+### Sprint D — Gate Sol de alcance mínimo — 08-10-2026
+
+- Diagnóstico visual: las capturas productivas de gameplay, pausa y resultado a 1280×800 no muestran clipping; pausa y resultados conservan jerarquía clara, los controles principales ya tienen targets mínimos de 48 px y los contenedores respetan safe areas. No se autoriza rediseñarlos ni modificar estilos compartidos de Estaciones 2–4.
+- Debilidad localizada del HUD: Ballenas aplica `--game-hud-visual-scale: 0.75` a contenido de pausa/temporizador y reglas compactas que pueden reducir texto informativo hasta 10 px. La mejora debe ser exclusiva de `#screen-game-whale`, conservar el espacio de interacción del canvas y ocultar texto secundario antes de provocar solapamientos.
+- Debilidad localizada del carrete: las miniaturas dinámicas se crean como `div` clicables. Deben convertirse en botones reales con nombre accesible, foco visible y activación de teclado, conservando su huella táctil actual de 50×58 px y la apertura de la misma Polaroid.
+- Alcance máximo: cambios acotados a `app_estudiante/css/student_app.css`, `app_estudiante/index.html`, `app_estudiante/js/whale_game_coordinator.js` y cobertura E2E/DOM específica. No cambiar callbacks, puntuación, telemetría, progreso, audio, contenido de la Polaroid, canvas, otros juegos ni estilos globales no indispensables.
+- Evidencia requerida: capturas baseline/after de gameplay, pausa y resultado a 1280×800 y 1024×768, más una vista compacta landscape; registrar viewport, DPR y revisión. Validar ausencia de clipping, superposición con la consigna, pérdida de controles y regresión de safe areas.
+- Criterios verificables: texto operativo del HUD de Ballenas legible sin reducir targets; miniaturas alcanzables y activables por teclado; foco visible; pausa/resultados íntegros; `npm test`, `npm run build`, `npm run test:e2e` y `npm run test:e2e:circuit` PASS.
+- Siguiente tarea exacta: el controller exterior delega a Terra `implement_station01_hud_legibility_and_polaroid_accessibility`; Sol audita diff, comparativas responsive y pruebas antes de autorizar Sprint E.
+
+### Sprint D — APROBADO POR SOL — 08-10-2026
+
+- Informe: `bitacora_informes/STATION_01_SPRINT_D.md`.
+- El cambio quedó limitado a Station 01: escala visual operativa `0.9`, pausa/temporizador de 11 px, consigna de 13.44/13/11 px según viewport y botón de pausa de 48 px en 1280×800, 1024×768 y 915×412.
+- Las Polaroids dinámicas son botones `type=button`, con nombre accesible, foco visible, navegación por teclado y huella aproximada de 53.9×61.3 px. Los placeholders son botones deshabilitados etiquetados.
+- Pausa, resultados y safe areas se conservaron porque las comparativas no mostraron clipping. No cambiaron Canvas, gameplay, callbacks, telemetría, puntuación, progresión, audio ni Estaciones 2–4.
+- Evidencia: `artifacts/vertical-slice/station01_sprint_d_baseline/` y `artifacts/vertical-slice/station01_sprint_d_after/`, con gameplay, pausa y resultado en tres viewports, DPR 1 y `visualPreview=false`.
+- Validación: `npm.cmd test` 125/125, build PASS, `test:e2e` PASS y `test:e2e:circuit` PASS. Muestra de escritorio: media 16.67 ms y p95 16.7 ms; no acredita Android.
+- Gate Sol: aprobado. Siguiente tarea exacta: Terra ejecuta Sprint E de medición e integración consolidada, sin reabrir Sprints A–D salvo regresión objetiva.

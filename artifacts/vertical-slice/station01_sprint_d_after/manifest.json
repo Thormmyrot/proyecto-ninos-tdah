@@ -1,0 +1,234 @@
+{
+  "source": "Chromium real, Station 01 production navigation; result modal opened through a visual-state seam after gameplay/pause capture",
+  "sourceRevision": "726e9cc86233c0ae1341b5cca177c4634303987c",
+  "cssBlob": "6b0dcc2d5b7d6f9c34891649fcc4dee42712bfbc",
+  "coordinatorBlob": "eee3351ca995f4dcda8a29900562b8b0fe843e3f",
+  "captureScriptBlob": "408df8239b8140e4e19ce7a99be65ddc0e51988a",
+  "stage": "after",
+  "deviceScaleFactor": 1,
+  "visualPreview": false,
+  "frames": [
+    {
+      "viewport": {
+        "name": "desktop",
+        "width": 1280,
+        "height": 800
+      },
+      "state": "gameplay",
+      "name": "desktop_gameplay.png",
+      "bytes": 351531,
+      "capturedAt": "2026-10-09T04:39:40.893Z"
+    },
+    {
+      "viewport": {
+        "name": "desktop",
+        "width": 1280,
+        "height": 800
+      },
+      "state": "pause",
+      "name": "desktop_pause.png",
+      "bytes": 193597,
+      "capturedAt": "2026-10-09T04:39:41.129Z"
+    },
+    {
+      "viewport": {
+        "name": "desktop",
+        "width": 1280,
+        "height": 800
+      },
+      "state": "result",
+      "name": "desktop_result.png",
+      "bytes": 218469,
+      "capturedAt": "2026-10-09T04:39:41.364Z"
+    },
+    {
+      "viewport": {
+        "name": "desktop",
+        "width": 1280,
+        "height": 800
+      },
+      "metrics": {
+        "screenOverflow": "hidden",
+        "instructionFontSize": "13.44px",
+        "pauseFontSize": "11px",
+        "timerFontSize": "11px",
+        "pauseRect": {
+          "x": 1088.546875,
+          "y": 20,
+          "width": 77.40625,
+          "height": 48,
+          "top": 20,
+          "right": 1165.953125,
+          "bottom": 68,
+          "left": 1088.546875
+        },
+        "thumbnails": [
+          {
+            "tagName": "BUTTON",
+            "type": "button",
+            "ariaLabel": "Ver foto de expedición: Salto de prueba UX",
+            "tabIndex": 0,
+            "rect": {
+              "x": 94.3504638671875,
+              "y": 712.3267211914062,
+              "width": 53.924072265625,
+              "height": 61.3465576171875,
+              "top": 712.3267211914062,
+              "right": 148.2745361328125,
+              "bottom": 773.6732788085938,
+              "left": 94.3504638671875
+            }
+          }
+        ]
+      }
+    },
+    {
+      "viewport": {
+        "name": "tablet",
+        "width": 1024,
+        "height": 768
+      },
+      "state": "gameplay",
+      "name": "tablet_gameplay.png",
+      "bytes": 302998,
+      "capturedAt": "2026-10-09T04:39:44.267Z"
+    },
+    {
+      "viewport": {
+        "name": "tablet",
+        "width": 1024,
+        "height": 768
+      },
+      "state": "pause",
+      "name": "tablet_pause.png",
+      "bytes": 164229,
+      "capturedAt": "2026-10-09T04:39:44.485Z"
+    },
+    {
+      "viewport": {
+        "name": "tablet",
+        "width": 1024,
+        "height": 768
+      },
+      "state": "result",
+      "name": "tablet_result.png",
+      "bytes": 183527,
+      "capturedAt": "2026-10-09T04:39:44.684Z"
+    },
+    {
+      "viewport": {
+        "name": "tablet",
+        "width": 1024,
+        "height": 768
+      },
+      "metrics": {
+        "screenOverflow": "hidden",
+        "instructionFontSize": "13px",
+        "pauseFontSize": "11px",
+        "timerFontSize": "11px",
+        "pauseRect": {
+          "x": 873.734375,
+          "y": 8,
+          "width": 70.3125,
+          "height": 48,
+          "top": 8,
+          "right": 944.046875,
+          "bottom": 56,
+          "left": 873.734375
+        },
+        "thumbnails": [
+          {
+            "tagName": "BUTTON",
+            "type": "button",
+            "ariaLabel": "Ver foto de expedición: Salto de prueba UX",
+            "tabIndex": 0,
+            "rect": {
+              "x": 94.3504638671875,
+              "y": 680.3267211914062,
+              "width": 53.924072265625,
+              "height": 61.3465576171875,
+              "top": 680.3267211914062,
+              "right": 148.2745361328125,
+              "bottom": 741.6732788085938,
+              "left": 94.3504638671875
+            }
+          }
+        ]
+      }
+    },
+    {
+      "viewport": {
+        "name": "compact",
+        "width": 915,
+        "height": 412
+      },
+      "state": "gameplay",
+      "name": "compact_gameplay.png",
+      "bytes": 180839,
+      "capturedAt": "2026-10-09T04:39:47.814Z"
+    },
+    {
+      "viewport": {
+        "name": "compact",
+        "width": 915,
+        "height": 412
+      },
+      "state": "pause",
+      "name": "compact_pause.png",
+      "bytes": 106179,
+      "capturedAt": "2026-10-09T04:39:48.014Z"
+    },
+    {
+      "viewport": {
+        "name": "compact",
+        "width": 915,
+        "height": 412
+      },
+      "state": "result",
+      "name": "compact_result.png",
+      "bytes": 115736,
+      "capturedAt": "2026-10-09T04:39:48.198Z"
+    },
+    {
+      "viewport": {
+        "name": "compact",
+        "width": 915,
+        "height": 412
+      },
+      "metrics": {
+        "screenOverflow": "hidden",
+        "instructionFontSize": "11px",
+        "pauseFontSize": "11px",
+        "timerFontSize": "11px",
+        "pauseRect": {
+          "x": 791.421875,
+          "y": 6,
+          "width": 48,
+          "height": 48,
+          "top": 6,
+          "right": 839.421875,
+          "bottom": 54,
+          "left": 791.421875
+        },
+        "thumbnails": [
+          {
+            "tagName": "BUTTON",
+            "type": "button",
+            "ariaLabel": "Ver foto de expedición: Salto de prueba UX",
+            "tabIndex": 0,
+            "rect": {
+              "x": 90.3504638671875,
+              "y": 330.32672119140625,
+              "width": 53.924072265625,
+              "height": 61.3465576171875,
+              "top": 330.32672119140625,
+              "right": 144.2745361328125,
+              "bottom": 391.67327880859375,
+              "left": 90.3504638671875
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

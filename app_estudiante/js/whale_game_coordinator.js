@@ -545,10 +545,11 @@ export function startWhaleGameSession(options = {}) {
         if (!tray) return;
         tray.innerHTML = '';
         polaroids.slice(0, 4).forEach(p => {
-          const item = document.createElement('div');
+          const item = document.createElement('button');
+          item.type = 'button';
           item.className = 'polaroid-thumbnail';
-          item.style.cursor = 'pointer';
           item.title = `Toca para ver tu foto de ${p.poseTitle}`;
+          item.setAttribute('aria-label', `Ver foto de expedición: ${p.poseTitle}`);
           if (p.dataUrl) {
             item.innerHTML = `<img src="${p.dataUrl}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 2px;">`;
           } else {

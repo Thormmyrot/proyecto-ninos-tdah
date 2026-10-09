@@ -1143,6 +1143,52 @@ body {
   transform: rotate(0deg) scale(1.1);
 }
 
+.polaroid-thumbnail {
+  appearance: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.polaroid-thumbnail:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.polaroid-thumbnail:focus-visible {
+  outline: 3px solid #0369a1;
+  outline-offset: 3px;
+  transform: rotate(0deg) scale(1.06);
+}
+
+/* Sprint D: mejoras exclusivas de Ballenas; no alteran los HUD compartidos. */
+#screen-game-whale {
+  --game-hud-visual-scale: 0.9;
+}
+
+#screen-game-whale .game-top-hud .hud-pill {
+  font-size: clamp(11px, 0.85vw, 14px);
+}
+
+#screen-game-whale .hud-instruction {
+  font-size: clamp(13px, 1.05vw, 14px);
+}
+
+#screen-game-whale .game-top-hud .hud-btn {
+  min-height: 48px;
+  height: 48px;
+}
+
+#screen-game-whale .polaroid-tray > span:first-child {
+  color: #475569 !important;
+}
+
+@media (max-width: 900px), (max-height: 560px) {
+  #screen-game-whale .game-top-hud .hud-pill,
+  #screen-game-whale .hud-instruction {
+    font-size: 11px;
+  }
+}
+
 /* ==========================================================================
    MODALES Y CELEBRACIONES DE FIN DE JUEGO (LUMINOSOS Y FESTIVOS)
    ========================================================================== */

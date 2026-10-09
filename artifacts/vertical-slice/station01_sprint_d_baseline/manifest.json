@@ -1,0 +1,282 @@
+{
+  "source": "Chromium real, Station 01 production navigation; result modal opened through a visual-state seam after gameplay/pause capture",
+  "sourceRevision": "726e9cc86233c0ae1341b5cca177c4634303987c",
+  "cssBlob": "4dc38844d3f46da952468d79dc231e564124cc6d",
+  "coordinatorBlob": "1e3b195f44a025874201c0a25d2800b35d705cf3",
+  "captureScriptBlob": "11f52db882bcbf91394711f5197eb1355b6461dc",
+  "stage": "baseline",
+  "deviceScaleFactor": 1,
+  "visualPreview": false,
+  "frames": [
+    {
+      "viewport": {
+        "name": "desktop",
+        "width": 1280,
+        "height": 800
+      },
+      "state": "gameplay",
+      "name": "desktop_gameplay.png",
+      "bytes": 352410,
+      "capturedAt": "2026-10-09T04:37:01.200Z"
+    },
+    {
+      "viewport": {
+        "name": "desktop",
+        "width": 1280,
+        "height": 800
+      },
+      "state": "pause",
+      "name": "desktop_pause.png",
+      "bytes": 193789,
+      "capturedAt": "2026-10-09T04:37:01.456Z"
+    },
+    {
+      "viewport": {
+        "name": "desktop",
+        "width": 1280,
+        "height": 800
+      },
+      "state": "result",
+      "name": "desktop_result.png",
+      "bytes": 218255,
+      "capturedAt": "2026-10-09T04:37:01.687Z"
+    },
+    {
+      "viewport": {
+        "name": "desktop",
+        "width": 1280,
+        "height": 800
+      },
+      "metrics": {
+        "screenOverflow": "hidden",
+        "instructionFontSize": "13.5px",
+        "pauseFontSize": "10px",
+        "timerFontSize": "10px",
+        "pauseRect": {
+          "x": 1096.015625,
+          "y": 20,
+          "width": 73.3125,
+          "height": 48,
+          "top": 20,
+          "right": 1169.328125,
+          "bottom": 68,
+          "left": 1096.015625
+        },
+        "thumbnails": [
+          {
+            "tagName": "DIV",
+            "type": null,
+            "ariaLabel": null,
+            "tabIndex": -1,
+            "rect": {
+              "x": 94.3504638671875,
+              "y": 712.3267211914062,
+              "width": 53.924072265625,
+              "height": 61.3465576171875,
+              "top": 712.3267211914062,
+              "right": 148.2745361328125,
+              "bottom": 773.6732788085938,
+              "left": 94.3504638671875
+            }
+          },
+          {
+            "tagName": "DIV",
+            "type": null,
+            "ariaLabel": null,
+            "tabIndex": -1,
+            "rect": {
+              "x": 150.3504638671875,
+              "y": 712.3267211914062,
+              "width": 53.924072265625,
+              "height": 61.3465576171875,
+              "top": 712.3267211914062,
+              "right": 204.2745361328125,
+              "bottom": 773.6732788085938,
+              "left": 150.3504638671875
+            }
+          }
+        ]
+      }
+    },
+    {
+      "viewport": {
+        "name": "tablet",
+        "width": 1024,
+        "height": 768
+      },
+      "state": "gameplay",
+      "name": "tablet_gameplay.png",
+      "bytes": 297977,
+      "capturedAt": "2026-10-09T04:37:04.627Z"
+    },
+    {
+      "viewport": {
+        "name": "tablet",
+        "width": 1024,
+        "height": 768
+      },
+      "state": "pause",
+      "name": "tablet_pause.png",
+      "bytes": 161559,
+      "capturedAt": "2026-10-09T04:37:04.846Z"
+    },
+    {
+      "viewport": {
+        "name": "tablet",
+        "width": 1024,
+        "height": 768
+      },
+      "state": "result",
+      "name": "tablet_result.png",
+      "bytes": 180316,
+      "capturedAt": "2026-10-09T04:37:05.045Z"
+    },
+    {
+      "viewport": {
+        "name": "tablet",
+        "width": 1024,
+        "height": 768
+      },
+      "metrics": {
+        "screenOverflow": "hidden",
+        "instructionFontSize": "12px",
+        "pauseFontSize": "10px",
+        "timerFontSize": "10px",
+        "pauseRect": {
+          "x": 881.203125,
+          "y": 8,
+          "width": 66.21875,
+          "height": 44,
+          "top": 8,
+          "right": 947.421875,
+          "bottom": 52,
+          "left": 881.203125
+        },
+        "thumbnails": [
+          {
+            "tagName": "DIV",
+            "type": null,
+            "ariaLabel": null,
+            "tabIndex": -1,
+            "rect": {
+              "x": 94.3504638671875,
+              "y": 680.3267211914062,
+              "width": 53.924072265625,
+              "height": 61.3465576171875,
+              "top": 680.3267211914062,
+              "right": 148.2745361328125,
+              "bottom": 741.6732788085938,
+              "left": 94.3504638671875
+            }
+          },
+          {
+            "tagName": "DIV",
+            "type": null,
+            "ariaLabel": null,
+            "tabIndex": -1,
+            "rect": {
+              "x": 150.3504638671875,
+              "y": 680.3267211914062,
+              "width": 53.924072265625,
+              "height": 61.3465576171875,
+              "top": 680.3267211914062,
+              "right": 204.2745361328125,
+              "bottom": 741.6732788085938,
+              "left": 150.3504638671875
+            }
+          }
+        ]
+      }
+    },
+    {
+      "viewport": {
+        "name": "compact",
+        "width": 915,
+        "height": 412
+      },
+      "state": "gameplay",
+      "name": "compact_gameplay.png",
+      "bytes": 178126,
+      "capturedAt": "2026-10-09T04:37:07.961Z"
+    },
+    {
+      "viewport": {
+        "name": "compact",
+        "width": 915,
+        "height": 412
+      },
+      "state": "pause",
+      "name": "compact_pause.png",
+      "bytes": 106977,
+      "capturedAt": "2026-10-09T04:37:08.168Z"
+    },
+    {
+      "viewport": {
+        "name": "compact",
+        "width": 915,
+        "height": 412
+      },
+      "state": "result",
+      "name": "compact_result.png",
+      "bytes": 115565,
+      "capturedAt": "2026-10-09T04:37:08.345Z"
+    },
+    {
+      "viewport": {
+        "name": "compact",
+        "width": 915,
+        "height": 412
+      },
+      "metrics": {
+        "screenOverflow": "hidden",
+        "instructionFontSize": "10px",
+        "pauseFontSize": "10px",
+        "timerFontSize": "10px",
+        "pauseRect": {
+          "x": 794.796875,
+          "y": 6,
+          "width": 48,
+          "height": 48,
+          "top": 6,
+          "right": 842.796875,
+          "bottom": 54,
+          "left": 794.796875
+        },
+        "thumbnails": [
+          {
+            "tagName": "DIV",
+            "type": null,
+            "ariaLabel": null,
+            "tabIndex": -1,
+            "rect": {
+              "x": 90.3504638671875,
+              "y": 330.32672119140625,
+              "width": 53.924072265625,
+              "height": 61.3465576171875,
+              "top": 330.32672119140625,
+              "right": 144.2745361328125,
+              "bottom": 391.67327880859375,
+              "left": 90.3504638671875
+            }
+          },
+          {
+            "tagName": "DIV",
+            "type": null,
+            "ariaLabel": null,
+            "tabIndex": -1,
+            "rect": {
+              "x": 146.3504638671875,
+              "y": 330.32672119140625,
+              "width": 53.924072265625,
+              "height": 61.3465576171875,
+              "top": 330.32672119140625,
+              "right": 200.2745361328125,
+              "bottom": 391.67327880859375,
+              "left": 146.3504638671875
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
