@@ -1135,3 +1135,12 @@ Terra debe consolidar esta documentación en un commit pequeño, separado del ca
 - Evidencia: `artifacts/vertical-slice/station01_sprint_d_baseline/` y `artifacts/vertical-slice/station01_sprint_d_after/`, con gameplay, pausa y resultado en tres viewports, DPR 1 y `visualPreview=false`.
 - Validación: `npm.cmd test` 125/125, build PASS, `test:e2e` PASS y `test:e2e:circuit` PASS. Muestra de escritorio: media 16.67 ms y p95 16.7 ms; no acredita Android.
 - Gate Sol: aprobado. Siguiente tarea exacta: Terra ejecuta Sprint E de medición e integración consolidada, sin reabrir Sprints A–D salvo regresión objetiva.
+
+### Sprint E — APROBADO POR SOL — 08-10-2026
+
+- Informe: `bitacora_informes/STATION_01_SPRINT_E.md`.
+- No se modificó runtime: la integración confirmó los contratos de Sprints A–D mediante 125/125 pruebas, build estático y las dos suites E2E.
+- Evidencia específica: `artifacts/vertical-slice/station01_sprint_e/`. Chromium registró 60 FPS estimados, media 16.67 ms y p95 16.8 ms; la matriz DPR confirmó backing store correcto para DPR 1 y 2. Estas medidas no se extrapolan a Android.
+- Capacitor sincronizó `dist/` y Gradle produjo `android/app/build/outputs/apk/debug/app-debug.apk` (14,072,854 bytes; SHA-256 `74FA38325CF034E7274A8C5E3D7CDF1330A06192A2848CF31E8A8A9BE3F73589`).
+- La memoria no se declara cuantificada porque la suite estable no expone heap portable; estabilidad y consumo nativos quedan pendientes de medición física.
+- Gate Sol: aprobado. Siguiente tarea exacta: Android QA en TECNO KJ6 bajo gate de recursos; instalar, lanzar y validar interacción táctil, orientación, estabilidad y fluidez. No ejecutar ADB hasta que el watchdog autorice el dispositivo.

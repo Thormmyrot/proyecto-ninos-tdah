@@ -1,0 +1,158 @@
+[
+  {
+    "width": 1920,
+    "height": 1200,
+    "dpr": 1,
+    "mapLayout": {
+      "count": 4,
+      "overlaps": false,
+      "outOfBounds": false
+    },
+    "gameLayout": {
+      "canvasRect": {
+        "left": 0,
+        "top": 0,
+        "right": 1920,
+        "bottom": 1200,
+        "width": 1920,
+        "height": 1200
+      },
+      "backing": {
+        "width": 1920,
+        "height": 1200
+      },
+      "reportedDpr": 1,
+      "touchTargets": [
+        {
+          "id": "btnPauseGame",
+          "width": 97.1875,
+          "height": 48
+        },
+        {
+          "id": "",
+          "width": 53.924072265625,
+          "height": 61.346435546875
+        },
+        {
+          "id": "",
+          "width": 53.924072265625,
+          "height": 61.346435546875
+        },
+        {
+          "id": "",
+          "width": 53.924072265625,
+          "height": 61.346435546875
+        },
+        {
+          "id": "",
+          "width": 53.924072265625,
+          "height": 61.346435546875
+        }
+      ]
+    }
+  },
+  {
+    "width": 2560,
+    "height": 1600,
+    "dpr": 1,
+    "mapLayout": {
+      "count": 4,
+      "overlaps": false,
+      "outOfBounds": false
+    },
+    "gameLayout": {
+      "canvasRect": {
+        "left": 0,
+        "top": 0,
+        "right": 2560,
+        "bottom": 1600,
+        "width": 2560,
+        "height": 1600
+      },
+      "backing": {
+        "width": 2560,
+        "height": 1600
+      },
+      "reportedDpr": 1,
+      "touchTargets": [
+        {
+          "id": "btnPauseGame",
+          "width": 97.1875,
+          "height": 48
+        },
+        {
+          "id": "",
+          "width": 53.924072265625,
+          "height": 61.346435546875
+        },
+        {
+          "id": "",
+          "width": 53.924072265625,
+          "height": 61.346435546875
+        },
+        {
+          "id": "",
+          "width": 53.924072265625,
+          "height": 61.346435546875
+        },
+        {
+          "id": "",
+          "width": 53.924072265625,
+          "height": 61.346435546875
+        }
+      ]
+    }
+  },
+  {
+    "width": 2460,
+    "height": 1080,
+    "dpr": 2,
+    "mapLayout": {
+      "count": 4,
+      "overlaps": false,
+      "outOfBounds": false
+    },
+    "gameLayout": {
+      "canvasRect": {
+        "left": 0,
+        "top": 0,
+        "right": 2460,
+        "bottom": 1080,
+        "width": 2460,
+        "height": 1080
+      },
+      "backing": {
+        "width": 4920,
+        "height": 2160
+      },
+      "reportedDpr": 2,
+      "touchTargets": [
+        {
+          "id": "btnPauseGame",
+          "width": 97.1875,
+          "height": 48
+        },
+        {
+          "id": "",
+          "width": 53.924072265625,
+          "height": 61.34649658203125
+        },
+        {
+          "id": "",
+          "width": 53.924072265625,
+          "height": 61.34649658203125
+        },
+        {
+          "id": "",
+          "width": 53.924072265625,
+          "height": 61.34649658203125
+        },
+        {
+          "id": "",
+          "width": 53.924072265625,
+          "height": 61.34649658203125
+        }
+      ]
+    }
+  }
+]
