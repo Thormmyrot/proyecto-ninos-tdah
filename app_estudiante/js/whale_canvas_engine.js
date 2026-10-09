@@ -1781,14 +1781,14 @@ class WhaleCanvasEngine extends BaseGameModule {
     }
     if (this.isLevelWon) return { success: false, type: 'won' };
 
-    // Activar Iris Mecánico de 6 Aspas y Flash
-    this.irisElapsed = 0;
-    this.flashAlpha = 0.75;
-    this.screenShake = 8;
+    // Feedback de cámara breve: preservar la visibilidad de estímulos concurrentes.
+    this.irisElapsed = this.irisTime;
+    this.flashAlpha = 0.18;
+    this.screenShake = 0;
 
     if (window.audioEngine) {
       window.audioEngine.playCameraShutter();
-      window.audioEngine.triggerHaptic([25, 35, 15]);
+      window.audioEngine.triggerHaptic([18]);
     }
 
     // 1. EVALUAR SI TOCÓ A ALGUNA BALLENA (GO TARGET)
@@ -1886,8 +1886,6 @@ class WhaleCanvasEngine extends BaseGameModule {
       const totalEarned = posePoints;
       this.score += totalEarned;
 
-      if (window.audioEngine) window.audioEngine.playPositiveReward();
-
       this.addPopup(`📸 +${totalEarned} Pts • ${poseTitle}${bonusText}`, bestWhale.x, bestWhale.y - 60 * bestWhale.z, '#10b981');
       this.createPolaroidSnapshot(stars, poseTitle, totalEarned, bestWhale);
 
@@ -1972,10 +1970,6 @@ class WhaleCanvasEngine extends BaseGameModule {
         scale: 1.2 * bestDistractor.z
       };
 
-      if (window.audioEngine) {
-        window.audioEngine.playMildAlert();
-        window.audioEngine.triggerHaptic([40, 60]);
-      }
       const penaltyText = penalty > 0 ? ` -${penalty} Pts` : '';
       this.addPopup(`⚠️ ¡Amigo del mar!${penaltyText} (${dName.toLowerCase()})`, bestDistractor.x, bestDistractor.y - 35, '#f59e0b');
       if (this.callbacks.onCommission) this.callbacks.onCommission(bestDistractor.type, this.score);
@@ -2018,7 +2012,6 @@ class WhaleCanvasEngine extends BaseGameModule {
       scale: 1.1
     };
 
-    if (window.audioEngine) window.audioEngine.playMildAlert();
     this.addPopup('🌊 ¡Toca sobre la ballena cuando asome en el mar!', clickX, clickY - 25, '#0284c7');
     if (this.callbacks.onMiss) this.callbacks.onMiss(this.score);
     return { success: false, type: 'empty' };
@@ -4116,8 +4109,17 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.ctx.fillStyle = '#ffffff';
       this.ctx.strokeStyle = color || '#0f172a';
       this.ctx.lineWidth = 4;
-      this.ctx.strokeText(badgeText, 0, r + 26);
-      this.ctx.fillText(badgeText, 0, r + 26);
+      const badgeWidth = this.ctx.measureText(badgeText).width;
+      const badgeHalfWidth = Math.min(this.width * 0.48, badgeWidth * 0.5 + 8);
+      const badgeScreenX = Math.max(badgeHalfWidth, Math.min(this.width - badgeHalfWidth, x));
+      const preferredBadgeY = y + r + 26;
+      const badgeScreenY = preferredBadgeY > this.height - 44
+        ? Math.max(22, y - r - 18)
+        : preferredBadgeY;
+      const badgeLocalX = badgeScreenX - x;
+      const badgeLocalY = badgeScreenY - y;
+      this.ctx.strokeText(badgeText, badgeLocalX, badgeLocalY);
+      this.ctx.fillText(badgeText, badgeLocalX, badgeLocalY);
     }
 
     this.ctx.restore();
@@ -4181,8 +4183,12 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.ctx.fillStyle = pop.color;
       this.ctx.strokeStyle = '#ffffff';
       this.ctx.lineWidth = 4.5;
-      this.ctx.strokeText(pop.text, pop.x, pop.y);
-      this.ctx.fillText(pop.text, pop.x, pop.y);
+      const textWidth = this.ctx.measureText(pop.text).width;
+      const halfWidth = Math.min(this.width * 0.48, textWidth * 0.5 + 8);
+      const x = Math.max(halfWidth, Math.min(this.width - halfWidth, pop.x));
+      const y = Math.max(24, Math.min(this.height - 18, pop.y));
+      this.ctx.strokeText(pop.text, x, y);
+      this.ctx.fillText(pop.text, x, y);
     });
     this.ctx.restore();
   }

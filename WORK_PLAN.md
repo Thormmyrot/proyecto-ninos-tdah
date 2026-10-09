@@ -1095,3 +1095,23 @@ Terra debe consolidar esta documentación en un commit pequeño, separado del ca
 - Evidencia productiva con seam de colocación identificado: `artifacts/vertical-slice/station01_sprint_b_baseline/` y `artifacts/vertical-slice/station01_sprint_b_after/`.
 - Validación: `npm.cmd test` 123/123, build PASS, `test:e2e` PASS y `test:e2e:circuit` PASS. La muestra E2E registró media 16.67 ms y p95 16.7 ms en escritorio.
 - Gate Sol: aprobado. Siguiente tarea exacta: Terra ejecuta Sprint C sobre feedback localizado de fotografía y audio breve, preservando callbacks, telemetría y visibilidad de estímulos concurrentes.
+
+### Sprint C — Gate Sol de presupuesto sensorial — 08-10-2026
+
+- Diagnóstico focalizado: una sola llamada a `processTapAt()` activa actualmente iris global, flash con alpha `0.75`, shake `8`, obturador sonoro y patrón háptico. Después, el resultado añade `playPositiveReward()` o `playMildAlert()` y la comisión añade una segunda vibración. La retícula y el popup locales se renderizan antes del iris y del flash, por lo que pueden quedar temporalmente ocultos.
+- Hipótesis aprobada: la claridad mejora si cada pulsación conserva una única señal sonora/háptica de cámara y usa la retícula localizada como feedback principal. El flash debe ser breve y discreto; no se autoriza shake ni cierre de iris global durante gameplay porque ocultan estímulos concurrentes.
+- Alcance máximo de implementación: modificar solamente el presupuesto de feedback dentro de `processTapAt()` y añadir cobertura determinista para hit, comisión y toque vacío. No cambiar puntuación, penalizaciones, clasificación Go/No-Go, onset, hitboxes, tiempos de reacción, RNG, callbacks, persistencia, telemetría, progresión ni el contenido de la Polaroid.
+- Criterios verificables: exactamente una llamada de audio y una háptica como máximo por pulsación; `screenShake` permanece en cero; `irisElapsed` no reinicia; `flashAlpha` no supera `0.20`; retícula y popup continúan diferenciando hit, comisión y vacío; los estímulos concurrentes siguen visibles; las cuatro suites requeridas pasan.
+- Evidencia visual requerida: secuencia Chromium productiva antes/después para hit, comisión y vacío, con viewport, DPR, commit/blob y timestamps declarados. Los ocho artefactos E2E genéricos ya modificados no pertenecen a este sprint y deben quedar fuera del commit.
+- Siguiente tarea exacta: el controller exterior delega a Terra una pasada mínima `implement_single_tap_feedback_budget`; Sol revisa diff, contratos, secuencias y pruebas antes de autorizar Sprint D.
+
+### Sprint C — APROBADO POR SOL — 08-10-2026
+
+- Informe: `bitacora_informes/STATION_01_SPRINT_C.md`.
+- Cada pulsación produce un único obturador y un único pulso háptico `[18]`; se eliminaron audio y háptica duplicados por resultado. El flash queda en `0.18`, `screenShake=0` y el iris no reinicia durante gameplay.
+- Las retículas y mensajes locales de acierto, comisión y vacío permanecen diferenciados, acotados al viewport y visibles junto con los estímulos concurrentes.
+- No cambiaron puntuación, penalizaciones, clasificación Go/No-Go, onset, hitboxes, tiempos de reacción, RNG, callbacks, persistencia, telemetría, progresión ni Polaroid.
+- Evidencia Chromium productiva: `artifacts/vertical-slice/station01_sprint_c_baseline/` y `artifacts/vertical-slice/station01_sprint_c_after/`, a 1280×800, DPR 1 y `visualPreview=false`, con nueve frames por estado.
+- Validación final: `npm.cmd test` 124/124, build PASS, `test:e2e` PASS y `test:e2e:circuit` PASS. La muestra de escritorio registró media 16.66 ms y p95 16.8 ms; no acredita Android.
+- La aserción E2E de omisión inicial ahora toma el baseline observado tras el muestreo de rendimiento, que puede completar legítimamente un estímulo; la comprobación posterior conserva el incremento exacto de una omisión.
+- Gate Sol: aprobado. Siguiente tarea exacta: Terra ejecuta Sprint D sobre HUD, jerarquía, contraste, targets táctiles y safe areas, sin reabrir feedback clínico ni modificar contratos de gameplay.

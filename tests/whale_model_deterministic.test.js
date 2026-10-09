@@ -883,6 +883,61 @@ test('A-103 Outcome EMPTY_TAP: Toque en agua sin actores rompe racha sin penaliz
   engine.destroy();
 });
 
+test('Sprint C: cada pulsación conserva feedback localizado y un único audio/háptica sin ocultar la escena', () => {
+  const clock = new DeterministicClock(2000);
+  const rng = new DeterministicRNG([0.5]);
+  const scheduler = new DeterministicScheduler();
+  const { canvas } = createFakeCanvas(1200, 700);
+  const win = globalThis.window || globalThis;
+  const originalAudio = win.audioEngine;
+  const calls = { shutter: 0, positive: 0, alert: 0, haptic: [] };
+  win.audioEngine = {
+    startOceanAmbience: () => {},
+    stopOceanAmbience: () => {},
+    playCameraShutter: () => { calls.shutter++; },
+    playPositiveReward: () => { calls.positive++; },
+    playMildAlert: () => { calls.alert++; },
+    triggerHaptic: (pattern) => { calls.haptic.push(pattern); }
+  };
+
+  try {
+    const engine = new EngineClass(canvas, {}, { clock, rng, scheduler });
+    engine.setLevel(1);
+    engine.start();
+
+    const whale = {
+      id: 'SPRINT_C_GO', x: 300, y: 300, scale: 1, z: 0.8,
+      isPreBreach: false, hitCaptured: false, onsetTimestamp: 1800,
+      progress: 0.2, behavior: 'breach'
+    };
+    engine.whales.push(whale);
+    assert.equal(engine.processTapAt(300, 300).type, 'hit');
+
+    engine.whales.length = 0;
+    engine.distractors.push({
+      id: 'SPRINT_C_NOGO', type: 'turtle', x: 600, y: 300,
+      scale: 1, z: 0.8, alpha: 1, progress: 0.2, onsetTimestamp: 1900
+    });
+    assert.equal(engine.processTapAt(600, 300).type, 'commission');
+
+    engine.distractors.length = 0;
+    assert.equal(engine.processTapAt(900, 500).type, 'empty');
+
+    assert.equal(calls.shutter, 3, 'cada pulsación produce un único obturador');
+    assert.equal(calls.positive, 0, 'el hit no superpone un segundo sonido');
+    assert.equal(calls.alert, 0, 'comisión y vacío no superponen una alerta');
+    assert.deepEqual(calls.haptic, [[18], [18], [18]], 'cada pulsación produce una sola háptica breve');
+    assert.equal(engine.screenShake, 0, 'el feedback no sacude la escena');
+    assert.equal(engine.irisElapsed, engine.irisTime, 'el iris global permanece abierto');
+    assert.ok(engine.flashAlpha <= 0.20, 'el flash global permanece discreto');
+    assert.equal(engine.activeReticle.badgeText, '🌊 ¡MAR EN CALMA! (TOCA SOBRE LA BALLENA)');
+
+    engine.destroy();
+  } finally {
+    win.audioEngine = originalAudio;
+  }
+});
+
 // ============================================================================
 // SUITE 6: Pausa Determinista, Bloqueo de Entrada y Sincronización Temporal
 // ============================================================================

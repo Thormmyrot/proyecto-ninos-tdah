@@ -1,0 +1,133 @@
+{
+  "source": "Chromium real, Station 01 production feedback through processTapAt and identified QA placement seam",
+  "viewport": "1280x800",
+  "deviceScaleFactor": 1,
+  "sourceRevision": "faca65d8c9e3025c87c8bc2a172e6d19b8962621",
+  "rendererBlob": "4806afbed8df538c7b41ff263851eeb8c51208e3",
+  "captureScriptBlob": "d61cde68d62f9f7acb7e341b732fd11cdbac8f31",
+  "stage": "after",
+  "visualPreview": false,
+  "placementSeam": "window.whaleGame.qa.spawnWhale/spawnDistractor + processTapAt",
+  "frames": [
+    {
+      "outcome": "hit",
+      "delayMs": 0,
+      "name": "hit_000ms.png",
+      "bytes": 441118,
+      "capturedAt": "2026-10-09T04:27:58.835Z"
+    },
+    {
+      "outcome": "hit",
+      "delayMs": 80,
+      "name": "hit_080ms.png",
+      "bytes": 432723,
+      "capturedAt": "2026-10-09T04:27:59.289Z"
+    },
+    {
+      "outcome": "hit",
+      "delayMs": 180,
+      "name": "hit_180ms.png",
+      "bytes": 422451,
+      "capturedAt": "2026-10-09T04:28:00.027Z"
+    },
+    {
+      "outcome": "hit",
+      "state": {
+        "outcome": "hit",
+        "result": {
+          "success": true,
+          "type": "hit"
+        },
+        "flashAlpha": 0.18,
+        "screenShake": 0,
+        "irisElapsed": 0.22,
+        "irisTime": 0.22,
+        "reticle": {
+          "color": "#f59e0b",
+          "badgeText": "🎯 ¡ENFOQUE PERFECTO!",
+          "life": 0.45
+        }
+      }
+    },
+    {
+      "outcome": "commission",
+      "delayMs": 0,
+      "name": "commission_000ms.png",
+      "bytes": 387535,
+      "capturedAt": "2026-10-09T04:28:00.335Z"
+    },
+    {
+      "outcome": "commission",
+      "delayMs": 80,
+      "name": "commission_080ms.png",
+      "bytes": 367555,
+      "capturedAt": "2026-10-09T04:28:00.740Z"
+    },
+    {
+      "outcome": "commission",
+      "delayMs": 180,
+      "name": "commission_180ms.png",
+      "bytes": 368598,
+      "capturedAt": "2026-10-09T04:28:01.323Z"
+    },
+    {
+      "outcome": "commission",
+      "state": {
+        "outcome": "commission",
+        "result": {
+          "success": false,
+          "type": "commission"
+        },
+        "flashAlpha": 0.18,
+        "screenShake": 0,
+        "irisElapsed": 0.22,
+        "irisTime": 0.22,
+        "reticle": {
+          "color": "#f97316",
+          "badgeText": "⚠️ ¡AMIGO DEL MAR! (TORTUGA VERDE DE GALÁPAGOS)",
+          "life": 0.5
+        }
+      }
+    },
+    {
+      "outcome": "empty",
+      "delayMs": 0,
+      "name": "empty_000ms.png",
+      "bytes": 385359,
+      "capturedAt": "2026-10-09T04:28:01.634Z"
+    },
+    {
+      "outcome": "empty",
+      "delayMs": 80,
+      "name": "empty_080ms.png",
+      "bytes": 369882,
+      "capturedAt": "2026-10-09T04:28:02.014Z"
+    },
+    {
+      "outcome": "empty",
+      "delayMs": 180,
+      "name": "empty_180ms.png",
+      "bytes": 370482,
+      "capturedAt": "2026-10-09T04:28:02.596Z"
+    },
+    {
+      "outcome": "empty",
+      "state": {
+        "outcome": "empty",
+        "result": {
+          "success": false,
+          "type": "empty"
+        },
+        "flashAlpha": 0.18,
+        "screenShake": 0,
+        "irisElapsed": 0.22,
+        "irisTime": 0.22,
+        "reticle": {
+          "color": "rgba(56, 189, 248, 0.85)",
+          "badgeText": "🌊 ¡MAR EN CALMA! (TOCA SOBRE LA BALLENA)",
+          "life": 0.35
+        }
+      }
+    }
+  ]
+}
