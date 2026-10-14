@@ -245,6 +245,9 @@ function handleEncounterTrigger(encounter) {
 async function playEncounterAudioSequence(order) {
   if (isPlayingEncounterAudio) return;
   isPlayingEncounterAudio = true;
+  document.querySelectorAll('#animalsChoiceTray .animal-choice-card-btn').forEach(card => { card.disabled = true; });
+  const btnConfirm = document.getElementById('btnAnimalsConfirmOrder');
+  if (btnConfirm) btnConfirm.disabled = true;
 
   const btnReplay = document.getElementById('btnAnimalsReplay');
   if (btnReplay) btnReplay.disabled = true;
@@ -257,7 +260,7 @@ async function playEncounterAudioSequence(order) {
     const sp = FAUNA_SPECIES[animalId] || { name: animalId, emoji: '🎵' };
 
     if (radioMsg) {
-      radioMsg.textContent = `🔊 Cantó el animal (${i + 1}/3): ¡Presta atención al sonido!`;
+      radioMsg.textContent = `🔊 Escuchando secuencia (${i + 1}/3)...`;
     }
     if (iconPulse) {
       iconPulse.textContent = sp.emoji;
@@ -276,6 +279,7 @@ async function playEncounterAudioSequence(order) {
 
   isPlayingEncounterAudio = false;
   updateEncounterReplayBadge();
+  if (currentEncounter) renderEncounterRecallInterface(currentEncounter);
 
   if (radioMsg) {
     radioMsg.textContent = '¡Secuencia completa! Ordena los animales en las casillas según el orden en que cantaron.';
@@ -330,6 +334,9 @@ function renderEncounterRecallInterface(encounter) {
       slotBox.setAttribute('tabindex', '0');
 
       const filledKey = encounterSelection[i];
+      const ordinal = document.createElement('div');
+      ordinal.className = 'slot-ordinal';
+      ordinal.textContent = `${i + 1}º`;
       if (filledKey && (FAUNA_SPECIES[filledKey] || ANIMALS[filledKey])) {
         const anim = FAUNA_SPECIES[filledKey] || ANIMALS[filledKey];
         slotBox.classList.add('filled');
@@ -339,16 +346,20 @@ function renderEncounterRecallInterface(encounter) {
         `;
         slotBox.title = `Paso ${i + 1}: ${anim.name}. Toca para retirar.`;
         slotBox.addEventListener('click', () => {
+          if (isPlayingEncounterAudio) return;
+          if (window.audioEngine && typeof window.audioEngine.playButtonTap === 'function') {
+            window.audioEngine.playButtonTap();
+          }
           encounterSelection.splice(i, 1);
           renderEncounterRecallInterface(encounter);
         });
       } else {
         slotBox.innerHTML = `
-          <div class="slot-empty-number">${i + 1}º</div>
           <div class="slot-empty-label">Cantó</div>
         `;
         slotBox.title = `Espacio para el animal que cantó en orden ${i + 1}`;
       }
+      slotBox.prepend(ordinal);
       slotsContainer.appendChild(slotBox);
     }
   }
@@ -366,7 +377,7 @@ function renderEncounterRecallInterface(encounter) {
       cardBtn.className = 'animal-choice-card-btn animal-world-choice' + (isSelected ? ' selected' : '');
       cardBtn.setAttribute('data-animal', animalKey);
       cardBtn.setAttribute('aria-label', `Elegir ${anim.name}`);
-      if (isSelected) {
+      if (isSelected || isPlayingEncounterAudio) {
         cardBtn.disabled = true;
       }
 
@@ -376,6 +387,7 @@ function renderEncounterRecallInterface(encounter) {
       `;
 
       cardBtn.addEventListener('click', () => {
+        if (isPlayingEncounterAudio) return;
         const nowMono = (typeof performance !== 'undefined' && typeof performance.now === 'function')
           ? performance.now()
           : Date.now();
@@ -403,12 +415,14 @@ function renderEncounterRecallInterface(encounter) {
 
   const btnConfirm = document.getElementById('btnAnimalsConfirmOrder');
   if (btnConfirm) {
-    btnConfirm.style.display = encounterSelection.length === 3 ? 'inline-flex' : 'none';
+    btnConfirm.style.display = 'inline-flex';
+    btnConfirm.disabled = encounterSelection.length !== 3 || isPlayingEncounterAudio;
+    btnConfirm.textContent = encounterSelection.length === 3 ? '✅ Confirmar Orden' : `Coloca ${encounterSelection.length} de 3`;
   }
 }
 
 function evaluateEncounterOrder() {
-  if (!currentEncounter || encounterSelection.length !== 3) return;
+  if (!currentEncounter || encounterSelection.length !== 3 || isPlayingEncounterAudio) return;
 
   const recallStage = document.getElementById('animalsRecallStage');
   const toast = document.getElementById('animalsFeedbackToast');
@@ -422,7 +436,7 @@ function evaluateEncounterOrder() {
     }
   }
 
-  if (recallStage) {
+  if (isSuccess && recallStage) {
     recallStage.classList.remove('show');
     recallStage.style.display = 'none';
   }
@@ -473,7 +487,7 @@ function evaluateEncounterOrder() {
         <span style="font-size: 28px;">💡</span>
         <div>
           <b>¡Buen intento, explorador!</b>
-          <div style="font-size: 13px;">Los animales cantaron en otro orden. ¡Sigue explorando la selva para encontrar otro grupo!</div>
+          <div style="font-size: 13px;">Escuchemos otra vez o cambia el orden de las casillas.</div>
         </div>
       `;
       setTimeout(() => {
@@ -481,19 +495,17 @@ function evaluateEncounterOrder() {
       }, 2400);
     }
 
-    currentEncounter.completed = true;
-
-    const fallbackSpot = FALLBACK_POSITIONS[fallbackIndex % FALLBACK_POSITIONS.length];
-    fallbackIndex++;
-    const replacementEnc = generateEncounterData(`enc_fb_${fallbackIndex}`, fallbackSpot);
-    activeEncounters.push(replacementEnc);
-    if (jungleCanvasEngine) {
-      jungleCanvasEngine.setEncounters(activeEncounters);
-    }
-
     const radioMsg = document.getElementById('jungleRadioMessage');
     if (radioMsg) {
-      radioMsg.textContent = '¡No pasa nada! Sigue caminando por el sendero para encontrar un nuevo grupo de animales.';
+      radioMsg.textContent = `¡Buen intento! ${encounterSelection.map((animal, i) => encounterSelection[i] === expected[i] ? `${i + 1}º acertado` : `${i + 1}º por revisar`).join(' · ')}. Escucha otra vez o cambia el orden de las casillas.`;
+    }
+    for (let i = 0; i < 3; i++) {
+      const slot = document.querySelectorAll('#animalsSlotsContainer .animals-slot-box')[i];
+      if (slot) {
+        slot.classList.toggle('answer-correct', encounterSelection[i] === expected[i]);
+        slot.classList.toggle('answer-review', encounterSelection[i] !== expected[i]);
+        slot.title += encounterSelection[i] === expected[i] ? ' Posición acertada.' : ' Revisa esta posición.';
+      }
     }
   }
 
@@ -537,8 +549,10 @@ function evaluateEncounterOrder() {
     }
   }
 
-  currentEncounter = null;
-  encounterSelection = [];
+  if (isSuccess) {
+    currentEncounter = null;
+    encounterSelection = [];
+  }
 }
 
 /**
@@ -1160,7 +1174,7 @@ export function initAnimalsGameControls(options = {}) {
           window.audioEngine.playButtonTap();
         }
         playEncounterAudioSequence(currentEncounter.playbackOrder);
-      } else if (animalsGame && animalsGame.state === STATES.RECALL) {
+      } else if (!currentEncounter && animalsGame && animalsGame.state === STATES.RECALL) {
         if (window.audioEngine) window.audioEngine.playButtonTap();
         animalsGame.startRound();
       }
