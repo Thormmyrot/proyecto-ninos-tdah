@@ -1,10 +1,12 @@
 # Local tools and package/build caches
 /tools/
+/archivo_historico/tools/
 /.npm-cache/
 /node_modules/
 /dist/
 /.godot/
 /godot_project/.godot/
+/archivo_historico/godot_project/.godot/
 
 # Unity-generated state (the Unity project is nested in this repository)
 /unity_neuroaventura/[Ll]ibrary/
@@ -17,6 +19,16 @@
 /unity_neuroaventura/MemoryCaptures/
 /unity_neuroaventura/Recordings/
 /unity_neuroaventura/.utmp/
+/archivo_historico/unity_neuroaventura/[Ll]ibrary/
+/archivo_historico/unity_neuroaventura/[Tt]emp/
+/archivo_historico/unity_neuroaventura/[Oo]bj/
+/archivo_historico/unity_neuroaventura/[Ll]ogs/
+/archivo_historico/unity_neuroaventura/[Uu]ser[Ss]ettings/
+/archivo_historico/unity_neuroaventura/[Bb]uild/
+/archivo_historico/unity_neuroaventura/[Bb]uilds/
+/archivo_historico/unity_neuroaventura/MemoryCaptures/
+/archivo_historico/unity_neuroaventura/Recordings/
+/archivo_historico/unity_neuroaventura/.utmp/
 
 # IDE and operating-system state
 /.vs/
