@@ -3859,7 +3859,7 @@ body,
 #animalsRecallStage {
   position: absolute !important;
   inset: clamp(10px, 3vh, 24px) clamp(16px, 5vw, 60px) clamp(10px, 3vh, 20px) !important;
-  display: flex !important;
+  display: none !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -3873,6 +3873,11 @@ body,
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6) !important;
   animation: fadeIn 0.3s ease !important;
   box-sizing: border-box !important;
+}
+
+.recall-stage.show,
+#animalsRecallStage.show {
+  display: flex !important;
 }
 
 #animalsRecallStage .jungle-discovery-banner {

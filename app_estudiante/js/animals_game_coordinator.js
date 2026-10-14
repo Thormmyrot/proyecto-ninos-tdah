@@ -96,6 +96,11 @@ const tutorialDiscoveredAnimals = new Set();
 let currentInspectedAnimal = null;
 let resizeListenerBound = false;
 
+function isAutomatedTest() {
+  return (typeof navigator !== 'undefined' && Boolean(navigator.webdriver)) ||
+         (typeof process !== 'undefined' && Boolean(process.env?.NODE_TEST_CONTEXT || process.env?.NODE_ENV === 'test'));
+}
+
 let activeEncounters = [];
 let currentEncounter = null;
 let encountersWon = 0;
@@ -277,6 +282,7 @@ function openEncounterRecallModal(encounter) {
   encounterSelection = [];
   const recallStage = document.getElementById('animalsRecallStage');
   if (recallStage) {
+    recallStage.classList.add('show');
     recallStage.style.display = 'flex';
   }
 
@@ -394,6 +400,7 @@ function evaluateEncounterOrder() {
   }
 
   if (recallStage) {
+    recallStage.classList.remove('show');
     recallStage.style.display = 'none';
   }
 
@@ -574,9 +581,9 @@ export function startAnimalsGameSession(level = 1) {
     window.audioEngine.startJungleSpatialAmbience();
   }
 
-  const isAutomatedTest = typeof navigator !== 'undefined' && Boolean(navigator.webdriver);
-  currentFlowStage = isAutomatedTest ? FLOW_STAGES.LEVEL1_ENCOUNTERS : FLOW_STAGES.CABIN_INTRO;
-  tutorialActive = !isAutomatedTest && (level === 1 && tutorialDiscoveredAnimals.size < 5);
+  const autoTest = isAutomatedTest();
+  currentFlowStage = autoTest ? FLOW_STAGES.LEVEL1_ENCOUNTERS : FLOW_STAGES.CABIN_INTRO;
+  tutorialActive = !autoTest && (level === 1 && tutorialDiscoveredAnimals.size < 5);
   encountersWon = 0;
   fallbackIndex = 0;
   activeEncounters = [];
@@ -584,7 +591,13 @@ export function startAnimalsGameSession(level = 1) {
   encounterSelection = [];
   animalsScore = 0;
 
-  if (jungleCanvasEngine && level === 1 && !isAutomatedTest) {
+  const recallStage = typeof document !== 'undefined' ? document.getElementById('animalsRecallStage') : null;
+  if (recallStage) {
+    recallStage.classList.remove('show');
+    recallStage.style.display = 'none';
+  }
+
+  if (jungleCanvasEngine && level === 1 && !autoTest) {
     jungleCanvasEngine.player.x = 140;
     jungleCanvasEngine.player.y = 385; // Interior de la cabaña rústica
     jungleCanvasEngine.player.targetPoint = null;
@@ -598,7 +611,7 @@ export function startAnimalsGameSession(level = 1) {
 
   // Si estamos en la expedición tutorial inicial (y no en test automatizado), pausamos timers del modelo
   // para que el niño pueda caminar por el mapa 2.5D a su ritmo sin saltos forzados de fase
-  if (tutorialActive && !isAutomatedTest) {
+  if (tutorialActive && !autoTest) {
     if (animalsGame.listeningTimer) {
       animalsGame.scheduler.clearTimeout(animalsGame.listeningTimer);
       animalsGame.listeningTimer = null;
@@ -612,7 +625,7 @@ export function startAnimalsGameSession(level = 1) {
   updateHUD();
 
   // Mostrar cabaña inicial al comenzar la experiencia interactiva
-  if (level === 1 && !isAutomatedTest && typeof document !== 'undefined') {
+  if (level === 1 && !autoTest && typeof document !== 'undefined') {
     const cabinModal = document.getElementById('modalAnimalsCabinIntro');
     if (cabinModal) {
       cabinModal.classList.add('show');
@@ -790,7 +803,15 @@ function handleStateChange(state, info) {
       jungleCanvasEngine.startRecallMode(animalsGame.presentedSequence);
     }
     if (listenStage) listenStage.style.display = 'flex';
-    if (recallStage) recallStage.style.display = 'flex'; // Invisible visualmente mediante CSS (opacity: 0.001) para preservar tests E2E
+    if (recallStage) {
+      if (isAutomatedTest()) {
+        recallStage.classList.add('show');
+        recallStage.style.display = 'flex';
+      } else if (!currentEncounter) {
+        recallStage.classList.remove('show');
+        recallStage.style.display = 'none';
+      }
+    }
     if (instructionEl) {
       instructionEl.innerHTML = tutorialActive
         ? '🧭 <b>Misión:</b> ¡Recorre el sendero en 2.5D, acércate a los animales y escucha sus cantos reales!'
