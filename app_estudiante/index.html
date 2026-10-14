@@ -391,14 +391,14 @@
           </div>
         </div>
 
-        <!-- Fase 2: Recuerdo y Selección Táctil Ordenada -->
+        <!-- Fase 2: Recuerdo y Selección Táctil Ordenada (Desafío de 3 Animales) -->
         <div class="animals-stage-container recall-stage" id="animalsRecallStage" style="display: none;">
-          <div class="jungle-discovery-banner" aria-hidden="true"><span>🌿</span> ¡Mira quién se asoma entre las hojas! <span>🌿</span></div>
+          <div class="jungle-discovery-banner" aria-hidden="true"><span>🌿</span> ¡Encuentro con la Fauna Selvática! <span>🌿</span></div>
           <div class="recall-header-bar">
-            <span class="recall-prompt font-fun">¿En qué orden cantaron?</span>
+            <span class="recall-prompt font-fun">¿En qué orden cantaron los 3 animales?</span>
             <div class="recall-tools">
               <button type="button" class="btn-secondary recall-tool-btn" id="btnAnimalsReplay" title="Escuchar la secuencia de nuevo">
-                🔊 Repetir
+                <span>🔊 Repetir</span> <span id="lblAnimalsReplayCount" class="replay-badge">(2)</span>
               </button>
               <button type="button" class="btn-secondary recall-tool-btn" id="btnAnimalsClear" title="Limpiar casillas de respuesta">
                 🔄 Borrar
@@ -406,11 +406,18 @@
             </div>
           </div>
 
-          <!-- Casillas de Orden Secuencial (Slots) -->
+          <!-- Casillas de Orden Secuencial (Slots: 1º, 2º, 3º) -->
           <div class="animals-slots-container" id="animalsSlotsContainer" role="region" aria-label="Casillas de secuencia"></div>
 
-          <!-- Bandeja de Selección de Animales (Botones >= 48px con alto contraste) -->
+          <!-- Bandeja de Selección de los 3 Animales del Encuentro -->
           <div class="animals-choice-tray" id="animalsChoiceTray" role="region" aria-label="Opciones de animales"></div>
+
+          <!-- Botón de Confirmación de Respuesta -->
+          <div class="recall-confirm-bar" style="margin-top: 12px; display: flex; justify-content: center; width: 100%;">
+            <button type="button" class="btn-primary" id="btnAnimalsConfirmOrder" style="display: none; padding: 12px 34px; font-size: 16px;">
+              <span>✅ Confirmar Orden</span> ➔
+            </button>
+          </div>
         </div>
 
         <!-- Toast de Retroalimentación Inmediata y Amable -->
@@ -930,19 +937,69 @@
               2. Toca la pantalla (o la mitad izquierda) para caminar hacia los círculos sonoros.<br>
               3. Acércate a cada animal y escucha su canto real para avanzar.
             </p>
-            <div class="cabin-fauna-tags">
-              <span class="cabin-fauna-pill pill-toucan">🦜 Tucán</span>
-              <span class="cabin-fauna-pill pill-monkey">🐒 Mono Aullador</span>
-              <span class="cabin-fauna-pill pill-macaw">🦜 Guacamayo</span>
-              <span class="cabin-fauna-pill pill-frog">🐸 Rana Dardo</span>
-              <span class="cabin-fauna-pill pill-jaguar">🐆 Jaguar</span>
+            <!-- Vitrina de Fauna Auténtica: los 5 animales con fotos reales y reproductor de sonido -->
+            <div class="cabin-fauna-showcase" role="region" aria-label="Animales de la selva">
+              <div class="cabin-animal-card">
+                <img src="assets/real_toucan_photo.svg" alt="Tucán Toco" class="cabin-card-photo" />
+                <div class="cabin-card-body">
+                  <div class="cabin-card-title">🦜 Tucán Toco</div>
+                  <div class="cabin-card-desc">Pico liviano y colorido, come frutas en las copas de los ceibos.</div>
+                  <button type="button" class="btn-cabin-listen" data-animal="toucan">
+                    <span>🔊 Escuchar Canto</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="cabin-animal-card">
+                <img src="assets/real_howler_photo.svg" alt="Mono Aullador Rojo" class="cabin-card-photo" />
+                <div class="cabin-card-body">
+                  <div class="cabin-card-title">🐒 Mono Aullador</div>
+                  <div class="cabin-card-desc">Su potente garganta hace retumbar aullidos a más de 4 kilómetros.</div>
+                  <button type="button" class="btn-cabin-listen" data-animal="monkey">
+                    <span>🔊 Escuchar Aullido</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="cabin-animal-card">
+                <img src="assets/real_macaw_photo.svg" alt="Guacamayo Rojo" class="cabin-card-photo" />
+                <div class="cabin-card-body">
+                  <div class="cabin-card-title">🦜 Guacamayo Rojo</div>
+                  <div class="cabin-card-desc">Vuela en parejas por el dosel con un graznido inconfundible.</div>
+                  <button type="button" class="btn-cabin-listen" data-animal="macaw">
+                    <span>🔊 Escuchar Graznido</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="cabin-animal-card">
+                <img src="assets/real_dart_frog_photo.svg" alt="Rana Calzonuda" class="cabin-card-photo" />
+                <div class="cabin-card-body">
+                  <div class="cabin-card-title">🐸 Rana Calzonuda</div>
+                  <div class="cabin-card-desc">Patas naranjas y ojos rojos, canta bajo la lluvia tropical.</div>
+                  <button type="button" class="btn-cabin-listen" data-animal="frog">
+                    <span>🔊 Escuchar Croar</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="cabin-animal-card">
+                <img src="assets/real_jaguar_photo.svg" alt="Jaguar Amazónico" class="cabin-card-photo" />
+                <div class="cabin-card-body">
+                  <div class="cabin-card-title">🐆 Jaguar Amazónico</div>
+                  <div class="cabin-card-desc">Gran felino americano, excelente nadador y caminante silencioso.</div>
+                  <button type="button" class="btn-cabin-listen" data-animal="jaguar">
+                    <span>🔊 Escuchar Rugido</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- Barra de acción con botón CONTINUAR / SALIR AL SENDERO siempre visible -->
+          <!-- Barra de acción con botón COMENZAR ENTRENAMIENTO -->
           <div class="cabin-actions-bar">
             <button type="button" class="btn-primary btn-cabin-start" id="btnCabinStartTrail">
-              <span>🎒 Salir al Sendero y Explorar</span>
+              <span>🎒 Comenzar Entrenamiento en la Selva</span>
               <span class="btn-arrow">➔</span>
             </button>
           </div>

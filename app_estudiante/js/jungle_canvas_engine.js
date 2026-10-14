@@ -114,22 +114,57 @@ export class JungleCanvasEngine {
     this.feedbackEffectTimer = 0;
     this.lastFeedbackOutcome = null;
 
-    // Balizas acústicas distribuidas en 360° por todo el mundo 2.5D (Norte fluvial, Centro bambuzal, Sur humedal y Ruinas este)
+    // Obstáculos con colisiones físicas sólidas en coordenadas del mundo
+    this.collisionTrees = [
+      { x: 120, y: 350, r: 24 },
+      { x: 420, y: 370, r: 26 },
+      { x: 740, y: 410, r: 25 },
+      { x: 1040, y: 380, r: 28 },
+      { x: 1360, y: 420, r: 26 },
+      { x: 1680, y: 375, r: 28 },
+      { x: 2020, y: 415, r: 26 },
+      { x: 2340, y: 385, r: 28 },
+      { x: 2680, y: 420, r: 26 },
+      { x: 3000, y: 390, r: 28 },
+      { x: 620, y: 580, r: 30 },
+      { x: 1220, y: 590, r: 32 },
+      { x: 1780, y: 585, r: 28 },
+      { x: 2420, y: 590, r: 30 },
+      { x: 2950, y: 580, r: 28 },
+      { x: 650, y: 190, r: 24 },
+      { x: 1100, y: 180, r: 25 },
+      { x: 1650, y: 190, r: 26 },
+      { x: 2150, y: 185, r: 28 },
+      { x: 2750, y: 195, r: 25 },
+      { x: 850, y: 850, r: 26 },
+      { x: 1450, y: 920, r: 28 },
+      { x: 2050, y: 880, r: 28 },
+      { x: 2650, y: 960, r: 30 },
+      { x: 3200, y: 890, r: 28 }
+    ];
+
+    this.collisionBoulders = [
+      { x: 290, y: 535, r: 28 },
+      { x: 890, y: 440, r: 30 },
+      { x: 1560, y: 550, r: 32 }
+    ];
+
+    // Balizas acústicas de fauna auténtica distribuidas por los senderos transitables
     this.soundBeacons = [
       {
         id: 'beacon_1',
         x: 680,
-        y: 310,
+        y: 340,
         triggered: false,
         soundRings: [],
         animal: null,
         defaultAnimal: {
           id: 'toucan',
-          name: 'Tucán Pico Iris',
+          name: 'Tucán Toco',
           emoji: '🦜',
-          scientific: 'Ramphastos sulfuratus',
+          scientific: 'Ramphastos toco',
           realPhoto: 'assets/real_toucan_photo.svg',
-          fact: 'Su enorme pico arcoíris es liviano y le sirve para alcanzar frutas exóticas y regular su temperatura en la selva.'
+          fact: 'Su enorme pico colorido es liviano como una esponja y le sirve para alcanzar frutas exóticas y refrescar su cuerpo en la selva.'
         },
         label: 'Copa del Gran Ceibo',
         proximityRadius: 185,
@@ -144,17 +179,17 @@ export class JungleCanvasEngine {
       {
         id: 'beacon_2',
         x: 1280,
-        y: 530,
+        y: 510,
         triggered: false,
         soundRings: [],
         animal: null,
         defaultAnimal: {
           id: 'monkey',
-          name: 'Mono Aullador',
+          name: 'Mono Aullador Rojo',
           emoji: '🐒',
           scientific: 'Alouatta seniculus',
           realPhoto: 'assets/real_howler_photo.svg',
-          fact: 'Posee un hueso especial en la garganta llamado hioides que amplifica su aullido para que se escuche a más de 4 kilómetros.'
+          fact: 'Tiene un hueso hioides especial en su cuello que actúa como megáfono natural, haciendo que sus aullidos retumben a kilómetros.'
         },
         label: 'Bambuzal y Lianas',
         proximityRadius: 185,
@@ -168,20 +203,20 @@ export class JungleCanvasEngine {
       },
       {
         id: 'beacon_3',
-        x: 1720,
-        y: 220,
+        x: 1480,
+        y: 310,
         triggered: false,
         soundRings: [],
         animal: null,
         defaultAnimal: {
-          id: 'dolphin',
-          name: 'Delfín Fluvial',
-          emoji: '🐬',
-          scientific: 'Inia geoffrensis',
+          id: 'macaw',
+          name: 'Guacamayo Rojo',
+          emoji: '🦜',
+          scientific: 'Ara macao',
           realPhoto: 'assets/real_macaw_photo.svg',
-          fact: 'Navega ágilmente en los remansos del río amazónico y se comunica con suaves silbidos bajo el agua dulce.'
+          fact: 'Sus plumas brillantes rojas, amarillas y azules decoran las copas más altas y vuela en parejas fieles de por vida.'
         },
-        label: 'Río Fluvial del Puente',
+        label: 'Mirador del Dosel Selvático',
         proximityRadius: 185,
         discoveryRadius: 135,
         proximityCooldown: 4.0,
@@ -189,24 +224,24 @@ export class JungleCanvasEngine {
         isPlayerNear: false,
         discovered: false,
         inspectAnimationTimer: 0,
-        trackType: 'water'
+        trackType: 'bird'
       },
       {
         id: 'beacon_4',
         x: 2150,
-        y: 880,
+        y: 780,
         triggered: false,
         soundRings: [],
         animal: null,
         defaultAnimal: {
           id: 'frog',
-          name: 'Rana Dardo Venenosa',
+          name: 'Rana Calzonuda de Ojos Rojos',
           emoji: '🐸',
-          scientific: 'Ranitomeya ventrimaculata',
+          scientific: 'Agalychnis callidryas',
           realPhoto: 'assets/real_dart_frog_photo.svg',
-          fact: 'Sus colores fluorescentes avisan su presencia en el sotobosque y su canto metálico parece el tintineo de campanillas bajo la lluvia.'
+          fact: 'Duerme bajo grandes hojas húmedas y abre sus enormes ojos rojos para sorprender a los depredadores cuando llueve.'
         },
-        label: 'Laguna de los Nenúfares',
+        label: 'Orilla del Humedal Tropical',
         proximityRadius: 185,
         discoveryRadius: 135,
         proximityCooldown: 4.0,
@@ -219,7 +254,7 @@ export class JungleCanvasEngine {
       {
         id: 'beacon_5',
         x: 2980,
-        y: 720,
+        y: 680,
         triggered: false,
         soundRings: [],
         animal: null,
@@ -229,7 +264,7 @@ export class JungleCanvasEngine {
           emoji: '🐆',
           scientific: 'Panthera onca',
           realPhoto: 'assets/real_jaguar_photo.svg',
-          fact: 'Es el felino más majestuoso de toda América. Nada con agilidad en los ríos amazónicos y camina en silencio entre las ruinas.'
+          fact: 'El felino más fuerte y majestuoso de América. Es un nadador excelente que patrulla con pisadas silenciosas entre los templos antiguos.'
         },
         label: 'Altar de Ruinas Antiguas',
         proximityRadius: 185,
@@ -242,6 +277,9 @@ export class JungleCanvasEngine {
         trackType: 'feline'
       }
     ];
+
+    // Grupos de encuentros activos de 3 animales en el Nivel 1
+    this.activeEncounters = [];
 
     // Hitos acústicos del entorno selvático (laguna marina/estuario y cascada)
     this.waterLandmarks = [
@@ -466,6 +504,91 @@ export class JungleCanvasEngine {
     this.animFrameId = requestAnimationFrame(() => this._loop());
   }
 
+  _cubicBezier(p0, p1, p2, p3, t) {
+    const mt = 1 - t;
+    return mt * mt * mt * p0 + 3 * mt * mt * t * p1 + 3 * mt * t * t * p2 + t * t * t * p3;
+  }
+
+  getRiverCenterY(x) {
+    if (x < 450) return 220;
+    if (x > 3400) return 190;
+    if (x <= 2100) {
+      const t = (x - 450) / (2100 - 450);
+      return this._cubicBezier(220, 180, 250, 190, t);
+    } else {
+      const t = (x - 2100) / (3400 - 2100);
+      return this._cubicBezier(190, 160, 220, 190, t);
+    }
+  }
+
+  isObstacleAt(x, y, radius = 12) {
+    // 1. Límites estrictos del mundo explorable
+    if (x - radius < 80 || x + radius > 3520 || y - radius < 140 || y + radius > 1350) {
+      return true;
+    }
+
+    // 2. Cabaña del Guía Guardaparque (Centro: 140, 410)
+    // Muros exteriores sólidos con entrada/puerta transitable hacia el sendero
+    if (x >= 55 - radius && x <= 225 + radius && y >= 320 - radius && y <= 420 + radius) {
+      const inDoorway = (x >= 120 && x <= 160 && y >= 355 && y <= 425);
+      if (!inDoorway) {
+        // Pared trasera de madera
+        if (y >= 320 - radius && y <= 355) return true;
+        // Pared lateral izquierda
+        if (x >= 55 - radius && x <= 120 && y >= 345 && y <= 420) return true;
+        // Pared lateral derecha
+        if (x >= 160 && x <= 225 + radius && y >= 345 && y <= 420) return true;
+      }
+    }
+
+    // 3. Río Amazonas y Puente Colgante Funcional (x: 1250 a 1520)
+    if (x >= 450 - radius && x <= 3400 + radius) {
+      const ry = this.getRiverCenterY(x);
+      // El puente permite cruzar exclusivamente sobre su superficie transitable
+      const onBridgeDeck = (x >= 1255 && x <= 1515 && y >= 195 && y <= 245);
+      if (onBridgeDeck) {
+        return false;
+      }
+      // Barandillas laterales del puente
+      if (x >= 1240 && x <= 1530 && (x < 1255 || x > 1515) && y >= 190 && y <= 250) {
+        return true;
+      }
+      // Agua profunda del río fuera del puente (infranqueable)
+      if (Math.abs(y - ry) <= 52 + radius) {
+        return true;
+      }
+    }
+
+    // 4. Laguna profunda de los Humedales (Sector Sur)
+    const ldx = x - 2150;
+    const ldy = y - 1050;
+    if ((ldx * ldx) / (380 * 380) + (ldy * ldy) / (170 * 170) <= 1.0) {
+      return true;
+    }
+
+    // 5. Troncos de árboles sólidos
+    if (this.collisionTrees) {
+      for (let i = 0; i < this.collisionTrees.length; i++) {
+        const t = this.collisionTrees[i];
+        if (Math.hypot(x - t.x, y - t.y) < t.r + radius) {
+          return true;
+        }
+      }
+    }
+
+    // 6. Rocas y peñascos sólidos
+    if (this.collisionBoulders) {
+      for (let i = 0; i < this.collisionBoulders.length; i++) {
+        const b = this.collisionBoulders[i];
+        if (Math.hypot(x - b.x, y - b.y) < b.r + radius) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
   update(dt) {
     // 1. Movimiento del jugador con inercia física y aceleración suave
     let moveX = this.input.moveX;
@@ -496,8 +619,27 @@ export class JungleCanvasEngine {
       this.player.vx += (targetVx - this.player.vx) * Math.min(1, dt * 11);
       this.player.vy += (targetVy - this.player.vy) * Math.min(1, dt * 11);
 
-      this.player.x += this.player.vx * dt;
-      this.player.y += this.player.vy * dt;
+      // Resolución de colisiones sólida en coordenadas del mundo
+      // Separación independiente por ejes (X e Y) para garantizar deslizamiento diagonal continuo sin trabas
+      const pRadius = 12 * (this.player.depthScale || 1.0);
+      const stepX = this.player.vx * dt;
+      const stepY = this.player.vy * dt;
+
+      // Eje X independiente
+      const nextX = this.player.x + stepX;
+      if (!this.isObstacleAt(nextX, this.player.y, pRadius)) {
+        this.player.x = nextX;
+      } else {
+        this.player.vx = 0;
+      }
+
+      // Eje Y independiente
+      const nextY = this.player.y + stepY;
+      if (!this.isObstacleAt(this.player.x, nextY, pRadius)) {
+        this.player.y = nextY;
+      } else {
+        this.player.vy = 0;
+      }
 
       if (Math.abs(moveX) > 0.06) {
         this.player.facing = moveX > 0 ? 1 : -1;
@@ -588,9 +730,9 @@ export class JungleCanvasEngine {
       }
     }
 
-    // Confinar al mundo transitable omnidireccional en perspectiva 2.5D (Río norte, senderos centro, humedales y ruinas sur)
-    this.player.x = Math.max(120, Math.min(this.worldWidth - 120, this.player.x));
-    this.player.y = Math.max(190, Math.min(1150, this.player.y));
+    // Confinar al mundo transitable delimitado por densa vegetación perimetral
+    this.player.x = Math.max(80, Math.min(this.worldWidth - 80, this.player.x));
+    this.player.y = Math.max(140, Math.min(1350, this.player.y));
 
     // Si tiene un destino automático hacia un animal para examinar:
     if (this.targetBeaconToInspect) {
@@ -673,6 +815,21 @@ export class JungleCanvasEngine {
     if (this.spatialAudioTimer >= 0.08) {
       this.spatialAudioTimer = 0;
       this._updateEnvironmentalSpatialAudio(px, py);
+    }
+
+    // 3.5. Comprobar encuentros activos de grupos de 3 animales en Nivel 1
+    if (this.options.onEncounterTrigger && this.activeEncounters && this.activeEncounters.length > 0) {
+      for (let i = 0; i < this.activeEncounters.length; i++) {
+        const enc = this.activeEncounters[i];
+        if (!enc.triggered && !enc.completed) {
+          const dist = Math.hypot(px - enc.x, py - enc.y);
+          if (dist <= 140) {
+            enc.triggered = true;
+            this.options.onEncounterTrigger(enc);
+            break;
+          }
+        }
+      }
     }
 
     // 4. Actualizar partículas
@@ -1413,6 +1570,53 @@ export class JungleCanvasEngine {
     ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('⭐ MIRADOR', 0, 0);
+
+    ctx.restore();
+
+    // Densa vegetación perimetral orgánica que delimita visualmente los bordes del mapa
+    this._renderDensePerimeterVegetation(ctx);
+  }
+
+  _renderDensePerimeterVegetation(ctx) {
+    ctx.save();
+    // 1. Límite Oeste (bosque impenetrable y lianas)
+    const westGrad = ctx.createLinearGradient(0, 0, 95, 0);
+    westGrad.addColorStop(0, '#022c22');
+    westGrad.addColorStop(0.5, '#064e3b');
+    westGrad.addColorStop(1, 'rgba(6, 78, 59, 0)');
+    ctx.fillStyle = westGrad;
+    ctx.fillRect(0, 140, 95, this.worldHeight - 140);
+
+    // Siluetas de hojas gigantes en borde oeste
+    ctx.fillStyle = '#022c22';
+    for (let y = 160; y < this.worldHeight; y += 75) {
+      ctx.beginPath();
+      ctx.ellipse(30, y, 48, 26, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Límite Este (acantilado de la selva y bambuzal denso)
+    const eastGrad = ctx.createLinearGradient(this.worldWidth - 95, 0, this.worldWidth, 0);
+    eastGrad.addColorStop(0, 'rgba(6, 78, 59, 0)');
+    eastGrad.addColorStop(0.5, '#064e3b');
+    eastGrad.addColorStop(1, '#022c22');
+    ctx.fillStyle = eastGrad;
+    ctx.fillRect(this.worldWidth - 95, 140, 95, this.worldHeight - 140);
+
+    ctx.fillStyle = '#022c22';
+    for (let y = 160; y < this.worldHeight; y += 75) {
+      ctx.beginPath();
+      ctx.ellipse(this.worldWidth - 30, y, 48, 26, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 3. Límite Sur (humedales y manglares impenetrables)
+    const southGrad = ctx.createLinearGradient(0, this.worldHeight - 80, 0, this.worldHeight);
+    southGrad.addColorStop(0, 'rgba(6, 78, 59, 0)');
+    southGrad.addColorStop(0.6, '#064e3b');
+    southGrad.addColorStop(1, '#022c22');
+    ctx.fillStyle = southGrad;
+    ctx.fillRect(0, this.worldHeight - 80, this.worldWidth, 80);
 
     ctx.restore();
   }
@@ -2817,6 +3021,15 @@ export class JungleCanvasEngine {
       this.scenicFlora.forEach(f => renderItems.push({ z: f.y, kind: 'flora', data: f }));
     }
 
+    // Grupos de encuentros de 3 animales en Nivel 1
+    if (this.activeEncounters && this.activeEncounters.length > 0) {
+      this.activeEncounters.forEach(enc => {
+        if (!enc.completed) {
+          renderItems.push({ z: enc.y, kind: 'encounter', data: enc });
+        }
+      });
+    }
+
     // Avatar del explorador
     renderItems.push({ z: this.player.y, kind: 'player', data: this.player });
 
@@ -2830,10 +3043,86 @@ export class JungleCanvasEngine {
         this._renderTree(ctx, item.data);
       } else if (item.kind === 'flora') {
         this._renderScenicFlora(ctx, item.data);
+      } else if (item.kind === 'encounter') {
+        this._renderEncounterGroup(ctx, item.data);
       } else if (item.kind === 'player') {
         this._renderPlayerAvatar(ctx, item.data);
       }
     });
+  }
+
+  setEncounters(encounters) {
+    this.activeEncounters = encounters || [];
+  }
+
+  _renderAnimalSpecies(ctx, animalId, time) {
+    if (animalId === 'toucan') {
+      this._renderJungleToucan(ctx, time);
+    } else if (animalId === 'monkey' || animalId === 'howler') {
+      this._renderJungleMonkey(ctx, time);
+    } else if (animalId === 'jaguar') {
+      this._renderJungleJaguar(ctx, time);
+    } else if (animalId === 'macaw' || animalId === 'booby') {
+      this._renderJungleMacaw(ctx, time);
+    } else if (animalId === 'frog' || animalId === 'dolphin' || animalId === 'dart_frog') {
+      this._renderJungleFrog(ctx, time);
+    }
+  }
+
+  _renderEncounterGroup(ctx, enc) {
+    const time = this.elapsedTime || performance.now() / 1000;
+    ctx.save();
+    ctx.translate(enc.x, enc.y);
+
+    // Sombra suave en el suelo del grupo
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(0, 10, 84, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Resplandor cálido animado en zona de activación
+    const dist = Math.hypot(this.player.x - enc.x, this.player.y - enc.y);
+    if (dist < 180) {
+      const pulse = Math.sin(time * 4) * 0.08 + 0.95;
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.75)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.ellipse(0, 10, 88 * pulse, 26 * pulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Renderizar los 3 animales en armonía visual
+    const positions = [
+      { dx: -40, dy: 4, scale: 0.92 },
+      { dx: 0, dy: -12, scale: 1.0 },
+      { dx: 40, dy: 4, scale: 0.92 }
+    ];
+
+    enc.animals.forEach((animalId, i) => {
+      const pos = positions[i] || { dx: 0, dy: 0, scale: 1 };
+      ctx.save();
+      ctx.translate(pos.dx, pos.dy);
+      ctx.scale(pos.scale, pos.scale);
+      this._renderAnimalSpecies(ctx, animalId, time + i * 0.45);
+      ctx.restore();
+    });
+
+    // Insignia identificadora de desafío
+    ctx.fillStyle = 'rgba(6, 78, 59, 0.9)';
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(-48, -86, 96, 22, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 10px "Fredoka", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🎵 DESAFÍO AUDITIVO', 0, -72);
+
+    ctx.restore();
   }
 
   _renderScenicFlora(ctx, item) {

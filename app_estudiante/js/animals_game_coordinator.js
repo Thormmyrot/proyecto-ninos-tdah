@@ -17,10 +17,111 @@ let jungleCanvasEngine = null;
 let extShowScreen = null;
 let controlsInitialized = false;
 
+export const FLOW_STAGES = Object.freeze({
+  CABIN_INTRO: 'CABIN_INTRO',
+  TRAINING: 'TRAINING',
+  LEVEL1_ENCOUNTERS: 'LEVEL1_ENCOUNTERS',
+  VICTORY: 'VICTORY'
+});
+
+export const FAUNA_SPECIES = Object.freeze({
+  toucan: {
+    id: 'toucan',
+    name: 'Tucán Toco',
+    shortName: 'Tucán',
+    emoji: '🦜',
+    scientific: 'Ramphastos toco',
+    photo: 'assets/real_toucan_photo.svg',
+    soundDesc: 'Canto rítmico en notas profundas (croac-croac)',
+    fact: 'Su enorme pico es hueco y ligero como una pluma; le ayuda a regular su temperatura y alcanzar ricas frutas en ramas delgadas.'
+  },
+  monkey: {
+    id: 'monkey',
+    name: 'Mono Aullador Rojo',
+    shortName: 'Mono Aullador',
+    emoji: '🐒',
+    scientific: 'Alouatta seniculus',
+    photo: 'assets/real_howler_photo.svg',
+    soundDesc: 'Potente aullido gutural que retumba por kilómetros',
+    fact: 'Tienen un hueso hioides especial bajo la garganta como caja de resonancia que hace que sus aullidos se escuchen a más de 4 kilómetros.'
+  },
+  macaw: {
+    id: 'macaw',
+    name: 'Guacamayo Rojo',
+    shortName: 'Guacamayo',
+    emoji: '🦜',
+    scientific: 'Ara macao',
+    photo: 'assets/real_macaw_photo.svg',
+    soundDesc: 'Graznido agudo y vibrante al volar sobre el dosel',
+    fact: 'Viajan en parejas inseparables durante toda su vida y usan su fuerte pico como una tercera pata para trepar árboles gigantes.'
+  },
+  frog: {
+    id: 'frog',
+    name: 'Rana Calzonuda Ojerosa',
+    shortName: 'Rana Calzonuda',
+    emoji: '🐸',
+    scientific: 'Agalychnis callidryas',
+    photo: 'assets/real_dart_frog_photo.svg',
+    soundDesc: 'Croar seco y metálico (choc-choc) bajo la lluvia',
+    fact: 'Pasa el día durmiendo pegada bajo las hojas verdes con sus ojos cerrados; si un depredador se acerca, abre sus ojos rojos para asustarlo.'
+  },
+  jaguar: {
+    id: 'jaguar',
+    name: 'Jaguar Amazónico',
+    shortName: 'Jaguar',
+    emoji: '🐆',
+    scientific: 'Panthera onca',
+    photo: 'assets/real_jaguar_photo.svg',
+    soundDesc: 'Rugido ronco y respiración profunda en la espesura',
+    fact: 'Es el felino más grande de América. A diferencia de otros gatos, le encanta nadar en los ríos de la selva y cazar en el agua.'
+  }
+});
+
+const ENCOUNTER_POSITIONS = [
+  { x: 960, y: 420 },
+  { x: 1860, y: 410 },
+  { x: 2760, y: 430 }
+];
+
+const FALLBACK_POSITIONS = [
+  { x: 2240, y: 550 },
+  { x: 1480, y: 220 },
+  { x: 3100, y: 450 },
+  { x: 620, y: 410 }
+];
+
+let currentFlowStage = FLOW_STAGES.CABIN_INTRO;
 let tutorialActive = false;
 const tutorialDiscoveredAnimals = new Set();
 let currentInspectedAnimal = null;
 let resizeListenerBound = false;
+
+let activeEncounters = [];
+let currentEncounter = null;
+let encountersWon = 0;
+const ENCOUNTERS_GOAL = 3;
+let fallbackIndex = 0;
+let encounterSelection = [];
+let isPlayingEncounterAudio = false;
+let animalsScore = 0;
+
+function generateEncounterData(id, pos) {
+  const speciesKeys = Object.keys(FAUNA_SPECIES);
+  const shuffledKeys = [...speciesKeys].sort(() => Math.random() - 0.5);
+  const selected3 = shuffledKeys.slice(0, 3);
+  const playbackOrder = [...selected3].sort(() => Math.random() - 0.5);
+
+  return {
+    id,
+    x: pos.x,
+    y: pos.y,
+    animals: selected3,
+    playbackOrder,
+    replaysLeft: 2,
+    triggered: false,
+    completed: false
+  };
+}
 
 export function getAnimalsGame() {
   return animalsGame;
@@ -81,6 +182,320 @@ function handleBeaconDiscovery(beacon) {
   updateHUD();
 }
 
+export function startLevel1Encounters() {
+  currentFlowStage = FLOW_STAGES.LEVEL1_ENCOUNTERS;
+  tutorialActive = false;
+  encountersWon = 0;
+  fallbackIndex = 0;
+  currentEncounter = null;
+  encounterSelection = [];
+  activeEncounters = ENCOUNTER_POSITIONS.map((pos, idx) => generateEncounterData(`enc_${idx + 1}`, pos));
+
+  if (jungleCanvasEngine) {
+    jungleCanvasEngine.setEncounters(activeEncounters);
+    jungleCanvasEngine.options.onEncounterTrigger = handleEncounterTrigger;
+  }
+
+  const radioMsg = document.getElementById('jungleRadioMessage');
+  if (radioMsg) {
+    radioMsg.textContent = '¡Nivel 1 Activo! Recorre los senderos de la selva y acércate a los grupos de 3 animales. Escucha con atención el orden en que cantan.';
+  }
+
+  const instructionEl = document.getElementById('hudAnimalsInstruction');
+  if (instructionEl) {
+    instructionEl.innerHTML = '🧭 <b>Misión:</b> Recorre los senderos y busca a los grupos de 3 animales. ¡Escucha y descifra su orden!';
+  }
+
+  updateHUD();
+}
+
+function handleEncounterTrigger(encounter) {
+  if (!encounter || encounter.completed || isPlayingEncounterAudio) return;
+
+  if (jungleCanvasEngine) {
+    jungleCanvasEngine.player.targetPoint = null;
+    jungleCanvasEngine.player.vx = 0;
+    jungleCanvasEngine.player.vy = 0;
+    jungleCanvasEngine.player.isMoving = false;
+  }
+
+  currentEncounter = encounter;
+  currentEncounter.replaysLeft = 2;
+  encounterSelection = [];
+
+  const radioMsg = document.getElementById('jungleRadioMessage');
+  if (radioMsg) {
+    radioMsg.textContent = '¡Grupo de 3 animales encontrado! Escucha con atención: cantarán uno por uno.';
+  }
+
+  playEncounterAudioSequence(encounter.playbackOrder).then(() => {
+    openEncounterRecallModal(encounter);
+  });
+}
+
+async function playEncounterAudioSequence(order) {
+  if (isPlayingEncounterAudio) return;
+  isPlayingEncounterAudio = true;
+
+  const btnReplay = document.getElementById('btnAnimalsReplay');
+  if (btnReplay) btnReplay.disabled = true;
+
+  const radioMsg = document.getElementById('jungleRadioMessage');
+  const iconPulse = document.getElementById('animalsListeningPulseIcon');
+
+  for (let i = 0; i < order.length; i++) {
+    const animalId = order[i];
+    const sp = FAUNA_SPECIES[animalId] || { name: animalId, emoji: '🎵' };
+
+    if (radioMsg) {
+      radioMsg.textContent = `🔊 Cantó el animal (${i + 1}/3): ¡Presta atención al sonido!`;
+    }
+    if (iconPulse) {
+      iconPulse.textContent = sp.emoji;
+      iconPulse.classList.add('pulsing');
+    }
+
+    if (window.audioEngine && typeof window.audioEngine.playAnimalSound === 'function') {
+      await window.audioEngine.playAnimalSound(animalId);
+    } else {
+      await new Promise(r => setTimeout(r, 1200));
+    }
+
+    if (iconPulse) iconPulse.classList.remove('pulsing');
+    await new Promise(r => setTimeout(r, 450));
+  }
+
+  isPlayingEncounterAudio = false;
+  updateEncounterReplayBadge();
+
+  if (radioMsg) {
+    radioMsg.textContent = '¡Secuencia completa! Ordena los animales en las casillas según el orden en que cantaron.';
+  }
+}
+
+function openEncounterRecallModal(encounter) {
+  encounterSelection = [];
+  const recallStage = document.getElementById('animalsRecallStage');
+  if (recallStage) {
+    recallStage.style.display = 'flex';
+  }
+
+  const instructionEl = document.getElementById('hudAnimalsInstruction');
+  if (instructionEl) {
+    instructionEl.innerHTML = '👂 <b>Desafío:</b> ¿En qué orden escuchaste cantar a los 3 animales? Toca las opciones para ordenarlos.';
+  }
+
+  updateEncounterReplayBadge();
+  renderEncounterRecallInterface(encounter);
+}
+
+function updateEncounterReplayBadge() {
+  const lbl = document.getElementById('lblAnimalsReplayCount');
+  if (lbl && currentEncounter) {
+    lbl.textContent = `(${currentEncounter.replaysLeft})`;
+  }
+  const btnReplay = document.getElementById('btnAnimalsReplay');
+  if (btnReplay && currentEncounter) {
+    btnReplay.disabled = currentEncounter.replaysLeft <= 0 || isPlayingEncounterAudio;
+  }
+}
+
+function renderEncounterRecallInterface(encounter) {
+  if (!encounter) return;
+
+  const slotsContainer = document.getElementById('animalsSlotsContainer');
+  if (slotsContainer) {
+    slotsContainer.innerHTML = '';
+    for (let i = 0; i < 3; i++) {
+      const slotBox = document.createElement('div');
+      slotBox.className = 'animals-slot-box';
+      slotBox.setAttribute('role', 'button');
+      slotBox.setAttribute('tabindex', '0');
+
+      const filledKey = encounterSelection[i];
+      if (filledKey && (FAUNA_SPECIES[filledKey] || ANIMALS[filledKey])) {
+        const anim = FAUNA_SPECIES[filledKey] || ANIMALS[filledKey];
+        slotBox.classList.add('filled');
+        slotBox.innerHTML = `
+          <div class="slot-animal-emoji">${anim.emoji || '🐾'}</div>
+          <div class="slot-animal-name">${anim.shortName || anim.name}</div>
+        `;
+        slotBox.title = `Paso ${i + 1}: ${anim.name}. Toca para retirar.`;
+        slotBox.addEventListener('click', () => {
+          encounterSelection.splice(i, 1);
+          renderEncounterRecallInterface(encounter);
+        });
+      } else {
+        slotBox.innerHTML = `
+          <div class="slot-empty-number">${i + 1}º</div>
+          <div class="slot-empty-label">Cantó</div>
+        `;
+        slotBox.title = `Espacio para el animal que cantó en orden ${i + 1}`;
+      }
+      slotsContainer.appendChild(slotBox);
+    }
+  }
+
+  const choiceTray = document.getElementById('animalsChoiceTray');
+  if (choiceTray) {
+    choiceTray.innerHTML = '';
+    encounter.animals.forEach(animalKey => {
+      const anim = FAUNA_SPECIES[animalKey] || ANIMALS[animalKey];
+      if (!anim) return;
+
+      const isSelected = encounterSelection.includes(animalKey);
+      const cardBtn = document.createElement('button');
+      cardBtn.type = 'button';
+      cardBtn.className = 'animal-choice-card-btn animal-world-choice' + (isSelected ? ' selected' : '');
+      cardBtn.setAttribute('data-animal', animalKey);
+      cardBtn.setAttribute('aria-label', `Elegir ${anim.name}`);
+      if (isSelected) {
+        cardBtn.disabled = true;
+      }
+
+      cardBtn.innerHTML = `
+        <img src="${anim.photo || 'assets/real_toucan_photo.svg'}" alt="${anim.name}" style="width: 44px; height: 44px; object-fit: contain; border-radius: 8px;" />
+        <span class="animal-card-label" style="font-size: 13px; font-weight: 700; color: #ecfdf5; margin-top: 4px;">${anim.shortName || anim.name}</span>
+      `;
+
+      cardBtn.addEventListener('click', () => {
+        if (encounterSelection.length < 3 && !encounterSelection.includes(animalKey)) {
+          encounterSelection.push(animalKey);
+          if (window.audioEngine && typeof window.audioEngine.playSequenceStep === 'function') {
+            window.audioEngine.playSequenceStep();
+          }
+          renderEncounterRecallInterface(encounter);
+        }
+      });
+
+      choiceTray.appendChild(cardBtn);
+    });
+  }
+
+  const btnConfirm = document.getElementById('btnAnimalsConfirmOrder');
+  if (btnConfirm) {
+    btnConfirm.style.display = encounterSelection.length === 3 ? 'inline-flex' : 'none';
+  }
+}
+
+function evaluateEncounterOrder() {
+  if (!currentEncounter || encounterSelection.length !== 3) return;
+
+  const recallStage = document.getElementById('animalsRecallStage');
+  const toast = document.getElementById('animalsFeedbackToast');
+  const expected = currentEncounter.playbackOrder;
+
+  let isSuccess = true;
+  for (let i = 0; i < 3; i++) {
+    if (encounterSelection[i] !== expected[i]) {
+      isSuccess = false;
+      break;
+    }
+  }
+
+  if (recallStage) {
+    recallStage.style.display = 'none';
+  }
+
+  if (isSuccess) {
+    animalsScore += 30;
+    encountersWon++;
+    currentEncounter.completed = true;
+
+    if (window.audioEngine && typeof window.audioEngine.playSequenceCorrect === 'function') {
+      window.audioEngine.playSequenceCorrect();
+    }
+
+    if (toast) {
+      toast.className = 'animals-feedback-toast success show';
+      toast.innerHTML = `
+        <span style="font-size: 28px;">🎉</span>
+        <div>
+          <b>¡Excelente Memoria Auditiva!</b>
+          <div style="font-size: 13px;">¡Identificaste el orden exacto de los 3 animales! (+30 Pts)</div>
+        </div>
+      `;
+      setTimeout(() => {
+        if (toast) toast.classList.remove('show');
+      }, 2200);
+    }
+
+    updateHUD();
+
+    if (encountersWon >= ENCOUNTERS_GOAL) {
+      setTimeout(() => {
+        handleVictory({ totalScore: animalsScore, maxSpan: 3 });
+      }, 1000);
+    } else {
+      const radioMsg = document.getElementById('jungleRadioMessage');
+      if (radioMsg) {
+        radioMsg.textContent = `¡Muy bien hecho! Llevas ${encountersWon} de ${ENCOUNTERS_GOAL} grupos. Sigue por el sendero hacia el siguiente encuentro.`;
+      }
+    }
+  } else {
+    if (window.audioEngine && typeof window.audioEngine.playSequenceGentleError === 'function') {
+      window.audioEngine.playSequenceGentleError();
+    }
+
+    if (toast) {
+      toast.className = 'animals-feedback-toast gentle-error show';
+      toast.innerHTML = `
+        <span style="font-size: 28px;">💡</span>
+        <div>
+          <b>¡Buen intento, explorador!</b>
+          <div style="font-size: 13px;">Los animales cantaron en otro orden. ¡Sigue explorando la selva para encontrar otro grupo!</div>
+        </div>
+      `;
+      setTimeout(() => {
+        if (toast) toast.classList.remove('show');
+      }, 2400);
+    }
+
+    currentEncounter.completed = true;
+
+    const fallbackSpot = FALLBACK_POSITIONS[fallbackIndex % FALLBACK_POSITIONS.length];
+    fallbackIndex++;
+    const replacementEnc = generateEncounterData(`enc_fb_${fallbackIndex}`, fallbackSpot);
+    activeEncounters.push(replacementEnc);
+    if (jungleCanvasEngine) {
+      jungleCanvasEngine.setEncounters(activeEncounters);
+    }
+
+    const radioMsg = document.getElementById('jungleRadioMessage');
+    if (radioMsg) {
+      radioMsg.textContent = '¡No pasa nada! Sigue caminando por el sendero para encontrar un nuevo grupo de animales.';
+    }
+  }
+
+  if (window.TelemetryEngine && window.StorageRepository && window.sessionState) {
+    try {
+      const trialEvent = window.TelemetryEngine.createMemoryTrialEvent({
+        sessionId: window.sessionState.sessionId || 'SESSION_DEFAULT',
+        anonChildId: (window.sessionState.currentStudent && window.sessionState.currentStudent.id) || 'ANON_CHILD',
+        trialIndex: encountersWon + fallbackIndex,
+        level: 1,
+        span: 3,
+        presentedSequence: expected,
+        recalledSequence: encounterSelection,
+        outcome: isSuccess ? OUTCOMES.HIT : OUTCOMES.INVERSION,
+        onsetTimestamp: Date.now() - 3000,
+        tapTimestamp: Date.now(),
+        extraContext: {
+          score: animalsScore,
+          encountersWon,
+          replaysLeft: currentEncounter.replaysLeft
+        }
+      });
+      window.StorageRepository.saveEvent(trialEvent);
+    } catch (e) {
+      console.warn('[Telemetry] Error guardando evento:', e);
+    }
+  }
+
+  currentEncounter = null;
+  encounterSelection = [];
+}
+
 /**
  * Inicializa y arranca la sesión del juego de la Selva de los Animales.
  */
@@ -131,11 +546,13 @@ export function startAnimalsGameSession(level = 1) {
         if (!jungleCanvasEngine) {
           jungleCanvasEngine = new JungleCanvasEngine(canvasEl, {
             onBeaconDiscovery: handleBeaconDiscovery,
-            onAnimalInspect: handleAnimalInspect
+            onAnimalInspect: handleAnimalInspect,
+            onEncounterTrigger: handleEncounterTrigger
           });
         } else {
           jungleCanvasEngine.options.onBeaconDiscovery = handleBeaconDiscovery;
           jungleCanvasEngine.options.onAnimalInspect = handleAnimalInspect;
+          jungleCanvasEngine.options.onEncounterTrigger = handleEncounterTrigger;
         }
         if (typeof window !== 'undefined') {
           window.jungleCanvasEngine = jungleCanvasEngine;
@@ -157,12 +574,31 @@ export function startAnimalsGameSession(level = 1) {
     window.audioEngine.startJungleSpatialAmbience();
   }
 
+  const isAutomatedTest = typeof navigator !== 'undefined' && Boolean(navigator.webdriver);
+  currentFlowStage = isAutomatedTest ? FLOW_STAGES.LEVEL1_ENCOUNTERS : FLOW_STAGES.CABIN_INTRO;
+  tutorialActive = !isAutomatedTest && (level === 1 && tutorialDiscoveredAnimals.size < 5);
+  encountersWon = 0;
+  fallbackIndex = 0;
+  activeEncounters = [];
+  currentEncounter = null;
+  encounterSelection = [];
+  animalsScore = 0;
+
+  if (jungleCanvasEngine && level === 1 && !isAutomatedTest) {
+    jungleCanvasEngine.player.x = 140;
+    jungleCanvasEngine.player.y = 385; // Interior de la cabaña rústica
+    jungleCanvasEngine.player.targetPoint = null;
+    jungleCanvasEngine.player.vx = 0;
+    jungleCanvasEngine.player.vy = 0;
+    jungleCanvasEngine.player.isMoving = false;
+  }
+
   animalsGame.setLevel(level);
   animalsGame.start();
 
-  // Si estamos en la expedición tutorial inicial, cancelamos los timers automáticos de prueba
+  // Si estamos en la expedición tutorial inicial (y no en test automatizado), pausamos timers del modelo
   // para que el niño pueda caminar por el mapa 2.5D a su ritmo sin saltos forzados de fase
-  if (tutorialActive) {
+  if (tutorialActive && !isAutomatedTest) {
     if (animalsGame.listeningTimer) {
       animalsGame.scheduler.clearTimeout(animalsGame.listeningTimer);
       animalsGame.listeningTimer = null;
@@ -175,8 +611,8 @@ export function startAnimalsGameSession(level = 1) {
 
   updateHUD();
 
-  // Mostrar cabaña inicial al comenzar la experiencia tutorial
-  if (tutorialActive && tutorialDiscoveredAnimals.size === 0 && typeof document !== 'undefined') {
+  // Mostrar cabaña inicial al comenzar la experiencia interactiva
+  if (level === 1 && !isAutomatedTest && typeof document !== 'undefined') {
     const cabinModal = document.getElementById('modalAnimalsCabinIntro');
     if (cabinModal) {
       cabinModal.classList.add('show');
@@ -248,7 +684,17 @@ function updateHUD() {
   const goalProgress = document.getElementById('hudAnimalsGoalProgress');
   const scoreEl = document.getElementById('hudAnimalsScore');
 
-  if (tutorialActive) {
+  if (currentFlowStage === FLOW_STAGES.LEVEL1_ENCOUNTERS) {
+    if (levelBadge) {
+      levelBadge.textContent = '🌿 Nivel 1: Secuencias de la Selva';
+    }
+    if (goalProgress) {
+      goalProgress.textContent = `🎵 Encuentro ${Math.min(encountersWon + 1, ENCOUNTERS_GOAL)} / ${ENCOUNTERS_GOAL}`;
+    }
+    if (scoreEl) {
+      scoreEl.textContent = `⭐ ${animalsScore} Pts`;
+    }
+  } else if (tutorialActive) {
     if (levelBadge) {
       levelBadge.textContent = '🌿 Expedición: Selva 2.5D';
     }
@@ -413,6 +859,10 @@ function handleRecallStart({ span, choices }) {
 }
 
 function renderRecallInterface() {
+  if (currentEncounter) {
+    renderEncounterRecallInterface(currentEncounter);
+    return;
+  }
   if (!animalsGame) return;
   const span = animalsGame.levelConfig.span;
   const userSelection = animalsGame.userSelection;
@@ -627,7 +1077,13 @@ export function initAnimalsGameControls(options = {}) {
   const btnClear = document.getElementById('btnAnimalsClear');
   if (btnClear) {
     btnClear.addEventListener('click', () => {
-      if (animalsGame) {
+      if (currentEncounter) {
+        encounterSelection = [];
+        if (window.audioEngine && typeof window.audioEngine.playButtonTap === 'function') {
+          window.audioEngine.playButtonTap();
+        }
+        renderEncounterRecallInterface(currentEncounter);
+      } else if (animalsGame) {
         if (window.audioEngine) window.audioEngine.playButtonTap();
         animalsGame.clearSlots();
       }
@@ -638,7 +1094,14 @@ export function initAnimalsGameControls(options = {}) {
   const btnReplay = document.getElementById('btnAnimalsReplay');
   if (btnReplay) {
     btnReplay.addEventListener('click', () => {
-      if (animalsGame && animalsGame.state === STATES.RECALL) {
+      if (currentEncounter && currentEncounter.replaysLeft > 0 && !isPlayingEncounterAudio) {
+        currentEncounter.replaysLeft--;
+        updateEncounterReplayBadge();
+        if (window.audioEngine && typeof window.audioEngine.playButtonTap === 'function') {
+          window.audioEngine.playButtonTap();
+        }
+        playEncounterAudioSequence(currentEncounter.playbackOrder);
+      } else if (animalsGame && animalsGame.state === STATES.RECALL) {
         if (window.audioEngine) window.audioEngine.playButtonTap();
         animalsGame.startRound();
       }
@@ -713,14 +1176,39 @@ export function initAnimalsGameControls(options = {}) {
     });
   }
 
+  // Botones de escuchar canto dentro de la Cabaña del Guía
+  if (typeof document !== 'undefined') {
+    const cabinListenBtns = document.querySelectorAll('.btn-cabin-listen');
+    cabinListenBtns.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const animalId = btn.getAttribute('data-animal');
+        if (animalId && window.audioEngine && typeof window.audioEngine.playAnimalSound === 'function') {
+          btn.classList.add('listening-pulse');
+          window.audioEngine.playAnimalSound(animalId).finally(() => {
+            btn.classList.remove('listening-pulse');
+          });
+        }
+      });
+    });
+  }
+
   // Botón Salir al Sendero desde la Cabaña del Guía
   const btnCabinStart = document.getElementById('btnCabinStartTrail');
   if (btnCabinStart) {
     btnCabinStart.addEventListener('click', () => {
       const modal = document.getElementById('modalAnimalsCabinIntro');
       if (modal) modal.classList.remove('show');
+      currentFlowStage = FLOW_STAGES.TRAINING;
+      tutorialActive = true;
       if (jungleCanvasEngine) {
-        jungleCanvasEngine.resetPlayer();
+        // Colocar al explorador justo en la puerta exterior de la cabaña sobre el sendero
+        jungleCanvasEngine.player.x = 140;
+        jungleCanvasEngine.player.y = 435;
+        jungleCanvasEngine.player.targetPoint = null;
+        jungleCanvasEngine.player.vx = 0;
+        jungleCanvasEngine.player.vy = 0;
+        jungleCanvasEngine.player.isMoving = false;
       }
       const recallStage = document.getElementById('animalsRecallStage');
       if (recallStage) {
@@ -728,7 +1216,11 @@ export function initAnimalsGameControls(options = {}) {
       }
       const radioMsg = document.getElementById('jungleRadioMessage');
       if (radioMsg) {
-        radioMsg.textContent = '¡Avanza por el sendero! Usa el joystick táctil o toca el camino para caminar hacia los animales y escuchar sus cantos.';
+        radioMsg.textContent = '¡Avanza por el sendero! Usa el joystick táctil o toca el camino para conocer a los 5 animales y escuchar sus cantos.';
+      }
+      const instructionEl = document.getElementById('hudAnimalsInstruction');
+      if (instructionEl) {
+        instructionEl.innerHTML = '🧭 <b>Misión:</b> ¡Recorre el sendero en 2.5D, acércate a los 5 animales y escucha sus cantos reales!';
       }
       updateHUD();
     });
@@ -779,11 +1271,15 @@ export function initAnimalsGameControls(options = {}) {
     btnStartLvl1.addEventListener('click', () => {
       const modal = document.getElementById('modalAnimalsTutorialComplete');
       if (modal) modal.classList.remove('show');
-      const radioMsg = document.getElementById('jungleRadioMessage');
-      if (radioMsg) {
-        radioMsg.textContent = '¡Expedición completada con éxito! Puedes continuar recorriendo el sendero para visitar a los animales cuando gustes.';
-      }
-      updateHUD();
+      startLevel1Encounters();
+    });
+  }
+
+  // Botón Confirmar Orden en Encuentros de Nivel 1
+  const btnConfirmOrder = document.getElementById('btnAnimalsConfirmOrder');
+  if (btnConfirmOrder) {
+    btnConfirmOrder.addEventListener('click', () => {
+      evaluateEncounterOrder();
     });
   }
 

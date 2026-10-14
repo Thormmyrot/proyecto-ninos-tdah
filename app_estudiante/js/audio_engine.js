@@ -46,6 +46,17 @@ const SCREEN_TO_STATION_AUDIO = Object.freeze({
   'screen-game-aquarium': 'station_4'
 });
 
+const FAUNA_AUDIO_MAP = Object.freeze({
+  toucan: 'assets/audio/fauna_toucan.ogg',
+  monkey: 'assets/audio/fauna_howler.ogg',
+  howler: 'assets/audio/fauna_howler.ogg',
+  macaw: 'assets/audio/fauna_macaw.wav',
+  booby: 'assets/audio/fauna_macaw.wav',
+  jaguar: 'assets/audio/fauna_jaguar.flac',
+  frog: 'assets/audio/fauna_frog.ogg',
+  dolphin: 'assets/audio/fauna_frog.ogg'
+});
+
 class AudioEngine {
   constructor() {
     this.ctx = null;
@@ -58,6 +69,9 @@ class AudioEngine {
     this.soundEnabled = true;
     this.activeStationAudio = null;
     this.stationMusicElement = null;
+    this.faunaBuffers = new Map();
+    this.faunaLoadPromises = new Map();
+    this.activeFaunaSources = new Set();
   }
 
   init() {
@@ -755,20 +769,72 @@ class AudioEngine {
     osc.stop(now + 0.34);
   }
 
-  playAnimalSound(animalId) {
+  duckAmbientVolume(targetRatio = 0.25, durationSec = 2.8) {
+    if (!this.ambientGain || !this.ctx || !this.soundEnabled) return;
+    try {
+      const now = this.ctx.currentTime;
+      const baseVol = 0.08;
+      this.ambientGain.gain.cancelScheduledValues(now);
+      this.ambientGain.gain.setValueAtTime(this.ambientGain.gain.value, now);
+      this.ambientGain.gain.linearRampToValueAtTime(baseVol * targetRatio, now + 0.15);
+      this.ambientGain.gain.setValueAtTime(baseVol * targetRatio, now + durationSec);
+      this.ambientGain.gain.linearRampToValueAtTime(baseVol, now + durationSec + 0.5);
+    } catch (e) {}
+  }
+
+  async preloadFaunaAudio() {
+    this.init();
+    if (!this.ctx || typeof fetch === 'undefined') return;
+    const entries = [
+      ['toucan', FAUNA_AUDIO_MAP.toucan],
+      ['monkey', FAUNA_AUDIO_MAP.monkey],
+      ['macaw', FAUNA_AUDIO_MAP.macaw],
+      ['jaguar', FAUNA_AUDIO_MAP.jaguar],
+      ['frog', FAUNA_AUDIO_MAP.frog]
+    ];
+    await Promise.all(entries.map(([id, url]) => this.loadFaunaBuffer(id, url)));
+  }
+
+  async loadFaunaBuffer(id, url) {
+    if (this.faunaBuffers.has(id)) return this.faunaBuffers.get(id);
+    if (this.faunaLoadPromises.has(id)) return this.faunaLoadPromises.get(id);
+
+    const promise = (async () => {
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) return null;
+        const arrayBuf = await resp.arrayBuffer();
+        if (!this.ctx) return null;
+        const audioBuf = await this.ctx.decodeAudioData(arrayBuf);
+        this.faunaBuffers.set(id, audioBuf);
+        return audioBuf;
+      } catch (err) {
+        console.warn(`[AudioEngine] Fallo al decodificar audio de ${id}:`, err);
+        return null;
+      }
+    })();
+
+    this.faunaLoadPromises.set(id, promise);
+    return promise;
+  }
+
+  fallbackProceduralCall(animalId) {
     switch (animalId) {
       case 'toucan':
         this.playToucanCall();
         break;
       case 'monkey':
+      case 'howler':
         this.playMonkeyCall();
         break;
+      case 'frog':
       case 'dolphin':
         this.playDolphinCall();
         break;
       case 'jaguar':
         this.playJaguarRoar();
         break;
+      case 'macaw':
       case 'booby':
         this.playBoobyCall();
         break;
@@ -776,6 +842,68 @@ class AudioEngine {
         this.playSeagullCall();
         break;
     }
+  }
+
+  playAnimalSound(animalId, options = {}) {
+    if (!this.soundEnabled) return Promise.resolve();
+    this.init();
+
+    // Atenuación suave de ambiente durante vocalizaciones de fauna
+    this.duckAmbientVolume(0.25, 2.5);
+
+    const canonicalId = (animalId === 'booby') ? 'macaw' : ((animalId === 'dolphin') ? 'frog' : (animalId === 'howler' ? 'monkey' : animalId));
+    const cachedBuffer = this.faunaBuffers.get(canonicalId) || this.faunaBuffers.get(animalId);
+
+    if (cachedBuffer && this.ctx) {
+      return new Promise((resolve) => {
+        try {
+          const source = this.ctx.createBufferSource();
+          source.buffer = cachedBuffer;
+          const gainNode = this.ctx.createGain();
+          const vol = typeof options.volume === 'number' ? options.volume : 0.92;
+          gainNode.gain.setValueAtTime(vol, this.ctx.currentTime);
+
+          let lastNode = source;
+          if (typeof options.pan === 'number' && typeof this.ctx.createStereoPanner === 'function') {
+            const panner = this.ctx.createStereoPanner();
+            panner.pan.setValueAtTime(Math.max(-1, Math.min(1, options.pan)), this.ctx.currentTime);
+            source.connect(panner);
+            lastNode = panner;
+          }
+
+          lastNode.connect(gainNode);
+          gainNode.connect(this.ctx.destination);
+
+          this.activeFaunaSources.add(source);
+          source.onended = () => {
+            this.activeFaunaSources.delete(source);
+            resolve();
+          };
+          source.start();
+          this.triggerHaptic(20);
+        } catch (e) {
+          this.fallbackProceduralCall(animalId);
+          resolve();
+        }
+      });
+    }
+
+    const audioUrl = FAUNA_AUDIO_MAP[animalId];
+    if (audioUrl && typeof fetch !== 'undefined' && this.ctx && typeof this.ctx.decodeAudioData === 'function') {
+      return this.loadFaunaBuffer(canonicalId, audioUrl).then((buf) => {
+        if (buf) {
+          return this.playAnimalSound(animalId, options);
+        }
+        this.fallbackProceduralCall(animalId);
+        return Promise.resolve();
+      }).catch(() => {
+        this.fallbackProceduralCall(animalId);
+        return Promise.resolve();
+      });
+    }
+
+    this.fallbackProceduralCall(animalId);
+    return Promise.resolve();
   }
 
   startWindDistractor() {
@@ -1172,9 +1300,11 @@ if (typeof window !== 'undefined') {
   window.audioEngine = audio;
   window.AudioEngine = AudioEngine;
   window.StationAudioCatalog = STATION_AUDIO_CATALOG;
+  window.FaunaAudioMap = FAUNA_AUDIO_MAP;
 }
 if (typeof globalThis !== 'undefined') {
   globalThis.audioEngine = audio;
   globalThis.AudioEngine = AudioEngine;
   globalThis.StationAudioCatalog = STATION_AUDIO_CATALOG;
+  globalThis.FaunaAudioMap = FAUNA_AUDIO_MAP;
 }

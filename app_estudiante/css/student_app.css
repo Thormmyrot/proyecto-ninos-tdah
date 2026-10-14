@@ -3406,25 +3406,88 @@ body,
   margin: 0 0 6px 0;
 }
 
-.cabin-fauna-tags {
+.cabin-fauna-showcase {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.cabin-animal-card {
+  background: rgba(2, 44, 34, 0.7);
+  border: 1.5px solid rgba(52, 211, 153, 0.4);
+  border-radius: 12px;
+  padding: 8px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: transform 0.15s ease, border-color 0.15s ease;
 }
 
-.cabin-fauna-pill {
-  font-size: 11px;
+.cabin-animal-card:hover {
+  border-color: #fde68a;
+  transform: translateY(-2px);
+}
+
+.cabin-card-photo {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid #34d399;
+  margin-bottom: 4px;
+  background: #064e3b;
+}
+
+.cabin-card-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fef08a;
+  margin-bottom: 2px;
+}
+
+.cabin-card-desc {
+  font-size: 9.5px;
+  color: #cbd5e1;
+  line-height: 1.25;
+  margin-bottom: 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.btn-cabin-listen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 10px;
   font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #059669, #047857);
+  color: #ffffff;
+  border: 1px solid #34d399;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  width: 100%;
 }
 
-.cabin-fauna-pill.pill-toucan { background: rgba(16, 185, 129, 0.25); color: #a7f3d0; border-color: #10b981; }
-.cabin-fauna-pill.pill-monkey { background: rgba(245, 158, 11, 0.25); color: #fde68a; border-color: #f59e0b; }
-.cabin-fauna-pill.pill-macaw { background: rgba(239, 68, 68, 0.25); color: #fca5a5; border-color: #ef4444; }
-.cabin-fauna-pill.pill-frog { background: rgba(6, 182, 212, 0.25); color: #a5f3fc; border-color: #06b6d4; }
-.cabin-fauna-pill.pill-jaguar { background: rgba(234, 88, 12, 0.25); color: #fed7aa; border-color: #ea580c; }
+.btn-cabin-listen:hover {
+  background: linear-gradient(135deg, #10b981, #059669);
+  transform: scale(1.03);
+}
+
+.btn-cabin-listen.playing {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  border-color: #fef08a;
+  animation: pulse 0.5s infinite alternate;
+}
 
 /* Barra de Acción con Botón Continuar / Salir */
 .cabin-actions-bar,
@@ -3791,42 +3854,103 @@ body,
   margin: 0;
 }
 
-/* Fase 2: Recuerdo sin tarjetas DOM - 100% Canvas 2.5D Omnidireccional */
+/* Fase 2: Recuerdo y Selección Táctil Ordenada (Desafío de 3 Animales) */
 .recall-stage,
 #animalsRecallStage {
   position: absolute !important;
-  inset: 0 !important;
-  pointer-events: none !important;
-  z-index: 25 !important;
+  inset: clamp(10px, 3vh, 24px) clamp(16px, 5vw, 60px) clamp(10px, 3vh, 20px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  pointer-events: auto !important;
+  z-index: 28 !important;
+  background: radial-gradient(circle at 50% 30%, rgba(6, 78, 59, 0.94), rgba(2, 44, 34, 0.98)) !important;
+  backdrop-filter: blur(8px) !important;
+  border: 2.5px solid #34d399 !important;
+  border-radius: 22px !important;
+  padding: 14px 20px !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6) !important;
+  animation: fadeIn 0.3s ease !important;
+  box-sizing: border-box !important;
 }
 
-#animalsRecallStage .jungle-discovery-banner,
-#animalsRecallStage .recall-header-bar,
-#animalsRecallStage .animals-slots-container,
-#screen-game-animals.is-recalling .hud-cluster-center {
-  display: none !important;
+#animalsRecallStage .jungle-discovery-banner {
+  display: block !important;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #a7f3d0;
+  margin-bottom: 2px;
+}
+
+#animalsRecallStage .recall-header-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  max-width: 680px !important;
+}
+
+#animalsRecallStage .animals-slots-container {
+  display: flex !important;
+  gap: 16px !important;
+  justify-content: center !important;
+  align-items: center !important;
+  margin: 6px 0 !important;
 }
 
 #animalsRecallStage .animals-choice-tray {
-  position: absolute !important;
-  left: 50% !important;
-  bottom: 8px !important;
-  transform: translateX(-50%) !important;
+  position: relative !important;
+  left: auto !important;
+  bottom: auto !important;
+  transform: none !important;
   display: flex !important;
-  gap: 8px !important;
-  width: auto !important;
+  gap: 14px !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: 680px !important;
   pointer-events: auto !important;
 }
 
 #animalsRecallStage .animal-choice-card-btn {
-  width: 44px !important;
-  height: 44px !important;
-  min-width: 44px !important;
-  min-height: 44px !important;
-  opacity: 0.001 !important;
+  width: clamp(100px, 18vw, 150px) !important;
+  height: clamp(86px, 16vh, 120px) !important;
+  min-width: 90px !important;
+  min-height: 80px !important;
+  opacity: 1 !important;
   pointer-events: auto !important;
-  border: none !important;
-  background: transparent !important;
+  border: 2px solid #6ee7b7 !important;
+  border-radius: 16px !important;
+  background: rgba(6, 95, 70, 0.65) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 6px !important;
+  cursor: pointer !important;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease !important;
+}
+
+#animalsRecallStage .animal-choice-card-btn:hover {
+  background: rgba(16, 185, 129, 0.5) !important;
+  border-color: #fef08a !important;
+  transform: translateY(-3px) scale(1.03) !important;
+}
+
+#animalsRecallStage .animal-choice-card-btn.selected {
+  opacity: 0.45 !important;
+  border-color: #64748b !important;
+  pointer-events: none !important;
+  filter: grayscale(0.6) !important;
+}
+
+#animalsRecallStage .animal-choice-card-btn img {
+  width: clamp(40px, 7vw, 56px) !important;
+  height: clamp(40px, 7vw, 56px) !important;
+  object-fit: contain !important;
+  border-radius: 10px !important;
+  margin-bottom: 4px !important;
 }
 
 .recall-header-bar {
