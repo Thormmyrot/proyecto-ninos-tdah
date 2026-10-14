@@ -712,6 +712,44 @@ class AudioEngine {
     osc.stop(now + 0.44);
   }
 
+  playFrogCall() {
+    if (!this.soundEnabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+
+    // Croar grave y resonante característico de rana de árbol
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.linearRampToValueAtTime(260, now + 0.12);
+    osc.frequency.linearRampToValueAtTime(160, now + 0.28);
+
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    lfo.frequency.setValueAtTime(25, now);
+    lfoGain.gain.setValueAtTime(45, now);
+    lfo.connect(osc.frequency);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.26, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+    lfo.start(now);
+    lfo.stop(now + 0.38);
+    osc.start(now);
+    osc.stop(now + 0.38);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+  }
+
+  playMacawCall() {
+    this.playBoobyCall();
+  }
+
   playJaguarRoar() {
     if (!this.soundEnabled) return;
     this.init();
@@ -828,6 +866,8 @@ class AudioEngine {
         this.playMonkeyCall();
         break;
       case 'frog':
+        this.playFrogCall();
+        break;
       case 'dolphin':
         this.playDolphinCall();
         break;
@@ -835,6 +875,8 @@ class AudioEngine {
         this.playJaguarRoar();
         break;
       case 'macaw':
+        this.playMacawCall();
+        break;
       case 'booby':
         this.playBoobyCall();
         break;

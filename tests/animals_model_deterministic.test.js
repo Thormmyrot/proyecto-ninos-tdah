@@ -186,7 +186,7 @@ test('ESTACIÓN 2: Clasificación de Outcomes - HIT (Acierto Secuencial Exacto)'
 test('ESTACIÓN 2: Clasificación de Outcomes - INTRUSION (Elemento Distractor Ajeno)', () => {
   const model = new AnimalsGameModel();
   const target = ['toucan', 'monkey'];
-  const user = ['toucan', 'dolphin']; // 'dolphin' no estaba en el target
+  const user = ['toucan', 'frog']; // 'frog' no estaba en el target
 
   const outcome = model.classifyOutcome(target, user);
   assert.equal(outcome, OUTCOMES.INTRUSION, 'Contener un elemento no presentado debe ser INTRUSION');
@@ -212,7 +212,7 @@ test('ESTACIÓN 2: Clasificación de Outcomes - REPETITION (Duplicación Indebid
 
 test('ESTACIÓN 2: Clasificación de Outcomes - OMISSION (Secuencia Incompleta o Vacía)', () => {
   const model = new AnimalsGameModel();
-  const target = ['toucan', 'monkey', 'dolphin'];
+  const target = ['toucan', 'monkey', 'frog'];
 
   assert.equal(model.classifyOutcome(target, []), OUTCOMES.OMISSION, 'Arreglo vacío es OMISSION');
   assert.equal(model.classifyOutcome(target, ['toucan']), OUTCOMES.OMISSION, 'Menos elementos que el span es OMISSION');
@@ -222,7 +222,7 @@ test('ESTACIÓN 2: Interacción con casillas - selectAnimal, removeSlot y clearS
   const model = new AnimalsGameModel();
   model.setLevel(1); // span 2
   model.state = STATES.RECALL;
-  model.availableChoices = ['toucan', 'monkey', 'dolphin'];
+  model.availableChoices = ['toucan', 'monkey', 'frog'];
 
   // Seleccionar animal 1
   assert.equal(model.selectAnimal('toucan'), true);
@@ -264,8 +264,8 @@ test('ESTACIÓN 2: Puntuación lúdica y racha de calma sostenida', () => {
 
   // Ensayo 2: Segundo acierto consecutivo (bonus de racha)
   model.qa.forceRecallPhase();
-  model.presentedSequence = ['dolphin', 'jaguar'];
-  const res2 = model.submitSequence(['dolphin', 'jaguar']);
+  model.presentedSequence = ['frog', 'jaguar'];
+  const res2 = model.submitSequence(['frog', 'jaguar']);
   assert.equal(res2.isSuccess, true);
   assert.equal(model.score, 22, 'Segundo acierto otorga bonificación por racha (+2)');
   assert.equal(model.roundsWon, 2);
@@ -296,9 +296,9 @@ test('ESTACIÓN 2: Progresión de nivel y victoria completa (3 niveles)', () => 
   model.setLevel(3);
   model.roundsGoal = 1;
   model.qa.forceRecallPhase();
-  model.presentedSequence = ['toucan', 'monkey', 'dolphin', 'jaguar'];
+  model.presentedSequence = ['toucan', 'monkey', 'frog', 'jaguar'];
 
-  model.submitSequence(['toucan', 'monkey', 'dolphin', 'jaguar']);
+  model.submitSequence(['toucan', 'monkey', 'frog', 'jaguar']);
   model.qa.flushFeedback();
   assert.equal(victoryCalled, true, 'Completar nivel 3 dispara onVictory');
   assert.equal(model.state, STATES.VICTORY);
@@ -338,8 +338,8 @@ test('ESTACIÓN 2: Integración con TelemetryEngine (createMemoryTrialEvent)', a
     trialIndex: 1,
     level: 2,
     span: 3,
-    presentedSequence: ['toucan', 'monkey', 'dolphin'],
-    recalledSequence: ['toucan', 'monkey', 'dolphin'],
+    presentedSequence: ['toucan', 'monkey', 'frog'],
+    recalledSequence: ['toucan', 'monkey', 'frog'],
     outcome: OUTCOMES.HIT,
     onsetTimestamp: 2000,
     tapTimestamp: 3450,
@@ -351,7 +351,7 @@ test('ESTACIÓN 2: Integración con TelemetryEngine (createMemoryTrialEvent)', a
   assert.equal(trialEvent.span, 3);
   assert.equal(trialEvent.outcome, 'HIT');
   assert.equal(trialEvent.rawReactionTimeMs, 1450, 'TR = 3450 - 2000 = 1450 ms');
-  assert.equal(trialEvent.stimulus, 'toucan-monkey-dolphin', 'Cadena stimulus formateada para CSV');
+  assert.equal(trialEvent.stimulus, 'toucan-monkey-frog', 'Cadena stimulus formateada para CSV');
   assert.ok(trialEvent.eventId.startsWith('EVT_WM_'));
 
   // El almacenamiento y la exportación tienen pruebas aisladas propias; aquí

@@ -17,9 +17,9 @@ import {
 export const ANIMALS = Object.freeze({
   toucan: { id: 'toucan', name: 'Tucán', emoji: '🦜', color: '#10b981' },
   monkey: { id: 'monkey', name: 'Mono', emoji: '🐒', color: '#f59e0b' },
-  dolphin: { id: 'dolphin', name: 'Delfín', emoji: '🐬', color: '#0284c7' },
-  jaguar: { id: 'jaguar', name: 'Jaguar', emoji: '🐆', color: '#ec4899' },
-  booby: { id: 'booby', name: 'Piquero', emoji: '🦆', color: '#38bdf8' }
+  macaw: { id: 'macaw', name: 'Guacamayo', emoji: '🦜', color: '#ef4444' },
+  frog: { id: 'frog', name: 'Rana', emoji: '🐸', color: '#06b6d4' },
+  jaguar: { id: 'jaguar', name: 'Jaguar', emoji: '🐆', color: '#ec4899' }
 });
 
 export const ANIMAL_KEYS = Object.freeze(Object.keys(ANIMALS));
@@ -205,16 +205,19 @@ export class AnimalsGameModel extends GameModule {
     const span = this.levelConfig.span;
     const poolSize = this.levelConfig.poolSize;
 
-    // 1. Elegir secuencia de animales sin repetición consecutiva inmediata
+    // 1. Elegir secuencia de animales sin repetición dentro del mismo ensayo (para span <= total de especies)
     const seq = [];
     const allKeys = [...ANIMAL_KEYS];
 
     while (seq.length < span) {
       const remainingCandidates = allKeys.filter(
-        (key) => seq.length === 0 || key !== seq[seq.length - 1]
+        (key) => !seq.includes(key)
       );
-      const randIdx = Math.floor(this.random() * remainingCandidates.length);
-      seq.push(remainingCandidates[randIdx]);
+      const candidates = remainingCandidates.length > 0
+        ? remainingCandidates
+        : allKeys.filter((key) => key !== seq[seq.length - 1]);
+      const randIdx = Math.floor(this.random() * candidates.length);
+      seq.push(candidates[randIdx]);
     }
 
     // 2. Extraer los elementos únicos requeridos para la bandeja de opciones

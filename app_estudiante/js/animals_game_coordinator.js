@@ -109,6 +109,10 @@ let fallbackIndex = 0;
 let encounterSelection = [];
 let isPlayingEncounterAudio = false;
 let animalsScore = 0;
+let recallReadyAtMonoMs = 0;
+let firstAttemptedTouchMonoMs = null;
+let firstAcceptedTouchMonoMs = null;
+let anticipatoryTapCount = 0;
 
 function generateEncounterData(id, pos) {
   const speciesKeys = Object.keys(FAUNA_SPECIES);
@@ -280,6 +284,13 @@ async function playEncounterAudioSequence(order) {
 
 function openEncounterRecallModal(encounter) {
   encounterSelection = [];
+  recallReadyAtMonoMs = (typeof performance !== 'undefined' && typeof performance.now === 'function')
+    ? performance.now()
+    : Date.now();
+  firstAttemptedTouchMonoMs = null;
+  firstAcceptedTouchMonoMs = null;
+  anticipatoryTapCount = 0;
+
   const recallStage = document.getElementById('animalsRecallStage');
   if (recallStage) {
     recallStage.classList.add('show');
@@ -365,7 +376,19 @@ function renderEncounterRecallInterface(encounter) {
       `;
 
       cardBtn.addEventListener('click', () => {
+        const nowMono = (typeof performance !== 'undefined' && typeof performance.now === 'function')
+          ? performance.now()
+          : Date.now();
+        if (firstAttemptedTouchMonoMs === null) {
+          firstAttemptedTouchMonoMs = nowMono;
+        }
+        if (recallReadyAtMonoMs > 0 && (nowMono - recallReadyAtMonoMs) < 150) {
+          anticipatoryTapCount++;
+        }
         if (encounterSelection.length < 3 && !encounterSelection.includes(animalKey)) {
+          if (firstAcceptedTouchMonoMs === null) {
+            firstAcceptedTouchMonoMs = nowMono;
+          }
           encounterSelection.push(animalKey);
           if (window.audioEngine && typeof window.audioEngine.playSequenceStep === 'function') {
             window.audioEngine.playSequenceStep();
@@ -476,6 +499,18 @@ function evaluateEncounterOrder() {
 
   if (window.TelemetryEngine && window.StorageRepository && window.sessionState) {
     try {
+      const nowMono = (typeof performance !== 'undefined' && typeof performance.now === 'function')
+        ? performance.now()
+        : Date.now();
+      const submittedAtMonoMs = nowMono;
+      const firstTouchLatencyMs = firstAcceptedTouchMonoMs
+        ? Math.max(0, Math.round(firstAcceptedTouchMonoMs - recallReadyAtMonoMs))
+        : Math.max(0, Math.round(submittedAtMonoMs - recallReadyAtMonoMs));
+      const resolutionTimeMs = Math.max(0, Math.round(submittedAtMonoMs - recallReadyAtMonoMs));
+      const timeOrigin = (typeof performance !== 'undefined' && typeof performance.timeOrigin === 'number')
+        ? performance.timeOrigin
+        : (Date.now() - nowMono);
+
       const trialEvent = window.TelemetryEngine.createMemoryTrialEvent({
         sessionId: window.sessionState.sessionId || 'SESSION_DEFAULT',
         anonChildId: (window.sessionState.currentStudent && window.sessionState.currentStudent.id) || 'ANON_CHILD',
@@ -485,12 +520,15 @@ function evaluateEncounterOrder() {
         presentedSequence: expected,
         recalledSequence: encounterSelection,
         outcome: isSuccess ? OUTCOMES.HIT : OUTCOMES.INVERSION,
-        onsetTimestamp: Date.now() - 3000,
-        tapTimestamp: Date.now(),
+        onsetTimestamp: Math.round(timeOrigin + recallReadyAtMonoMs),
+        tapTimestamp: Math.round(timeOrigin + (firstAcceptedTouchMonoMs || submittedAtMonoMs)),
         extraContext: {
           score: animalsScore,
           encountersWon,
-          replaysLeft: currentEncounter.replaysLeft
+          replaysLeft: currentEncounter.replaysLeft,
+          firstTouchLatencyMs,
+          resolutionTimeMs,
+          anticipatoryTapCount
         }
       });
       window.StorageRepository.saveEvent(trialEvent);
