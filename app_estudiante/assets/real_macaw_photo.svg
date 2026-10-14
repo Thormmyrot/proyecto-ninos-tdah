@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <!-- Fondo selvático amazónico -->
+    <linearGradient id="macawBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#022c22"/>
+      <stop offset="40%" stop-color="#065f46"/>
+      <stop offset="80%" stop-color="#047857"/>
+      <stop offset="100%" stop-color="#021c15"/>
+    </linearGradient>
+    <radialGradient id="canopyLight" cx="35%" cy="20%" r="55%">
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.38"/>
+      <stop offset="60%" stop-color="#86efac" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#022c22" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Colores del plumaje del Guacamayo Escarlata -->
+    <linearGradient id="scarletRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="40%" stop-color="#dc2626"/>
+      <stop offset="80%" stop-color="#b91c1c"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+    <linearGradient id="wingYellow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#eab308"/>
+    </linearGradient>
+    <linearGradient id="wingBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="40%" stop-color="#0284c7"/>
+      <stop offset="80%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <!-- Pico de marfil y base negra -->
+    <linearGradient id="macawBeak" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="60%" stop-color="#fef3c7"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+    <radialGradient id="macawEye" cx="35%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="60%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#a16207"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Fondo fotográfico -->
+  <rect width="800" height="600" fill="url(#macawBg)"/>
+  <circle cx="280" cy="140" r="280" fill="url(#canopyLight)"/>
+
+  <!-- Hojas desenfocadas de fondo -->
+  <g opacity="0.3">
+    <circle cx="120" cy="100" r="80" fill="#4ade80"/>
+    <circle cx="680" cy="120" r="100" fill="#22c55e"/>
+    <circle cx="700" cy="400" r="130" fill="#15803d"/>
+    <path d="M 620 20 Q 720 180 760 380" stroke="#86efac" stroke-width="26" fill="none"/>
+  </g>
+
+  <!-- Liana / Rama gruesa donde se posa -->
+  <path d="M 100 460 Q 320 440 540 455 T 800 430 L 800 510 Q 520 530 300 520 T 100 540 Z" fill="#3e2312"/>
+  <ellipse cx="440" cy="448" rx="70" ry="10" fill="#65a30d" opacity="0.75"/>
+
+  <!-- COLA LARGA ESCARLATA Y AZUL -->
+  <g transform="translate(480, 410)">
+    <!-- Plumas inferiores azules -->
+    <path d="M 0 0 L 120 180 L 95 190 L -15 20 Z" fill="url(#wingBlue)"/>
+    <!-- Plumas centrales escarlatas largas -->
+    <path d="M -10 -10 L 140 240 L 115 250 L -25 10 Z" fill="url(#scarletRed)"/>
+  </g>
+
+  <!-- CUERPO Y ALAS DEL GUACAMAYO (Ara macao) -->
+  <!-- Espalda roja y cuerpo -->
+  <path d="M 320 220 C 370 210, 480 260, 480 390 C 480 430, 440 445, 390 445 C 340 445, 290 390, 305 310 Z" fill="url(#scarletRed)"/>
+
+  <!-- ALA TRICOLOR MAJESTUOSA (Rojo, Amarillo, Azul) -->
+  <g id="macawWing">
+    <!-- Parte superior del ala: rojo escarlata -->
+    <path d="M 345 250 C 400 250, 440 280, 450 315 C 410 325, 360 305, 345 250 Z" fill="url(#scarletRed)"/>
+    <!-- Franja central: amarillo brillante con toques verdes -->
+    <path d="M 355 295 C 415 310, 460 325, 465 365 C 435 380, 375 360, 355 295 Z" fill="url(#wingYellow)"/>
+    <!-- Puntas verdes de transición -->
+    <path d="M 440 345 Q 465 355 460 375" stroke="#65a30d" stroke-width="6" fill="none"/>
+    <!-- Parte inferior: azul cobalto profundo -->
+    <path d="M 370 345 C 445 365, 480 380, 495 440 C 440 460, 395 430, 370 345 Z" fill="url(#wingBlue)"/>
+    <!-- Remeras primarias azul marino -->
+    <path d="M 420 395 L 505 450 L 485 460 L 400 415 Z" fill="#1e3a8a"/>
+  </g>
+
+  <!-- Pecho y vientre rojo escarlata brillante -->
+  <path d="M 270 240 C 310 220, 365 240, 370 310 C 375 380, 330 425, 290 420 C 260 415, 245 350, 255 290 Z" fill="url(#scarletRed)"/>
+
+  <!-- Pata robusta de loro agarrando la rama -->
+  <g transform="translate(360, 435)">
+    <ellipse cx="14" cy="10" rx="9" ry="16" fill="#64748b" stroke="#334155" stroke-width="2"/>
+    <ellipse cx="30" cy="12" rx="8" ry="15" fill="#64748b" stroke="#334155" stroke-width="2"/>
+    <path d="M 8 24 Q 12 29 14 32" stroke="#0f172a" stroke-width="3" fill="none"/>
+    <path d="M 26 24 Q 30 29 32 32" stroke="#0f172a" stroke-width="3" fill="none"/>
+  </g>
+
+  <!-- CUELLO Y CABEZA ESCARLATA -->
+  <path d="M 260 190 C 275 140, 335 140, 350 180 C 360 210, 345 245, 310 250 Z" fill="url(#scarletRed)"/>
+
+  <!-- CARA BLANCA DESNUDA CON LÍNEAS DE PLUMAS ROJAS -->
+  <path d="M 275 165 C 310 155, 325 180, 315 205 C 300 220, 275 215, 270 190 Z" fill="#f8fafc"/>
+  <!-- Líneas rojas finas en el parche facial (típicas de Ara macao) -->
+  <path d="M 285 182 Q 300 178 312 188" stroke="#dc2626" stroke-width="1.8" fill="none"/>
+  <path d="M 282 190 Q 298 188 310 198" stroke="#dc2626" stroke-width="1.8" fill="none"/>
+  <path d="M 285 198 Q 296 198 305 206" stroke="#dc2626" stroke-width="1.8" fill="none"/>
+
+  <!-- OJO REALISTA DEL GUACAMAYO -->
+  <circle cx="298" cy="178" r="9" fill="#09090b"/>
+  <circle cx="298" cy="178" r="7" fill="url(#macawEye)"/>
+  <circle cx="298" cy="178" r="3.8" fill="#09090b"/>
+  <circle cx="296" cy="176" r="1.8" fill="#ffffff"/>
+
+  <!-- PICO FUERTE Y CURVADO DEL GUACAMAYO -->
+  <!-- Mandíbula superior de marfil/hueso -->
+  <path d="M 272 165 C 245 155, 190 170, 180 230 C 185 245, 205 240, 215 220 C 230 195, 255 190, 272 195 Z" fill="url(#macawBeak)" stroke="#cbd5e1" stroke-width="1.5"/>
+  <!-- Mandíbula inferior negra azabache -->
+  <path d="M 268 198 C 245 195, 215 215, 210 235 C 220 240, 245 235, 265 220 Z" fill="#09090b"/>
+  <!-- Base negra del pico superior -->
+  <path d="M 265 170 C 255 180, 250 192, 268 195 Z" fill="#09090b" opacity="0.85"/>
+
+  <!-- Etiqueta biológica -->
+  <g transform="translate(40, 530)">
+    <rect x="0" y="0" width="310" height="42" rx="8" fill="#022c22" fill-opacity="0.85" stroke="#ef4444" stroke-width="1.5"/>
+    <text x="14" y="20" fill="#f8fafc" font-size="14" font-family="system-ui, sans-serif" font-weight="700">Guacamayo Rojo</text>
+    <text x="14" y="34" fill="#fca5a5" font-size="11" font-family="system-ui, sans-serif" font-style="italic">Ara macao · Joya Alada del Dosel Amazónico</text>
+  </g>
+</svg>

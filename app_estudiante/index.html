@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Neuroaventura: Guardianes de la Isla de la Plata | App Estudiante</title>
+  <title>Neuroaventura: Guardianes de la Isla de la Plata</title>
   <meta name="theme-color" content="#0284c7">
   <meta name="description" content="Entrenamiento neurocognitivo gamificado de atención sostenida y control inhibitorio en la Isla de la Plata.">
+  <meta property="og:title" content="Neuroaventura: Guardianes de la Isla de la Plata">
+  <meta property="og:description" content="Entrenamiento neurocognitivo gamificado de atención sostenida y control inhibitorio en la Isla de la Plata.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Neuroaventura">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="assets/icon-192.svg">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
-  <link rel="stylesheet" href="css/student_app.css">
+  <link rel="stylesheet" href="css/student_app.css?v=2.4.0">
 </head>
 <body>
 
@@ -57,10 +59,15 @@
         Entrenamiento neurocognitivo gamificado de atención sostenida, memoria de trabajo y control inhibitorio en la Isla de la Plata (Santa Elena, Ecuador).
       </p>
 
-      <button class="btn-splash-start" id="btnStartApp">
-        <span>¡COMENZAR AVENTURA!</span>
-        <span>➔</span>
-      </button>
+      <div class="splash-actions-cluster">
+        <button class="btn-splash-start" id="btnStartApp">
+          <span>¡COMENZAR AVENTURA!</span>
+          <span>➔</span>
+        </button>
+        <button type="button" class="btn-splash-map-jump" id="btnDirectToMap" onclick="showScreen('screen-map')" title="Acceso directo al mapa cartográfico de la Isla">
+          <span>🗺️ Ver Mapa Cartográfico de la Isla</span>
+        </button>
+      </div>
 
       <div class="splash-logos">
         <span>🏛️ Universidad Santo Tomás (Tunja)</span>
@@ -95,7 +102,8 @@
         <span></span><span></span><span></span>
       </div>
 
-      <figure class="captain-pelican-stage" aria-label="Capitán Pelícano, vigía del mirador">
+      <figure class="captain-pelican-stage" id="captainPelicanStage" aria-label="Capitán Pelícano, vigía del mirador" title="¡Toca al Capitán para saludar!">
+        <span class="captain-tap-hint" aria-hidden="true">🪶 ¡Salúdame!</span>
         <img src="assets/captain-pelican.svg" alt="Capitán Pelícano posado en el mirador" width="420" height="420">
       </figure>
 
@@ -123,77 +131,102 @@
     <!-- PANTALLA 4: MAPA DE LA ISLA & CIRCUITO OBLIGATORIO         -->
     <!-- ========================================================== -->
     <div class="app-screen" id="screen-map">
-      <!-- Banner Superior del Circuito -->
-      <div class="map-banner-circuit">
+      <!-- Fondo Cartográfico Escénico de Alta Fidelidad (Isla de la Plata) -->
+      <div class="map-scenic-backdrop" id="mapScenicBackdrop" aria-hidden="true">
+        <img src="assets/neuroaventura_island_map.svg" alt="Mapa Cartográfico Animado de la Isla de la Plata" class="map-scenic-svg" id="islandMapImg" />
+      </div>
+
+      <!-- Banner Superior del Circuito Cartográfico -->
+      <header class="map-banner-circuit" role="banner" aria-label="Circuito de exploración de la Isla de la Plata">
         <div class="circuit-text">
-          <span style="font-size: 22px;">🗺️</span>
-          <div>
-            <b>Circuito de Exploración Guiado:</b>
-            <div id="circuitProgressLabel" style="font-size: 12px; color: #fef08a;">
+          <div class="circuit-compass-icon" aria-hidden="true">🧭</div>
+          <div class="circuit-info-block">
+            <div class="circuit-title-row">
+              <span class="circuit-badge-label">CARTA NÁUTICA</span>
+              <b>Circuito Guiado de la Isla de la Plata</b>
+            </div>
+            <div id="circuitProgressLabel" class="circuit-status-desc">
               Ronda Obligatoria: Debes completar las 4 estaciones en orden (1 ➔ 2 ➔ 3 ➔ 4).
             </div>
           </div>
         </div>
 
-        <div style="display: flex; gap: 10px; align-items: center;">
-          <div id="mapStars" aria-live="polite" style="background: rgba(255,255,255,0.1); padding: 4px 14px; border-radius: 999px; font-size: 13px; color: #34d399;">
+        <!-- Acciones y Medallas del Explorador -->
+        <div class="circuit-actions-cluster">
+          <div id="mapStars" aria-live="polite" class="map-stars-badge" title="Estrellas recolectadas por el guardián">
             ⭐ 0 Estrellas
           </div>
-          <button class="btn-primary" id="btnOpenJournalMap" style="padding: 6px 14px; font-size: 13px; gap: 6px; background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 4px 12px rgba(217,119,6,0.3);">
-            <span style="font-size: 15px;">📖</span> Diario de Campo
+          <button class="btn-primary btn-journal-map" id="btnOpenJournalMap" title="Abrir diario de campo">
+            <span aria-hidden="true">📖</span> Diario de Campo
           </button>
-          <button class="btn-secondary" style="padding: 6px 14px; font-size: 12px;" onclick="showScreen('screen-login')">
+          <button class="btn-secondary btn-change-student" onclick="showScreen('screen-login')" title="Cambiar perfil de guardián">
             Cambiar Niño
           </button>
         </div>
-      </div>
+      </header>
 
-      <!-- Estación 1: Mirador de Ballenas (Top Right) -->
-      <div class="station-node" id="station-1" style="top: 18%; right: 18%;">
-        <div class="station-card active-unlocked">
-          <div style="font-size: 38px;">🐋</div>
-          <div>
-            <h4 class="font-fun" style="color: #38bdf8; font-size: 17px;">1. Mirador de Ballenas</h4>
-            <div id="station-1-status" style="font-size: 11.5px; color: #34d399;">
+      <!-- Estación 1: Mirador de Ballenas (Arriba Derecha - Bahía Oceánica) -->
+      <div class="station-node station-node-1" id="station-1">
+        <div class="station-card active-unlocked" data-station="1">
+          <div class="station-emblem emblem-whale" aria-hidden="true">
+            <span class="emblem-glyph">🐋</span>
+          </div>
+          <div class="station-details">
+            <span class="station-kicker kicker-whale">PARADA 1 • ATENCIÓN SOSTENIDA</span>
+            <h4 class="font-fun station-title-whale">1. Mirador de Ballenas</h4>
+            <span class="station-subtitle">Acantilados y Vigía del Océano</span>
+            <div id="station-1-status" class="station-status-text">
               ✔ Desbloqueado • ¡Toca para jugar!
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Estación 2: Selva de los Animales (Bottom Right) -->
-      <div class="station-node" id="station-2" style="bottom: 22%; right: 26%;">
-        <div class="station-card locked">
-          <div style="font-size: 38px;">🦜</div>
-          <div>
-            <h4 class="font-fun" style="color: #fbbf24; font-size: 17px;">2. Selva de los Animales</h4>
-            <div id="station-2-status" style="font-size: 11.5px; color: #f43f5e;">
+      <!-- Estación 2: Selva de los Animales (Abajo Derecha - Bosque Seco) -->
+      <div class="station-node station-node-2" id="station-2">
+        <div class="station-card locked" data-station="2">
+          <div class="station-emblem emblem-animals" aria-hidden="true">
+            <span class="emblem-glyph">🦜</span>
+          </div>
+          <div class="station-details">
+            <span class="station-kicker kicker-animals">PARADA 2 • MEMORIA AUDITIVA</span>
+            <h4 class="font-fun station-title-animals">2. Selva de los Animales</h4>
+            <span class="station-subtitle">Bosque Seco y Huellas Nativas</span>
+            <div id="station-2-status" class="station-status-text">
               🔒 Paso 2 • Completa la parada 1
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Estación 3: Ruta de Rescate (Center Winding Road) -->
-      <div class="station-node" id="station-3" style="top: 28%; left: 34%;">
-        <div class="station-card locked">
-          <div style="font-size: 38px;">🚑</div>
-          <div>
-            <h4 class="font-fun" style="color: #f43f5e; font-size: 17px;">3. Ruta de Rescate</h4>
-            <div id="station-3-status" style="font-size: 11.5px; color: #f43f5e;">
+      <!-- Estación 3: Ruta de Rescate (Arriba Izquierda - Cañón y Cordillera) -->
+      <div class="station-node station-node-3" id="station-3">
+        <div class="station-card locked" data-station="3">
+          <div class="station-emblem emblem-rescue" aria-hidden="true">
+            <span class="emblem-glyph">🚑</span>
+          </div>
+          <div class="station-details">
+            <span class="station-kicker kicker-rescue">PARADA 3 • CONTROL INHIBITORIO</span>
+            <h4 class="font-fun station-title-rescue">3. Ruta de Rescate</h4>
+            <span class="station-subtitle">Cañón y Patrulla Veterinaria</span>
+            <div id="station-3-status" class="station-status-text">
               🔒 Paso 3 • Completa la parada 2
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Estación 4: Acuario Marino (Bottom Left) -->
-      <div class="station-node" id="station-4" style="bottom: 24%; left: 16%;">
-        <div class="station-card locked">
-          <div style="font-size: 38px;">🐠</div>
-          <div>
-            <h4 class="font-fun" style="color: #8b5cf6; font-size: 17px;">4. Acuario Marino</h4>
-            <div id="station-4-status" style="font-size: 11.5px; color: #f43f5e;">
+      <!-- Estación 4: Acuario Marino (Abajo Izquierda - Laguna Submarina) -->
+      <div class="station-node station-node-4" id="station-4">
+        <div class="station-card locked" data-station="4">
+          <div class="station-emblem emblem-aquarium" aria-hidden="true">
+            <span class="emblem-glyph">🐠</span>
+          </div>
+          <div class="station-details">
+            <span class="station-kicker kicker-aquarium">PARADA 4 • FLEXIBILIDAD COGNITIVA</span>
+            <h4 class="font-fun station-title-aquarium">4. Acuario Marino</h4>
+            <span class="station-subtitle">Bahía y Santuario de Fauna</span>
+            <div id="station-4-status" class="station-status-text">
               🔒 Paso 4 • Completa la parada 3
             </div>
           </div>
@@ -284,11 +317,11 @@
             <span class="hud-icon" id="hudKidAvatarAnimals">🦜</span>
             <span class="hud-player-name" id="hudKidNameAnimals">EXPLORADOR</span>
           </div>
-          <div class="hud-pill hud-level-pill" id="hudAnimalsLevelBadge" title="Nivel de memoria actual">
-            🌿 Nivel 1: Selva Baja (Span 2)
+          <div class="hud-pill hud-level-pill" id="hudAnimalsLevelBadge" title="Expedición">
+            🌿 Expedición: Selva 2.5D
           </div>
-          <div class="hud-pill hud-pill-goal" id="hudAnimalsGoalProgress" title="Ronda actual / Meta">
-            🎵 Ronda 1 / 3
+          <div class="hud-pill hud-pill-goal" id="hudAnimalsGoalProgress" title="Animales descubiertos">
+            🐾 Animales: 0 / 5
           </div>
           <div class="hud-pill hud-pill-score" id="hudAnimalsScore" title="Puntuación acumulada">
             ⭐ 0 Pts
@@ -298,12 +331,16 @@
         <!-- Grupo Central: Consigna Compacta y Amable -->
         <div class="hud-cluster hud-cluster-center">
           <div class="hud-instruction" id="hudAnimalsInstruction" role="status" aria-live="polite">
-            👂 <b>Misión:</b> ¡Escucha los cantos con atención!
+            🧭 <b>Misión:</b> ¡Recorre el sendero en 2.5D, acércate a los animales y escucha sus cantos reales!
           </div>
         </div>
 
-        <!-- Grupo Derecho: Botón Pausa -->
+        <!-- Grupo Derecho: Botones Cabaña y Pausa -->
         <div class="hud-cluster hud-cluster-actions">
+          <button type="button" class="hud-pill hud-btn" id="btnOpenAnimalsCabin" title="Visitar la Cabaña del Guía Guardaparque" aria-label="Abrir cabaña del guía">
+            <span>🏕️</span>
+            <span class="hud-btn-text">Cabaña</span>
+          </button>
           <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseAnimalsGame" title="Pausar Expedición (P)" aria-label="Pausar expedición">
             <span>⏸️</span>
             <span class="hud-btn-text">Pausa</span>
@@ -311,37 +348,46 @@
         </div>
       </div>
 
-      <!-- Contenedor Principal del Minijuego -->
+      <!-- Contenedor Principal del Minijuego (Pantalla Completa) -->
       <div class="animals-game-viewport">
-        <div class="jungle-ambient-layer" aria-hidden="true">
-          <div class="jungle-canopy jungle-canopy-far"></div>
-          <div class="jungle-depth jungle-depth-back"></div>
-          <div class="jungle-depth jungle-depth-middle"></div>
-          <div class="jungle-depth jungle-depth-front"></div>
-          <div class="jungle-canopy jungle-canopy-near"></div>
-          <div class="jungle-fireflies"><span></span><span></span><span></span><span></span></div>
-        </div>
-        <!-- Fase 1: Escucha (Oculta las tarjetas de selección para no sesgar memoria) -->
+        <!-- Capa ambiental 2D legacy desactivada para dar prioridad al Canvas 2.5D -->
+        <div class="jungle-ambient-layer" aria-hidden="true" style="display: none !important;"></div>
+        <!-- Fase 1: Escucha y Exploración a Pantalla Completa -->
         <div class="animals-stage-container listening-stage" id="animalsListeningStage">
-          <div class="jungle-expedition-scene" id="animalsExpeditionScene" aria-label="Explorador recorriendo la selva">
-            <div class="jungle-path"></div>
-            <div class="jungle-lagoon" aria-hidden="true"></div>
-            <div class="jungle-foreground-vines" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div class="jungle-sound-source" aria-hidden="true">
-              <span class="sound-wave sound-wave-one"></span>
-              <span class="sound-wave sound-wave-two"></span>
-              <span class="sound-wave sound-wave-three"></span>
-              <span class="listening-icon-center" id="animalsListeningPulseIcon">👂</span>
-            </div>
-            <div class="jungle-explorer" id="animalsExplorer" aria-hidden="true">
+          <div class="jungle-expedition-scene" id="animalsExpeditionScene" aria-label="Explorador recorriendo la selva en perspectiva 2.5D">
+            <!-- Canvas 2.5D principal a pantalla completa -->
+            <canvas id="animals-game-canvas" class="animals-3d-canvas" width="960" height="540"></canvas>
+
+            <div class="jungle-lagoon" aria-hidden="true" style="display: none !important;"></div>
+            <div class="jungle-explorer" id="animalsExplorer" aria-hidden="true" style="display: none !important;">
               <span class="jungle-sprite jungle-sprite-explorer"></span>
             </div>
           </div>
-          <div class="animals-narrative-copy">
+
+          <!-- Radio Transceptor del Guía Guardaparque (Explorador Amazónico) -->
+          <div class="jungle-radio-transceiver" id="jungleRadioTransceiver" aria-live="polite">
+            <div class="radio-avatar">🧭</div>
+            <div class="radio-content">
+              <div class="radio-badge">🧭 GUÍA GUARDAPARQUE · EXPLORADOR AMAZÓNICO</div>
+              <div class="radio-message" id="jungleRadioMessage">¡Avanza por el sendero! Usa el joystick táctil o toca el camino para caminar hacia los animales.</div>
+            </div>
+            <div class="radio-signal-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          </div>
+
+          <!-- Joystick Táctil Dinámico Flotante (Solo visible al tocar la mitad izquierda de la pantalla) -->
+          <div class="virtual-joystick-dynamic" id="animalsJoystickDynamic" aria-label="Control táctil dinámico" style="display: none;">
+            <div class="joystick-base" id="animalsJoystickBase">
+              <div class="joystick-stick" id="animalsJoystickStick"></div>
+            </div>
+          </div>
+
+          <!-- Contenedor de compatibilidad legacy -->
+          <div class="virtual-joystick-zone" id="animalsJoystickZone" style="display: none !important;"></div>
+
+          <div class="animals-narrative-copy" style="display: none;">
             <p class="animals-scene-kicker">EXPEDICIÓN SELVÁTICA</p>
             <h2 class="font-fun animals-listening-title" id="animalsListeningHeading">Camina y escucha la selva</h2>
             <div class="animals-listening-status" id="animalsListeningText">Los sonidos llegan desde la vegetación...</div>
-            <p class="animals-listening-hint">Recuerda el orden: los animales se mostrarán cuando la exploración se detenga.</p>
           </div>
         </div>
 
@@ -420,8 +466,11 @@
 
       <!-- Contenedor Principal de la Ruta de Rescate -->
       <div class="rescue-game-viewport">
-        <!-- Paisaje de Fondo: Horizonte Costero de la Isla -->
-        <div class="rescue-island-horizon">
+        <!-- Canvas 2.5D Principal para Conducción y Rescate -->
+        <canvas id="rescue-game-canvas" class="rescue-3d-canvas" width="960" height="540"></canvas>
+
+        <!-- Paisaje de Fondo Legacy (respaldo) -->
+        <div class="rescue-island-horizon" style="display: none !important;">
           <div class="rescue-sun-glow"></div>
           <div class="rescue-hills-silhouette"></div>
           <div class="rescue-trees-layer"></div>
@@ -431,8 +480,8 @@
           Ambulancia ecológica lista: lleva el botiquín al mirador.
         </div>
 
-        <!-- Calzada y Perspectiva de Carretera 3D -->
-        <div class="rescue-road-container" id="rescueRoadContainer">
+        <!-- Calzada y Perspectiva Legacy (oculta en favor del Canvas 2.5D) -->
+        <div class="rescue-road-container" id="rescueRoadContainer" style="display: none !important;">
           <div class="rescue-road-surface">
             <div class="rescue-road-shoulder left"></div>
             <div class="rescue-road-stripes">
@@ -594,6 +643,8 @@
 
       <!-- Contenedor Principal del Acuario Marino -->
       <div class="aquarium-game-viewport">
+        <!-- Canvas 2.5D del Acuario Marino -->
+        <canvas id="aquarium-game-canvas" class="aquarium-3d-canvas" width="960" height="540"></canvas>
         <div class="aquarium-world-header" aria-hidden="true">
           <span class="aquarium-world-kicker">SANTUARIO DE LA ISLA</span>
           <strong id="aquariumWorldMessage">Cuida el arrecife antes de la visita del Capitán</strong>
@@ -828,6 +879,163 @@
           </button>
           <button class="btn-secondary" id="btnExitAnimalsPauseToMap" style="justify-content: center; font-size: 15px; padding: 12px; background: #fee2e2; color: #b91c1c; border-color: #fca5a5;">
             🗺️ Regresar al Mapa de la Isla
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: CABAÑA DEL GUÍA EXPLORADOR (INICIO ESTACIÓN 2)      -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalAnimalsCabinIntro">
+      <div class="modal-card cabin-intro-modal-card">
+        <!-- Portada visual de la cabaña rústica del explorador -->
+        <div class="cabin-intro-media">
+          <img src="assets/cabin_interior_explorer.svg" alt="Interior de la cabaña del guía explorador con vista a la selva" class="cabin-intro-img" />
+          <div class="cabin-intro-gradient"></div>
+          <div class="cabin-intro-badge">
+            <span class="badge-icon">🏕️</span>
+            <span class="badge-text">REFUGIO DEL GUÍA</span>
+          </div>
+        </div>
+
+        <!-- Contenido, diálogo del Guía Guardaparque e instrucciones de inicio -->
+        <div class="cabin-intro-content">
+          <div class="cabin-guide-header">
+            <div class="cabin-guide-avatar">🧭</div>
+            <div class="cabin-guide-info">
+              <h3 class="font-fun cabin-guide-name">
+                Guía Guardaparque · Explorador Amazónico
+              </h3>
+              <span class="cabin-guide-role">
+                Bienvenida a la Selva de los Animales · Estación 2
+              </span>
+            </div>
+          </div>
+
+          <!-- Mensaje principal del Guía -->
+          <div class="cabin-guide-dialogue">
+            <p>
+              «¡Hola, valiente explorador! Aquí aprenderemos a escuchar los cantos y llamadas de la selva amazónica. Antes de iniciar las misiones de memoria auditiva, saldremos por este sendero para conocer a nuestros <b>5 amigos selváticos reales</b> uno a uno. ¡Abre bien tus oídos y tu cuaderno de campo!»
+            </p>
+          </div>
+
+          <!-- Instrucciones claras paso a paso -->
+          <div class="cabin-instructions-card">
+            <div class="cabin-instructions-heading">
+              <span>🎯</span> <strong>¿Qué debes hacer ahora?</strong>
+            </div>
+            <p class="cabin-instructions-text">
+              1. Sal al sendero hacia la derecha.<br>
+              2. Toca la pantalla (o la mitad izquierda) para caminar hacia los círculos sonoros.<br>
+              3. Acércate a cada animal y escucha su canto real para avanzar.
+            </p>
+            <div class="cabin-fauna-tags">
+              <span class="cabin-fauna-pill pill-toucan">🦜 Tucán</span>
+              <span class="cabin-fauna-pill pill-monkey">🐒 Mono Aullador</span>
+              <span class="cabin-fauna-pill pill-macaw">🦜 Guacamayo</span>
+              <span class="cabin-fauna-pill pill-frog">🐸 Rana Dardo</span>
+              <span class="cabin-fauna-pill pill-jaguar">🐆 Jaguar</span>
+            </div>
+          </div>
+
+          <!-- Barra de acción con botón CONTINUAR / SALIR AL SENDERO siempre visible -->
+          <div class="cabin-actions-bar">
+            <button type="button" class="btn-primary btn-cabin-start" id="btnCabinStartTrail">
+              <span>🎒 Salir al Sendero y Explorar</span>
+              <span class="btn-arrow">➔</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: FICHA FOTOGRÁFICA Y AUDIO DE FAUNA REAL (TUTORIAL)  -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalAnimalsRealFauna">
+      <div class="modal-card fauna-real-modal-card">
+        <!-- Fotografía real en alta fidelidad -->
+        <div class="fauna-real-media">
+          <img id="faunaRealImage" src="assets/real_toucan_photo.svg" alt="Fotografía real del animal de la selva" class="fauna-real-img" />
+          <div class="fauna-real-gradient"></div>
+          <!-- Progreso del tutorial en esquina superior derecha -->
+          <div class="fauna-real-badge">
+            <span class="badge-icon">🐾</span>
+            <span id="faunaRealProgress" class="badge-text">Descubierto 1 / 5</span>
+          </div>
+        </div>
+
+        <!-- Ficha técnica, reproductor de sonido y datos del guía -->
+        <div class="fauna-real-content">
+          <div class="fauna-real-header">
+            <div class="fauna-real-title-group">
+              <div class="fauna-real-name-row">
+                <span id="faunaRealEmoji" class="fauna-real-emoji">🦜</span>
+                <h3 class="font-fun fauna-real-name" id="faunaRealName">
+                  Tucán Pico Iris
+                </h3>
+              </div>
+              <span id="faunaRealScientific" class="fauna-real-scientific">
+                Ramphastos sulfuratus · Selva Amazónica
+              </span>
+            </div>
+
+            <!-- Botón de Audio para reproducir el sonido real del animal -->
+            <button type="button" class="btn-primary btn-fauna-audio" id="btnFaunaPlayAudio">
+              <span class="audio-icon">🔊</span>
+              <span>Escuchar Canto Real</span>
+            </button>
+          </div>
+
+          <!-- Cuaderno de campo del Guía Guardaparque -->
+          <div class="fauna-real-notes">
+            <div class="fauna-notes-label">
+              <span>📖</span> NOTAS DE CAMPO DEL GUÍA GUARDAPARQUE
+            </div>
+            <p id="faunaRealFact" class="fauna-notes-text">
+              Su enorme pico arcoíris es liviano y le sirve para alcanzar frutas exóticas y regular su temperatura corporal.
+            </p>
+          </div>
+
+          <!-- Barra de acción para continuar -->
+          <div class="fauna-actions-bar">
+            <button type="button" class="btn-primary btn-fauna-continue" id="btnFaunaModalContinue">
+              <span>¡Continuar Explorando Sendero!</span>
+              <span class="btn-arrow">➔</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: TUTORIAL COMPLETADO (TRANSICIÓN AL NIVEL 1)         -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalAnimalsTutorialComplete">
+      <div class="modal-card result-modal-card" style="max-width: 520px;">
+        <div style="font-size: 56px; margin-bottom: 6px;">🎒 🦜 ⭐⭐⭐</div>
+        <h3 class="font-fun" style="font-size: 26px; color: #059669; margin-bottom: 8px;">
+          ¡Tutorial de la Selva Completado!
+        </h3>
+        <p style="font-size: 15px; color: #475569; line-height: 1.5; margin-bottom: 20px;">
+          ¡Felicitaciones, Explorador! Has conocido a los 5 animales reales de la selva y escuchado cómo canta cada uno. ¡Ahora estás listo para poner a prueba tu memoria auditiva en el <b>Nivel 1</b>!
+        </p>
+
+        <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; background: #ecfdf5; border: 1.5px solid #a7f3d0; border-radius: 14px; padding: 12px; margin-bottom: 22px;">
+          <div style="text-align: center;"><div style="font-size: 24px;">🦜</div><div style="font-size: 10px; font-weight: 700; color: #047857;">Tucán</div></div>
+          <div style="text-align: center;"><div style="font-size: 24px;">🐒</div><div style="font-size: 10px; font-weight: 700; color: #047857;">Mono</div></div>
+          <div style="text-align: center;"><div style="font-size: 24px;">🦜</div><div style="font-size: 10px; font-weight: 700; color: #047857;">Guacamayo</div></div>
+          <div style="text-align: center;"><div style="font-size: 24px;">🐸</div><div style="font-size: 10px; font-weight: 700; color: #047857;">Rana</div></div>
+          <div style="text-align: center;"><div style="font-size: 24px;">🐆</div><div style="font-size: 10px; font-weight: 700; color: #047857;">Jaguar</div></div>
+        </div>
+
+        <div style="display: flex; gap: 12px; justify-content: center;">
+          <button type="button" class="btn-primary" id="btnStartAnimalsLevel1" style="font-size: 16px; padding: 14px 28px;">
+            ⭐ Comenzar Nivel 1 ➔
+          </button>
+          <button type="button" class="btn-secondary" id="btnExploreJungleFreely" style="font-size: 15px; padding: 12px 20px;">
+            🌿 Explorar Sendero Libremente
           </button>
         </div>
       </div>

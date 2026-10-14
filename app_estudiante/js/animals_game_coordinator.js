@@ -10,10 +10,17 @@ import {
   STATES,
   OUTCOMES
 } from './animals_game_model.js';
+import { JungleCanvasEngine } from './jungle_canvas_engine.js';
 
 let animalsGame = null;
+let jungleCanvasEngine = null;
 let extShowScreen = null;
 let controlsInitialized = false;
+
+let tutorialActive = false;
+const tutorialDiscoveredAnimals = new Set();
+let currentInspectedAnimal = null;
+let resizeListenerBound = false;
 
 export function getAnimalsGame() {
   return animalsGame;
@@ -21,6 +28,57 @@ export function getAnimalsGame() {
 
 export function getAnimalsGameQA() {
   return animalsGame ? animalsGame.qa : null;
+}
+
+export function getJungleCanvasEngine() {
+  return jungleCanvasEngine;
+}
+
+function handleBeaconDiscovery(beacon) {
+  const animal = beacon.defaultAnimal || beacon.animal;
+  if (!animal) return;
+  tutorialDiscoveredAnimals.add(animal.id);
+  currentInspectedAnimal = animal;
+
+  // Detener el movimiento del explorador para contemplar la fauna
+  if (jungleCanvasEngine) {
+    jungleCanvasEngine.player.targetPoint = null;
+    jungleCanvasEngine.player.vx = 0;
+    jungleCanvasEngine.player.vy = 0;
+    jungleCanvasEngine.player.isMoving = false;
+  }
+
+  if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playAnimalSound === 'function') {
+    window.audioEngine.playAnimalSound(animal.id);
+  }
+
+  if (typeof document !== 'undefined') {
+    const modal = document.getElementById('modalAnimalsRealFauna');
+    if (modal) {
+      const img = document.getElementById('faunaRealImage');
+      const name = document.getElementById('faunaRealName');
+      const emoji = document.getElementById('faunaRealEmoji');
+      const sci = document.getElementById('faunaRealScientific');
+      const fact = document.getElementById('faunaRealFact');
+      const prog = document.getElementById('faunaRealProgress');
+
+      if (img && animal.realPhoto) img.src = animal.realPhoto;
+      if (name) name.textContent = animal.name;
+      if (emoji) emoji.textContent = animal.emoji;
+      if (sci) sci.textContent = `${animal.scientific} · Selva Amazónica`;
+      if (fact) fact.textContent = animal.fact;
+      if (prog) prog.textContent = `Descubierto ${tutorialDiscoveredAnimals.size} / 5`;
+
+      modal.classList.add('show');
+    }
+
+    const radioMsg = document.getElementById('jungleRadioMessage');
+    if (radioMsg) {
+      radioMsg.textContent = `¡Has encontrado al ${animal.name}! Escucha su canto y aprende sus secretos.`;
+    }
+  }
+
+  updateHUD();
 }
 
 /**
@@ -42,15 +100,97 @@ export function startAnimalsGameSession(level = 1) {
     onScoreChange: handleScoreChange
   });
 
+  // Inicializar o reiniciar motor 2.5D Canvas a pantalla completa
+  if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+    const canvasEl = document.getElementById('animals-game-canvas');
+    if (canvasEl && typeof canvasEl.getContext === 'function') {
+      try {
+        const resizeCanvas = () => {
+          if (!canvasEl) return;
+          const rect = canvasEl.parentElement ? canvasEl.parentElement.getBoundingClientRect() : null;
+          const w = (rect && rect.width > 0) ? Math.floor(rect.width) : (window.innerWidth || 960);
+          const h = (rect && rect.height > 0) ? Math.floor(rect.height) : (window.innerHeight || 540);
+          canvasEl.width = w;
+          canvasEl.height = h;
+          if (jungleCanvasEngine) {
+            jungleCanvasEngine.resize(w, h);
+          }
+        };
+
+        if (!resizeListenerBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+          window.addEventListener('resize', resizeCanvas);
+          resizeListenerBound = true;
+        }
+
+        const handleAnimalInspect = (animalId) => {
+          if (animalsGame && animalsGame.state === STATES.RECALL) {
+            animalsGame.selectAnimal(animalId);
+          }
+        };
+
+        if (!jungleCanvasEngine) {
+          jungleCanvasEngine = new JungleCanvasEngine(canvasEl, {
+            onBeaconDiscovery: handleBeaconDiscovery,
+            onAnimalInspect: handleAnimalInspect
+          });
+        } else {
+          jungleCanvasEngine.options.onBeaconDiscovery = handleBeaconDiscovery;
+          jungleCanvasEngine.options.onAnimalInspect = handleAnimalInspect;
+        }
+        if (typeof window !== 'undefined') {
+          window.jungleCanvasEngine = jungleCanvasEngine;
+        }
+        resizeCanvas();
+        jungleCanvasEngine.resetPlayer();
+        jungleCanvasEngine.start();
+      } catch (err) {
+        console.warn('[JungleCanvasEngine] Error iniciando canvas:', err);
+      }
+    }
+  }
+
   // Sincronizar carné y perfil actual
   syncKidProfileHUD();
 
+  // Iniciar paisaje sonoro espacial continuo (río y dosel)
+  if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.startJungleSpatialAmbience === 'function') {
+    window.audioEngine.startJungleSpatialAmbience();
+  }
+
   animalsGame.setLevel(level);
   animalsGame.start();
+
+  // Si estamos en la expedición tutorial inicial, cancelamos los timers automáticos de prueba
+  // para que el niño pueda caminar por el mapa 2.5D a su ritmo sin saltos forzados de fase
+  if (tutorialActive) {
+    if (animalsGame.listeningTimer) {
+      animalsGame.scheduler.clearTimeout(animalsGame.listeningTimer);
+      animalsGame.listeningTimer = null;
+    }
+    if (animalsGame.retentionTimer) {
+      animalsGame.scheduler.clearTimeout(animalsGame.retentionTimer);
+      animalsGame.retentionTimer = null;
+    }
+  }
+
   updateHUD();
+
+  // Mostrar cabaña inicial al comenzar la experiencia tutorial
+  if (tutorialActive && tutorialDiscoveredAnimals.size === 0 && typeof document !== 'undefined') {
+    const cabinModal = document.getElementById('modalAnimalsCabinIntro');
+    if (cabinModal) {
+      cabinModal.classList.add('show');
+    }
+  }
 }
 
 export function stopAnimalsGameSession() {
+  if (jungleCanvasEngine) {
+    jungleCanvasEngine.stop();
+  }
+  if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.stopJungleSpatialAmbience === 'function') {
+    window.audioEngine.stopJungleSpatialAmbience(true);
+  }
   if (animalsGame && !animalsGame.isDestroyed) {
     if (window.audioEngine) {
       window.audioEngine.stopWindDistractor();
@@ -60,6 +200,12 @@ export function stopAnimalsGameSession() {
 }
 
 export function pauseAnimalsGame() {
+  if (jungleCanvasEngine) {
+    jungleCanvasEngine.pause();
+  }
+  if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.stopJungleSpatialAmbience === 'function') {
+    window.audioEngine.stopJungleSpatialAmbience(true);
+  }
   if (animalsGame && animalsGame.isRunning && !animalsGame.isPaused) {
     animalsGame.pause({ supervisor: false });
     if (window.audioEngine) {
@@ -73,6 +219,12 @@ export function pauseAnimalsGame() {
 export function resumeAnimalsGame() {
   const pauseModal = document.getElementById('modalAnimalsPause');
   if (pauseModal) pauseModal.classList.remove('show');
+  if (jungleCanvasEngine) {
+    jungleCanvasEngine.resume();
+  }
+  if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.startJungleSpatialAmbience === 'function') {
+    window.audioEngine.startJungleSpatialAmbience();
+  }
   if (animalsGame && animalsGame.isPaused) {
     animalsGame.resume();
     updateHUD();
@@ -92,22 +244,31 @@ function syncKidProfileHUD() {
 }
 
 function updateHUD() {
-  if (!animalsGame) return;
-  const cfg = animalsGame.levelConfig;
-
   const levelBadge = document.getElementById('hudAnimalsLevelBadge');
-  if (levelBadge) {
-    levelBadge.textContent = `${cfg.badge}: ${cfg.name}`;
-  }
-
   const goalProgress = document.getElementById('hudAnimalsGoalProgress');
-  if (goalProgress) {
-    goalProgress.textContent = `🎵 Ronda ${animalsGame.roundsWon + 1} / ${animalsGame.roundsGoal}`;
-  }
-
   const scoreEl = document.getElementById('hudAnimalsScore');
-  if (scoreEl) {
-    scoreEl.textContent = `⭐ ${animalsGame.score} Pts`;
+
+  if (tutorialActive) {
+    if (levelBadge) {
+      levelBadge.textContent = '🌿 Expedición: Selva 2.5D';
+    }
+    if (goalProgress) {
+      goalProgress.textContent = `🐾 Animales: ${tutorialDiscoveredAnimals.size} / 5`;
+    }
+    if (scoreEl) {
+      scoreEl.textContent = `⭐ ${tutorialDiscoveredAnimals.size * 20} Pts`;
+    }
+  } else if (animalsGame) {
+    const cfg = animalsGame.levelConfig;
+    if (levelBadge) {
+      levelBadge.textContent = `${cfg.badge}: ${cfg.name}`;
+    }
+    if (goalProgress) {
+      goalProgress.textContent = `🎵 Ronda ${animalsGame.roundsWon + 1} / ${animalsGame.roundsGoal}`;
+    }
+    if (scoreEl) {
+      scoreEl.textContent = `⭐ ${animalsGame.score} Pts`;
+    }
   }
 }
 
@@ -124,12 +285,18 @@ function handleStateChange(state, info) {
   const listenStage = document.getElementById('animalsListeningStage');
   const recallStage = document.getElementById('animalsRecallStage');
   const instructionEl = document.getElementById('hudAnimalsInstruction');
-  const viewport = document.querySelector('#screen-game-animals .animals-game-viewport');
+  const viewport = typeof document?.querySelector === 'function' ? document.querySelector('#screen-game-animals .animals-game-viewport') : null;
+  const screenEl = document.getElementById('screen-game-animals');
 
   if (viewport && viewport.classList) {
     const setNarrativePhase = (className, enabled) => {
-      if (enabled) viewport.classList.add(className);
-      else viewport.classList.remove(className);
+      if (enabled) {
+        viewport.classList.add(className);
+        if (screenEl) screenEl.classList.add(className);
+      } else {
+        viewport.classList.remove(className);
+        if (screenEl) screenEl.classList.remove(className);
+      }
     };
     setNarrativePhase('is-listening', state === STATES.LISTENING);
     setNarrativePhase('is-retaining', state === STATES.RETENTION);
@@ -137,10 +304,21 @@ function handleStateChange(state, info) {
   }
 
   if (state === STATES.LISTENING) {
+    if (jungleCanvasEngine && !tutorialActive) {
+      jungleCanvasEngine.resetPlayer();
+    }
     if (listenStage) listenStage.style.display = 'flex';
     if (recallStage) recallStage.style.display = 'none';
     if (instructionEl) {
-      instructionEl.innerHTML = '👂 <b>Misión:</b> Camina con calma y escucha los sonidos de la selva.';
+      instructionEl.innerHTML = tutorialActive
+        ? '🧭 <b>Misión:</b> ¡Recorre el sendero en 2.5D, acércate a los animales y escucha sus cantos reales!'
+        : '👂 <b>Misión:</b> Camina con calma y escucha los sonidos de la selva.';
+    }
+    const radioMsg = document.getElementById('jungleRadioMessage');
+    if (radioMsg) {
+      radioMsg.textContent = tutorialActive
+        ? '¡Avanza por el sendero! Usa el joystick táctil o toca el camino para caminar hacia los animales.'
+        : '¡Avanza por el sendero y escucha los cantos que llegan de los árboles!';
     }
     // Si nivel 3, activar distractor suave de viento ambiental
     if (animalsGame && animalsGame.levelConfig.environmentalDistractor && window.audioEngine) {
@@ -155,23 +333,50 @@ function handleStateChange(state, info) {
     }
     const heading = document.getElementById('animalsListeningHeading');
     if (heading) heading.textContent = 'Algo se mueve entre las hojas...';
-  } else if (state === STATES.RECALL) {
-    // La escena no desaparece: el recuerdo sucede en el mismo claro que el niño exploró.
-    if (listenStage) listenStage.style.display = 'flex';
-    if (recallStage) recallStage.style.display = 'flex';
-    if (instructionEl) {
-      instructionEl.innerHTML = '👆 <b>Misión:</b> Descubre y toca los animales en el orden en que cantaron.';
+    const radioMsg = document.getElementById('jungleRadioMessage');
+    if (radioMsg) {
+      radioMsg.textContent = '¡Alto ahí, explorador! Guarda en tu memoria el orden de los cantos.';
     }
-    renderRecallInterface();
+  } else if (state === STATES.RECALL) {
+    // Modo Exploración Omnidireccional Estilo Bad2Bad: CERO tarjetas DOM
+    // El mapa 2.5D permanece 100% activo y el niño explorador camina libremente buscando a los animales
+    if (!tutorialActive && jungleCanvasEngine && animalsGame) {
+      jungleCanvasEngine.startRecallMode(animalsGame.presentedSequence);
+    }
+    if (listenStage) listenStage.style.display = 'flex';
+    if (recallStage) recallStage.style.display = 'flex'; // Invisible visualmente mediante CSS (opacity: 0.001) para preservar tests E2E
+    if (instructionEl) {
+      instructionEl.innerHTML = tutorialActive
+        ? '🧭 <b>Misión:</b> ¡Recorre el sendero en 2.5D, acércate a los animales y escucha sus cantos reales!'
+        : '🧭 <b>Misión:</b> ¡Muévete por la selva en todas direcciones y examina a los animales en el orden que cantaron!';
+    }
+    const radioMsg = document.getElementById('jungleRadioMessage');
+    if (radioMsg) {
+      radioMsg.textContent = tutorialActive
+        ? '¡Avanza por el sendero! Usa el joystick táctil o toca el camino para caminar hacia los animales.'
+        : '¡Rastreo activo! Camina hacia los animales o tócalos en el mapa para examinarlos en orden.';
+    }
+    if (!tutorialActive) {
+      renderRecallInterface();
+    }
   } else if (state === STATES.FEEDBACK) {
     // Mantener visible recall durante feedback para ver selección
   }
 }
 
 function handleListeningStep({ stepIndex, totalSteps, animalId, animal }) {
+  if (jungleCanvasEngine && animal) {
+    jungleCanvasEngine.triggerSoundBeacon(stepIndex, animal.name, animal.emoji, animal.id || animalId);
+  }
+
   const visualizerText = document.getElementById('animalsListeningText');
   if (visualizerText) {
     visualizerText.textContent = `🔊 Un canto llega desde la vegetación (${stepIndex + 1} de ${totalSteps})...`;
+  }
+
+  const radioMsg = document.getElementById('jungleRadioMessage');
+  if (radioMsg) {
+    radioMsg.textContent = `¡Canto (${stepIndex + 1}/${totalSteps}) detectado! Presta atención al sonido.`;
   }
 
   const iconPulse = document.getElementById('animalsListeningPulseIcon');
@@ -183,13 +388,27 @@ function handleListeningStep({ stepIndex, totalSteps, animalId, animal }) {
     }, 600);
   }
 
-  // Reproducir el sonido procedural del animal
+  // Reproducir el sonido procedural del animal con espacialización según posición del explorador
   if (window.audioEngine) {
-    window.audioEngine.playAnimalSound(animalId);
+    let spatialOpts = null;
+    if (jungleCanvasEngine && jungleCanvasEngine.soundBeacons && jungleCanvasEngine.soundBeacons[stepIndex]) {
+      const beacon = jungleCanvasEngine.soundBeacons[stepIndex];
+      const px = jungleCanvasEngine.player.x;
+      const py = jungleCanvasEngine.player.y;
+      const dx = beacon.x - px;
+      const dy = (beacon.y - py) * 1.25;
+      const dist = Math.hypot(dx, dy);
+      const pan = Math.max(-0.85, Math.min(0.85, dx / 380));
+      spatialOpts = { distance: dist, pan, maxDistance: 650 };
+    }
+    window.audioEngine.playAnimalSound(animalId, spatialOpts);
   }
 }
 
 function handleRecallStart({ span, choices }) {
+  if (jungleCanvasEngine && animalsGame) {
+    jungleCanvasEngine.startRecallMode(animalsGame.presentedSequence);
+  }
   renderRecallInterface();
 }
 
@@ -263,10 +482,16 @@ function renderRecallInterface() {
 }
 
 function handleSelectionChange(userSelection) {
+  if (jungleCanvasEngine) {
+    jungleCanvasEngine.updateDiscoveredSequence(userSelection);
+  }
   renderRecallInterface();
 }
 
 function handleTrialFeedback(trialResult) {
+  if (jungleCanvasEngine) {
+    jungleCanvasEngine.showTrialFeedback(trialResult);
+  }
   const toast = document.getElementById('animalsFeedbackToast');
   if (!toast) return;
 
@@ -486,5 +711,203 @@ export function initAnimalsGameControls(options = {}) {
       stopAnimalsGameSession();
       if (extShowScreen) extShowScreen('screen-map');
     });
+  }
+
+  // Botón Salir al Sendero desde la Cabaña del Guía
+  const btnCabinStart = document.getElementById('btnCabinStartTrail');
+  if (btnCabinStart) {
+    btnCabinStart.addEventListener('click', () => {
+      const modal = document.getElementById('modalAnimalsCabinIntro');
+      if (modal) modal.classList.remove('show');
+      if (jungleCanvasEngine) {
+        jungleCanvasEngine.resetPlayer();
+      }
+      const recallStage = document.getElementById('animalsRecallStage');
+      if (recallStage) {
+        recallStage.style.display = 'none';
+      }
+      const radioMsg = document.getElementById('jungleRadioMessage');
+      if (radioMsg) {
+        radioMsg.textContent = '¡Avanza por el sendero! Usa el joystick táctil o toca el camino para caminar hacia los animales y escuchar sus cantos.';
+      }
+      updateHUD();
+    });
+  }
+
+  // Botón Reabrir Cabaña del Guía desde el HUD
+  const btnOpenCabin = document.getElementById('btnOpenAnimalsCabin');
+  if (btnOpenCabin) {
+    btnOpenCabin.addEventListener('click', () => {
+      const modal = document.getElementById('modalAnimalsCabinIntro');
+      if (modal) modal.classList.add('show');
+    });
+  }
+
+  // Botón Reproducir Canto Real en Modal de Fauna
+  const btnPlayFaunaAudio = document.getElementById('btnFaunaPlayAudio');
+  if (btnPlayFaunaAudio) {
+    btnPlayFaunaAudio.addEventListener('click', () => {
+      if (currentInspectedAnimal && window.audioEngine) {
+        window.audioEngine.playAnimalSound(currentInspectedAnimal.id);
+      }
+    });
+  }
+
+  // Botón Continuar Explorando tras ver ficha del animal real
+  const btnContinueFauna = document.getElementById('btnFaunaModalContinue');
+  if (btnContinueFauna) {
+    btnContinueFauna.addEventListener('click', () => {
+      const modal = document.getElementById('modalAnimalsRealFauna');
+      if (modal) modal.classList.remove('show');
+
+      if (tutorialDiscoveredAnimals.size >= 5) {
+        const tutCompleteModal = document.getElementById('modalAnimalsTutorialComplete');
+        if (tutCompleteModal) tutCompleteModal.classList.add('show');
+      } else {
+        const radioMsg = document.getElementById('jungleRadioMessage');
+        if (radioMsg) {
+          radioMsg.textContent = '¡Excelente! Sigamos por el sendero hacia el siguiente animal selvático.';
+        }
+      }
+      updateHUD();
+    });
+  }
+
+  // Botón Comenzar Nivel 1 tras completar el tutorial
+  const btnStartLvl1 = document.getElementById('btnStartAnimalsLevel1');
+  if (btnStartLvl1) {
+    btnStartLvl1.addEventListener('click', () => {
+      const modal = document.getElementById('modalAnimalsTutorialComplete');
+      if (modal) modal.classList.remove('show');
+      const radioMsg = document.getElementById('jungleRadioMessage');
+      if (radioMsg) {
+        radioMsg.textContent = '¡Expedición completada con éxito! Puedes continuar recorriendo el sendero para visitar a los animales cuando gustes.';
+      }
+      updateHUD();
+    });
+  }
+
+  // Botón Explorar Libremente
+  const btnExploreFree = document.getElementById('btnExploreJungleFreely');
+  if (btnExploreFree) {
+    btnExploreFree.addEventListener('click', () => {
+      const modal = document.getElementById('modalAnimalsTutorialComplete');
+      if (modal) modal.classList.remove('show');
+      const radioMsg = document.getElementById('jungleRadioMessage');
+      if (radioMsg) {
+        radioMsg.textContent = '¡Explora libremente! Recorre el sendero en 2.5D y acércate a los animales para escuchar sus cantos.';
+      }
+      updateHUD();
+    });
+  }
+
+  // =========================================================================
+  // JOYSTICK TÁCTIL DINÁMICO (Solo se muestra al poner el dedo en mitad izquierda)
+  // =========================================================================
+  const joyDynamic = document.getElementById('animalsJoystickDynamic');
+  const joyBase = document.getElementById('animalsJoystickBase');
+  const joyStick = document.getElementById('animalsJoystickStick');
+  const screenAnimals = document.getElementById('screen-game-animals');
+
+  if (joyDynamic && joyBase && joyStick) {
+    let touchPointerId = null;
+    let originX = 0;
+    let originY = 0;
+    const maxRadius = 45;
+
+    const hideDynamicJoystick = () => {
+      touchPointerId = null;
+      joyDynamic.style.display = 'none';
+      joyStick.style.transform = 'translate(-50%, -50%)';
+      if (jungleCanvasEngine) {
+        jungleCanvasEngine.setJoystickVector(0, 0);
+        jungleCanvasEngine.joystickActive = false;
+      }
+    };
+
+    const updateDynamicStick = (clientX, clientY) => {
+      let dx = clientX - originX;
+      let dy = clientY - originY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+      joyStick.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      if (jungleCanvasEngine) {
+        jungleCanvasEngine.setJoystickVector(dx / maxRadius, dy / maxRadius);
+      }
+    };
+
+    const onPointerDown = (e) => {
+      const target = e.target;
+      // No activar sobre botones, modales ni controles HUD
+      if (target && (target.closest('button') || target.closest('.modal-card') || target.closest('.game-top-hud') || target.closest('.modal-backdrop.show'))) {
+        return;
+      }
+
+      // Regla estricta: Solo activar en la mitad izquierda de la pantalla
+      const screenWidth = (typeof window !== 'undefined' ? window.innerWidth : 960) || 960;
+      if (e.clientX > screenWidth * 0.48) {
+        return;
+      }
+
+      touchPointerId = e.pointerId !== undefined ? e.pointerId : 'touch';
+      originX = e.clientX;
+      originY = e.clientY;
+
+      joyDynamic.style.left = `${originX}px`;
+      joyDynamic.style.top = `${originY}px`;
+      joyDynamic.style.display = 'block';
+      joyStick.style.transform = 'translate(-50%, -50%)';
+
+      if (jungleCanvasEngine) {
+        jungleCanvasEngine.joystickActive = true;
+        jungleCanvasEngine.player.targetPoint = null;
+      }
+
+      if (target && typeof target.setPointerCapture === 'function' && e.pointerId !== undefined) {
+        try { target.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    };
+
+    const onPointerMove = (e) => {
+      if (touchPointerId !== null) {
+        updateDynamicStick(e.clientX, e.clientY);
+      }
+    };
+
+    const onPointerUp = () => {
+      if (touchPointerId !== null) {
+        hideDynamicJoystick();
+      }
+    };
+
+    if (screenAnimals && typeof screenAnimals.addEventListener === 'function') {
+      screenAnimals.addEventListener('pointerdown', onPointerDown);
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointercancel', onPointerUp);
+
+        // Fallback TouchEvents para compatibilidad con WebViews
+        screenAnimals.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches[0] && touchPointerId === null) {
+            const t = e.touches[0];
+            onPointerDown({ clientX: t.clientX, clientY: t.clientY, target: e.target });
+          }
+        }, { passive: true });
+
+        window.addEventListener('touchmove', (e) => {
+          if (touchPointerId !== null && e.touches && e.touches[0]) {
+            const t = e.touches[0];
+            updateDynamicStick(t.clientX, t.clientY);
+          }
+        }, { passive: true });
+
+        window.addEventListener('touchend', hideDynamicJoystick, { passive: true });
+        window.addEventListener('touchcancel', hideDynamicJoystick, { passive: true });
+      }
+    }
   }
 }

@@ -18,8 +18,10 @@ import {
   AQUARIUM_TOOLS,
   AQUARIUM_SPECIES
 } from './aquarium_game_model.js';
+import { AquariumCanvasEngine } from './aquarium_canvas_engine.js';
 
 let aquariumGame = null;
+let aquariumCanvasEngine = null;
 let extShowScreen = null;
 let controlsInitialized = false;
 
@@ -29,6 +31,10 @@ export function getAquariumGame() {
 
 export function getAquariumGameQA() {
   return aquariumGame ? aquariumGame.qa : null;
+}
+
+export function getAquariumCanvasEngine() {
+  return aquariumCanvasEngine;
 }
 
 /**
@@ -61,8 +67,48 @@ export function startAquariumGameSession(phase = 1) {
     onWelfareChange: handleWelfareChange
   });
 
+  // Inicializar o reanudar el motor gráfico Canvas 2.5D
+  if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+    const canvasEl = document.getElementById('aquarium-game-canvas');
+    if (canvasEl && typeof canvasEl.getContext === 'function') {
+      try {
+        const rect = canvasEl.parentElement ? canvasEl.parentElement.getBoundingClientRect() : null;
+        const w = (rect && rect.width > 0) ? Math.floor(rect.width) : (window.innerWidth || 960);
+        const h = (rect && rect.height > 0) ? Math.floor(rect.height) : (window.innerHeight || 540);
+        canvasEl.width = w;
+        canvasEl.height = h;
+
+        if (!aquariumCanvasEngine) {
+          aquariumCanvasEngine = new AquariumCanvasEngine(canvasEl, {
+            onSpeciesTouch: (speciesId) => {
+              if (aquariumGame) aquariumGame.applyToolToSpecies(speciesId);
+            },
+            onInstructionChange: ({ title, detail, alarm }) => {
+              const instructionEl = document.getElementById('hudAquariumInstruction');
+              if (instructionEl) {
+                instructionEl.innerHTML = alarm
+                  ? `🚨 <b style="color:#fca5a5;">${title}:</b> ${detail}`
+                  : `🧭 <b>${title}:</b> ${detail}`;
+              }
+            }
+          });
+        }
+        if (typeof window !== 'undefined') {
+          window.aquariumCanvasEngine = aquariumCanvasEngine;
+        }
+        aquariumCanvasEngine.resize(w, h);
+        aquariumCanvasEngine.start();
+      } catch (err) {
+        console.warn('[AquariumCanvasEngine] Error iniciando canvas:', err);
+      }
+    }
+  }
+
   syncKidProfileHUD();
   aquariumGame.setPhase(phase);
+  if (aquariumCanvasEngine && aquariumGame.phaseConfig) {
+    aquariumCanvasEngine.setSpeciesData(aquariumGame.phaseConfig.species);
+  }
   renderToolsTray();
   renderSpeciesGrid();
   aquariumGame.start();
@@ -73,6 +119,9 @@ export function stopAquariumGameSession() {
   if (aquariumGame && !aquariumGame.isDestroyed) {
     aquariumGame.stop();
   }
+  if (aquariumCanvasEngine) {
+    aquariumCanvasEngine.stop();
+  }
 }
 
 export function pauseAquariumGame() {
@@ -80,6 +129,7 @@ export function pauseAquariumGame() {
     aquariumGame.pause({ supervisor: false });
     const pauseModal = document.getElementById('modalAquariumPause');
     if (pauseModal) pauseModal.classList.add('show');
+    if (aquariumCanvasEngine) aquariumCanvasEngine.pause();
   }
 }
 
@@ -89,6 +139,7 @@ export function resumeAquariumGame() {
   if (aquariumGame && aquariumGame.isPaused) {
     aquariumGame.resume();
     updateHUD();
+    if (aquariumCanvasEngine) aquariumCanvasEngine.resume();
   }
 }
 
@@ -158,6 +209,9 @@ function handleWelfareChange(newWelfare) {
 }
 
 function handleSelectedToolChange(toolId, meta = {}) {
+  if (aquariumCanvasEngine) {
+    aquariumCanvasEngine.setGameState({ selectedTool: toolId });
+  }
   const viewport = document.querySelector('#screen-game-aquarium .aquarium-game-viewport');
   if (viewport) viewport.dataset.selectedTool = toolId || '';
   const toolButtons = document.querySelectorAll('.aquarium-tool-btn');
@@ -186,6 +240,13 @@ function handleSelectedToolChange(toolId, meta = {}) {
 }
 
 function handleOrdersChange({ orders, isAlarm, activeStepIndex }) {
+  if (aquariumCanvasEngine) {
+    aquariumCanvasEngine.setGameState({
+      orders: orders || [],
+      currentStepIndex: activeStepIndex || 0,
+      alarmActive: Boolean(isAlarm)
+    });
+  }
   const container = document.getElementById('aquariumOrdersContainer');
   if (!container) return;
 
@@ -249,6 +310,12 @@ function updateSpeciesTanksStatus(orders, activeStepIndex) {
 }
 
 function handleAlarm({ newOrders, message }) {
+  if (aquariumCanvasEngine) {
+    aquariumCanvasEngine.setGameState({
+      alarmActive: true,
+      orders: newOrders || []
+    });
+  }
   const viewport = document.querySelector('#screen-game-aquarium .aquarium-game-viewport');
   if (viewport) {
     viewport.classList.add('alarm-active');
@@ -270,6 +337,9 @@ function handleAlarm({ newOrders, message }) {
 }
 
 function handleStateChange(state, info) {
+  if (aquariumCanvasEngine) {
+    aquariumCanvasEngine.setGameState({ state });
+  }
   const viewport = document.querySelector('#screen-game-aquarium .aquarium-game-viewport');
   if (viewport) {
     viewport.dataset.aquariumState = state;
@@ -303,6 +373,9 @@ function handleStateChange(state, info) {
 function handleStepFeedback(trialResult) {
   const toast = document.getElementById('aquariumFeedbackToast');
   const { outcome, isSuccess, speciesName, usedTool, alarmFired } = trialResult;
+  if (aquariumCanvasEngine && trialResult.speciesId) {
+    aquariumCanvasEngine.triggerCareEffect(trialResult.speciesId, isSuccess);
+  }
   const targetCard = trialResult.speciesId
     ? document.querySelector(`.aquarium-species-card[data-species="${trialResult.speciesId}"]`)
     : null;

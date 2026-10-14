@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <!-- Fondo selvático amazónico -->
+    <linearGradient id="jaguarJungleBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#052e16"/>
+      <stop offset="40%" stop-color="#14532d"/>
+      <stop offset="80%" stop-color="#166534"/>
+      <stop offset="100%" stop-color="#022c22"/>
+    </linearGradient>
+    <radialGradient id="sunBeam" cx="65%" cy="30%" r="55%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.32"/>
+      <stop offset="60%" stop-color="#86efac" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#052e16" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Pelaje dorado del jaguar -->
+    <linearGradient id="jaguarCoat" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="30%" stop-color="#f59e0b"/>
+      <stop offset="70%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="jaguarWhite" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <radialGradient id="jaguarEye" cx="35%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="45%" stop-color="#eab308"/>
+      <stop offset="80%" stop-color="#ca8a04"/>
+      <stop offset="100%" stop-color="#854d0e"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Fondo fotográfico -->
+  <rect width="800" height="600" fill="url(#jaguarJungleBg)"/>
+  <circle cx="520" cy="180" r="320" fill="url(#sunBeam)"/>
+
+  <!-- Hojas de monstera y lianas en el fondo -->
+  <g opacity="0.3">
+    <path d="M 680 0 Q 720 180 750 340" stroke="#4ade80" stroke-width="24" fill="none"/>
+    <circle cx="140" cy="120" r="95" fill="#15803d"/>
+    <circle cx="240" cy="80" r="75" fill="#16a34a"/>
+    <circle cx="70" cy="240" r="110" fill="#14532d"/>
+  </g>
+
+  <!-- Tronco de árbol caído sobre el que reposa el jaguar -->
+  <path d="M 40 480 Q 300 450 560 470 T 800 450 L 800 600 L 0 600 L 0 490 Z" fill="#382312"/>
+  <path d="M 60 482 Q 320 455 580 472 T 800 454" stroke="#5c3d23" stroke-width="12" fill="none" opacity="0.6"/>
+  <!-- Musgo sobre el tronco -->
+  <ellipse cx="220" cy="470" rx="60" ry="10" fill="#65a30d" opacity="0.75"/>
+  <ellipse cx="640" cy="460" rx="90" ry="12" fill="#84cc16" opacity="0.6"/>
+
+  <!-- CUERPO Y HOMBROS DEL JAGUAR (Panthera onca) -->
+  <path d="M 120 540 C 130 380, 260 320, 420 300 C 580 290, 700 370, 750 540 Z" fill="url(#jaguarCoat)"/>
+  <!-- Pecho y garganta blanca/marfil -->
+  <path d="M 320 370 C 370 370, 430 420, 460 520 C 370 540, 280 500, 320 370 Z" fill="url(#jaguarWhite)" opacity="0.95"/>
+
+  <!-- CABEZA DEL JAGUAR (Frontal / Tres cuartos majestuoso) -->
+  <g transform="translate(420, 260)">
+    <!-- Silueta base de la cabeza -->
+    <ellipse cx="0" cy="0" rx="145" ry="135" fill="url(#jaguarCoat)"/>
+
+    <!-- Orejas redondeadas -->
+    <!-- Oreja izquierda -->
+    <path d="M -120 -80 C -150 -140, -80 -160, -50 -110 Z" fill="#b45309"/>
+    <path d="M -110 -85 C -135 -130, -85 -145, -60 -110 Z" fill="#fef3c7"/>
+    <path d="M -95 -85 C -115 -115, -85 -125, -70 -105 Z" fill="#09090b"/>
+    <!-- Oreja derecha -->
+    <path d="M 50 -110 C 80 -160, 150 -140, 120 -80 Z" fill="#b45309"/>
+    <path d="M 60 -110 C 85 -145, 135 -130, 110 -85 Z" fill="#fef3c7"/>
+    <path d="M 70 -105 C 85 -125, 115 -115, 95 -85 Z" fill="#09090b"/>
+
+    <!-- Mandíbula y hocico blanco -->
+    <ellipse cx="0" cy="55" rx="72" ry="50" fill="url(#jaguarWhite)"/>
+    <!-- Barbilla -->
+    <ellipse cx="0" cy="95" rx="42" ry="24" fill="#ffffff"/>
+
+    <!-- Nariz felina rosada con bordes negros -->
+    <path d="M -24 30 L 24 30 L 16 52 Q 0 62 -16 52 Z" fill="#f472b6" stroke="#09090b" stroke-width="3"/>
+    <path d="M 0 58 L 0 85" stroke="#09090b" stroke-width="3"/>
+    <path d="M -40 82 Q 0 88 40 82" stroke="#09090b" stroke-width="3" fill="none"/>
+
+    <!-- Bigotes sensitivos largos y elegantes -->
+    <g stroke="#ffffff" stroke-width="1.8" opacity="0.9">
+      <path d="M -30 65 Q -90 62 -150 75" fill="none"/>
+      <path d="M -30 72 Q -95 80 -160 100" fill="none"/>
+      <path d="M -30 80 Q -85 95 -145 125" fill="none"/>
+      <path d="M 30 65 Q 90 62 150 75" fill="none"/>
+      <path d="M 30 72 Q 95 80 160 100" fill="none"/>
+      <path d="M 30 80 Q 85 95 145 125" fill="none"/>
+    </g>
+
+    <!-- OJOS AMBARINOS FELINOS CON INTENSIDAD REALISTA -->
+    <!-- Ojo izquierdo -->
+    <g transform="translate(-52, -5)">
+      <!-- Sombra y delineado negro felino -->
+      <path d="M -34 0 Q 0 -22 34 0 Q 0 20 -34 0 Z" fill="#09090b"/>
+      <ellipse cx="0" cy="0" rx="28" ry="18" fill="url(#jaguarEye)"/>
+      <!-- Pupila vertical redondeada -->
+      <ellipse cx="0" cy="0" rx="7" ry="15" fill="#09090b"/>
+      <!-- Brillo especular -->
+      <circle cx="-6" cy="-4" r="4" fill="#ffffff"/>
+      <circle cx="3" cy="4" r="2" fill="#ffffff" opacity="0.7"/>
+    </g>
+
+    <!-- Ojo derecho -->
+    <g transform="translate(52, -5)">
+      <path d="M -34 0 Q 0 -22 34 0 Q 0 20 -34 0 Z" fill="#09090b"/>
+      <ellipse cx="0" cy="0" rx="28" ry="18" fill="url(#jaguarEye)"/>
+      <ellipse cx="0" cy="0" rx="7" ry="15" fill="#09090b"/>
+      <circle cx="-6" cy="-4" r="4" fill="#ffffff"/>
+      <circle cx="3" cy="4" r="2" fill="#ffffff" opacity="0.7"/>
+    </g>
+
+    <!-- Líneas faciales y marcas del puente nasal -->
+    <path d="M -22 -40 Q -10 10 -22 28" stroke="#09090b" stroke-width="4" fill="none" opacity="0.8"/>
+    <path d="M 22 -40 Q 10 10 22 28" stroke="#09090b" stroke-width="4" fill="none" opacity="0.8"/>
+    <!-- Manchas en la frente -->
+    <ellipse cx="0" cy="-65" rx="6" ry="12" fill="#09090b"/>
+    <ellipse cx="-25" cy="-75" rx="5" ry="9" fill="#09090b"/>
+    <ellipse cx="25" cy="-75" rx="5" ry="9" fill="#09090b"/>
+    <ellipse cx="-45" cy="-60" rx="7" ry="7" fill="#09090b"/>
+    <ellipse cx="45" cy="-60" rx="7" ry="7" fill="#09090b"/>
+
+    <!-- ROSETAS CARACTERÍSTICAS DEL JAGUAR (Anillos oscuros con puntos centrales) -->
+    <!-- Mejilla izquierda -->
+    <g transform="translate(-100, 20) scale(0.7)">
+      <circle cx="0" cy="0" r="16" fill="none" stroke="#09090b" stroke-width="6" stroke-dasharray="8,4"/>
+      <circle cx="-2" cy="0" r="4" fill="#09090b"/>
+    </g>
+    <g transform="translate(-85, -50) scale(0.65)">
+      <circle cx="0" cy="0" r="16" fill="none" stroke="#09090b" stroke-width="6" stroke-dasharray="9,3"/>
+      <circle cx="0" cy="0" r="3" fill="#09090b"/>
+    </g>
+    <!-- Mejilla derecha -->
+    <g transform="translate(100, 20) scale(0.7)">
+      <circle cx="0" cy="0" r="16" fill="none" stroke="#09090b" stroke-width="6" stroke-dasharray="8,4"/>
+      <circle cx="2" cy="0" r="4" fill="#09090b"/>
+    </g>
+    <g transform="translate(85, -50) scale(0.65)">
+      <circle cx="0" cy="0" r="16" fill="none" stroke="#09090b" stroke-width="6" stroke-dasharray="9,3"/>
+      <circle cx="0" cy="0" r="3" fill="#09090b"/>
+    </g>
+  </g>
+
+  <!-- ROSETAS EN EL CUERPO Y HOMBROS DEL JAGUAR -->
+  <g transform="translate(260, 420)">
+    <circle cx="0" cy="0" r="22" fill="none" stroke="#09090b" stroke-width="8" stroke-dasharray="14,6"/>
+    <circle cx="-3" cy="2" r="5" fill="#09090b"/>
+    <circle cx="4" cy="-2" r="4" fill="#09090b"/>
+  </g>
+  <g transform="translate(180, 460) scale(0.9)">
+    <circle cx="0" cy="0" r="22" fill="none" stroke="#09090b" stroke-width="8" stroke-dasharray="14,6"/>
+    <circle cx="0" cy="0" r="5" fill="#09090b"/>
+  </g>
+  <g transform="translate(560, 430) scale(1.1)">
+    <circle cx="0" cy="0" r="22" fill="none" stroke="#09090b" stroke-width="8" stroke-dasharray="14,6"/>
+    <circle cx="-2" cy="1" r="5" fill="#09090b"/>
+    <circle cx="3" cy="-3" r="4" fill="#09090b"/>
+  </g>
+  <g transform="translate(660, 460) scale(0.95)">
+    <circle cx="0" cy="0" r="22" fill="none" stroke="#09090b" stroke-width="8" stroke-dasharray="14,6"/>
+    <circle cx="0" cy="0" r="5" fill="#09090b"/>
+  </g>
+  <g transform="translate(480, 520) scale(0.85)">
+    <circle cx="0" cy="0" r="20" fill="none" stroke="#09090b" stroke-width="7" stroke-dasharray="12,5"/>
+    <circle cx="0" cy="0" r="4" fill="#09090b"/>
+  </g>
+
+  <!-- Pata delantera masiva apoyada -->
+  <ellipse cx="280" cy="540" rx="65" ry="35" fill="url(#jaguarCoat)"/>
+  <ellipse cx="280" cy="548" rx="55" ry="24" fill="url(#jaguarWhite)"/>
+  <!-- Garras retraídas -->
+  <circle cx="240" cy="552" r="10" fill="#fef3c7" stroke="#09090b" stroke-width="2"/>
+  <circle cx="265" cy="556" r="11" fill="#fef3c7" stroke="#09090b" stroke-width="2"/>
+  <circle cx="295" cy="556" r="11" fill="#fef3c7" stroke="#09090b" stroke-width="2"/>
+  <circle cx="320" cy="552" r="10" fill="#fef3c7" stroke="#09090b" stroke-width="2"/>
+
+  <!-- Etiqueta biológica -->
+  <g transform="translate(40, 530)">
+    <rect x="0" y="0" width="310" height="42" rx="8" fill="#022c22" fill-opacity="0.85" stroke="#f59e0b" stroke-width="1.5"/>
+    <text x="14" y="20" fill="#f8fafc" font-size="14" font-family="system-ui, sans-serif" font-weight="700">Jaguar Amazónico</text>
+    <text x="14" y="34" fill="#fcd34d" font-size="11" font-family="system-ui, sans-serif" font-style="italic">Panthera onca · Rey de la Selva Tropical</text>
+  </g>
+</svg>

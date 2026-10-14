@@ -10,8 +10,10 @@ import {
   OUTCOMES,
   OBSTACLES
 } from './rescue_game_model.js';
+import { RescueCanvasEngine } from './rescue_canvas_engine.js';
 
 let rescueGame = null;
+let rescueCanvasEngine = null;
 let extShowScreen = null;
 let controlsInitialized = false;
 
@@ -21,6 +23,10 @@ export function getRescueGame() {
 
 export function getRescueGameQA() {
   return rescueGame ? rescueGame.qa : null;
+}
+
+export function getRescueCanvasEngine() {
+  return rescueCanvasEngine;
 }
 
 /**
@@ -41,6 +47,32 @@ export function startRescueGameSession(level = 1) {
     onScoreChange: handleScoreChange
   });
 
+  // Inicializar o reanudar el motor gráfico Canvas 2.5D
+  if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+    const canvasEl = document.getElementById('rescue-game-canvas');
+    if (canvasEl && typeof canvasEl.getContext === 'function') {
+      try {
+        const rect = canvasEl.parentElement ? canvasEl.parentElement.getBoundingClientRect() : null;
+        const w = (rect && rect.width > 0) ? Math.floor(rect.width) : (window.innerWidth || 960);
+        const h = (rect && rect.height > 0) ? Math.floor(rect.height) : (window.innerHeight || 540);
+        canvasEl.width = w;
+        canvasEl.height = h;
+
+        if (!rescueCanvasEngine) {
+          rescueCanvasEngine = new RescueCanvasEngine(canvasEl, {
+            onGasPress: () => { if (rescueGame) rescueGame.pressGas(); },
+            onGasRelease: () => { if (rescueGame) rescueGame.releaseGas(); },
+            onBrakePress: () => { if (rescueGame) rescueGame.pressBrake(); }
+          });
+        }
+        rescueCanvasEngine.resize(w, h);
+        rescueCanvasEngine.start();
+      } catch (err) {
+        console.warn('[RescueCanvasEngine] Error iniciando canvas:', err);
+      }
+    }
+  }
+
   // Sincronizar carné y perfil actual
   syncKidProfileHUD();
 
@@ -53,6 +85,9 @@ export function stopRescueGameSession() {
   if (rescueGame && !rescueGame.isDestroyed) {
     rescueGame.stop();
   }
+  if (rescueCanvasEngine) {
+    rescueCanvasEngine.stop();
+  }
 }
 
 export function pauseRescueGame() {
@@ -62,6 +97,7 @@ export function pauseRescueGame() {
     if (pauseModal) pauseModal.classList.add('show');
     const road = document.getElementById('rescueRoadContainer');
     if (road) road.classList.remove('driving');
+    if (rescueCanvasEngine) rescueCanvasEngine.pause();
   }
 }
 
@@ -71,6 +107,7 @@ export function resumeRescueGame() {
   if (rescueGame && rescueGame.isPaused) {
     rescueGame.resume();
     updateHUD();
+    if (rescueCanvasEngine) rescueCanvasEngine.resume();
   }
 }
 
@@ -119,6 +156,10 @@ function handleScoreChange(newScore) {
 }
 
 function handleDrivingStateChange({ isDriving, speed }) {
+  if (rescueCanvasEngine) {
+    rescueCanvasEngine.setDrivingState({ isDriving, speed });
+  }
+
   const road = document.getElementById('rescueRoadContainer');
   const vehicle = document.getElementById('rescueVehicle');
   const viewport = document.querySelector('#screen-game-rescue .rescue-game-viewport');
@@ -143,6 +184,10 @@ function handleDrivingStateChange({ isDriving, speed }) {
 }
 
 function handleSignalChange({ signalType, obstacle, text }) {
+  if (rescueCanvasEngine) {
+    rescueCanvasEngine.setSignalState({ signalType, obstacle, text });
+  }
+
   const light = document.getElementById('rescueSignalLight');
   const signalLabel = document.getElementById('rescueSignalText');
   const obstacleSprite = document.getElementById('rescueObstacleSprite');
@@ -216,6 +261,10 @@ function handleTrialFeedback(trialResult) {
     toast.classList.remove('success', 'gentle-error', 'show');
 
     if (isSuccess) {
+      if (rescueCanvasEngine) {
+        if (outcome === OUTCOMES.SUCCESSFUL_STOP) rescueCanvasEngine.triggerBrakeEffect();
+        rescueCanvasEngine.triggerSuccessEffect();
+      }
       toast.classList.add('success');
       const msg = outcome === OUTCOMES.SUCCESSFUL_STOP
         ? (obstacleName ? `🛑 ¡Frenado a tiempo! ${obstacleName} protegida. (+15 Pts)` : '🛑 ¡Frenado de emergencia exitoso a tiempo! (+15 Pts)')
@@ -234,6 +283,7 @@ function handleTrialFeedback(trialResult) {
       let msg = 'Respira con calma. ¡Probemos el siguiente tramo!';
 
       if (outcome === OUTCOMES.COMMISSION) {
+        if (rescueCanvasEngine) rescueCanvasEngine.triggerShieldEffect();
         msg = '⚡ ¡El escudo magnético protegió a la fauna! No te preocupes, la ruta sigue segura.';
         if (dome) {
           dome.classList.add('active');

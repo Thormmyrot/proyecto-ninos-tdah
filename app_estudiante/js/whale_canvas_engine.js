@@ -1285,15 +1285,17 @@ class WhaleCanvasEngine extends BaseGameModule {
 
         // Dinámica de altura según comportamiento:
         if (w.behavior === 'breach') {
-          // Salto pesado amplio a ras de agua (no alto como delfín)
-          const jumpH = this.height * 0.18 * w.z;
+          // Salto acrobático majestuoso con arco parabólico potente (referencia comercial AAA)
+          const jumpH = this.height * 0.25 * w.z;
           w.y = w.waterY - Math.sin(p * Math.PI) * jumpH;
-          w.visualOffsetY = w.swimBob * 0.35;
-          w.angle = -0.42 + p * 0.84;
+          w.visualOffsetY = w.swimBob * 0.25;
+          // Ángulo dinámico de elevación: inicia lanzado hacia arriba (~ -0.60 rad / -34°),
+          // sostiene la nobleza acrobática y desciende gradualmente hacia el reingreso
+          w.angle = -0.58 + p * 0.76;
           w.bodyRoll = Math.sin(w.visualPhase) * 0.025 + (p - 0.5) * 0.05;
-          if (p > 0.35 && !w.spoutDone) {
+          if (p > 0.30 && !w.spoutDone) {
             w.spoutDone = true;
-            this.createWaterSpout(w.x + w.facing * 30 * w.z, w.y - 30 * w.z, w.z);
+            this.createWaterSpout(w.x + w.facing * 35 * w.z, w.y - 25 * w.z, w.z);
           }
         } else if (w.behavior === 'fluke_dive') {
           // Inmersión con coletazo: el cuerpo se sumerge y la cola sube
@@ -2361,7 +2363,7 @@ class WhaleCanvasEngine extends BaseGameModule {
     for (let i = 0; i < 5; i++) {
       const angle = (Math.PI * 0.5) + (i - 2) * 0.14 + Math.sin(this.gameTime * 0.4 + i) * 0.02;
       const rayGrad = this.ctx.createRadialGradient(sunX, sunY, 15, sunX + Math.cos(angle) * 600, sunY + Math.sin(angle) * 600, 450);
-      rayGrad.addColorStop(0, 'rgba(254, 240, 138, 0.08)');
+      rayGrad.addColorStop(0, 'rgba(254, 240, 138, 0.22)');
       rayGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
       this.ctx.fillStyle = rayGrad;
       this.ctx.beginPath();
@@ -2441,15 +2443,21 @@ class WhaleCanvasEngine extends BaseGameModule {
   // se atenúan atmosféricamente según la profundidad de cercanía-lejanía (Z),
   // y se tiñen por debajo de waterY mediante 'source-atop' sin tocar jamás el fondo marino.
   renderMarineAnimalUnified(actor, drawFn) {
-    if (!this.actorCanvas) {
-      if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
-        this.actorCanvas = document.createElement('canvas');
-        this.actorCanvas.width = 900;
-        this.actorCanvas.height = 700;
-        this.actorCtx = this.actorCanvas.getContext('2d');
-      } else if (typeof OffscreenCanvas !== 'undefined') {
+    if (!this.actorCanvas || typeof this.actorCanvas.getContext !== 'function') {
+      if (typeof OffscreenCanvas !== 'undefined') {
         this.actorCanvas = new OffscreenCanvas(900, 700);
         this.actorCtx = this.actorCanvas.getContext('2d');
+      } else if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
+        const el = document.createElement('canvas');
+        if (el && typeof el.getContext === 'function') {
+          this.actorCanvas = el;
+          this.actorCanvas.width = 900;
+          this.actorCanvas.height = 700;
+          this.actorCtx = this.actorCanvas.getContext('2d');
+        } else if (this.canvas && typeof this.canvas.getContext === 'function') {
+          this.actorCanvas = this.canvas;
+          this.actorCtx = this.ctx;
+        }
       } else if (this.canvas && typeof this.canvas.getContext === 'function') {
         this.actorCanvas = this.canvas;
         this.actorCtx = this.ctx;
@@ -2480,19 +2488,34 @@ class WhaleCanvasEngine extends BaseGameModule {
     this.ctx.restore();
 
     // Atenuación de profundidad de agua marina unificada (source-atop):
-    // ÚNICAMENTE sobre los píxeles del cuerpo sumergidos por debajo de waterY
+    // Translúcida y fótica: preserva el contraste del vientre nacarado, surcos y aletas
     const waterY = actor.waterY !== undefined ? actor.waterY : actor.y;
     const localWaterY = 350 + (waterY - actor.y);
-    if (localWaterY < 700) {
+    if (localWaterY < 700 && localWaterY > 0) {
       this.ctx.save();
       this.ctx.globalCompositeOperation = 'source-atop';
       const depthGrad = this.ctx.createLinearGradient(0, localWaterY, 0, 700);
-      depthGrad.addColorStop(0, 'rgba(8, 145, 178, 0.40)');     // Película turquesa superficial
-      depthGrad.addColorStop(0.20, 'rgba(2, 132, 199, 0.68)');  // Capa fótica atenuada
-      depthGrad.addColorStop(0.55, 'rgba(3, 105, 161, 0.88)');  // Azul cobalto de profundidad
-      depthGrad.addColorStop(1.0, 'rgba(2, 28, 60, 0.97)');     // Azul marino abisal
+      depthGrad.addColorStop(0, 'rgba(56, 189, 248, 0.05)');     // Superficie cristalina y transparente
+      depthGrad.addColorStop(0.18, 'rgba(14, 165, 233, 0.16)');  // Capa fótica turquesa suave
+      depthGrad.addColorStop(0.55, 'rgba(2, 132, 199, 0.32)');   // Azul cerúleo translúcido
+      depthGrad.addColorStop(1.0, 'rgba(12, 74, 110, 0.50)');    // Azul marino suave de profundidad
       this.ctx.fillStyle = depthGrad;
       this.ctx.fillRect(0, Math.max(0, localWaterY), 900, 700 - Math.max(0, localWaterY));
+
+      // Cáusticas solares subacuáticas dinámicas sobre la piel sumergida (60 FPS AAA)
+      const cTime = (this.gameTime || 0) * 2.2;
+      this.ctx.strokeStyle = 'rgba(186, 242, 255, 0.28)';
+      this.ctx.lineWidth = 1.8;
+      for (let cy = Math.max(0, localWaterY + 6); cy < 680; cy += 22) {
+        this.ctx.beginPath();
+        for (let cx = 100; cx <= 800; cx += 25) {
+          const caustOffset = Math.sin(cx * 0.035 + cTime + cy * 0.02) * 5.5 + Math.cos(cx * 0.02 - cTime * 0.8 + cy * 0.03) * 3.5;
+          if (cx === 100) this.ctx.moveTo(cx, cy + caustOffset);
+          else this.ctx.lineTo(cx, cy + caustOffset);
+        }
+        this.ctx.stroke();
+      }
+
       this.ctx.restore();
     }
 
@@ -2504,6 +2527,7 @@ class WhaleCanvasEngine extends BaseGameModule {
   }
 
   // =========================================================================
+  // =========================================================================
   // MODELADO ANATÓMICO: BALLENA JOROBADA (4 COMPORTAMIENTOS REALISTAS)
   // =========================================================================
   renderWhale(w) {
@@ -2513,580 +2537,1197 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.ctx.rotate(w.angle + (w.bodyRoll || 0));
       this.renderWhaleHero(w);
     });
+    this.renderWhaleWaterInteraction(w);
   }
 
-  // Ballena infantil de volumen claro, dibujada como un rig compacto en vez de
-  // una imagen rígida. El diseño toma la referencia azul del laboratorio:
-  // vientre luminoso, ojo amable, pliegues gulares y cola amplia.
+  // =========================================================================
+  // SISTEMA DE RENDERIZADO BIOLÓGICO Y ESTILIZADO: MEGAPTERA NOVAEANGLIAE
+  // Arquitectura 60 FPS AAA: Silueta aerodinámica y estilizada de alta gama,
+  // paleta oceánica luminosa (zafiro, cerúleo, nácar y rebotes turquesa),
+  // aletas pectorales esculpidas como alas celestiales y aletas caudales
+  // esculturales en perspectiva continua sin desprendimiento.
+  // =========================================================================
+
   renderWhaleHero(w) {
+    const behavior = w.behavior || 'spout_logging';
+    if (behavior === 'fluke_dive') {
+      this.renderRealisticFlukeDive(w);
+    } else if (behavior === 'pectoral_slap') {
+      this.renderRealisticPectoralSlap(w);
+    } else if (behavior === 'breach') {
+      this.renderRealisticBreach(w);
+    } else {
+      this.renderRealisticLoggingSwim(w);
+    }
+  }
+
+  // Evaluador paramétrico de la columna vertebral y eje axial cetáceo estilizado:
+  // s in [0, 1] donde s = 1.0 es el rostro anterior (hocico) y s = 0.0 es la inserción caudal.
+  getHumpbackSpinePoint(s, phase, tailKick, bodyFlex, behavior, progress) {
+    // Coordenada axial x a lo largo del cuerpo (longitud estilizada ~345 px)
+    const x = -170 + s * 345;
+
+    // Flexión biomecánica estilizada: fluida, armónica y libre de rigidez
+    const flexWeight = Math.pow(Math.max(0, 1 - s), 1.6);
+    const waveTravel = Math.sin(phase - s * 3.3) * 19 * flexWeight;
+    const kickTravel = (tailKick || 0) * 32 * Math.pow(Math.max(0, 1 - s), 1.7);
+    const flexInfluence = (bodyFlex || 0) * 0.26 * flexWeight;
+
+    let y = waveTravel + kickTravel + flexInfluence;
+    let pitchOffset = 0;
+
+    if (behavior === 'fluke_dive') {
+      const p = progress || 0;
+      if (p < 0.32) {
+        // Encorvamiento majestuoso previo al clavado
+        const arch = (p / 0.32);
+        const archBend = Math.sin(s * Math.PI) * 24 * arch;
+        const headDive = (s > 0.5 ? (s - 0.5) * 2 : 0) * 16 * arch;
+        y = y - archBend + headDive;
+      }
+    } else if (behavior === 'breach') {
+      const p = progress || 0;
+      const breachArc = Math.sin(p * Math.PI);
+      const curveTension = Math.sin(s * Math.PI) * 20 * breachArc;
+      y = y - curveTension;
+      pitchOffset = (s - 0.5) * 0.14 * breachArc;
+    }
+
+    const ds = 0.015;
+    const sNext = Math.min(1, s + ds);
+    const sPrev = Math.max(0, s - ds);
+    const flexWeightNext = Math.pow(Math.max(0, 1 - sNext), 1.6);
+    const flexWeightPrev = Math.pow(Math.max(0, 1 - sPrev), 1.6);
+    const yNext = Math.sin(phase - sNext * 3.3) * 19 * flexWeightNext + (tailKick || 0) * 32 * Math.pow(Math.max(0, 1 - sNext), 1.7) + (bodyFlex || 0) * 0.26 * flexWeightNext;
+    const yPrev = Math.sin(phase - sPrev * 3.3) * 19 * flexWeightPrev + (tailKick || 0) * 32 * Math.pow(Math.max(0, 1 - sPrev), 1.7) + (bodyFlex || 0) * 0.26 * flexWeightPrev;
+    const dx = (sNext - sPrev) * 345;
+    const dy = yNext - yPrev;
+    const angle = Math.atan2(dy, dx) + pitchOffset;
+
+    const nx = -Math.sin(angle);
+    const ny = Math.cos(angle);
+
+    return { x, y, angle, nx, ny };
+  }
+
+  // Perfil anatómico estilizado de proporciones armoniosas y aerodinámicas:
+  // Esbelto, noble y estilizado (evita el abultamiento pesado o tosco)
+  getHumpbackThickness(s, behavior, pouchExpansion) {
+    let hD = 3.5;
+    let hV = 3.2;
+    const pouch = pouchExpansion || 1.0;
+
+    if (s > 0.94) {
+      // Rostro aristocrático y afilado hidrodinámico
+      const t = (s - 0.94) / 0.06;
+      hD = 3.5 + (1 - t) * 3.8;
+      hV = 3.2 + (1 - t) * 4.2;
+    } else if (s > 0.82) {
+      // Rostro anterior con cresta armónica
+      const t = (s - 0.82) / 0.12;
+      hD = 7.3 + (1 - t) * 9.5;
+      hV = 7.4 + (1 - t) * 10.5 * pouch;
+    } else if (s > 0.68) {
+      // Cráneo, montículo del espiráculo y arco mandibular esbelto
+      const t = (s - 0.68) / 0.14;
+      hD = 16.8 + (1 - t) * 5.8;
+      hV = 17.9 + (1 - t) * 9.8 * pouch;
+    } else if (s > 0.50) {
+      // Torso estilizado y bolsa gular fluida (curva de catenaria aerodinámica)
+      const t = (s - 0.50) / 0.18;
+      hD = 22.6 + (1 - t) * 2.8;
+      hV = (27.2 + (1 - t) * 3.6) * pouch;
+    } else if (s > 0.35) {
+      // Lomo y giba dorsal estilizada
+      const t = (s - 0.35) / 0.15;
+      hD = 24.2 - (1 - t) * 3.2;
+      hV = 30.8 * pouch - (1 - t) * 12.0;
+    } else if (s > 0.18) {
+      // Pedúnculo caudal atlético y esbelto
+      const t = (s - 0.18) / 0.17;
+      hD = 18.8 - (1 - t) * 9.0;
+      hV = 18.8 - (1 - t) * 9.8;
+    } else if (s > 0.06) {
+      // Carena del pedúnculo estrecha y elegante
+      const t = (s - 0.06) / 0.12;
+      hD = 9.8 - (1 - t) * 5.4;
+      hV = 9.0 - (1 - t) * 5.0;
+    } else {
+      // Anclaje aéreo esbelto en la raíz de las flukes
+      const t = s / 0.06;
+      hD = 3.5 + t * 0.9;
+      hV = 3.2 + t * 0.8;
+    }
+
+    return { hD, hV };
+  }
+
+  // --- 1. COMPORTAMIENTO: NADO EN SUPERFICIE Y DOBLE SOPLIDO (LOGGING & SPOUT) ---
+  renderRealisticLoggingSwim(w) {
     const phase = w.visualPhase || 0;
-    const breath = 1 + Math.sin(phase * 0.48) * 0.025;
-    const tailKick = w.tailKick ?? Math.sin(phase * 1.45) * 0.18;
-    const finWave = w.finWave || Math.sin(phase * 1.12 + 0.8) * 0.16;
-    const breachLift = w.behavior === 'breach' ? Math.sin(clamp01(w.progress) * Math.PI) : 0;
-    const flukeLift = w.behavior === 'fluke_dive' ? Math.sin(clamp01(w.progress) * Math.PI) : 0;
-    const slap = w.behavior === 'pectoral_slap' ? Math.sin(phase * 2.1) * 0.32 : 0;
-    const rearFlex = w.bodyFlex || tailKick * 38;
+    const p = typeof clamp01 === 'function' ? clamp01(w.progress || 0.5) : Math.max(0, Math.min(1, w.progress || 0.5));
+    const breath = 1 + Math.sin(phase * 0.42) * 0.018;
+    const tailKick = w.tailKick ?? Math.sin(phase * 1.45) * 0.22;
+    const finWave = w.finWave || Math.sin(phase * 1.12 + 0.8) * 0.18;
+    const bodyFlex = w.bodyFlex || (tailKick * 24);
 
     this.ctx.save();
-    this.ctx.scale(breath, 1 - Math.abs(tailKick) * 0.045);
+    this.ctx.scale(breath, 1);
 
-    // Cola: se ancla primero para que el pedúnculo y el cuerpo la integren.
-    this.ctx.save();
-    this.ctx.translate(-132, 2 - flukeLift * 26 + rearFlex * 0.82);
-    this.ctx.rotate(tailKick * 0.50 + flukeLift * 0.16);
-    // Plano caudal único en tres cuartos: dos lóbulos con suficiente masa
-    // sobreviven la lectura móvil; la V sigue siendo parte del borde exterior.
-    this.ctx.scale(1, 0.68 + Math.abs(tailKick) * 0.035);
-    const tailGrad = this.ctx.createLinearGradient(-144, -58, 16, 58);
-    tailGrad.addColorStop(0, '#1a5fb4');
-    tailGrad.addColorStop(0.52, '#278dcc');
-    tailGrad.addColorStop(1, '#0b4d91');
-    this.ctx.fillStyle = tailGrad;
-    this.ctx.strokeStyle = '#083e7a';
-    this.ctx.lineWidth = 3;
-    this.ctx.beginPath();
-    this.ctx.moveTo(16, -9);
-    // Lóbulo lejano: queda parcialmente detrás y más corto.
-    this.ctx.bezierCurveTo(-16, -19, -49, -43, -84, -47);
-    this.ctx.bezierCurveTo(-118, -51, -151, -40, -166, -23);
-    // V exterior real: vuelve hacia el cuerpo antes de abrir el lóbulo cercano.
-    this.ctx.bezierCurveTo(-155, -10, -140, -3, -116, 0);
-    this.ctx.bezierCurveTo(-139, 9, -158, 25, -160, 42);
-    // Lóbulo cercano: más lleno, bajo y redondeado que el lejano ocluido.
-    this.ctx.bezierCurveTo(-126, 49, -88, 38, -52, 20);
-    this.ctx.bezierCurveTo(-25, 10, -5, 5, 16, 9);
-    this.ctx.closePath();
-    this.ctx.fill();
-    this.ctx.stroke();
-    this.ctx.strokeStyle = 'rgba(213, 239, 255, 0.7)';
-    this.ctx.lineWidth = 2;
-    this.ctx.beginPath();
-    this.ctx.moveTo(5, -3);
-    this.ctx.bezierCurveTo(-33, -17, -75, -37, -117, -31);
-    // Esta línea nace en la V y aclara la superposición sin crear dos pétalos.
-    this.ctx.moveTo(-119, 0);
-    this.ctx.quadraticCurveTo(-78, 2, -35, 8);
-    this.ctx.stroke();
+    const spineParams = { phase, tailKick, bodyFlex, behavior: 'spout_logging', progress: p };
+
+    // A. Aleta pectoral lejana (en profundidad oceánica con resplandor cerúleo suave)
+    const shoulderFar = this.getHumpbackSpinePoint(0.58, phase, tailKick, bodyFlex, 'spout_logging', p);
+    this.drawHumpbackPectoralFin(shoulderFar.x - 14, shoulderFar.y + 12, -0.26 + finWave * 0.38, 108, true, phase, false);
+
+    // B. Lóbulo caudal lejano (profundidad 3D esculpida)
+    const tailFar = this.getHumpbackSpinePoint(0, phase, tailKick, bodyFlex, 'spout_logging', p);
+    this.drawHumpbackFlukesSidePerspective(tailFar, tailKick, phase, true);
+
+    // C. Cuerpo estilizado continuo con degradados oceánicos ricos
+    this.drawHumpbackUnifiedBody(spineParams, 1.0);
+
+    // D. Aleta dorsal falciforme ganchuda montada sobre la giba
+    const dorsalSpine = this.getHumpbackSpinePoint(0.35, phase, tailKick, bodyFlex, 'spout_logging', p);
+    const dorsalThick = this.getHumpbackThickness(0.35, 'spout_logging', 1.0);
+    const dorsalX = dorsalSpine.x + dorsalSpine.nx * dorsalThick.hD;
+    const dorsalY = dorsalSpine.y - dorsalSpine.ny * dorsalThick.hD;
+    this.drawHumpbackDorsalFin(dorsalX, dorsalY, dorsalSpine.angle * 0.55);
+
+    // E. Lóbulo caudal cercano (en primer plano, escultural y estilizado con ángulo de ataque)
+    this.drawHumpbackFlukesSidePerspective(tailFar, tailKick, phase, false);
+
+    // F. Ojo inteligente y espiráculo noble con soplido de vapor irisado
+    const headSpine = this.getHumpbackSpinePoint(0.78, phase, tailKick, bodyFlex, 'spout_logging', p);
+    this.drawHumpbackEyeAndBlowhole(headSpine, p, 'spout_logging', phase);
+
+    // G. Aleta pectoral gigante (ala celestial estilizada en primer plano con rebote turquesa)
+    const shoulderNear = this.getHumpbackSpinePoint(0.56, phase, tailKick, bodyFlex, 'spout_logging', p);
+    this.drawHumpbackPectoralFin(shoulderNear.x + 8, shoulderNear.y + 14, 0.34 + finWave * 0.48, 130, false, phase, false);
+
+    // H. Halo y resplandor especular solar a lo largo del lomo
+    this.drawHumpbackWetDorsalSheen(spineParams);
+
     this.ctx.restore();
+  }
 
-    // Aleta trasera, con un desfase pequeño respecto a la cola.
+  // --- 2. COMPORTAMIENTO: INMERSIÓN VERTICAL CON ELEVACIÓN DE COLA (FLUKE-UP DIVE) ---
+  renderRealisticFlukeDive(w) {
+    const phase = w.visualPhase || 0;
+    const p = typeof clamp01 === 'function' ? clamp01(w.progress || 0.5) : Math.max(0, Math.min(1, w.progress || 0.5));
+    const tailKick = w.tailKick ?? Math.sin(phase * 1.45) * 0.22;
+
     this.ctx.save();
-    this.ctx.translate(-28, 18 + rearFlex * 0.56);
-    this.ctx.rotate(-0.28 + finWave * 0.42 + rearFlex * 0.012);
-    this.ctx.fillStyle = '#176eb3';
-    this.ctx.strokeStyle = '#083e7a';
-    this.ctx.lineWidth = 2.5;
-    this.ctx.beginPath();
-    this.ctx.moveTo(4, -4);
-    this.ctx.bezierCurveTo(-18, 23, -46, 65, -66, 91);
-    this.ctx.bezierCurveTo(-46, 86, -18, 44, 12, 8);
-    this.ctx.closePath();
-    this.ctx.fill();
-    this.ctx.stroke();
+
+    if (p < 0.30) {
+      // FASE 1: Encorvamiento aerodinámico descendente
+      const archP = p / 0.30;
+      const spineParams = { phase, tailKick, bodyFlex: archP * 22, behavior: 'fluke_dive', progress: p };
+
+      const shoulderFar = this.getHumpbackSpinePoint(0.58, phase, tailKick, archP * 22, 'fluke_dive', p);
+      this.drawHumpbackPectoralFin(shoulderFar.x - 14, shoulderFar.y + 12, -0.24, 102, true, phase, false);
+
+      const tailBase = this.getHumpbackSpinePoint(0, phase, tailKick, archP * 22, 'fluke_dive', p);
+      this.drawHumpbackFlukesSidePerspective(tailBase, tailKick, phase, true);
+
+      this.drawHumpbackUnifiedBody(spineParams, 0.90);
+
+      const dorsalSpine = this.getHumpbackSpinePoint(0.35, phase, tailKick, archP * 22, 'fluke_dive', p);
+      const dorsalThick = this.getHumpbackThickness(0.35, 'fluke_dive', 0.90);
+      this.drawHumpbackDorsalFin(dorsalSpine.x + dorsalSpine.nx * dorsalThick.hD, dorsalSpine.y - dorsalSpine.ny * dorsalThick.hD, dorsalSpine.angle * 0.55);
+
+      this.drawHumpbackFlukesSidePerspective(tailBase, tailKick, phase, false);
+
+      const headSpine = this.getHumpbackSpinePoint(0.78, phase, tailKick, archP * 22, 'fluke_dive', p);
+      this.drawHumpbackEyeAndBlowhole(headSpine, p, 'fluke_dive', phase);
+
+      const shoulderNear = this.getHumpbackSpinePoint(0.56, phase, tailKick, archP * 22, 'fluke_dive', p);
+      this.drawHumpbackPectoralFin(shoulderNear.x + 6, shoulderNear.y + 14, 0.38, 120, false, phase, false);
+      this.drawHumpbackWetDorsalSheen(spineParams);
+    } else {
+      // FASE 2: Elevación vertical majestuosa de la aleta caudal con pedúnculo 100% continuo
+      const diveP = (p - 0.30) / 0.70;
+      const lift = Math.sin(diveP * Math.PI) * 95;
+      const verticalSubmerge = diveP * 46;
+
+      this.ctx.save();
+      this.ctx.translate(0, verticalSubmerge - lift);
+
+      // Renderizado escultural continuo del clavado vertical
+      this.drawHumpbackVerticalDiveContinuous(diveP, lift, phase);
+
+      // Cortina cristalina de agua escurriendo de las puntas
+      this.drawFlukeWaterCascades(diveP);
+
+      this.ctx.restore();
+    }
+
     this.ctx.restore();
+  }
 
-    // Cuerpo dorsal: forma suave y azul saturado, legible sobre el océano.
-    const bodyGrad = this.ctx.createLinearGradient(-132, -58, 132, 62);
-    bodyGrad.addColorStop(0, '#1463aa');
-    bodyGrad.addColorStop(0.30, '#237fc2');
-    bodyGrad.addColorStop(0.68, '#46acd8');
-    bodyGrad.addColorStop(1, '#1e76ba');
-    this.ctx.fillStyle = bodyGrad;
-    this.ctx.strokeStyle = '#073f7f';
-    this.ctx.lineWidth = 3.5;
+  // --- 3. COMPORTAMIENTO: PALMADA PECTORAL EN POSICIÓN TRES CUARTOS (PECTORAL SLAP) ---
+  renderRealisticPectoralSlap(w) {
+    const phase = w.visualPhase || 0;
+    const p = typeof clamp01 === 'function' ? clamp01(w.progress || 0.5) : Math.max(0, Math.min(1, w.progress || 0.5));
+    const slapBeat = Math.sin(phase * 2.8);
+    const finAngle = -0.86 + (slapBeat > 0 ? slapBeat * 0.92 : slapBeat * 0.40);
+    const bodyFlex = slapBeat * 15;
+    const tailKick = slapBeat * 0.17;
+
+    this.ctx.save();
+    this.ctx.rotate(0.16 + Math.sin(phase * 1.4) * 0.05);
+
+    const spineParams = { phase, tailKick, bodyFlex, behavior: 'pectoral_slap', progress: p };
+
+    const tailBase = this.getHumpbackSpinePoint(0, phase, tailKick, bodyFlex, 'pectoral_slap', p);
+    this.drawHumpbackFlukesSidePerspective(tailBase, tailKick, phase, true);
+
+    this.drawHumpbackUnifiedBody(spineParams, 1.20);
+
+    const dorsalSpine = this.getHumpbackSpinePoint(0.35, phase, tailKick, bodyFlex, 'pectoral_slap', p);
+    const dorsalThick = this.getHumpbackThickness(0.35, 'pectoral_slap', 1.20);
+    this.drawHumpbackDorsalFin(dorsalSpine.x + dorsalSpine.nx * dorsalThick.hD, dorsalSpine.y - dorsalSpine.ny * dorsalThick.hD, dorsalSpine.angle * 0.48);
+
+    this.drawHumpbackFlukesSidePerspective(tailBase, tailKick, phase, false);
+
+    const headSpine = this.getHumpbackSpinePoint(0.78, phase, tailKick, bodyFlex, 'pectoral_slap', p);
+    this.drawHumpbackEyeAndBlowhole(headSpine, p, 'pectoral_slap', phase);
+
+    // Aleta pectoral alzada en el cielo mostrando el vientre alabastro reluciente al sol
+    const shoulderNear = this.getHumpbackSpinePoint(0.56, phase, tailKick, bodyFlex, 'pectoral_slap', p);
+    this.drawHumpbackPectoralFin(shoulderNear.x + 8, shoulderNear.y + 10, finAngle, 134, false, phase, true);
+
+    this.drawHumpbackWetDorsalSheen(spineParams);
+
+    this.ctx.restore();
+  }
+
+  // --- 4. COMPORTAMIENTO: SALTO ACROBÁTICO MAJESTUOSO (BREACH - FIEL A LA REFERENCIA) ---
+  renderRealisticBreach(w) {
+    const phase = w.visualPhase || 0;
+    const p = typeof clamp01 === 'function' ? clamp01(w.progress || 0.5) : Math.max(0, Math.min(1, w.progress || 0.5));
+    const breachArc = Math.sin(p * Math.PI);
+    const corkscrewRoll = Math.sin(p * Math.PI * 0.95) * 0.30;
+    const tailKick = -0.25 + breachArc * 0.38;
+    const bodyFlex = breachArc * 22;
+
+    this.ctx.save();
+    // Inclinación acrobática con giro mostrando el vientre nacarado hacia la cámara
+    this.ctx.rotate(corkscrewRoll * 0.22);
+
+    const spineParams = { phase, tailKick, bodyFlex, behavior: 'breach', progress: p };
+
+    // A. Aleta pectoral posterior extendida como planeador estabilizador
+    const shoulderFar = this.getHumpbackSpinePoint(0.58, phase, tailKick, bodyFlex, 'breach', p);
+    this.drawHumpbackPectoralFin(shoulderFar.x - 20, shoulderFar.y + 6, -0.65 + breachArc * 0.22, 122, true, phase, true);
+
+    // B. Lóbulo caudal lejano
+    const tailBase = this.getHumpbackSpinePoint(0, phase, tailKick, bodyFlex, 'breach', p);
+    this.drawHumpbackFlukesSidePerspective(tailBase, tailKick, phase, true);
+
+    // C. Cuerpo continuo con saco gular blanco expandido y sombreado cel-shaded AAA
+    this.drawHumpbackUnifiedBody(spineParams, 1.40);
+
+    // D. Aleta dorsal falciforme
+    const dorsalSpine = this.getHumpbackSpinePoint(0.35, phase, tailKick, bodyFlex, 'breach', p);
+    const dorsalThick = this.getHumpbackThickness(0.35, 'breach', 1.40);
+    this.drawHumpbackDorsalFin(dorsalSpine.x + dorsalSpine.nx * dorsalThick.hD, dorsalSpine.y - dorsalSpine.ny * dorsalThick.hD, dorsalSpine.angle * 0.46);
+
+    // E. Lóbulo caudal cercano en tensión propulsora
+    this.drawHumpbackFlukesSidePerspective(tailBase, tailKick, phase, false);
+
+    // F. Ojo y espiráculo
+    const headSpine = this.getHumpbackSpinePoint(0.78, phase, tailKick, bodyFlex, 'breach', p);
+    this.drawHumpbackEyeAndBlowhole(headSpine, p, 'breach', phase);
+
+    // G. Aleta pectoral anterior alzada al cielo con tubérculos blancos (idéntica a la referencia de juego)
+    const shoulderNear = this.getHumpbackSpinePoint(0.56, phase, tailKick, bodyFlex, 'breach', p);
+    const finElev = 0.74 - breachArc * 0.32;
+    this.drawHumpbackPectoralFin(shoulderNear.x + 12, shoulderNear.y + 10, finElev, 146, false, phase, true);
+
+    // H. Cintas de agua y destellos escurriendo de la piel
+    this.drawBreachWaterSheeting(breachArc, p);
+
+    this.ctx.restore();
+  }
+
+  // =========================================================================
+  // NÚCLEO VECTORIAL ESTILIZADO: CUERPO CONTINUO CON ILUMINACIÓN PREMIUM
+  // =========================================================================
+  drawHumpbackUnifiedBody(spineParams, pouchExpansion) {
+    const { phase, tailKick, bodyFlex, behavior, progress } = spineParams;
+    const steps = 36;
+    const dorsalPoints = [];
+    const ventralPoints = [];
+
+    for (let i = 0; i <= steps; i++) {
+      const s = 1.0 - (i / steps);
+      const spine = this.getHumpbackSpinePoint(s, phase, tailKick, bodyFlex, behavior, progress);
+      const thick = this.getHumpbackThickness(s, behavior, pouchExpansion);
+
+      dorsalPoints.push({
+        x: spine.x + spine.nx * thick.hD,
+        y: spine.y - spine.ny * thick.hD
+      });
+
+      ventralPoints.push({
+        x: spine.x - spine.nx * thick.hV,
+        y: spine.y + spine.ny * thick.hV
+      });
+    }
+
+    this.ctx.save();
+
+    // 1. SILUETA BASE CEL-SHADED PROFESIONAL (Azul pizarra profundo y marino de juego comercial)
+    const dorsalGrad = this.ctx.createLinearGradient(-172, -45, 178, 35);
+    dorsalGrad.addColorStop(0, '#101a28');      // Pedúnculo abisal
+    dorsalGrad.addColorStop(0.24, '#17273d');   // Lomo posterior
+    dorsalGrad.addColorStop(0.52, '#213652');   // Torso medio azul pizarra
+    dorsalGrad.addColorStop(0.80, '#2a4466');   // Cráneo y hombros cerúleos
+    dorsalGrad.addColorStop(1, '#20344f');      // Rostro
+    this.ctx.fillStyle = dorsalGrad;
+    this.ctx.strokeStyle = '#0e1b2d';
+    this.ctx.lineWidth = 3.0;
+    this.ctx.lineJoin = 'round';
+    this.ctx.lineCap = 'round';
+
     this.ctx.beginPath();
-    // Cráneo dominante y torso posterior en huso corto: distribución de masa
-    // propia de una jorobada cartoon, no de un pez torpedo.
-    this.ctx.moveTo(176, -45);
-    this.ctx.bezierCurveTo(165, -73, 128, -87, 66, -85);
-    this.ctx.bezierCurveTo(3, -80, -56, -51 + rearFlex * 0.24, -107, -24 + rearFlex);
-    this.ctx.bezierCurveTo(-132, -12 + rearFlex * 1.16, -143, -2 + rearFlex * 1.18, -132, 8 + rearFlex);
-    this.ctx.bezierCurveTo(-99, 43 + rearFlex * 0.72, -40, 66 + rearFlex * 0.22, 28, 66);
-    this.ctx.bezierCurveTo(91, 65, 141, 55, 171, 49);
-    // Frente redondeada: un arco continuo sustituye el morro en punta.
-    this.ctx.bezierCurveTo(204, 39, 207, -17, 176, -45);
+    this.ctx.moveTo(dorsalPoints[0].x, dorsalPoints[0].y);
+    for (let i = 1; i <= steps; i++) {
+      const prev = dorsalPoints[i - 1];
+      const curr = dorsalPoints[i];
+      const midX = (prev.x + curr.x) * 0.5;
+      const midY = (prev.y + curr.y) * 0.5;
+      this.ctx.quadraticCurveTo(prev.x, prev.y, midX, midY);
+    }
+    const lastDorsal = dorsalPoints[steps];
+    const lastVentral = ventralPoints[steps];
+    this.ctx.lineTo(lastDorsal.x, lastDorsal.y);
+    this.ctx.lineTo(lastVentral.x, lastVentral.y);
+
+    for (let i = steps - 1; i >= 0; i--) {
+      const prev = ventralPoints[i + 1];
+      const curr = ventralPoints[i];
+      const midX = (prev.x + curr.x) * 0.5;
+      const midY = (prev.y + curr.y) * 0.5;
+      this.ctx.quadraticCurveTo(prev.x, prev.y, midX, midY);
+    }
     this.ctx.closePath();
     this.ctx.fill();
     this.ctx.stroke();
 
-    // Volumen dorsal y manchas amigables inspiradas en la referencia.
-    const sheen = this.ctx.createLinearGradient(-88, -42, 91, 19);
-    sheen.addColorStop(0, 'rgba(156, 227, 250, 0.12)');
-    sheen.addColorStop(0.55, 'rgba(213, 246, 255, 0.52)');
-    sheen.addColorStop(1, 'rgba(213, 246, 255, 0)');
-    this.ctx.fillStyle = sheen;
+    // 2. BRILLO CILÍNDRICO DE LUZ SOLAR EN LA CRESTA SUPERIOR (Highlight estilo comercial)
+    const crestGrad = this.ctx.createLinearGradient(0, -38, 0, 10);
+    crestGrad.addColorStop(0, 'rgba(106, 141, 182, 0.75)');
+    crestGrad.addColorStop(0.35, 'rgba(67, 99, 135, 0.40)');
+    crestGrad.addColorStop(1, 'rgba(33, 54, 82, 0)');
+    this.ctx.fillStyle = crestGrad;
     this.ctx.beginPath();
-    this.ctx.ellipse(56, -43, 112, 28, -0.12, 0, Math.PI * 2);
+    this.ctx.moveTo(dorsalPoints[0].x, dorsalPoints[0].y);
+    for (let i = 1; i <= steps; i++) {
+      this.ctx.lineTo(dorsalPoints[i].x, dorsalPoints[i].y);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const s = 1.0 - (i / steps);
+      const spine = this.getHumpbackSpinePoint(s, phase, tailKick, bodyFlex, behavior, progress);
+      this.ctx.lineTo(spine.x, spine.y - 2);
+    }
+    this.ctx.closePath();
     this.ctx.fill();
-    this.ctx.fillStyle = 'rgba(16, 84, 158, 0.46)';
-    [[0, -48, 5], [30, -56, 3], [61, -49, 5], [94, -39, 3], [122, -30, 4], [148, -22, 3]].forEach(([x, y, r]) => {
+
+    // 3. PLIEGUES GULARES VENTRALES DE ALTO CONTRASTE (Vientre blanco con surcos de fuelle oscuros)
+    this.drawHumpbackVentralGrooves(ventralPoints, steps, pouchExpansion, spineParams);
+
+    // 4. TUBÉRCULOS CEFÁLICOS 3D (Hocico y mandíbula con relieve y destello blanco)
+    this.drawHumpbackCephalicTubercles(dorsalPoints, ventralPoints, spineParams);
+
+    this.ctx.restore();
+  }
+
+  // Pliegues gulares ventrales nacarados de alto contraste idénticos a la imagen de referencia
+  drawHumpbackVentralGrooves(ventralPoints, steps, pouchExpansion, spineParams) {
+    this.ctx.save();
+
+    // Vientre blanco marfil brillante con sombreado volumétrico suave
+    const bellyGrad = this.ctx.createLinearGradient(0, 0, 0, 52 * pouchExpansion);
+    bellyGrad.addColorStop(0, '#ffffff');       // Blanco puro
+    bellyGrad.addColorStop(0.35, '#f8fafc');    // Marfil claro
+    bellyGrad.addColorStop(0.70, '#e2e8f0');    // Sombra perla
+    bellyGrad.addColorStop(0.90, '#cbd5e1');    // Cerúleo atenuado
+    bellyGrad.addColorStop(1, '#94a3b8');       // Borde inferior
+    this.ctx.fillStyle = bellyGrad;
+
+    const startIdx = 0;
+    const endIdx = Math.round(steps * 0.64);
+
+    this.ctx.beginPath();
+    this.ctx.moveTo(ventralPoints[startIdx].x, ventralPoints[startIdx].y);
+    for (let i = startIdx + 1; i <= endIdx; i++) {
+      this.ctx.lineTo(ventralPoints[i].x, ventralPoints[i].y);
+    }
+    for (let i = endIdx; i >= startIdx; i--) {
+      const s = 1.0 - (i / steps);
+      const spine = this.getHumpbackSpinePoint(s, spineParams.phase, spineParams.tailKick, spineParams.bodyFlex, spineParams.behavior, spineParams.progress);
+      const innerV = spine.y + 4.0 * (1 - s);
+      this.ctx.lineTo(spine.x, innerV);
+    }
+    this.ctx.closePath();
+    this.ctx.fill();
+
+    // Contorno exterior del saco gular
+    this.ctx.strokeStyle = '#0e1b2d';
+    this.ctx.lineWidth = 2.4;
+    this.ctx.beginPath();
+    this.ctx.moveTo(ventralPoints[startIdx].x, ventralPoints[startIdx].y);
+    for (let i = startIdx + 1; i <= endIdx; i++) {
+      this.ctx.lineTo(ventralPoints[i].x, ventralPoints[i].y);
+    }
+    this.ctx.stroke();
+
+    // Surcos longitudinales de fuelle: líneas nítidas en azul pizarra profundo
+    const grooveCount = 13;
+    for (let g = 0; g < grooveCount; g++) {
+      const gt = (g + 1) / (grooveCount + 1);
+
+      this.ctx.strokeStyle = '#1a2e45';
+      this.ctx.lineWidth = 1.6;
       this.ctx.beginPath();
-      this.ctx.ellipse(x, y, r, r * 0.55, -0.2, 0, Math.PI * 2);
+      for (let i = startIdx + 1; i <= endIdx - 1; i += 2) {
+        const s = 1.0 - (i / steps);
+        const spine = this.getHumpbackSpinePoint(s, spineParams.phase, spineParams.tailKick, spineParams.bodyFlex, spineParams.behavior, spineParams.progress);
+        const thick = this.getHumpbackThickness(s, spineParams.behavior, pouchExpansion);
+        const gy = spine.y + (thick.hV * 0.18 + thick.hV * 0.78 * gt);
+        const gx = spine.x;
+        if (i === startIdx + 1) this.ctx.moveTo(gx, gy);
+        else this.ctx.lineTo(gx, gy);
+      }
+      this.ctx.stroke();
+
+      // Fino resplandor blanco paralelo que da volumen 3D al pliegue
+      this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.70)';
+      this.ctx.lineWidth = 0.9;
+      this.ctx.beginPath();
+      for (let i = startIdx + 1; i <= endIdx - 1; i += 2) {
+        const s = 1.0 - (i / steps);
+        const spine = this.getHumpbackSpinePoint(s, spineParams.phase, spineParams.tailKick, spineParams.bodyFlex, spineParams.behavior, spineParams.progress);
+        const thick = this.getHumpbackThickness(s, spineParams.behavior, pouchExpansion);
+        const gy = spine.y + (thick.hV * 0.18 + thick.hV * 0.78 * gt) - 1.1;
+        const gx = spine.x;
+        if (i === startIdx + 1) this.ctx.moveTo(gx, gy);
+        else this.ctx.lineTo(gx, gy);
+      }
+      this.ctx.stroke();
+    }
+
+    // Rebote ambiental turquesa tropical en el fondo del vientre
+    const bounceGrad = this.ctx.createLinearGradient(0, 20, 0, 52 * pouchExpansion);
+    bounceGrad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+    bounceGrad.addColorStop(1, 'rgba(56, 189, 248, 0.22)');
+    this.ctx.fillStyle = bounceGrad;
+    this.ctx.beginPath();
+    this.ctx.moveTo(ventralPoints[startIdx].x, ventralPoints[startIdx].y);
+    for (let i = startIdx + 1; i <= endIdx; i++) {
+      this.ctx.lineTo(ventralPoints[i].x, ventralPoints[i].y);
+    }
+    for (let i = endIdx; i >= startIdx; i--) {
+      const s = 1.0 - (i / steps);
+      const spine = this.getHumpbackSpinePoint(s, spineParams.phase, spineParams.tailKick, spineParams.bodyFlex, spineParams.behavior, spineParams.progress);
+      this.ctx.lineTo(spine.x, spine.y + 12);
+    }
+    this.ctx.closePath();
+    this.ctx.fill();
+
+    this.ctx.restore();
+  }
+
+  // Tubérculos cefálicos 3D con relieve esférico y destello especular blanco
+  drawHumpbackCephalicTubercles(dorsalPoints, ventralPoints, spineParams) {
+    const { phase, tailKick, bodyFlex, behavior, progress } = spineParams;
+    const tubercleStations = [0.96, 0.92, 0.88, 0.84, 0.79, 0.74, 0.69];
+
+    // 1. Tubérculos dorsales a lo largo de la cresta del rostro
+    tubercleStations.forEach((s, idx) => {
+      const spine = this.getHumpbackSpinePoint(s, phase, tailKick, bodyFlex, behavior, progress);
+      const thick = this.getHumpbackThickness(s, behavior, 1.0);
+      const tx = spine.x + spine.nx * (thick.hD - 2.2);
+      const ty = spine.y - spine.ny * (thick.hD - 2.2);
+      const r = 3.2 - idx * 0.22;
+
+      // Sombra proyectada del nódulo
+      this.ctx.fillStyle = 'rgba(10, 20, 34, 0.75)';
+      this.ctx.beginPath();
+      this.ctx.arc(tx + 0.8, ty + 1.0, r, 0, Math.PI * 2);
+      this.ctx.fill();
+
+      // Cúpula esférica del tubérculo
+      const nodeGrad = this.ctx.createRadialGradient(tx - 0.8, ty - 0.8, 0.4, tx, ty, r);
+      nodeGrad.addColorStop(0, '#5b7e9e');
+      nodeGrad.addColorStop(0.65, '#22364e');
+      nodeGrad.addColorStop(1, '#111d2b');
+      this.ctx.fillStyle = nodeGrad;
+      this.ctx.beginPath();
+      this.ctx.arc(tx, ty, r, 0, Math.PI * 2);
+      this.ctx.fill();
+
+      // Destello especular blanco en la cúspide (fiel al render de videojuego)
+      this.ctx.fillStyle = '#ffffff';
+      this.ctx.beginPath();
+      this.ctx.arc(tx - 0.9, ty - 0.9, 0.9, 0, Math.PI * 2);
       this.ctx.fill();
     });
 
-    // Vientre claro y sus pliegues: refuerzan la silueta de jorobada.
-    const bellyGrad = this.ctx.createLinearGradient(18, 2, 16, 55);
-    bellyGrad.addColorStop(0, '#f6fdff');
-    bellyGrad.addColorStop(0.62, '#c9e8fb');
-    bellyGrad.addColorStop(1, '#8cc5e7');
-    this.ctx.fillStyle = bellyGrad;
-    this.ctx.beginPath();
-    this.ctx.moveTo(183, 23);
-    this.ctx.bezierCurveTo(138, 53, 79, 67, 15, 63);
-    this.ctx.bezierCurveTo(-35, 57 + rearFlex * 0.3, -78, 34 + rearFlex * 0.78, -103, 12 + rearFlex);
-    this.ctx.bezierCurveTo(-58, 26 + rearFlex * 0.38, -3, 34, 54, 30);
-    this.ctx.bezierCurveTo(111, 28, 159, 17, 183, 23);
-    this.ctx.closePath();
-    this.ctx.fill();
-    this.ctx.strokeStyle = 'rgba(47, 116, 164, 0.48)';
-    this.ctx.lineWidth = 1.35;
-    for (let g = 0; g < 10; g++) {
-      const x = 154 - g * 21;
-      this.ctx.beginPath();
-      this.ctx.moveTo(x, 19 + g * 0.8);
-      this.ctx.bezierCurveTo(x - 30, 42, x - 59, 49, x - 83, 32);
-      this.ctx.stroke();
-    }
+    // 2. Tubérculos mandibulares a lo largo de la mandíbula inferior
+    const jawStations = [0.94, 0.88, 0.82, 0.75];
+    jawStations.forEach((s, idx) => {
+      const spine = this.getHumpbackSpinePoint(s, phase, tailKick, bodyFlex, behavior, progress);
+      const thick = this.getHumpbackThickness(s, behavior, 1.0);
+      const jx = spine.x - spine.nx * (thick.hV * 0.92);
+      const jy = spine.y + spine.ny * (thick.hV * 0.92);
+      const r = 2.6 - idx * 0.2;
 
-    // Aleta delantera: raíz de hombro amplia, borde blando y punta redondeada.
+      this.ctx.fillStyle = 'rgba(10, 20, 34, 0.65)';
+      this.ctx.beginPath();
+      this.ctx.arc(jx + 0.6, jy + 0.8, r, 0, Math.PI * 2);
+      this.ctx.fill();
+
+      const nodeGrad = this.ctx.createRadialGradient(jx - 0.6, jy - 0.6, 0.3, jx, jy, r);
+      nodeGrad.addColorStop(0, '#f1f5f9');
+      nodeGrad.addColorStop(0.5, '#cbd5e1');
+      nodeGrad.addColorStop(1, '#334e68');
+      this.ctx.fillStyle = nodeGrad;
+      this.ctx.beginPath();
+      this.ctx.arc(jx, jy, r, 0, Math.PI * 2);
+      this.ctx.fill();
+
+      this.ctx.fillStyle = '#ffffff';
+      this.ctx.beginPath();
+      this.ctx.arc(jx - 0.7, jy - 0.7, 0.7, 0, Math.PI * 2);
+      this.ctx.fill();
+    });
+  }
+
+  // =========================================================================
+  // ALETAS CAUDALES ESCULTURALES EN PERSPECTIVA 3D (FLUKES)
+  // Geometría escultural de hidroala en cola de golondrina estilizada
+  // =========================================================================
+  drawHumpbackFlukesSidePerspective(tailBase, tailKick, phase, isFar) {
     this.ctx.save();
-    this.ctx.translate(74, 19 - breachLift * 6);
-    this.ctx.rotate(0.37 + finWave * 0.52 + slap);
-    const finGrad = this.ctx.createLinearGradient(-4, 0, -68, 94);
-    finGrad.addColorStop(0, '#2a8fc9');
-    finGrad.addColorStop(0.52, '#5fb9df');
-    finGrad.addColorStop(1, '#d7f2ff');
-    this.ctx.fillStyle = finGrad;
-    this.ctx.strokeStyle = '#0b528f';
-    this.ctx.lineWidth = 2.8;
+    this.ctx.translate(tailBase.x, tailBase.y);
+
+    const attackAngle = tailBase.angle - (tailKick || 0) * 0.32 - Math.sin(phase * 1.45) * 0.10;
+    this.ctx.rotate(attackAngle);
+
+    // Envergadura estilizada y elegante
+    const span = isFar ? 62 : 86;
+    const chord = isFar ? 16 : 24;
+    const thickness = isFar ? 7 : 11;
+
+    const flukeGrad = this.ctx.createLinearGradient(0, 0, -span, chord);
+    if (isFar) {
+      flukeGrad.addColorStop(0, '#051224');
+      flukeGrad.addColorStop(0.55, '#0d223f');
+      flukeGrad.addColorStop(1, '#15355c');
+      this.ctx.globalAlpha *= 0.62;
+    } else {
+      flukeGrad.addColorStop(0, '#06162d');
+      flukeGrad.addColorStop(0.35, '#122f54');
+      flukeGrad.addColorStop(0.75, '#1c4a80');
+      flukeGrad.addColorStop(1, '#0e2646');
+    }
+    this.ctx.fillStyle = flukeGrad;
+    this.ctx.strokeStyle = '#051222';
+    this.ctx.lineWidth = isFar ? 1.6 : 2.4;
+
+    // Silueta de ala en cola de golondrina escultural
     this.ctx.beginPath();
-    this.ctx.moveTo(16, -8);
-    this.ctx.bezierCurveTo(0, 20, -25, 58, -52, 88);
-    this.ctx.bezierCurveTo(-67, 105, -83, 106, -88, 94);
-    this.ctx.bezierCurveTo(-94, 80, -73, 53, -48, 27);
-    this.ctx.bezierCurveTo(-27, 5, -5, -7, 12, -11);
-    this.ctx.bezierCurveTo(15, -11, 17, -10, 16, -8);
+    this.ctx.moveTo(3, isFar ? -thickness * 0.35 : thickness * 0.35);
+    // Borde de ataque con doble arco sigmoideo elegante
+    this.ctx.bezierCurveTo(-span * 0.22, isFar ? -thickness * 1.1 : thickness * 1.3, -span * 0.62, isFar ? -thickness * 1.2 : thickness * 1.5, -span, isFar ? -thickness * 0.7 : thickness * 0.8);
+    // Punta afilada y estilizada del lóbulo
+    this.ctx.bezierCurveTo(-span - 5, isFar ? -thickness * 0.2 : thickness * 0.3, -span - 2, chord * 0.42, -span * 0.88, chord * 0.65);
+    // Borde de fuga festoneado con muescas elegantes hacia el centro
+    this.ctx.bezierCurveTo(-span * 0.60, chord * 0.78, -span * 0.28, chord * 0.52, -3, chord * 0.22);
+    this.ctx.lineTo(0, 0);
     this.ctx.closePath();
     this.ctx.fill();
     this.ctx.stroke();
-    this.ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    for (let bump = 1; bump <= 5; bump++) {
-      this.ctx.beginPath();
-      this.ctx.arc(-bump * 12, bump * 18, 2.3, 0, Math.PI * 2);
-      this.ctx.fill();
-    }
-    this.ctx.restore();
 
-    // Cara: ojo cálido, sonrisa ligera y respiraderos sin estética clínica.
-    this.ctx.fillStyle = '#0a4b89';
+    // Ribete blanco nacarado estilizado en el borde inferior
+    if (!isFar) {
+      this.ctx.fillStyle = 'rgba(240, 249, 255, 0.85)';
+      this.ctx.beginPath();
+      this.ctx.moveTo(-span * 0.18, thickness * 0.55);
+      this.ctx.bezierCurveTo(-span * 0.48, thickness * 0.85, -span * 0.78, thickness * 0.55, -span * 0.86, chord * 0.42);
+      this.ctx.bezierCurveTo(-span * 0.58, chord * 0.52, -span * 0.28, chord * 0.32, -span * 0.08, chord * 0.14);
+      this.ctx.closePath();
+      this.ctx.fill();
+
+      // Borde de luz cerúlea en la cúspide del lóbulo
+      this.ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+      this.ctx.lineWidth = 1.4;
+      this.ctx.beginPath();
+      this.ctx.moveTo(-span * 0.25, thickness * 1.2);
+      this.ctx.quadraticCurveTo(-span * 0.65, thickness * 1.4, -span, thickness * 0.8);
+      this.ctx.stroke();
+    }
+
+    this.ctx.restore();
+  }
+
+  // =========================================================================
+  // FASE 2 FLUKE DIVE: ESCULTURA VERTICAL CONTINUA CON 150 PX DE ENVERGADURA
+  // =========================================================================
+  drawHumpbackVerticalDiveContinuous(diveP, lift, phase) {
+    this.ctx.save();
+
+    // 1. TORSO SUMERGIDO ANTERIOR (descenso fluido en la profundidad marina)
+    const torsoGrad = this.ctx.createLinearGradient(60, 40, -10, -lift * 0.3);
+    torsoGrad.addColorStop(0, '#040e1c');
+    torsoGrad.addColorStop(0.5, '#0b203c');
+    torsoGrad.addColorStop(1, '#133560');
+    this.ctx.fillStyle = torsoGrad;
+
     this.ctx.beginPath();
-    this.ctx.moveTo(-13, -61);
-    this.ctx.bezierCurveTo(-14, -66, -18, -69, -22, -66);
-    this.ctx.bezierCurveTo(-20, -62, -18, -58, -16, -54);
+    this.ctx.moveTo(85, 52);
+    this.ctx.bezierCurveTo(62, 24, 32, 10, 14, -lift * 0.25);
+    this.ctx.lineTo(-12, -lift * 0.25);
+    this.ctx.bezierCurveTo(4, 18, 22, 42, 54, 72);
     this.ctx.closePath();
     this.ctx.fill();
-    this.ctx.fillStyle = '#083d72';
+
+    // 2. PEDÚNCULO CAUDAL VERTICAL CONTINUO (Columna muscular esbelta)
+    const pedGrad = this.ctx.createLinearGradient(-26, -lift, 26, 20);
+    pedGrad.addColorStop(0, '#07162c');
+    pedGrad.addColorStop(0.4, '#102e54');
+    pedGrad.addColorStop(0.8, '#1a4478');
+    pedGrad.addColorStop(1, '#091c34');
+    this.ctx.fillStyle = pedGrad;
+    this.ctx.strokeStyle = '#051222';
+    this.ctx.lineWidth = 2.4;
+
     this.ctx.beginPath();
-    this.ctx.ellipse(143, -20, 9.5, 7.4, 0.08, 0, Math.PI * 2);
+    this.ctx.moveTo(-18, -lift * 0.15);
+    this.ctx.bezierCurveTo(-15, -lift * 0.45, -12, -lift * 0.75, -9, -lift);
+    this.ctx.lineTo(9, -lift);
+    this.ctx.bezierCurveTo(12, -lift * 0.75, 15, -lift * 0.45, 18, -lift * 0.15);
+    this.ctx.closePath();
     this.ctx.fill();
+    this.ctx.stroke();
+
+    // Línea de quilla muscular con reflejo cian
+    this.ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+    this.ctx.lineWidth = 2.0;
+    this.ctx.beginPath();
+    this.ctx.moveTo(0, -lift);
+    this.ctx.lineTo(0, -lift * 0.15);
+    this.ctx.stroke();
+
+    // 3. ALETAS CAUDALES EN DESPLIEGUE AÉREO ESCULTURAL (150 px de envergadura)
+    this.ctx.translate(0, -lift);
+    const flukeTilt = (diveP - 0.5) * 0.38;
+    this.ctx.rotate(flukeTilt);
+
+    const flukeSpan = 148;
+    const flukeHeight = 60;
+
+    const broadGrad = this.ctx.createLinearGradient(-flukeSpan * 0.5, -flukeHeight, flukeSpan * 0.5, flukeHeight);
+    broadGrad.addColorStop(0, '#06162d');
+    broadGrad.addColorStop(0.35, '#122f54');
+    broadGrad.addColorStop(0.75, '#1d487c');
+    broadGrad.addColorStop(1, '#081c34');
+    this.ctx.fillStyle = broadGrad;
+    this.ctx.strokeStyle = '#04101e';
+    this.ctx.lineWidth = 2.4;
+
+    this.ctx.beginPath();
+    this.ctx.moveTo(0, -8);
+    // Lóbulo derecho en arco de golondrina
+    this.ctx.bezierCurveTo(flukeSpan * 0.32, -flukeHeight * 0.76, flukeSpan * 0.76, -flukeHeight * 1.02, flukeSpan, -flukeHeight * 0.70);
+    this.ctx.bezierCurveTo(flukeSpan * 0.80, -flukeHeight * 0.24, flukeSpan * 0.44, 2, flukeSpan * 0.12, 6);
+    // Muesca central en V profunda
+    this.ctx.lineTo(0, 11);
+    // Lóbulo izquierdo
+    this.ctx.lineTo(-flukeSpan * 0.12, 6);
+    this.ctx.bezierCurveTo(-flukeSpan * 0.44, 2, -flukeSpan * 0.80, -flukeHeight * 0.24, -flukeSpan, -flukeHeight * 0.70);
+    this.ctx.bezierCurveTo(-flukeSpan * 0.76, -flukeHeight * 1.02, -flukeSpan * 0.32, -flukeHeight * 0.76, 0, -8);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Patrón ventral blanco nacarado de fotoidentificación con resplandor
+    this.ctx.fillStyle = 'rgba(248, 252, 255, 0.94)';
+    this.ctx.beginPath();
+    this.ctx.moveTo(0, 4);
+    this.ctx.bezierCurveTo(flukeSpan * 0.25, -flukeHeight * 0.35, flukeSpan * 0.65, -flukeHeight * 0.56, flukeSpan * 0.84, -flukeHeight * 0.40);
+    this.ctx.bezierCurveTo(flukeSpan * 0.58, -flukeHeight * 0.14, flukeSpan * 0.32, 2, 0, 8);
+    this.ctx.bezierCurveTo(-flukeSpan * 0.32, 2, -flukeSpan * 0.58, -flukeHeight * 0.14, -flukeSpan * 0.84, -flukeHeight * 0.40);
+    this.ctx.bezierCurveTo(-flukeSpan * 0.65, -flukeHeight * 0.56, -flukeSpan * 0.25, -flukeHeight * 0.35, 0, 4);
+    this.ctx.closePath();
+    this.ctx.fill();
+
+    // Detalle de estrías aserradas armónicas en el borde
+    this.ctx.strokeStyle = 'rgba(8, 24, 46, 0.60)';
+    this.ctx.lineWidth = 1.2;
+    for (let s = -flukeSpan * 0.82; s <= flukeSpan * 0.82; s += flukeSpan * 0.15) {
+      if (Math.abs(s) > flukeSpan * 0.08) {
+        this.ctx.beginPath();
+        this.ctx.moveTo(s, 2);
+        this.ctx.lineTo(s * 0.92, -6);
+        this.ctx.stroke();
+      }
+    }
+
+    this.ctx.restore();
+  }
+
+  // =========================================================================
+  // SUB-COMPONENTES ANATÓMICOS ESTILIZADOS
+  // =========================================================================
+
+  // Aleta pectoral gigante (Megaptera = "alas celestiales", idéntica a la referencia de videojuego)
+  drawHumpbackPectoralFin(rootX, rootY, angle, length, isFar, phase, isVentralUp) {
+    this.ctx.save();
+    this.ctx.translate(rootX, rootY);
+    this.ctx.rotate(angle);
+
+    const hydroFlex = Math.sin(phase * 1.25) * 0.10;
+
+    const finGrad = this.ctx.createLinearGradient(0, 0, -length * 0.45, length);
+    if (isFar) {
+      finGrad.addColorStop(0, '#0c1a2c');
+      finGrad.addColorStop(0.55, '#162f4e');
+      finGrad.addColorStop(1, '#244874');
+      this.ctx.globalAlpha *= 0.68;
+    } else if (isVentralUp) {
+      // Vientre blanco puro radiante al sol tropical
+      finGrad.addColorStop(0, '#1c3452');
+      finGrad.addColorStop(0.18, '#ffffff');
+      finGrad.addColorStop(0.82, '#f8fafc');
+      finGrad.addColorStop(1, '#cbd5e1');
+    } else {
+      finGrad.addColorStop(0, '#102236');
+      finGrad.addColorStop(0.32, '#1b3b64');
+      finGrad.addColorStop(0.72, '#285890');
+      finGrad.addColorStop(1, '#bae6fd');
+    }
+    this.ctx.fillStyle = finGrad;
+    this.ctx.strokeStyle = isFar ? '#091522' : '#0b1c2e';
+    this.ctx.lineWidth = isFar ? 1.8 : 2.6;
+
+    // Ala hidroala estilizada con curvatura fluida continua
+    this.ctx.beginPath();
+    this.ctx.moveTo(10, -5);
+    this.ctx.bezierCurveTo(0, length * 0.22, -length * 0.22 + hydroFlex * 22, length * 0.62, -length * 0.44 + hydroFlex * 30, length * 0.95);
+    this.ctx.bezierCurveTo(-length * 0.48 + hydroFlex * 30, length * 1.02, -length * 0.54 + hydroFlex * 30, length * 1.00, -length * 0.52 + hydroFlex * 24, length * 0.91);
+    this.ctx.bezierCurveTo(-length * 0.42 + hydroFlex * 16, length * 0.68, -length * 0.25, length * 0.38, -9, 8);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Protuberancias redondeadas blancas en el borde de ataque (típicas de ballena jorobada)
+    if (!isFar) {
+      const knobCount = 8;
+      for (let k = 1; k <= knobCount; k++) {
+        const kt = k / (knobCount + 1);
+        const kx = 10 + (-length * 0.44 - 10) * kt + hydroFlex * 22 * kt;
+        const ky = -5 + (length * 0.95 - (-5)) * kt;
+        const kr = 2.4 - kt * 0.7;
+
+        // Base oscura
+        this.ctx.fillStyle = '#0b1c2e';
+        this.ctx.beginPath();
+        this.ctx.arc(kx + 0.4, ky + 0.6, kr, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        // Nódulo blanco redondeado con relieve
+        this.ctx.fillStyle = '#ffffff';
+        this.ctx.beginPath();
+        this.ctx.arc(kx, ky, kr, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+
+      // Fino ribete de luz solar
+      this.ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
+      this.ctx.lineWidth = 1.6;
+      this.ctx.beginPath();
+      this.ctx.moveTo(3, 4);
+      this.ctx.bezierCurveTo(-length * 0.14, length * 0.32, -length * 0.28, length * 0.64, -length * 0.44 + hydroFlex * 18, length * 0.88);
+      this.ctx.stroke();
+    }
+
+    this.ctx.restore();
+  }
+
+  // Aleta dorsal falciforme estilizada y esbelta
+  drawHumpbackDorsalFin(x, y, flexAngle) {
+    this.ctx.save();
+    this.ctx.translate(x, y);
+    this.ctx.rotate(flexAngle);
+
+    const finGrad = this.ctx.createLinearGradient(-16, -22, 16, 6);
+    finGrad.addColorStop(0, '#06162c');
+    finGrad.addColorStop(0.5, '#122f54');
+    finGrad.addColorStop(1, '#1e487a');
+    this.ctx.fillStyle = finGrad;
+    this.ctx.strokeStyle = '#051222';
+    this.ctx.lineWidth = 2.0;
+
+    this.ctx.beginPath();
+    this.ctx.moveTo(12, 4);
+    this.ctx.bezierCurveTo(5, -12, -2, -20, -11, -22);
+    this.ctx.bezierCurveTo(-8, -14, -5, -6, -3, 4);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Reflejo de luz solar en el borde dorsal
+    this.ctx.strokeStyle = 'rgba(186, 230, 253, 0.52)';
+    this.ctx.lineWidth = 1.3;
+    this.ctx.beginPath();
+    this.ctx.moveTo(9, 2);
+    this.ctx.quadraticCurveTo(2, -10, -9, -20);
+    this.ctx.stroke();
+
+    this.ctx.restore();
+  }
+
+  // Ojo inteligente y doble espiráculo con vaporización cristalina
+  drawHumpbackEyeAndBlowhole(headSpine, progress, behavior, phase) {
+    // 1. Doble espiráculo noble
+    const blowholeX = headSpine.x + 4;
+    const blowholeY = headSpine.y - 16;
+    const isExhaling = (progress > 0.22 && progress < 0.44 && behavior === 'spout_logging');
+
+    this.ctx.fillStyle = '#061426';
+    this.ctx.beginPath();
+    this.ctx.ellipse(blowholeX - 3.2, blowholeY, isExhaling ? 3.4 : 2.2, 1.2, -0.25, 0, Math.PI * 2);
+    this.ctx.ellipse(blowholeX + 3.2, blowholeY + 0.4, isExhaling ? 3.4 : 2.2, 1.2, -0.22, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // Soplido de vapor estilizado con refracción irisada cristalina
+    if (isExhaling) {
+      const spoutProgress = (progress - 0.22) / 0.22;
+      const spoutHeight = Math.sin(spoutProgress * Math.PI) * 62;
+      this.ctx.save();
+
+      const steamGrad = this.ctx.createLinearGradient(blowholeX, blowholeY, blowholeX - 16, blowholeY - spoutHeight);
+      steamGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      steamGrad.addColorStop(0.35, 'rgba(224, 242, 254, 0.72)');
+      steamGrad.addColorStop(0.75, 'rgba(186, 230, 253, 0.35)');
+      steamGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      this.ctx.fillStyle = steamGrad;
+
+      [-3.2, 3.2].forEach(ox => {
+        this.ctx.beginPath();
+        this.ctx.moveTo(blowholeX + ox, blowholeY);
+        this.ctx.bezierCurveTo(blowholeX + ox * 2.2 - 6, blowholeY - spoutHeight * 0.5, blowholeX + ox * 3.8 - 14, blowholeY - spoutHeight * 0.85, blowholeX + ox * 4.2 - 20, blowholeY - spoutHeight);
+        this.ctx.bezierCurveTo(blowholeX + ox * 2.2 - 14, blowholeY - spoutHeight * 0.8, blowholeX + ox * 0.6 - 5, blowholeY - spoutHeight * 0.4, blowholeX + ox, blowholeY);
+        this.ctx.fill();
+      });
+
+      // Partículas cristalinas de rocío
+      this.ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      for (let p = 0; p < 6; p++) {
+        const px = blowholeX - 6 + (p * 5) % 18 - 9;
+        const py = blowholeY - spoutHeight * 0.6 - (p * 9) % 24;
+        this.ctx.beginPath();
+        this.ctx.arc(px, py, 1.2, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+
+      this.ctx.restore();
+    }
+
+    // 2. Ojo mamífero noble e inteligente
+    const eyeX = headSpine.x + 20;
+    const eyeY = headSpine.y + 3.5;
+
+    // Párpado sutil
+    this.ctx.strokeStyle = 'rgba(8, 26, 48, 0.70)';
+    this.ctx.lineWidth = 1.2;
+    this.ctx.beginPath();
+    this.ctx.arc(eyeX, eyeY - 2, 4.8, Math.PI * 0.85, Math.PI * 2.15);
+    this.ctx.stroke();
+
+    // Globo ocular
+    this.ctx.fillStyle = '#061426';
+    this.ctx.beginPath();
+    this.ctx.ellipse(eyeX, eyeY, 3.8, 2.8, 0.08, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // Iris cálido ámbar/miel
+    this.ctx.fillStyle = '#261e16';
+    this.ctx.beginPath();
+    this.ctx.arc(eyeX, eyeY, 1.9, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // Pupila
+    this.ctx.fillStyle = '#000000';
+    this.ctx.beginPath();
+    this.ctx.arc(eyeX, eyeY, 1.1, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // Destello de sol estelar
     this.ctx.fillStyle = '#ffffff';
     this.ctx.beginPath();
-    this.ctx.arc(145.8, -22.5, 2.5, 0, Math.PI * 2);
+    this.ctx.arc(eyeX + 0.65, eyeY - 0.65, 0.8, 0, Math.PI * 2);
     this.ctx.fill();
-    this.ctx.strokeStyle = 'rgba(6, 55, 104, 0.72)';
-    this.ctx.lineWidth = 2.1;
-    this.ctx.beginPath();
-    this.ctx.quadraticCurveTo(160, 17, 177, 10);
-    this.ctx.stroke();
-    this.ctx.fillStyle = '#073a6d';
-    this.ctx.beginPath();
-    this.ctx.ellipse(38, -64, 4.5, 2, -0.25, 0, Math.PI * 2);
-    this.ctx.ellipse(47, -63, 4.5, 2, -0.25, 0, Math.PI * 2);
-    this.ctx.fill();
+  }
 
-    // Arco de agua sólo en el salto: comunica peso y entrada, no añade actores.
-    if (w.behavior === 'breach' && breachLift > 0.08) {
-      this.ctx.save();
-      this.ctx.globalAlpha *= 0.34 + breachLift * 0.28;
-      this.ctx.strokeStyle = '#e4f8ff';
-      this.ctx.lineWidth = 3.2;
+  // Reflejo solar estilizado a lo largo del lomo
+  drawHumpbackWetDorsalSheen(spineParams) {
+    this.ctx.save();
+    const sheenGrad = this.ctx.createLinearGradient(-60, -35, 130, -18);
+    sheenGrad.addColorStop(0, 'rgba(224, 242, 254, 0)');
+    sheenGrad.addColorStop(0.35, 'rgba(224, 242, 254, 0.55)');
+    sheenGrad.addColorStop(0.75, 'rgba(186, 230, 253, 0.38)');
+    sheenGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
+    this.ctx.strokeStyle = sheenGrad;
+    this.ctx.lineWidth = 2.8;
+
+    this.ctx.beginPath();
+    for (let s = 0.88; s >= 0.25; s -= 0.05) {
+      const spine = this.getHumpbackSpinePoint(s, spineParams.phase, spineParams.tailKick, spineParams.bodyFlex, spineParams.behavior, spineParams.progress);
+      const thick = this.getHumpbackThickness(s, spineParams.behavior, 1.0);
+      const px = spine.x + spine.nx * (thick.hD - 1.0);
+      const py = spine.y - spine.ny * (thick.hD - 1.0);
+      if (s === 0.88) this.ctx.moveTo(px, py);
+      else this.ctx.lineTo(px, py);
+    }
+    this.ctx.stroke();
+    this.ctx.restore();
+  }
+
+  // Cascada de agua continua escurriendo de la aleta caudal
+  drawFlukeWaterCascades(diveP) {
+    this.ctx.save();
+    this.ctx.fillStyle = 'rgba(240, 249, 255, 0.90)';
+    const streamCount = 14;
+    for (let c = 0; c < streamCount; c++) {
+      const offset = (c - streamCount / 2) * 19;
+      const streamLen = 22 + ((this.gameTime * 220 + c * 35) % 65);
       this.ctx.beginPath();
-      this.ctx.arc(-8, 72, 46 + breachLift * 18, Math.PI * 0.08, Math.PI * 0.92);
+      this.ctx.arc(offset, streamLen, 1.5 + Math.sin(c) * 0.5, 0, Math.PI * 2);
+      this.ctx.fill();
+
+      this.ctx.strokeStyle = 'rgba(186, 230, 253, 0.48)';
+      this.ctx.lineWidth = 1.2;
+      this.ctx.beginPath();
+      this.ctx.moveTo(offset, 6);
+      this.ctx.lineTo(offset, streamLen);
       this.ctx.stroke();
-      this.ctx.restore();
     }
     this.ctx.restore();
   }
 
-  // Renderers anteriores conservados temporalmente como rollback hasta el gate
-  // visual humano. No se invocan ni cargan assets en runtime: renderWhaleHero
-  // es la unica ruta productiva de la ballena.
-  renderWhaleRigBack(w) {
-    const phase = w.visualPhase || 0;
-    const swim = Math.sin(phase);
-    const tailSwing = swim * 0.16 + (w.behavior === 'fluke_dive' ? Math.sin(phase * 0.7) * 0.22 : 0);
-    const depthGlow = 0.10 + (w.z || 0.8) * 0.08;
+  // Cortinas y láminas de agua rasgándose en el salto de breach
+  drawBreachWaterSheeting(breachArc, progress) {
+    this.ctx.save();
+    this.ctx.strokeStyle = 'rgba(224, 242, 254, 0.76)';
+    this.ctx.lineWidth = 2.0;
+
+    for (let r = 0; r < 7; r++) {
+      const ox = 125 - r * 36;
+      const oy = 24 + r * 6;
+      const h = (18 + r * 8) * breachArc;
+      this.ctx.beginPath();
+      this.ctx.moveTo(ox, oy);
+      this.ctx.quadraticCurveTo(ox - 16, oy + h * 0.5, ox - 26, oy + h);
+      this.ctx.stroke();
+    }
+    this.ctx.restore();
+  }
+
+  // =========================================================================
+  // DINÁMICA DE SUPERFICIE MARINA: INTERACCIÓN HIDRODINÁMICA A 60 FPS
+  // =========================================================================
+  renderWhaleWaterInteraction(w) {
+    if (!w || w.alpha <= 0.05) return;
+    const p = typeof clamp01 === 'function' ? clamp01(w.progress || 0.5) : Math.max(0, Math.min(1, w.progress || 0.5));
+    const z = w.z || 0.75;
+    const scale = (w.scale || 1.0);
+    const facing = w.facing || 1;
+    const waterY = w.waterY || w.y;
+    const t = (this.gameTime || 0) * 3.2;
 
     this.ctx.save();
-    this.ctx.translate(-168, 4 + swim * 2.5);
-    this.ctx.rotate(tailSwing);
-    this.ctx.globalAlpha *= 0.72;
-    this.ctx.fillStyle = `rgba(3, 15, 38, ${0.72 + depthGlow})`;
-    this.ctx.beginPath();
-    this.ctx.moveTo(8, 0);
-    this.ctx.bezierCurveTo(-28, -24, -58, -42, -86, -34);
-    this.ctx.bezierCurveTo(-62, -12, -34, -4, -8, 0);
-    this.ctx.bezierCurveTo(-34, 5, -62, 14, -86, 36);
-    this.ctx.bezierCurveTo(-54, 43, -25, 25, 8, 0);
-    this.ctx.closePath();
-    this.ctx.fill();
+
+    // 1. CORONA COLOSAL DE ESPUMA Y SALPICADURAS DE BREACH (FIEL A LA REFERENCIA)
+    if (w.behavior === 'breach') {
+      const splashX = w.x;
+      const breachArc = Math.sin(p * Math.PI);
+      const splashPower = Math.max(0.35, breachArc);
+
+      this.ctx.save();
+
+      // A. Olas concéntricas expansivas en la línea de agua
+      this.ctx.strokeStyle = `rgba(255, 255, 255, ${0.85 * z})`;
+      this.ctx.lineWidth = 3.2 * z;
+      this.ctx.beginPath();
+      this.ctx.ellipse(splashX, waterY, 92 * scale * splashPower, 24 * scale * splashPower, 0, 0, Math.PI * 2);
+      this.ctx.stroke();
+
+      this.ctx.strokeStyle = `rgba(186, 230, 253, ${0.65 * z})`;
+      this.ctx.lineWidth = 2.0 * z;
+      this.ctx.beginPath();
+      this.ctx.ellipse(splashX, waterY, 118 * scale * splashPower, 30 * scale * splashPower, 0, 0, Math.PI * 2);
+      this.ctx.stroke();
+
+      // B. Collar de espuma blanca con múltiples lóbulos festoneados en la base del cuerpo
+      this.ctx.fillStyle = '#ffffff';
+      const foamLobes = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
+      foamLobes.forEach(s => {
+        const lx = splashX + s * 16 * scale;
+        const ly = waterY - Math.abs(Math.sin(s * 0.8 + t)) * 8 * scale * splashPower;
+        const lr = (10 + (s % 2 === 0 ? 5 : 2)) * scale * splashPower;
+        this.ctx.beginPath();
+        this.ctx.arc(lx, ly, lr, 0, Math.PI * 2);
+        this.ctx.fill();
+      });
+
+      // C. Penachos verticales y alas de agua erupcionando a los lados (Water splash wings)
+      this.ctx.fillStyle = 'rgba(240, 249, 255, 0.95)';
+      this.ctx.strokeStyle = '#ffffff';
+      this.ctx.lineWidth = 2.2 * z;
+
+      // Penacho izquierdo
+      this.ctx.beginPath();
+      this.ctx.moveTo(splashX - 45 * scale, waterY);
+      this.ctx.bezierCurveTo(splashX - 85 * scale, waterY - 45 * scale * splashPower, splashX - 95 * scale, waterY - 78 * scale * splashPower, splashX - 70 * scale, waterY - 95 * scale * splashPower);
+      this.ctx.bezierCurveTo(splashX - 60 * scale, waterY - 60 * scale * splashPower, splashX - 35 * scale, waterY - 20 * scale * splashPower, splashX - 25 * scale, waterY);
+      this.ctx.closePath();
+      this.ctx.fill();
+      this.ctx.stroke();
+
+      // Penacho derecho
+      this.ctx.beginPath();
+      this.ctx.moveTo(splashX + 35 * scale, waterY);
+      this.ctx.bezierCurveTo(splashX + 75 * scale, waterY - 40 * scale * splashPower, splashX + 90 * scale, waterY - 72 * scale * splashPower, splashX + 68 * scale, waterY - 88 * scale * splashPower);
+      this.ctx.bezierCurveTo(splashX + 55 * scale, waterY - 55 * scale * splashPower, splashX + 30 * scale, waterY - 18 * scale * splashPower, splashX + 18 * scale, waterY);
+      this.ctx.closePath();
+      this.ctx.fill();
+      this.ctx.stroke();
+
+      // D. Nube de 36 gotas de agua voladoras alrededor de la ballena (idénticas a la referencia)
+      const dropletCount = 36;
+      for (let d = 0; d < dropletCount; d++) {
+        const seed = d * 137.5;
+        const dAngle = ((d % 18) / 18) * Math.PI + (d > 18 ? 0.2 : -0.2);
+        const dDist = (45 + (d * 17) % 115) * scale * splashPower;
+        const dx = splashX + Math.cos(dAngle) * dDist * (d % 2 === 0 ? 1 : -1);
+        const dy = waterY - Math.sin(dAngle) * dDist * 0.9 - ((this.gameTime * 120 + seed) % 35) * splashPower;
+        const dr = (1.5 + (d % 4) * 0.9) * scale;
+
+        // Gotita con brillo especular
+        this.ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+        this.ctx.beginPath();
+        this.ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+        this.ctx.fill();
+
+        if (dr > 2.2) {
+          this.ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+          this.ctx.beginPath();
+          this.ctx.arc(dx + 0.6, dy + 0.6, dr * 0.55, 0, Math.PI * 2);
+          this.ctx.fill();
+        }
+      }
+
+      this.ctx.restore();
+    }
+
+    // 2. OLA DE PROA Y ESTELA DEL CASCO (SPOUT LOGGING)
+    if (w.behavior === 'spout_logging' || w.behavior === 'pectoral_slap') {
+      const bowX = w.x + facing * 125 * scale;
+      const wakeX = w.x - facing * 135 * scale;
+
+      this.ctx.strokeStyle = `rgba(224, 242, 254, ${0.55 * z})`;
+      this.ctx.lineWidth = 2.2 * z;
+      this.ctx.beginPath();
+      this.ctx.arc(bowX, waterY + Math.sin(t + 1) * 2, 30 * scale, -Math.PI * 0.45, Math.PI * 0.45, facing < 0);
+      this.ctx.stroke();
+
+      this.ctx.fillStyle = `rgba(186, 230, 253, ${0.40 * z})`;
+      for (let i = 0; i < 4; i++) {
+        const offX = wakeX - facing * i * 22 * scale;
+        const offY = waterY + Math.sin(t + i * 1.5) * 3;
+        this.ctx.beginPath();
+        this.ctx.ellipse(offX, offY, (14 + i * 4) * scale, 3.5 * scale, 0, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+    }
+
+    // 3. HUELLA DE INMERSIÓN DE ALETA (FLUKE-PRINT GLASSY SLICK)
+    if (w.behavior === 'fluke_dive' && p > 0.60) {
+      const slickP = (p - 0.60) / 0.40;
+      const slickRadius = (35 + slickP * 85) * scale;
+      const slickAlpha = Math.max(0, (1 - slickP * 0.65) * 0.50 * z);
+
+      this.ctx.save();
+      this.ctx.fillStyle = `rgba(186, 230, 253, ${slickAlpha})`;
+      this.ctx.beginPath();
+      this.ctx.ellipse(w.x, waterY, slickRadius, slickRadius * 0.32, 0, 0, Math.PI * 2);
+      this.ctx.fill();
+
+      this.ctx.strokeStyle = `rgba(240, 249, 255, ${slickAlpha * 1.8})`;
+      this.ctx.lineWidth = 2.2;
+      this.ctx.beginPath();
+      this.ctx.ellipse(w.x, waterY, slickRadius, slickRadius * 0.32, 0, 0, Math.PI * 2);
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
+
+    // 4. IMPACTO DE PALMADA PECTORAL
+    if (w.behavior === 'pectoral_slap') {
+      const phase = w.visualPhase || 0;
+      const slapBeat = Math.sin(phase * 2.8);
+      if (slapBeat < -0.32) {
+        const impactStrength = Math.abs(slapBeat);
+        const splashX = w.x + facing * 25 * scale;
+
+        this.ctx.save();
+        this.ctx.strokeStyle = `rgba(255, 255, 255, ${0.85 * impactStrength * z})`;
+        this.ctx.lineWidth = 2.8;
+        this.ctx.beginPath();
+        this.ctx.ellipse(splashX, waterY, 52 * scale * impactStrength, 16 * scale * impactStrength, 0, 0, Math.PI * 2);
+        this.ctx.stroke();
+
+        this.ctx.fillStyle = 'rgba(240, 249, 255, 0.95)';
+        for (let k = 0; k < 12; k++) {
+          const ang = (k / 12) * Math.PI - Math.PI * 0.05;
+          const dist = (34 + (k % 3) * 18) * scale * impactStrength;
+          const gx = splashX + Math.cos(ang) * dist;
+          const gy = waterY - Math.sin(ang) * dist * 0.6;
+          this.ctx.beginPath();
+          this.ctx.arc(gx, gy, 2.6 * z, 0, Math.PI * 2);
+          this.ctx.fill();
+        }
+        this.ctx.restore();
+      }
+    }
+
     this.ctx.restore();
+  }
+
+  // Métodos de compatibilidad histórica y de prueba
+  renderWhaleRigBack(w) {
+    this.drawHumpbackPectoralFin(-18, 14, -0.26, 108, true, w.visualPhase || 0, false);
   }
 
   renderWhaleRigFront(w) {
-    const phase = w.visualPhase || 0;
-    const finWave = Math.sin(phase * 1.17 + 0.8);
-    const breachLift = w.behavior === 'breach' ? Math.sin(clamp01(w.progress) * Math.PI) : 0;
-    const impact = w.impactPulse || 0;
-
-    this.ctx.save();
-    this.ctx.translate(18, 18 - breachLift * 5);
-    this.ctx.rotate(0.34 + finWave * 0.16 + impact * 0.08);
-    this.ctx.globalAlpha *= 0.82;
-    this.ctx.fillStyle = '#dbeafe';
-    this.ctx.beginPath();
-    this.ctx.moveTo(0, 0);
-    this.ctx.bezierCurveTo(-12, 28, -34, 70, -56, 98);
-    this.ctx.bezierCurveTo(-40, 89, -17, 53, 8, 12);
-    this.ctx.closePath();
-    this.ctx.fill();
-    this.ctx.strokeStyle = 'rgba(15, 23, 42, 0.58)';
-    this.ctx.lineWidth = 1.8;
-    this.ctx.stroke();
-    this.ctx.restore();
-
-    if (w.behavior === 'breach' && (w.progress > 0.18 && w.progress < 0.96)) {
-      this.ctx.save();
-      this.ctx.globalAlpha *= 0.35 + breachLift * 0.25;
-      this.ctx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
-      this.ctx.lineWidth = 2.4;
-      this.ctx.beginPath();
-      this.ctx.arc(0, 72, 42 + breachLift * 12, Math.PI * 0.08, Math.PI * 0.92);
-      this.ctx.stroke();
-      this.ctx.restore();
-    }
+    this.drawHumpbackPectoralFin(36, 18, 0.34, 130, false, w.visualPhase || 0, false);
   }
 
   renderWhaleBody(w) {
-    const p = w.progress;
-
-    // --- A. ALETA PECTORAL TRASERA ("MEGAPTERA") ---
-    this.ctx.save();
-    this.ctx.translate(-16, 12);
-    this.ctx.rotate(-0.25 + Math.sin(p * Math.PI * 2) * 0.12);
-    const backFinGrad = this.ctx.createLinearGradient(0, 0, -45, 95);
-    backFinGrad.addColorStop(0, '#0f172a');
-    backFinGrad.addColorStop(0.5, '#1e293b');
-    backFinGrad.addColorStop(1, '#e2e8f0');
-    this.ctx.fillStyle = backFinGrad;
-    this.ctx.beginPath();
-    this.ctx.moveTo(0, 0);
-    this.ctx.bezierCurveTo(-22, 32, -54, 74, -80, 106);
-    this.ctx.bezierCurveTo(-72, 88, -48, 52, -26, 20);
-    this.ctx.closePath();
-    this.ctx.fill();
-    this.ctx.restore();
-
-    // --- B. CUERPO DORSAL DE LA BALLENA JOROBADA ---
-    const dorsalGrad = this.ctx.createLinearGradient(-160, -50, 130, 50);
-    dorsalGrad.addColorStop(0, '#020617');
-    dorsalGrad.addColorStop(0.25, '#0f172a');
-    dorsalGrad.addColorStop(0.65, '#1e293b');
-    dorsalGrad.addColorStop(1, '#1e3a8a');
-    this.ctx.fillStyle = dorsalGrad;
-
-    this.ctx.beginPath();
-    this.ctx.moveTo(148, -6);
-    this.ctx.bezierCurveTo(122, -36, 78, -44, 38, -46);
-    this.ctx.bezierCurveTo(12, -47, -15, -48, -42, -42);
-    this.ctx.bezierCurveTo(-68, -38, -88, -29, -118, -16);
-    this.ctx.bezierCurveTo(-144, -8, -158, -4, -172, -2);
-    this.ctx.lineTo(-172, 6);
-    this.ctx.bezierCurveTo(-152, 16, -118, 27, -78, 36);
-    this.ctx.bezierCurveTo(-22, 50, 46, 48, 114, 22);
-    this.ctx.bezierCurveTo(138, 12, 154, 3, 148, -6);
-    this.ctx.closePath();
-    this.ctx.fill();
-
-    // Brillo húmedo dorsal
-    this.ctx.save();
-    this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    this.ctx.lineWidth = 3.2;
-    this.ctx.beginPath();
-    this.ctx.moveTo(112, -32);
-    this.ctx.bezierCurveTo(62, -42, -8, -44, -72, -34);
-    this.ctx.stroke();
-    this.ctx.restore();
-
-    // --- C. VIENTRE PERLADO CON PLIEGUES GULARES ---
-    const bellyGrad = this.ctx.createLinearGradient(0, 0, 0, 48);
-    bellyGrad.addColorStop(0, '#f8fafc');
-    bellyGrad.addColorStop(0.5, '#e2e8f0');
-    bellyGrad.addColorStop(1, '#94a3b8');
-
-    this.ctx.save();
-    this.ctx.fillStyle = bellyGrad;
-    this.ctx.beginPath();
-    this.ctx.moveTo(132, 8);
-    this.ctx.bezierCurveTo(92, 28, 42, 45, -28, 38);
-    this.ctx.bezierCurveTo(-66, 32, -92, 22, -106, 12);
-    this.ctx.bezierCurveTo(-72, 17, -22, 23, 42, 19);
-    this.ctx.bezierCurveTo(82, 15, 118, 10, 132, 8);
-    this.ctx.closePath();
-    this.ctx.fill();
-
-    // 14 Pliegues gulares
-    this.ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
-    this.ctx.lineWidth = 1.3;
-    for (let g = 0; g < 14; g++) {
-      const yOff = 10 + g * 2.3;
-      this.ctx.beginPath();
-      this.ctx.moveTo(126 - g * 4.2, yOff);
-      this.ctx.bezierCurveTo(72 - g * 3.2, yOff + 12, 12 - g * 4, yOff + 14, -62 - g * 2, yOff + 4);
-      this.ctx.stroke();
-    }
-    this.ctx.restore();
-
-    // --- D. ALETA DORSAL FALCIFORME GANCHUDA ---
-    this.ctx.fillStyle = '#0f172a';
-    this.ctx.beginPath();
-    this.ctx.moveTo(-62, -39);
-    this.ctx.bezierCurveTo(-70, -56, -80, -60, -86, -58);
-    this.ctx.quadraticCurveTo(-78, -48, -74, -36);
-    this.ctx.closePath();
-    this.ctx.fill();
-
-    // --- E. ALETA CAUDAL BILOBULADA CON MUESCA EN V ---
-    this.ctx.save();
-    this.ctx.translate(-172, 2);
-    const flukeWag = Math.sin(p * Math.PI * 3.2) * 0.14;
-    this.ctx.rotate(flukeWag);
-
-    const flukeGrad = this.ctx.createLinearGradient(0, -52, -42, 52);
-    flukeGrad.addColorStop(0, '#020617');
-    flukeGrad.addColorStop(0.5, '#1e293b');
-    flukeGrad.addColorStop(1, '#0f172a');
-    this.ctx.fillStyle = flukeGrad;
-
-    this.ctx.beginPath();
-    this.ctx.moveTo(0, 0);
-    this.ctx.bezierCurveTo(-16, -26, -32, -52, -56, -58);
-    this.ctx.bezierCurveTo(-48, -36, -36, -22, -26, -5);
-    this.ctx.lineTo(-21, 0);
-    this.ctx.bezierCurveTo(-36, 22, -48, 36, -56, 58);
-    this.ctx.bezierCurveTo(-32, 52, -16, 26, 0, 0);
-    this.ctx.closePath();
-    this.ctx.fill();
-
-    // Huella dactilar blanca ventral
-    this.ctx.fillStyle = 'rgba(248, 250, 252, 0.88)';
-    this.ctx.beginPath();
-    this.ctx.moveTo(-7, 0);
-    this.ctx.bezierCurveTo(-20, -20, -30, -34, -45, -40);
-    this.ctx.bezierCurveTo(-38, -25, -30, -15, -22, -2);
-    this.ctx.lineTo(-17, 0);
-    this.ctx.bezierCurveTo(-30, 15, -38, 25, -45, 40);
-    this.ctx.bezierCurveTo(-30, 34, -20, 20, -7, 0);
-    this.ctx.fill();
-    this.ctx.restore();
-
-    // --- F. ALETA PECTORAL DELANTERA GIGANTE CON TUBÉRCULOS ---
-    this.ctx.save();
-    const frontFinRot = 0.42 + Math.sin(p * Math.PI) * 0.22;
-    this.ctx.translate(12, 15);
-    this.ctx.rotate(frontFinRot);
-
-    const frontFinGrad = this.ctx.createLinearGradient(0, 0, -50, 115);
-    frontFinGrad.addColorStop(0, '#1e293b');
-    frontFinGrad.addColorStop(0.2, '#f8fafc');
-    frontFinGrad.addColorStop(0.8, '#e2e8f0');
-    frontFinGrad.addColorStop(1, '#ffffff');
-
-    this.ctx.fillStyle = frontFinGrad;
-    this.ctx.beginPath();
-    this.ctx.moveTo(0, 0);
-    this.ctx.bezierCurveTo(-20, 36, -48, 78, -82, 120);
-    this.ctx.bezierCurveTo(-78, 122, -68, 116, -60, 105);
-    this.ctx.bezierCurveTo(-44, 72, -28, 42, -14, 14);
-    this.ctx.closePath();
-    this.ctx.fill();
-
-    this.ctx.strokeStyle = '#0f172a';
-    this.ctx.lineWidth = 1.6;
-    this.ctx.stroke();
-
-    // Nódulos festoneados en el borde
-    this.ctx.fillStyle = '#ffffff';
-    for (let f = 1; f <= 6; f++) {
-      this.ctx.beginPath();
-      this.ctx.arc(-f * 13, f * 19, 2.4, 0, Math.PI * 2);
-      this.ctx.fill();
-    }
-    this.ctx.restore();
-
-    // --- G. TUBÉRCULOS CEFÁLICOS 3D ---
-    const tubercles = [
-      { x: 142, y: -4 }, { x: 132, y: -13 }, { x: 118, y: -22 }, { x: 100, y: -30 },
-      { x: 82, y: -36 }, { x: 62, y: -40 }, { x: 126, y: -2 }, { x: 112, y: -8 },
-      { x: 136, y: 4 }, { x: 122, y: 13 }, { x: 106, y: 17 }
-    ];
-    tubercles.forEach(tb => {
-      this.ctx.fillStyle = '#020617';
-      this.ctx.beginPath();
-      this.ctx.arc(tb.x, tb.y + 1, 3.2, 0, Math.PI * 2);
-      this.ctx.fill();
-      this.ctx.fillStyle = '#334155';
-      this.ctx.beginPath();
-      this.ctx.arc(tb.x, tb.y, 2.8, 0, Math.PI * 2);
-      this.ctx.fill();
-      this.ctx.fillStyle = '#cbd5e1';
-      this.ctx.beginPath();
-      this.ctx.arc(tb.x + 0.8, tb.y - 0.8, 1.2, 0, Math.PI * 2);
-      this.ctx.fill();
-    });
-
-    // --- H. DOBLE ESPIRÁCULO ---
-    this.ctx.fillStyle = '#020617';
-    this.ctx.beginPath();
-    this.ctx.ellipse(40, -44, 4.5, 2.0, -0.2, 0, Math.PI * 2);
-    this.ctx.ellipse(48, -43, 4.5, 2.0, -0.2, 0, Math.PI * 2);
-    this.ctx.fill();
-
-    // --- I. OJO MAMÍFERO ---
-    const eyeX = 96;
-    const eyeY = -4;
-    this.ctx.fillStyle = '#0f172a';
-    this.ctx.beginPath();
-    this.ctx.ellipse(eyeX, eyeY, 5.8, 4.2, 0, 0, Math.PI * 2);
-    this.ctx.fill();
-    this.ctx.fillStyle = '#000000';
-    this.ctx.beginPath();
-    this.ctx.arc(eyeX, eyeY, 2.2, 0, Math.PI * 2);
-    this.ctx.fill();
-    this.ctx.fillStyle = '#ffffff';
-    this.ctx.beginPath();
-    this.ctx.arc(eyeX + 1.0, eyeY - 1.0, 1.1, 0, Math.PI * 2);
-    this.ctx.fill();
+    const spineParams = { phase: w.visualPhase || 0, tailKick: w.tailKick || 0, bodyFlex: w.bodyFlex || 0, behavior: w.behavior || 'spout_logging', progress: w.progress || 0.5 };
+    this.drawHumpbackUnifiedBody(spineParams, 1.0);
   }
 
-  // COMPORTAMIENTO ESPECÍFICO: COLETAZO DE INMERSIÓN (FLUKE DIVE)
   renderWhaleFlukeDive(w) {
-    const p = w.progress;
-    // Elevación de la aleta caudal: emerge a partir de p > 0.25 y se zambulle en p > 0.75
-    const flukeLift = Math.sin(p * Math.PI) * 75;
-
-    this.ctx.save();
-    this.ctx.translate(0, -flukeLift);
-
-    // Pedúnculo caudal
-    const pedGrad = this.ctx.createLinearGradient(-30, 0, 30, 80);
-    pedGrad.addColorStop(0, '#020617');
-    pedGrad.addColorStop(1, '#1e293b');
-    this.ctx.fillStyle = pedGrad;
-    this.ctx.beginPath();
-    this.ctx.moveTo(-24, 60);
-    this.ctx.lineTo(-14, 0);
-    this.ctx.lineTo(14, 0);
-    this.ctx.lineTo(24, 60);
-    this.ctx.closePath();
-    this.ctx.fill();
-
-    // Aleta caudal gigante con muesca en V y bordes aserrados
-    const flukeGrad = this.ctx.createLinearGradient(-120, -50, 120, 20);
-    flukeGrad.addColorStop(0, '#020617');
-    flukeGrad.addColorStop(0.5, '#0f172a');
-    flukeGrad.addColorStop(1, '#1e293b');
-    this.ctx.fillStyle = flukeGrad;
-
-    this.ctx.beginPath();
-    this.ctx.moveTo(0, 0);
-    // Lóbulo izquierdo
-    this.ctx.bezierCurveTo(-35, -28, -75, -52, -115, -45);
-    this.ctx.bezierCurveTo(-95, -18, -60, -4, -18, 0);
-    // Muesca central en V profunda
-    this.ctx.lineTo(0, -8);
-    // Lóbulo derecho
-    this.ctx.lineTo(18, 0);
-    this.ctx.bezierCurveTo(60, -4, 95, -18, 115, -45);
-    this.ctx.bezierCurveTo(75, -52, 35, -28, 0, 0);
-    this.ctx.closePath();
-    this.ctx.fill();
-
-    // Patrón ventral blanco de identificación
-    this.ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
-    this.ctx.beginPath();
-    this.ctx.moveTo(0, -4);
-    this.ctx.bezierCurveTo(-25, -20, -65, -34, -85, -28);
-    this.ctx.bezierCurveTo(-65, -12, -35, -4, -12, -2);
-    this.ctx.lineTo(0, -6);
-    this.ctx.lineTo(12, -2);
-    this.ctx.bezierCurveTo(35, -4, 65, -12, 85, -28);
-    this.ctx.bezierCurveTo(65, -34, 25, -20, 0, -4);
-    this.ctx.fill();
-
-    // Cascada de agua escurriendo de la aleta caudal
-    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    for (let c = -100; c <= 100; c += 16) {
-      const dropH = 15 + ((this.gameTime * 180 + c * 7) % 55);
-      this.ctx.beginPath();
-      this.ctx.arc(c, dropH, 2.2, 0, Math.PI * 2);
-      this.ctx.fill();
-    }
-
-    this.ctx.restore();
+    this.renderRealisticFlukeDive(w);
   }
 
-  // COMPORTAMIENTO ESPECÍFICO: PALMADA PECTORAL (PECTORAL SLAP)
   renderWhalePectoralSlap(w) {
-    // Lomo arqueado lateralmente
-    this.ctx.fillStyle = '#0f172a';
-    this.ctx.beginPath();
-    this.ctx.ellipse(0, 10, 110, 28, 0, 0, Math.PI * 2);
-    this.ctx.fill();
-
-    // Aleta pectoral gigante alzada batiendo
-    const slapAngle = -0.65 + Math.sin(w.flipperPhase) * 0.45;
-    this.ctx.save();
-    this.ctx.translate(15, 6);
-    this.ctx.rotate(slapAngle);
-
-    const finGrad = this.ctx.createLinearGradient(0, 0, 0, -110);
-    finGrad.addColorStop(0, '#1e293b');
-    finGrad.addColorStop(0.3, '#f8fafc');
-    finGrad.addColorStop(1, '#ffffff');
-    this.ctx.fillStyle = finGrad;
-
-    this.ctx.beginPath();
-    this.ctx.moveTo(0, 0);
-    this.ctx.bezierCurveTo(-14, -36, -26, -78, -32, -115);
-    this.ctx.bezierCurveTo(-22, -118, -10, -88, 12, -35);
-    this.ctx.closePath();
-    this.ctx.fill();
-
-    this.ctx.strokeStyle = '#0f172a';
-    this.ctx.lineWidth = 1.6;
-    this.ctx.stroke();
-
-    // Tubérculos blancos en la aleta
-    this.ctx.fillStyle = '#ffffff';
-    for (let k = 1; k <= 5; k++) {
-      this.ctx.beginPath();
-      this.ctx.arc(-k * 5.5, -k * 21, 2.5, 0, Math.PI * 2);
-      this.ctx.fill();
-    }
-    this.ctx.restore();
+    this.renderRealisticPectoralSlap(w);
   }
 
   // =========================================================================
@@ -3165,151 +3806,250 @@ class WhaleCanvasEngine extends BaseGameModule {
   // MODELADO ANATÓMICO: FAUNA DE GALÁPAGOS
   // =========================================================================
 
-  // PIQUERO DE PATAS AZULES (Sula nebouxii) - Vuelo en bandada con patas turquesas vivas
+  // PIQUERO DE PATAS AZULES (Sula nebouxii) — CINEMÁTICA AVIAR DE ALTA FIDELIDAD Y PATAS TURQUESA ESCULTURALES
   renderBlueFootedBooby(b) {
     this.ctx.save();
     this.ctx.translate(b.x, b.y);
     this.ctx.scale(b.scale * b.facing, b.scale);
 
-    // Atenuación atmosférica lejana
+    // Atenuación atmosférica según profundidad focal z
     if (b.z < 0.65) {
       this.ctx.globalAlpha = 0.85;
     }
 
-    const flap = b.isGliding ? 0.05 : Math.sin(b.wingPhase);
+    // Cinemática de aleteo aviar no lineal: bajada rápida de potencia (power stroke), subida flexionada (recovery)
+    const isGliding = b.isGliding;
+    const flapRaw = Math.sin(b.wingPhase);
+    const flap = isGliding ? 0.04 : (flapRaw > 0 ? Math.pow(flapRaw, 0.75) : -Math.pow(-flapRaw, 1.25));
+    const bankAngle = isGliding ? Math.sin(b.wingPhase * 0.4) * 0.08 : flap * 0.04;
+    this.ctx.rotate(bankAngle);
 
-    // 1. Patas palmeadas azul turquesa brillante (Iconic Blue Feet!)
+    // 1. Patas palmeadas azul turquesa brillante (Iconic Blue Feet de Galápagos con articulación de 4 dedos)
     this.ctx.save();
-    this.ctx.fillStyle = '#06b6d4'; // Turquesa vivo característico de Galápagos
-    this.ctx.strokeStyle = '#0284c7';
-    this.ctx.lineWidth = 1.2;
-    // Pata izquierda
-    this.ctx.beginPath();
-    this.ctx.moveTo(-10, 8);
-    this.ctx.lineTo(-24, 18);
-    this.ctx.lineTo(-30, 22);
-    this.ctx.lineTo(-22, 23);
-    this.ctx.lineTo(-16, 21);
-    this.ctx.closePath();
-    this.ctx.fill();
-    this.ctx.stroke();
-    // Pata derecha
-    this.ctx.beginPath();
-    this.ctx.moveTo(-6, 9);
-    this.ctx.lineTo(-18, 19);
-    this.ctx.lineTo(-24, 24);
-    this.ctx.lineTo(-16, 25);
-    this.ctx.lineTo(-12, 22);
-    this.ctx.closePath();
-    this.ctx.fill();
-    this.ctx.stroke();
-    this.ctx.restore();
+    const footDangle = isGliding ? 0.18 : Math.sin(b.wingPhase + 0.6) * 0.12;
 
-    // 2. Ala trasera (en perspectiva)
+    // Pata izquierda (lejana)
     this.ctx.save();
-    this.ctx.translate(2, -4);
-    this.ctx.rotate(-flap * 0.55);
-    const backWingGrad = this.ctx.createLinearGradient(0, 0, -20, -50);
-    backWingGrad.addColorStop(0, '#78350f');
-    backWingGrad.addColorStop(0.5, '#451a03');
-    backWingGrad.addColorStop(1, '#1e293b');
-    this.ctx.fillStyle = backWingGrad;
+    this.ctx.translate(-12, 8);
+    this.ctx.rotate(0.24 + footDangle);
+    this.ctx.fillStyle = '#0284c7';
     this.ctx.beginPath();
     this.ctx.moveTo(0, 0);
-    this.ctx.bezierCurveTo(-14, -28, -32, -60, -48, -75);
-    this.ctx.bezierCurveTo(-38, -55, -20, -28, -6, -8);
+    this.ctx.lineTo(-8, 12);
+    this.ctx.lineTo(-18, 15);
+    this.ctx.lineTo(-14, 18);
+    this.ctx.lineTo(-6, 14);
     this.ctx.closePath();
     this.ctx.fill();
     this.ctx.restore();
 
-    // 3. Cola en cuña puntiaguda
-    this.ctx.fillStyle = '#451a03';
+    // Pata derecha (cercana) con membrana interdigital viva
+    this.ctx.save();
+    this.ctx.translate(-6, 9);
+    this.ctx.rotate(0.12 + footDangle);
+
+    // Membrana palmeada cerúlea/turquesa vibrante
+    const webGrad = this.ctx.createLinearGradient(0, 0, -22, 18);
+    webGrad.addColorStop(0, '#38bdf8');
+    webGrad.addColorStop(0.45, '#06b6d4');
+    webGrad.addColorStop(1, '#0284c7');
+    this.ctx.fillStyle = webGrad;
+    this.ctx.strokeStyle = '#0369a1';
+    this.ctx.lineWidth = 1.2;
+
     this.ctx.beginPath();
-    this.ctx.moveTo(-22, 2);
-    this.ctx.lineTo(-46, 6);
-    this.ctx.lineTo(-24, 8);
+    this.ctx.moveTo(0, 0);
+    // Dedo externo con uña oscura
+    this.ctx.lineTo(-14, 15);
+    this.ctx.lineTo(-24, 19);
+    // Membrana festoneada entre dedos
+    this.ctx.quadraticCurveTo(-18, 20, -21, 23);
+    // Dedo medio
+    this.ctx.lineTo(-14, 21);
+    // Dedo interno
+    this.ctx.quadraticCurveTo(-11, 21, -12, 17);
+    this.ctx.lineTo(-2, 8);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Garras negras diminutas en los extremos de los dedos
+    this.ctx.fillStyle = '#0f172a';
+    [-24, -21, -14].forEach((gx, idx) => {
+      this.ctx.beginPath();
+      this.ctx.arc(gx, 19 + idx * 1.6, 1.1, 0, Math.PI * 2);
+      this.ctx.fill();
+    });
+    this.ctx.restore();
+    this.ctx.restore();
+
+    // 2. Ala trasera (en perspectiva tridimensional con flexión articular codo-muñeca)
+    this.ctx.save();
+    this.ctx.translate(2, -4);
+    const backElbowFlex = flap < 0 ? flap * 0.45 : flap * 0.65;
+    this.ctx.rotate(-backElbowFlex);
+
+    const backWingGrad = this.ctx.createLinearGradient(0, 0, -35, -75);
+    backWingGrad.addColorStop(0, '#5a2d0c');
+    backWingGrad.addColorStop(0.4, '#3e1f07');
+    backWingGrad.addColorStop(0.85, '#1e293b');
+    backWingGrad.addColorStop(1, '#0f172a');
+    this.ctx.fillStyle = backWingGrad;
+
+    this.ctx.beginPath();
+    this.ctx.moveTo(0, 0);
+    // Codo
+    this.ctx.quadraticCurveTo(-16, -26, -28, -48);
+    // Muñeca y primarias extendidas
+    this.ctx.bezierCurveTo(-38, -65, -52, -82, -66, -92);
+    // Borde de fuga con primarias recortadas
+    this.ctx.bezierCurveTo(-50, -70, -32, -42, -10, -12);
     this.ctx.closePath();
     this.ctx.fill();
 
-    // 4. Cuerpo aerodinámico blanco perlado con dorso pardo moteado
-    const bodyGrad = this.ctx.createLinearGradient(0, -12, 0, 14);
-    bodyGrad.addColorStop(0, '#592c0c'); // Manto café canela
-    bodyGrad.addColorStop(0.35, '#a16207');
-    bodyGrad.addColorStop(0.55, '#fef08a');
-    bodyGrad.addColorStop(1, '#ffffff'); // Pecho blanco inmaculado
+    // Borde blanco interior lejana
+    this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    this.ctx.lineWidth = 1.0;
+    this.ctx.beginPath();
+    this.ctx.moveTo(-10, -12);
+    this.ctx.lineTo(-26, -38);
+    this.ctx.stroke();
+    this.ctx.restore();
+
+    // 3. Cola cuneiforme (en cuña larga de timón aerodinámico)
+    this.ctx.save();
+    this.ctx.fillStyle = '#3e1f07';
+    this.ctx.strokeStyle = '#1e293b';
+    this.ctx.lineWidth = 1.1;
+    this.ctx.beginPath();
+    this.ctx.moveTo(-20, 2);
+    this.ctx.lineTo(-54, 4);
+    this.ctx.lineTo(-48, 8);
+    this.ctx.lineTo(-22, 9);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Caquis de timoneras centrales blancas
+    this.ctx.fillStyle = '#f8fafc';
+    this.ctx.beginPath();
+    this.ctx.moveTo(-22, 3);
+    this.ctx.lineTo(-44, 4.5);
+    this.ctx.lineTo(-23, 6);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.restore();
+
+    // 4. Cuerpo aerodinámico fusiforme (dorso canela/sepia y pecho blanco niveo inmaculado)
+    const bodyGrad = this.ctx.createLinearGradient(0, -14, 0, 16);
+    bodyGrad.addColorStop(0, '#5a2d0c'); // Manto café canela oscuro
+    bodyGrad.addColorStop(0.32, '#854d0e'); // Escapulares ocres
+    bodyGrad.addColorStop(0.55, '#fef08a'); // Transición cálida
+    bodyGrad.addColorStop(0.85, '#ffffff'); // Pecho blanco brillante
+    bodyGrad.addColorStop(1, '#f1f5f9');
     this.ctx.fillStyle = bodyGrad;
 
     this.ctx.beginPath();
-    this.ctx.moveTo(34, -2);
-    this.ctx.bezierCurveTo(24, -12, 8, -13, -10, -8);
-    this.ctx.bezierCurveTo(-22, -4, -26, 4, -20, 8);
-    this.ctx.bezierCurveTo(-8, 14, 16, 12, 34, -2);
+    this.ctx.moveTo(36, -2);
+    this.ctx.bezierCurveTo(26, -13, 8, -14, -12, -9);
+    this.ctx.bezierCurveTo(-24, -5, -28, 4, -22, 9);
+    this.ctx.bezierCurveTo(-10, 16, 16, 14, 36, -2);
     this.ctx.closePath();
     this.ctx.fill();
 
-    // Plumas estriadas en cuello
-    this.ctx.strokeStyle = 'rgba(120, 53, 15, 0.45)';
-    this.ctx.lineWidth = 1.0;
-    for (let s = 0; s < 4; s++) {
+    // Estrías de plumas en cuello y hombros (quill rachis streaks de alta fidelidad)
+    this.ctx.strokeStyle = 'rgba(254, 240, 138, 0.55)';
+    this.ctx.lineWidth = 1.1;
+    for (let s = 0; s < 5; s++) {
       this.ctx.beginPath();
-      this.ctx.moveTo(10 + s * 5, -8);
-      this.ctx.lineTo(8 + s * 4, -3);
+      this.ctx.moveTo(8 + s * 5, -9 + (s % 2) * 1.5);
+      this.ctx.lineTo(6 + s * 4, -3 + (s % 2) * 1.2);
       this.ctx.stroke();
     }
 
-    // 5. Cabeza afilada y Pico cónico alargado azul grisáceo
-    this.ctx.fillStyle = '#f8fafc';
+    // 5. Cabeza estilizada y Pico cónico alargado azul acero/grisáceo con aserrado
+    this.ctx.fillStyle = '#ffffff';
     this.ctx.beginPath();
-    this.ctx.ellipse(26, -5, 11, 7, -0.15, 0, Math.PI * 2);
+    this.ctx.ellipse(28, -5, 12, 7.5, -0.15, 0, Math.PI * 2);
     this.ctx.fill();
 
-    // Pico azulado cónico largo
-    const beakGrad = this.ctx.createLinearGradient(34, -5, 62, -2);
+    // Pico azulado cónico largo con surco nasal y dientes de sujeción
+    const beakGrad = this.ctx.createLinearGradient(36, -5, 66, -2);
     beakGrad.addColorStop(0, '#38bdf8');
-    beakGrad.addColorStop(0.6, '#0284c7');
-    beakGrad.addColorStop(1, '#0369a1');
+    beakGrad.addColorStop(0.55, '#0284c7');
+    beakGrad.addColorStop(1, '#0f172a');
     this.ctx.fillStyle = beakGrad;
+
     this.ctx.beginPath();
-    this.ctx.moveTo(34, -8);
-    this.ctx.lineTo(64, -2);
-    this.ctx.lineTo(34, 0);
+    this.ctx.moveTo(36, -8);
+    this.ctx.lineTo(68, -2); // Punta afilada del pico
+    this.ctx.lineTo(36, 1.2);
     this.ctx.closePath();
     this.ctx.fill();
 
-    // Ojo amarillo brillante con pupila negra
-    this.ctx.fillStyle = '#fde047';
+    // Surco nasal longitudinal
+    this.ctx.strokeStyle = '#0369a1';
+    this.ctx.lineWidth = 0.9;
     this.ctx.beginPath();
-    this.ctx.arc(28, -6, 2.6, 0, Math.PI * 2);
+    this.ctx.moveTo(38, -5);
+    this.ctx.lineTo(56, -3);
+    this.ctx.stroke();
+
+    // Ojo amarillo intenso brillante con pupila negra dilatada
+    this.ctx.fillStyle = '#fde047'; // Amarillo vivaz de piquero
+    this.ctx.beginPath();
+    this.ctx.arc(30, -6, 2.7, 0, Math.PI * 2);
     this.ctx.fill();
     this.ctx.fillStyle = '#0f172a';
     this.ctx.beginPath();
-    this.ctx.arc(28.5, -6, 1.3, 0, Math.PI * 2);
+    this.ctx.arc(30.4, -6, 1.4, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.fillStyle = '#ffffff';
+    this.ctx.beginPath();
+    this.ctx.arc(31.0, -6.6, 0.6, 0, Math.PI * 2);
     this.ctx.fill();
 
-    // 6. Ala delantera principal con batido dinámico
+    // 6. Ala delantera principal con cinemática articular multi-segmento
     this.ctx.save();
     this.ctx.translate(6, -2);
-    this.ctx.rotate(flap * 0.65);
-    const frontWingGrad = this.ctx.createLinearGradient(0, 0, -25, 75);
+    const frontElbowFlex = flap > 0 ? flap * 0.72 : flap * 0.52;
+    this.ctx.rotate(frontElbowFlex);
+
+    const frontWingGrad = this.ctx.createLinearGradient(0, 0, -42, 95);
     frontWingGrad.addColorStop(0, '#78350f');
-    frontWingGrad.addColorStop(0.4, '#451a03');
-    frontWingGrad.addColorStop(1, '#1e293b');
+    frontWingGrad.addColorStop(0.35, '#451a03');
+    frontWingGrad.addColorStop(0.75, '#1e293b');
+    frontWingGrad.addColorStop(1, '#0f172a');
     this.ctx.fillStyle = frontWingGrad;
 
     this.ctx.beginPath();
     this.ctx.moveTo(0, 0);
-    this.ctx.bezierCurveTo(-16, 28, -38, 62, -56, 82);
-    this.ctx.bezierCurveTo(-44, 58, -26, 28, -8, 8);
+    // Húmero a codo
+    this.ctx.quadraticCurveTo(-14, 28, -24, 48);
+    // Codo a muñeca y primarias exteriores
+    this.ctx.bezierCurveTo(-38, 72, -56, 96, -72, 108);
+    // Remeras primarias festoneadas
+    this.ctx.bezierCurveTo(-58, 86, -38, 52, -18, 22);
+    this.ctx.bezierCurveTo(-10, 12, -4, 4, 0, 0);
     this.ctx.closePath();
     this.ctx.fill();
 
-    // Remeras primarias blancas en el borde de ataque
+    // Remeras primarias y secundarias con raquis blancos en borde de ataque
     this.ctx.strokeStyle = '#f8fafc';
     this.ctx.lineWidth = 1.3;
     this.ctx.beginPath();
     this.ctx.moveTo(0, 0);
-    this.ctx.lineTo(-14, 24);
+    this.ctx.lineTo(-18, 32);
     this.ctx.stroke();
+
+    this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    this.ctx.lineWidth = 0.9;
+    for (let r = 1; r <= 3; r++) {
+      this.ctx.beginPath();
+      this.ctx.moveTo(-18 - r * 8, 32 + r * 16);
+      this.ctx.lineTo(-32 - r * 10, 48 + r * 18);
+      this.ctx.stroke();
+    }
 
     this.ctx.restore();
     this.ctx.restore();
@@ -3334,386 +4074,683 @@ class WhaleCanvasEngine extends BaseGameModule {
   }
 
   renderMarineIguanaSwimmingBody(ig) {
-    // 1. Nado ondulante de cola en el agua
-    const tailWag = Math.sin(ig.tailPhase) * 16;
+    // 1. Nado anguilliforme realista: onda senoidal progresiva a lo largo de la columna vertebral
+    const tailPhase = ig.tailPhase || 0;
+    const tailWag = Math.sin(tailPhase) * 18;
+    const bodyWave = Math.sin(tailPhase * 0.85 + 0.5) * 4.2;
 
-    // Cola aplanada lateralmente (timón natatorio)
+    // A. Cola aplanada lateralmente (timón natatorio hidropropulsor con onda progresiva)
     this.ctx.save();
-    this.ctx.translate(-40, 2);
-    const tailGrad = this.ctx.createLinearGradient(0, -6, -55, 6);
-    tailGrad.addColorStop(0, '#1e293b');
-    tailGrad.addColorStop(0.5, '#0f172a');
+    this.ctx.translate(-38, 2);
+    const tailGrad = this.ctx.createLinearGradient(0, -8, -68, 8);
+    tailGrad.addColorStop(0, '#262e3d');
+    tailGrad.addColorStop(0.35, '#18202c');
+    tailGrad.addColorStop(0.75, '#0f172a');
     tailGrad.addColorStop(1, '#020617');
     this.ctx.fillStyle = tailGrad;
+    this.ctx.strokeStyle = '#090d16';
+    this.ctx.lineWidth = 1.4;
 
     this.ctx.beginPath();
-    this.ctx.moveTo(0, -6);
-    this.ctx.bezierCurveTo(-22, -8 + tailWag * 0.5, -45, -4 + tailWag, -65, tailWag * 1.2);
-    this.ctx.bezierCurveTo(-45, 6 + tailWag, -22, 8 + tailWag * 0.5, 0, 6);
+    this.ctx.moveTo(0, -7);
+    this.ctx.bezierCurveTo(-24, -9 + tailWag * 0.45, -48, -5 + tailWag * 0.85, -72, tailWag * 1.35);
+    this.ctx.bezierCurveTo(-50, 7 + tailWag * 0.95, -24, 9 + tailWag * 0.55, 0, 7);
     this.ctx.closePath();
     this.ctx.fill();
+    this.ctx.stroke();
 
-    // Cresta de espinas en la cola
-    this.ctx.fillStyle = '#334155';
-    for (let s = 1; s <= 5; s++) {
+    // Cresta dorsal de espinas articuladas a lo largo de la cola natatoria
+    this.ctx.fillStyle = '#475569';
+    for (let s = 1; s <= 6; s++) {
+      const segT = s / 6;
       const sx = -s * 11;
-      const sy = (s / 5) * tailWag - 6;
+      const sy = segT * tailWag * 1.15 - 7;
+      const spineFlex = Math.sin(tailPhase - s * 0.6) * 3;
       this.ctx.beginPath();
       this.ctx.moveTo(sx, sy);
-      this.ctx.lineTo(sx - 3, sy - 5);
+      this.ctx.lineTo(sx - 3 + spineFlex * 0.3, sy - 6);
       this.ctx.lineTo(sx - 6, sy);
+      this.ctx.closePath();
       this.ctx.fill();
     }
     this.ctx.restore();
 
-    // 2. Patas traseras pegadas al cuerpo
+    // B. Patas traseras replegadas hidrodinámicamente contra los flancos
+    this.ctx.save();
+    this.ctx.translate(-24, 6 + bodyWave * 0.4);
+    this.ctx.rotate(0.22);
     this.ctx.fillStyle = '#0f172a';
     this.ctx.beginPath();
-    this.ctx.ellipse(-26, 6, 12, 4, 0.2, 0, Math.PI * 2);
+    this.ctx.ellipse(0, 0, 13, 4.5, 0, 0, Math.PI * 2);
     this.ctx.fill();
+    // Garras negras recurvadas
+    this.ctx.fillStyle = '#475569';
+    this.ctx.beginPath();
+    this.ctx.arc(-11, 2, 1.4, 0, Math.PI * 2);
+    this.ctx.arc(-13, 4, 1.4, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.restore();
 
-    // 3. Tronco robusto color basalto / carbón
-    const bodyGrad = this.ctx.createLinearGradient(0, -14, 0, 10);
-    bodyGrad.addColorStop(0, '#334155');
-    bodyGrad.addColorStop(0.4, '#1e293b');
-    bodyGrad.addColorStop(1, '#0f172a');
+    // C. Tronco robusto y escamado color basalto volcánico con reflejos cobrizos/teja
+    const bodyGrad = this.ctx.createLinearGradient(0, -16, 0, 12);
+    bodyGrad.addColorStop(0, '#334155');       // Lomo pizarra
+    bodyGrad.addColorStop(0.3, '#1e293b');      // Piel basáltica
+    bodyGrad.addColorStop(0.65, '#2e1c14');     // Matiz cobrizo/ladrillo de Galápagos
+    bodyGrad.addColorStop(1, '#090d16');       // Vientre profundo
     this.ctx.fillStyle = bodyGrad;
+    this.ctx.strokeStyle = '#090d16';
+    this.ctx.lineWidth = 1.6;
 
     this.ctx.beginPath();
-    this.ctx.moveTo(28, -2);
-    this.ctx.bezierCurveTo(20, -12, -10, -13, -40, -4);
-    this.ctx.bezierCurveTo(-38, 7, -10, 10, 20, 6);
+    this.ctx.moveTo(30, -2);
+    this.ctx.bezierCurveTo(22, -14, -10, -15 + bodyWave, -40, -4 + bodyWave);
+    this.ctx.bezierCurveTo(-38, 8 + bodyWave, -10, 11 + bodyWave, 22, 6);
     this.ctx.closePath();
     this.ctx.fill();
+    this.ctx.stroke();
 
-    // 4. Cresta dorsal espinosa prominente
-    this.ctx.fillStyle = '#475569';
-    for (let c = -34; c <= 22; c += 7) {
+    // Micro-textura de escamas tuberculosas basálticas
+    this.ctx.fillStyle = 'rgba(71, 85, 105, 0.45)';
+    for (let sc = -28; sc <= 18; sc += 9) {
       this.ctx.beginPath();
-      this.ctx.moveTo(c - 3, -11);
-      this.ctx.lineTo(c, -19);
-      this.ctx.lineTo(c + 3, -11);
+      this.ctx.arc(sc, -3 + (sc % 4) * 2, 1.6, 0, Math.PI * 2);
       this.ctx.fill();
     }
 
-    // 5. Pata delantera pegada al torso
+    // D. Cresta dorsal espinosa prominente (espina dorsal de iguana marina)
+    this.ctx.fillStyle = '#64748b';
+    for (let c = -34; c <= 24; c += 6) {
+      const spineH = 7.5 + Math.sin((c + 30) * 0.1) * 2.5;
+      const flexH = Math.sin(tailPhase + c * 0.08) * 1.5;
+      this.ctx.beginPath();
+      this.ctx.moveTo(c - 2.5, -12);
+      this.ctx.lineTo(c + flexH * 0.4, -12 - spineH);
+      this.ctx.lineTo(c + 2.5, -12);
+      this.ctx.closePath();
+      this.ctx.fill();
+    }
+
+    // E. Pata delantera pegada al torso con garras curvadas
+    this.ctx.save();
+    this.ctx.translate(8, 7);
+    this.ctx.rotate(0.14);
     this.ctx.fillStyle = '#0f172a';
     this.ctx.beginPath();
-    this.ctx.ellipse(6, 6, 10, 3.5, 0.1, 0, Math.PI * 2);
+    this.ctx.ellipse(0, 0, 11, 4, 0, 0, Math.PI * 2);
     this.ctx.fill();
+    this.ctx.restore();
 
-    // 6. Cabeza chata / hocico romo para raspar algas de roca
+    // F. Cabeza chata / hocico romo para raspar algas de roca volcánica
     this.ctx.fillStyle = '#1e293b';
     this.ctx.beginPath();
-    this.ctx.moveTo(26, -6);
-    this.ctx.lineTo(44, -5);
-    this.ctx.bezierCurveTo(49, -4, 49, 3, 44, 5);
-    this.ctx.lineTo(26, 4);
+    this.ctx.moveTo(28, -6);
+    this.ctx.lineTo(46, -5);
+    this.ctx.bezierCurveTo(52, -4, 52, 4, 46, 6);
+    this.ctx.lineTo(28, 5);
     this.ctx.closePath();
     this.ctx.fill();
 
-    // Costra blanca de sal expulsada en el hocico y frente
-    this.ctx.fillStyle = '#e2e8f0';
+    // Costra blanca de sal expulsada por glándulas nasales (Iconic Salt Crust)
+    this.ctx.fillStyle = '#f8fafc';
     this.ctx.beginPath();
-    this.ctx.arc(38, -6, 2.2, 0, Math.PI * 2);
-    this.ctx.arc(44, -3, 1.8, 0, Math.PI * 2);
-    this.ctx.arc(42, -5, 1.5, 0, Math.PI * 2);
+    this.ctx.arc(40, -6.5, 2.4, 0, Math.PI * 2);
+    this.ctx.arc(46, -3.5, 2.0, 0, Math.PI * 2);
+    this.ctx.arc(44, -5.5, 1.8, 0, Math.PI * 2);
+    this.ctx.arc(48, -2.0, 1.3, 0, Math.PI * 2);
     this.ctx.fill();
 
-    // Ojo reptiliano con pupila vertical
-    this.ctx.fillStyle = '#b45309';
+    // Ojo reptiliano con pupila vertical y arco superciliar
+    this.ctx.fillStyle = '#0f172a';
     this.ctx.beginPath();
-    this.ctx.arc(33, -4, 2.4, 0, Math.PI * 2);
+    this.ctx.arc(35, -4.5, 3.2, 0, Math.PI * 2);
     this.ctx.fill();
-    this.ctx.fillStyle = '#000000';
-    this.ctx.fillRect(32.5, -6, 1.0, 4);
+    this.ctx.fillStyle = '#d97706'; // Iris cobrizo ámbar
+    this.ctx.beginPath();
+    this.ctx.arc(35, -4.5, 2.4, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.fillStyle = '#000000'; // Pupila vertical reptil
+    this.ctx.fillRect(34.4, -6.5, 1.2, 4.2);
+    this.ctx.fillStyle = '#ffffff';
+    this.ctx.beginPath();
+    this.ctx.arc(35.5, -5.2, 0.6, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // Estela de agua en V cortada por el hocico
+    this.ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
+    this.ctx.lineWidth = 1.3;
+    this.ctx.beginPath();
+    this.ctx.moveTo(48, -2);
+    this.ctx.lineTo(58, -6);
+    this.ctx.moveTo(48, 2);
+    this.ctx.lineTo(58, 6);
+    this.ctx.stroke();
   }
 
   renderMarineIguanaBaskingBody(ig) {
-    // Sombra en la roca
-    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+    const breath = 1.0 + Math.sin((this.gameTime || 0) * 2.2) * 0.04;
+
+    // Sombra de contacto suave en la roca volcánica
+    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     this.ctx.beginPath();
-    this.ctx.ellipse(0, 14, 38, 10, 0, 0, Math.PI * 2);
+    this.ctx.ellipse(0, 15, 42, 11, 0, 0, Math.PI * 2);
     this.ctx.fill();
 
-    // Cuerpo acostado en la roca
-    this.ctx.fillStyle = '#1e293b';
-    this.ctx.beginPath();
-    this.ctx.ellipse(0, 0, 36, 12, 0, 0, Math.PI * 2);
-    this.ctx.fill();
+    // Cuerpo acostado en la roca con respiración gular sutil
+    this.ctx.save();
+    this.ctx.scale(1, breath);
+    const bodyGrad = this.ctx.createLinearGradient(0, -18, 0, 14);
+    bodyGrad.addColorStop(0, '#334155');
+    bodyGrad.addColorStop(0.35, '#1e293b');
+    bodyGrad.addColorStop(0.75, '#2e1c14');
+    bodyGrad.addColorStop(1, '#090d16');
+    this.ctx.fillStyle = bodyGrad;
+    this.ctx.strokeStyle = '#090d16';
+    this.ctx.lineWidth = 1.8;
 
-    // Cresta dorsal
-    this.ctx.fillStyle = '#475569';
-    for (let c = -28; c <= 22; c += 6) {
+    this.ctx.beginPath();
+    this.ctx.ellipse(0, 0, 38, 13, 0, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Cresta dorsal espinosa calentándose al sol
+    this.ctx.fillStyle = '#64748b';
+    for (let c = -30; c <= 24; c += 6) {
       this.ctx.beginPath();
-      this.ctx.moveTo(c - 2, -10);
-      this.ctx.lineTo(c, -17);
-      this.ctx.lineTo(c + 2, -10);
+      this.ctx.moveTo(c - 2.5, -11);
+      this.ctx.lineTo(c, -19);
+      this.ctx.lineTo(c + 2.5, -11);
+      this.ctx.closePath();
       this.ctx.fill();
     }
+    this.ctx.restore();
 
-    // Cabeza alzada
+    // Cabeza alzada alerta con saco gular expandido
     this.ctx.fillStyle = '#0f172a';
+    this.ctx.strokeStyle = '#090d16';
+    this.ctx.lineWidth = 1.5;
     this.ctx.beginPath();
     this.ctx.moveTo(28, -6);
-    this.ctx.lineTo(46, -10);
-    this.ctx.bezierCurveTo(52, -9, 52, -2, 46, 0);
-    this.ctx.lineTo(28, 4);
+    this.ctx.lineTo(48, -11);
+    this.ctx.bezierCurveTo(55, -10, 55, -2, 48, 1);
+    this.ctx.lineTo(28, 5);
     this.ctx.closePath();
     this.ctx.fill();
+    this.ctx.stroke();
 
-    // Costra de sal
+    // Costra de sal blanca de Galápagos en hocico
     this.ctx.fillStyle = '#f8fafc';
     this.ctx.beginPath();
-    this.ctx.arc(46, -9, 2.5, 0, Math.PI * 2);
-    this.ctx.arc(42, -10, 1.8, 0, Math.PI * 2);
+    this.ctx.arc(48, -10, 2.6, 0, Math.PI * 2);
+    this.ctx.arc(44, -11, 2.0, 0, Math.PI * 2);
+    this.ctx.arc(50, -7.5, 1.8, 0, Math.PI * 2);
     this.ctx.fill();
 
-    // Ojo
+    // Ojo reptil brillante
     this.ctx.fillStyle = '#f59e0b';
     this.ctx.beginPath();
-    this.ctx.arc(36, -6, 2.2, 0, Math.PI * 2);
+    this.ctx.arc(38, -6.5, 2.5, 0, Math.PI * 2);
     this.ctx.fill();
     this.ctx.fillStyle = '#000000';
-    this.ctx.fillRect(35.5, -8, 1, 3.8);
+    this.ctx.fillRect(37.5, -8.5, 1.1, 4.2);
+    this.ctx.fillStyle = '#ffffff';
+    this.ctx.beginPath();
+    this.ctx.arc(38.6, -7.2, 0.6, 0, Math.PI * 2);
+    this.ctx.fill();
 
-    // Garras largas de roca volcánica
-    this.ctx.strokeStyle = '#94a3b8';
-    this.ctx.lineWidth = 1.8;
-    [-14, 16].forEach(legX => {
+    // Garras largas de roca volcánica aferradas a las grietas de basalto
+    this.ctx.strokeStyle = '#64748b';
+    this.ctx.lineWidth = 2.2;
+    this.ctx.lineCap = 'round';
+    [-16, 18].forEach(legX => {
       this.ctx.beginPath();
       this.ctx.moveTo(legX, 6);
-      this.ctx.lineTo(legX + 6, 14);
+      this.ctx.lineTo(legX + 6, 15);
+      this.ctx.lineTo(legX + 11, 16);
       this.ctx.stroke();
     });
   }
 
-  // 1. CANGREJO DE ROCA SALLY LIGHTFOOT (Grapsus grapsus)
+  // 1. CANGREJO DE ROCA SALLY LIGHTFOOT (Grapsus grapsus) — LOCOMOCIÓN TRÍPODE ARTICULADA Y QUELAS VIVAS
   renderCrab(c) {
     this.ctx.save();
     this.ctx.translate(c.x, c.y);
     if (c.alpha !== undefined) this.ctx.globalAlpha = Math.max(0, Math.min(1, c.alpha));
     this.ctx.scale(c.scale, c.scale);
 
-    // Sombra en la roca
-    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    const phase = c.clawPhase || 0;
+
+    // Sombra de contacto difusa sobre el basalto húmedo
+    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.40)';
     this.ctx.beginPath();
-    this.ctx.ellipse(0, 16, 24, 8, 0, 0, Math.PI * 2);
+    this.ctx.ellipse(0, 16, 28, 9, 0, 0, Math.PI * 2);
     this.ctx.fill();
 
-    // 8 Patas articuladas escarlata
-    this.ctx.strokeStyle = '#dc2626';
-    this.ctx.lineWidth = 3.2;
-    const legAngles = [-0.9, -0.6, 0.6, 0.9];
-    legAngles.forEach((a, idx) => {
-      const legStep = Math.sin(c.clawPhase + idx) * 3;
-      // Pata izquierda
-      this.ctx.beginPath();
-      this.ctx.moveTo(-12, 4);
-      this.ctx.lineTo(-24, 10 + legStep);
-      this.ctx.lineTo(-34, 18);
-      this.ctx.stroke();
-      // Pata derecha
-      this.ctx.beginPath();
-      this.ctx.moveTo(12, 4);
-      this.ctx.lineTo(24, 10 - legStep);
-      this.ctx.lineTo(34, 18);
-      this.ctx.stroke();
-    });
+    // 8 Patas marchadoras decápodas en marcha trípode coordinada (4 segmentos articulados: mero, carpo, própodo, dáctilo)
+    const legSpreads = [-1.15, -0.75, 0.75, 1.15];
+    legSpreads.forEach((ang, idx) => {
+      // Ciclo alternante trípode: patas 0 y 2 en contrafase con 1 y 3
+      const tripPhase = (idx % 2 === 0) ? phase : phase + Math.PI;
+      const legStep = Math.sin(tripPhase) * 4.5;
+      const legLift = Math.max(0, -Math.cos(tripPhase) * 3.5);
 
-    // Caparazón rojo bermellón brillante
-    const shellGrad = this.ctx.createRadialGradient(0, -2, 4, 0, 0, 18);
-    shellGrad.addColorStop(0, '#f87171');
-    shellGrad.addColorStop(0.6, '#dc2626');
-    shellGrad.addColorStop(1, '#991b1b');
-    this.ctx.fillStyle = shellGrad;
-    this.ctx.beginPath();
-    this.ctx.ellipse(0, 0, 20, 14, 0, 0, Math.PI * 2);
-    this.ctx.fill();
-    this.ctx.strokeStyle = '#fef08a';
-    this.ctx.lineWidth = 1.2;
-    this.ctx.stroke();
-
-    // Pinzas (Quelas) grandes levantadas
-    const wave = Math.sin(c.clawPhase) * 0.25;
-    [-1, 1].forEach(side => {
+      // --- Pata Izquierda ---
       this.ctx.save();
-      this.ctx.translate(side * 14, -6);
-      this.ctx.rotate(side * (0.4 + wave));
-      this.ctx.fillStyle = '#ea580c';
+      this.ctx.strokeStyle = '#dc2626';
+      this.ctx.lineWidth = 3.2;
+      this.ctx.lineCap = 'round';
+      this.ctx.lineJoin = 'round';
       this.ctx.beginPath();
-      this.ctx.ellipse(0, -8, 8, 5, 0, 0, Math.PI * 2);
+      this.ctx.moveTo(-14, 4);
+      // Mero (segmento 1)
+      const kx1 = -26 + ang * 4;
+      const ky1 = 6 + legStep * 0.5 - legLift;
+      this.ctx.lineTo(kx1, ky1);
+      // Carpo-Própodo (segmento 2)
+      const kx2 = -38 + ang * 8;
+      const ky2 = 14 + legStep - legLift * 0.8;
+      this.ctx.lineTo(kx2, ky2);
+      // Dáctilo (uña afilada al suelo)
+      this.ctx.strokeStyle = '#ea580c';
+      this.ctx.lineTo(kx2 - 6, 20);
+      this.ctx.stroke();
+
+      // Uña cónica amarilla/azul
+      this.ctx.fillStyle = '#fef08a';
+      this.ctx.beginPath();
+      this.ctx.arc(kx2 - 6, 20, 1.2, 0, Math.PI * 2);
       this.ctx.fill();
-      // Punta azul / blanca de la pinza
-      this.ctx.fillStyle = '#38bdf8';
+      this.ctx.restore();
+
+      // --- Pata Derecha ---
+      this.ctx.save();
+      this.ctx.strokeStyle = '#dc2626';
+      this.ctx.lineWidth = 3.2;
+      this.ctx.lineCap = 'round';
+      this.ctx.lineJoin = 'round';
       this.ctx.beginPath();
-      this.ctx.arc(0, -12, 3.2, 0, Math.PI * 2);
+      this.ctx.moveTo(14, 4);
+      const rx1 = 26 - ang * 4;
+      const ry1 = 6 - legStep * 0.5 - legLift;
+      this.ctx.lineTo(rx1, ry1);
+      const rx2 = 38 - ang * 8;
+      const ry2 = 14 - legStep - legLift * 0.8;
+      this.ctx.lineTo(rx2, ry2);
+      this.ctx.strokeStyle = '#ea580c';
+      this.ctx.lineTo(rx2 + 6, 20);
+      this.ctx.stroke();
+
+      this.ctx.fillStyle = '#fef08a';
+      this.ctx.beginPath();
+      this.ctx.arc(rx2 + 6, 20, 1.2, 0, Math.PI * 2);
       this.ctx.fill();
       this.ctx.restore();
     });
 
-    // Ojos pedunculados negros vigilantes
-    [-5, 5].forEach(ox => {
-      this.ctx.fillStyle = '#000000';
+    // Caparazón dorsal discoidal (escarlata con bordes turquesa y amarillo eléctrico)
+    const shellGrad = this.ctx.createRadialGradient(-2, -4, 3, 0, 0, 22);
+    shellGrad.addColorStop(0, '#f87171');       // Centro carmesí vivo
+    shellGrad.addColorStop(0.45, '#dc2626');     // Rojo bermellón
+    shellGrad.addColorStop(0.85, '#991b1b');     // Caoba exterior
+    shellGrad.addColorStop(1, '#0284c7');        // Borde turquesa característico de Sally Lightfoot
+    this.ctx.fillStyle = shellGrad;
+    this.ctx.strokeStyle = '#fef08a';
+    this.ctx.lineWidth = 1.4;
+
+    this.ctx.beginPath();
+    this.ctx.ellipse(0, 0, 22, 16, 0, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Tubérculos y patrones decorativos celestes en el caparazón
+    this.ctx.fillStyle = '#38bdf8';
+    [-8, 0, 8].forEach(sx => {
       this.ctx.beginPath();
-      this.ctx.arc(ox, -12, 2.5, 0, Math.PI * 2);
+      this.ctx.arc(sx, -3, 1.8, 0, Math.PI * 2);
       this.ctx.fill();
+    });
+    [-12, 12].forEach(sx => {
+      this.ctx.beginPath();
+      this.ctx.arc(sx, 3, 1.5, 0, Math.PI * 2);
+      this.ctx.fill();
+    });
+
+    // Pinzas (Quelas / Quelípedos) articuladas en guardia activa con puntas celestes
+    const clawWave = Math.sin(phase * 1.2) * 0.28;
+    [-1, 1].forEach(side => {
+      this.ctx.save();
+      this.ctx.translate(side * 15, -6);
+      this.ctx.rotate(side * (0.35 + clawWave));
+
+      // Brazo (carpo)
+      this.ctx.fillStyle = '#ea580c';
+      this.ctx.strokeStyle = '#c2410c';
+      this.ctx.lineWidth = 1.2;
+      this.ctx.beginPath();
+      this.ctx.ellipse(side * 2, -5, 7, 4.5, side * 0.2, 0, Math.PI * 2);
+      this.ctx.fill();
+      this.ctx.stroke();
+
+      // Pinza mayor (propodio escarlata con punta turquesa)
+      this.ctx.save();
+      this.ctx.translate(side * 3, -11);
+      this.ctx.rotate(side * 0.2);
+
+      const pincerGrad = this.ctx.createLinearGradient(0, 0, side * 10, -10);
+      pincerGrad.addColorStop(0, '#ea580c');
+      pincerGrad.addColorStop(0.65, '#dc2626');
+      pincerGrad.addColorStop(1, '#38bdf8'); // Punta turquesa icónica
+      this.ctx.fillStyle = pincerGrad;
+
+      this.ctx.beginPath();
+      this.ctx.moveTo(0, 0);
+      this.ctx.lineTo(side * 10, -6);
+      this.ctx.lineTo(side * 8, -12);
+      this.ctx.lineTo(side * 2, -9);
+      this.ctx.closePath();
+      this.ctx.fill();
+      this.ctx.stroke();
+
+      // Dáctilo móvil (dedo opuesto)
+      this.ctx.fillStyle = '#38bdf8';
+      this.ctx.beginPath();
+      this.ctx.moveTo(side * 4, -9);
+      this.ctx.lineTo(side * 9, -12);
+      this.ctx.lineTo(side * 5, -13);
+      this.ctx.closePath();
+      this.ctx.fill();
+
+      this.ctx.restore();
+      this.ctx.restore();
+    });
+
+    // Ojos pedunculados negros con brillo especular y movilidad independiente
+    const eyeTwitch = Math.sin(phase * 2.5) * 0.8;
+    [-6, 6].forEach((ox, idx) => {
+      // Tallo ocular
+      this.ctx.strokeStyle = '#ea580c';
+      this.ctx.lineWidth = 2.0;
+      this.ctx.beginPath();
+      this.ctx.moveTo(ox * 0.7, -10);
+      this.ctx.lineTo(ox, -14 + (idx === 0 ? eyeTwitch : -eyeTwitch));
+      this.ctx.stroke();
+
+      // Cornea esférica
+      this.ctx.fillStyle = '#0f172a';
+      this.ctx.beginPath();
+      this.ctx.arc(ox, -14 + (idx === 0 ? eyeTwitch : -eyeTwitch), 2.8, 0, Math.PI * 2);
+      this.ctx.fill();
+
+      // Destello de córnea húmeda
       this.ctx.fillStyle = '#ffffff';
       this.ctx.beginPath();
-      this.ctx.arc(ox + 0.8, -12.8, 0.9, 0, Math.PI * 2);
+      this.ctx.arc(ox + 0.9, -14.8 + (idx === 0 ? eyeTwitch : -eyeTwitch), 1.0, 0, Math.PI * 2);
       this.ctx.fill();
     });
 
     this.ctx.restore();
   }
 
-  // 2. PULPO MARINO CURIOSO (Octopus)
+  // 2. PULPO MARINO CURIOSO (Octopus cyanea) — HIDROPROPULSIÓN POR SIFÓN, 8 TENTÁCULOS IK Y CROMATÓFOROS
   renderOctopus(o) {
     this.ctx.save();
     this.ctx.translate(o.x, o.y);
     if (o.alpha !== undefined) this.ctx.globalAlpha = Math.max(0, Math.min(1, o.alpha));
     this.ctx.scale(o.scale, o.scale);
 
-    // Cabeza (Manto) redondeada coral
-    const headGrad = this.ctx.createRadialGradient(0, -14, 5, 0, -10, 24);
-    headGrad.addColorStop(0, '#fb7185');
-    headGrad.addColorStop(0.7, '#e11d48');
-    headGrad.addColorStop(1, '#9f1239');
-    this.ctx.fillStyle = headGrad;
-    this.ctx.beginPath();
-    this.ctx.ellipse(0, -14, 22, 18, 0, 0, Math.PI * 2);
-    this.ctx.fill();
+    const phase = o.tentaclePhase || 0;
+    // Pulsación del manto por sifón hidropropulsor
+    const pulseCycle = Math.sin(phase * 1.4);
+    const mantleContract = 1.0 + pulseCycle * 0.08;
+    const mantleHeight = 1.0 - pulseCycle * 0.05;
 
-    // Ojos con pupila horizontal dorada
-    [-9, 9].forEach(ex => {
-      this.ctx.fillStyle = '#fbbf24';
-      this.ctx.beginPath();
-      this.ctx.ellipse(ex, -12, 5, 4, 0, 0, Math.PI * 2);
-      this.ctx.fill();
-      this.ctx.fillStyle = '#000000';
-      this.ctx.fillRect(ex - 3, -13, 6, 2);
-    });
+    // A. 8 Tentáculos con curvatura hidrodinámica continua y ventosas visibles
+    const tentacleAngles = [-1.2, -0.85, -0.5, -0.18, 0.18, 0.5, 0.85, 1.2];
+    tentacleAngles.forEach((ang, idx) => {
+      const armPhase = phase + idx * 0.65;
+      const tWave1 = Math.sin(armPhase) * 18;
+      const tWave2 = Math.cos(armPhase * 1.2) * 14;
 
-    // 4 Tentáculos ondulantes con ventosas en superficie
-    this.ctx.strokeStyle = '#e11d48';
-    this.ctx.lineWidth = 5;
-    this.ctx.lineCap = 'round';
-    for (let t = -2; t <= 2; t++) {
-      if (t === 0) continue;
-      const tWave = Math.sin(o.tentaclePhase + t) * 16;
+      this.ctx.save();
+      this.ctx.strokeStyle = idx % 2 === 0 ? '#e11d48' : '#be123c';
+      this.ctx.lineWidth = 4.8 - Math.abs(ang) * 1.2;
+      this.ctx.lineCap = 'round';
+
+      const rootX = ang * 16;
+      const rootY = -2;
+
       this.ctx.beginPath();
-      this.ctx.moveTo(t * 8, -4);
-      this.ctx.quadraticCurveTo(t * 18, 6 + tWave, t * 28, -8 + tWave * 0.5);
+      this.ctx.moveTo(rootX, rootY);
+      // Segmento 1
+      const c1x = rootX + ang * 14 + tWave1 * 0.4;
+      const c1y = 12 + Math.abs(ang) * 6;
+      // Segmento 2 con rizo en la punta
+      const c2x = rootX + ang * 32 + tWave2;
+      const c2y = 24 + Math.abs(ang) * 12 + tWave1 * 0.6;
+
+      this.ctx.quadraticCurveTo(c1x, c1y, c2x, c2y);
       this.ctx.stroke();
 
-      // Ventosas pálidas
-      this.ctx.fillStyle = '#fecdd3';
+      // Ventosas circulares pálidas a lo largo del brazo
+      this.ctx.fillStyle = '#ffe4e6';
+      this.ctx.strokeStyle = '#fb7185';
+      this.ctx.lineWidth = 0.8;
+      for (let s = 1; s <= 3; s++) {
+        const st = s / 3.5;
+        const sx = rootX + (c2x - rootX) * st;
+        const sy = rootY + (c2y - rootY) * st;
+        this.ctx.beginPath();
+        this.ctx.arc(sx + (idx % 2 === 0 ? 2 : -2), sy, 2.0 - st * 0.6, 0, Math.PI * 2);
+        this.ctx.fill();
+        this.ctx.stroke();
+      }
+      this.ctx.restore();
+    });
+
+    // B. Sifón hidropropulsor (Hyponome) expulsando agua
+    this.ctx.save();
+    this.ctx.fillStyle = '#be123c';
+    this.ctx.beginPath();
+    this.ctx.ellipse(0, 4, 6, 9, 0, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // Turbulencia de chorro de agua subacuático
+    if (pulseCycle < -0.3) {
+      this.ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
+      this.ctx.lineWidth = 1.4;
       this.ctx.beginPath();
-      this.ctx.arc(t * 18, 4 + tWave * 0.8, 2.5, 0, Math.PI * 2);
+      this.ctx.moveTo(0, 12);
+      this.ctx.lineTo(0, 24);
+      this.ctx.stroke();
+    }
+    this.ctx.restore();
+
+    // C. Manto (Cabeza) redondeada elástica con volumen 3D y cromatóforos
+    this.ctx.save();
+    this.ctx.scale(mantleContract, mantleHeight);
+
+    const mantleGrad = this.ctx.createRadialGradient(-4, -18, 4, 0, -14, 26);
+    mantleGrad.addColorStop(0, '#fda4af');       // Cúspide rosácea
+    mantleGrad.addColorStop(0.45, '#f43f5e');     // Coral encendido
+    mantleGrad.addColorStop(0.85, '#be123c');     // Rubí profundo
+    mantleGrad.addColorStop(1, '#881337');        // Sombra de pliegue
+    this.ctx.fillStyle = mantleGrad;
+    this.ctx.strokeStyle = '#4c0519';
+    this.ctx.lineWidth = 1.8;
+
+    this.ctx.beginPath();
+    this.ctx.ellipse(0, -16, 24, 20, 0, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Ondas de cromatóforos dinámicos en la piel
+    this.ctx.fillStyle = 'rgba(251, 191, 36, 0.42)'; // Moteado dorado
+    for (let cm = -14; cm <= 14; cm += 7) {
+      this.ctx.beginPath();
+      this.ctx.arc(cm, -18 + Math.sin(cm + phase) * 4, 1.6, 0, Math.PI * 2);
       this.ctx.fill();
     }
+    this.ctx.restore();
+
+    // D. Ojos de cefalópodo con pupila horizontal dorada y ceja prominente
+    [-10, 10].forEach(ex => {
+      // Borde periocular
+      this.ctx.fillStyle = '#9f1239';
+      this.ctx.beginPath();
+      this.ctx.ellipse(ex, -13, 6.5, 5, 0, 0, Math.PI * 2);
+      this.ctx.fill();
+
+      // Iris dorado brillante
+      this.ctx.fillStyle = '#fbbf24';
+      this.ctx.beginPath();
+      this.ctx.ellipse(ex, -13, 5, 3.8, 0, 0, Math.PI * 2);
+      this.ctx.fill();
+
+      // Pupila horizontal de pulpo
+      this.ctx.fillStyle = '#000000';
+      this.ctx.fillRect(ex - 3.8, -14.2, 7.6, 2.4);
+
+      // Destello especular
+      this.ctx.fillStyle = '#ffffff';
+      this.ctx.beginPath();
+      this.ctx.arc(ex + 1.2, -14.6, 0.8, 0, Math.PI * 2);
+      this.ctx.fill();
+    });
 
     this.ctx.restore();
   }
 
-  // 3. GAVIOTA COSTERA (Larus argentatus) CON CINEMÁTICA DE VUELO ARTICULAR REAL
+  // 3. GAVIOTA COSTERA (Larus argentatus) — CINEMÁTICA AERODINÁMICA ARTICULAR Y PLANEADOR OROGRÁFICO
   renderSeagull(g) {
     this.ctx.save();
     this.ctx.translate(g.x, g.y);
     this.ctx.scale(g.scale * g.facing, g.scale);
 
-    // Cinemática: Si planea, alas extendidas en V; si aletea, flexión hombro-codo-muñeca
+    // Cinemática: planeo orográfico en V o aleteo articular no lineal
     const isGliding = g.isGliding;
-    const flap = isGliding ? 0 : Math.sin(g.wingPhase);
-    const elbowFlex = isGliding ? 0.08 : (flap < 0 ? 0.35 : 0.05); // Flexiona en la subida
+    const flapRaw = Math.sin(g.wingPhase);
+    const flap = isGliding ? 0.05 : (flapRaw > 0 ? Math.pow(flapRaw, 0.8) : -Math.pow(-flapRaw, 1.2));
+    const elbowFlex = isGliding ? 0.06 : (flap < 0 ? 0.38 : 0.04);
+    const rollTilt = isGliding ? Math.sin(g.wingPhase * 0.3) * 0.07 : flap * 0.03;
+    this.ctx.rotate(rollTilt);
 
-    // Ala trasera
+    // A. Ala trasera (en perspectiva tridimensional lejana)
     this.ctx.save();
     this.ctx.fillStyle = '#94a3b8';
     this.ctx.beginPath();
     this.ctx.moveTo(0, -6);
-    this.ctx.quadraticCurveTo(-22, -flap * 24 - 15, -48, -flap * 20 - 10 + elbowFlex * 20);
-    this.ctx.lineTo(-68, -flap * 18 - 5);
+    this.ctx.quadraticCurveTo(-22, -flap * 26 - 16, -46, -flap * 22 - 12 + elbowFlex * 22);
+    this.ctx.lineTo(-72, -flap * 20 - 6);
     this.ctx.quadraticCurveTo(-38, -flap * 10 + 4, 0, -2);
     this.ctx.closePath();
     this.ctx.fill();
     this.ctx.restore();
 
-    // Cola blanca
+    // B. Cola en abanico blanco níveo (timón aerodinámico con inclinación)
+    this.ctx.save();
     this.ctx.fillStyle = '#ffffff';
+    this.ctx.strokeStyle = '#e2e8f0';
+    this.ctx.lineWidth = 1.0;
     this.ctx.beginPath();
     this.ctx.moveTo(-18, 2);
-    this.ctx.lineTo(-44, -2);
-    this.ctx.lineTo(-42, 6);
+    this.ctx.lineTo(-46, -2 + rollTilt * 12);
+    this.ctx.lineTo(-44, 7 + rollTilt * 12);
+    this.ctx.lineTo(-18, 5);
     this.ctx.closePath();
     this.ctx.fill();
+    this.ctx.stroke();
+    this.ctx.restore();
 
-    // Cuerpo hidrodinámico blanco
-    this.ctx.fillStyle = '#ffffff';
-    this.ctx.beginPath();
-    this.ctx.moveTo(36, -2);
-    this.ctx.bezierCurveTo(28, -13, 14, -15, 0, -11);
-    this.ctx.bezierCurveTo(-16, -9, -24, 0, -32, 2);
-    this.ctx.bezierCurveTo(-20, 11, -4, 13, 10, 11);
-    this.ctx.bezierCurveTo(24, 9, 32, 4, 36, -2);
-    this.ctx.closePath();
-    this.ctx.fill();
-
-    // Ala delantera con manto gris y primarias negras
+    // C. Cuerpo fusiforme aerodinámico blanco inmaculado
     this.ctx.save();
-    this.ctx.fillStyle = '#cbd5e1';
-    this.ctx.beginPath();
-    this.ctx.moveTo(8, -4);
-    this.ctx.quadraticCurveTo(-14, flap * 24 - 15, -40, flap * 22 - 10);
-    this.ctx.lineTo(-62, flap * 20 - 4);
-    this.ctx.quadraticCurveTo(-32, flap * 10 + 6, 2, 2);
-    this.ctx.closePath();
-    this.ctx.fill();
+    const bodyGrad = this.ctx.createLinearGradient(0, -14, 0, 14);
+    bodyGrad.addColorStop(0, '#f8fafc');
+    bodyGrad.addColorStop(0.5, '#ffffff');
+    bodyGrad.addColorStop(1, '#e2e8f0');
+    this.ctx.fillStyle = bodyGrad;
 
-    // Remeras primarias negras con espejos blancos
-    this.ctx.fillStyle = '#0f172a';
     this.ctx.beginPath();
-    this.ctx.moveTo(-40, flap * 22 - 10);
-    this.ctx.lineTo(-62, flap * 20 - 4);
-    this.ctx.lineTo(-48, flap * 14 + 2);
+    this.ctx.moveTo(38, -2);
+    this.ctx.bezierCurveTo(28, -14, 14, -16, 0, -12);
+    this.ctx.bezierCurveTo(-16, -10, -24, 0, -32, 2);
+    this.ctx.bezierCurveTo(-20, 12, -4, 14, 12, 12);
+    this.ctx.bezierCurveTo(26, 10, 34, 4, 38, -2);
     this.ctx.closePath();
-    this.ctx.fill();
-
-    this.ctx.fillStyle = '#ffffff';
-    this.ctx.beginPath();
-    this.ctx.arc(-55, flap * 20 - 3, 2.2, 0, Math.PI * 2);
     this.ctx.fill();
     this.ctx.restore();
 
-    // Pico amarillo con gonys spot rojo
-    this.ctx.fillStyle = '#eab308';
+    // D. Ala delantera principal con manto gris perla, primarias negras y espejos blancos
+    this.ctx.save();
+    this.ctx.translate(8, -4);
+    this.ctx.rotate(flap * 0.62);
+
+    // Manto grisáceo alar
+    const wingGrad = this.ctx.createLinearGradient(0, 0, -42, flap * 24 + 18);
+    wingGrad.addColorStop(0, '#cbd5e1');
+    wingGrad.addColorStop(0.65, '#94a3b8');
+    wingGrad.addColorStop(1, '#64748b');
+    this.ctx.fillStyle = wingGrad;
+
     this.ctx.beginPath();
-    this.ctx.moveTo(34, -5);
-    this.ctx.lineTo(52, -1);
-    this.ctx.lineTo(48, 3.5);
-    this.ctx.lineTo(34, 1);
+    this.ctx.moveTo(0, 0);
+    this.ctx.quadraticCurveTo(-16, 26, -42, 42);
+    this.ctx.lineTo(-68, 52);
+    this.ctx.quadraticCurveTo(-34, 28, 2, 4);
     this.ctx.closePath();
     this.ctx.fill();
 
-    this.ctx.fillStyle = '#ef4444';
+    // Remeras primarias negras de alto contraste
+    this.ctx.fillStyle = '#0f172a';
     this.ctx.beginPath();
-    this.ctx.arc(44, 1.4, 2.0, 0, Math.PI * 2);
+    this.ctx.moveTo(-42, 42);
+    this.ctx.lineTo(-68, 52);
+    this.ctx.lineTo(-52, 28);
+    this.ctx.closePath();
     this.ctx.fill();
 
-    // Ojo amarillo
-    this.ctx.fillStyle = '#fde047';
+    // Espejos alares blancos en las puntas (White Mirrors de gaviota adulta)
+    this.ctx.fillStyle = '#ffffff';
     this.ctx.beginPath();
-    this.ctx.arc(24, -5, 2.6, 0, Math.PI * 2);
+    this.ctx.arc(-60, 48, 2.4, 0, Math.PI * 2);
     this.ctx.fill();
-    this.ctx.fillStyle = '#000000';
     this.ctx.beginPath();
-    this.ctx.arc(24, -5, 1.4, 0, Math.PI * 2);
+    this.ctx.arc(-52, 38, 1.8, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.restore();
+
+    // E. Pico amarillo cetrino con punto gonys escarlata brillante
+    this.ctx.fillStyle = '#eab308';
+    this.ctx.beginPath();
+    this.ctx.moveTo(36, -5);
+    this.ctx.lineTo(55, -1);
+    this.ctx.lineTo(51, 3.8);
+    this.ctx.lineTo(36, 1.5);
+    this.ctx.closePath();
+    this.ctx.fill();
+
+    // Gonys Spot rojo intenso en mandíbula inferior (señal visual biológica)
+    this.ctx.fillStyle = '#ef4444';
+    this.ctx.beginPath();
+    this.ctx.arc(46, 1.6, 2.2, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // F. Ojo amarillo pálido con pupila negra profunda
+    this.ctx.fillStyle = '#fef08a';
+    this.ctx.beginPath();
+    this.ctx.arc(26, -5, 2.8, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.fillStyle = '#0f172a';
+    this.ctx.beginPath();
+    this.ctx.arc(26.2, -5, 1.4, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.fillStyle = '#ffffff';
+    this.ctx.beginPath();
+    this.ctx.arc(26.8, -5.5, 0.5, 0, Math.PI * 2);
     this.ctx.fill();
 
     this.ctx.restore();
   }
 
-  // 4. TORTUGA CAREY (Eretmochelys imbricata) - PERFIL LATERAL NATATORIO
+  // 4. TORTUGA CAREY (Eretmochelys imbricata) — VUELO SUBACUÁTICO EN FIGURA DE 8 Y ESCUDOS DE CAREY
   renderTurtle(t) {
     this.renderMarineAnimalUnified(t, () => {
       const facing = t.facing || (t.vx < 0 ? -1 : 1);
@@ -3723,196 +4760,342 @@ class WhaleCanvasEngine extends BaseGameModule {
   }
 
   renderTurtleBody(t) {
-    const flap = Math.sin(t.flipperPhase || 0);
+    const fPhase = t.flipperPhase || 0;
+    // Cinemática de vuelo subacuático: batido dorsoventral con torsión pronación/supinación
+    const flap = Math.sin(fPhase);
+    const twistAngle = Math.cos(fPhase) * 0.28; // Torsión alar para empuje continuo
+    const causticsTime = (this.gameTime || 0) * 3.0;
 
-    // Aleta trasera (timón de dirección)
+    // A. Aletas traseras (timón estabilizador de profundidad y rumbo)
     this.ctx.save();
-    this.ctx.translate(-36, 4);
-    this.ctx.rotate(-flap * 0.16);
-    this.ctx.translate(36, -4);
-    this.ctx.fillStyle = '#b45309';
+    this.ctx.fillStyle = '#92400e';
+    this.ctx.strokeStyle = '#451a03';
+    this.ctx.lineWidth = 1.2;
+
+    // Aleta trasera lejana
     this.ctx.beginPath();
-    this.ctx.moveTo(-36, 4);
-    this.ctx.quadraticCurveTo(-52, 8, -60, 15);
-    this.ctx.quadraticCurveTo(-45, 18, -30, 10);
+    this.ctx.moveTo(-34, 2);
+    this.ctx.quadraticCurveTo(-50, 6 + flap * 3, -58, 14 + flap * 4);
+    this.ctx.quadraticCurveTo(-44, 18, -28, 10);
     this.ctx.closePath();
     this.ctx.fill();
+    this.ctx.stroke();
     this.ctx.restore();
 
-    // Plastrón ventral (vientre amarillento)
-    this.ctx.fillStyle = '#fef08a';
+    // B. Plastrón ventral (vientre córneo amarillo marfil con rebote oceánico)
+    this.ctx.save();
+    const plastronGrad = this.ctx.createLinearGradient(0, 0, 0, 14);
+    plastronGrad.addColorStop(0, '#fef08a');
+    plastronGrad.addColorStop(0.65, '#fde047');
+    plastronGrad.addColorStop(1, '#ca8a04');
+    this.ctx.fillStyle = plastronGrad;
+    this.ctx.strokeStyle = '#854d0e';
+    this.ctx.lineWidth = 1.2;
+
     this.ctx.beginPath();
     this.ctx.moveTo(-32, 6);
-    this.ctx.quadraticCurveTo(0, 13, 26, 6);
+    this.ctx.quadraticCurveTo(0, 14, 26, 6);
     this.ctx.lineTo(22, 0);
     this.ctx.lineTo(-28, 0);
     this.ctx.closePath();
     this.ctx.fill();
+    this.ctx.stroke();
+    this.ctx.restore();
 
-    // Caparazón abombado en perfil (carey miel y caoba con escudos solapados)
-    const shellGrad = this.ctx.createLinearGradient(0, -26, 0, 8);
-    shellGrad.addColorStop(0, '#f59e0b');
-    shellGrad.addColorStop(0.35, '#b45309');
-    shellGrad.addColorStop(0.75, '#78350f');
-    shellGrad.addColorStop(1, '#451a03');
+    // C. Caparazón abombado estilizado (carey miel, ámbar y caoba con escudos imbricados)
+    this.ctx.save();
+    const shellGrad = this.ctx.createLinearGradient(0, -28, 0, 8);
+    shellGrad.addColorStop(0, '#fbbf24');       // Ámbar dorado superior
+    shellGrad.addColorStop(0.35, '#d97706');     // Miel tostada
+    shellGrad.addColorStop(0.70, '#92400e');     // Caoba carey
+    shellGrad.addColorStop(1, '#451a03');        // Borde marginal oscuro
     this.ctx.fillStyle = shellGrad;
+    this.ctx.strokeStyle = '#451a03';
+    this.ctx.lineWidth = 1.8;
 
     this.ctx.beginPath();
-    this.ctx.moveTo(32, 4);
-    this.ctx.bezierCurveTo(26, -20, 2, -26, -8, -24);
-    this.ctx.bezierCurveTo(-24, -20, -36, -9, -40, 4);
-    this.ctx.quadraticCurveTo(-4, 6, 32, 4);
+    this.ctx.moveTo(34, 4);
+    this.ctx.bezierCurveTo(28, -22, 4, -28, -8, -26);
+    this.ctx.bezierCurveTo(-26, -22, -38, -10, -42, 4);
+    this.ctx.quadraticCurveTo(-4, 6, 34, 4);
     this.ctx.closePath();
     this.ctx.fill();
-
-    // Líneas de escudos del caparazón imbricado
-    this.ctx.strokeStyle = '#fef08a';
-    this.ctx.lineWidth = 1.6;
-    this.ctx.beginPath();
-    this.ctx.moveTo(-26, 0);
-    this.ctx.quadraticCurveTo(-16, -16, -8, -22);
-    this.ctx.moveTo(-8, 2);
-    this.ctx.quadraticCurveTo(2, -16, 8, -22);
-    this.ctx.moveTo(10, 2);
-    this.ctx.quadraticCurveTo(16, -12, 22, -16);
     this.ctx.stroke();
 
-    // Cuello y Cabeza con pico de halcón
+    // Red de cáusticas marinas proyectadas sobre el caparazón
+    this.ctx.strokeStyle = 'rgba(254, 240, 138, 0.45)';
+    this.ctx.lineWidth = 1.6;
+    for (let c = -28; c <= 20; c += 14) {
+      const cy = -8 + Math.sin(causticsTime + c * 0.2) * 5;
+      this.ctx.beginPath();
+      this.ctx.moveTo(c, 2);
+      this.ctx.quadraticCurveTo(c + 6, cy, c + 12, -20);
+      this.ctx.stroke();
+    }
+
+    // Líneas de escudos imbricados (solapados con bisel dorado)
+    this.ctx.strokeStyle = '#fef08a';
+    this.ctx.lineWidth = 1.4;
+    [-24, -8, 8].forEach(sx => {
+      this.ctx.beginPath();
+      this.ctx.moveTo(sx, 1);
+      this.ctx.quadraticCurveTo(sx + 8, -14, sx + 14, -22);
+      this.ctx.stroke();
+    });
+    this.ctx.restore();
+
+    // D. Cuello y Cabeza con pico córneo de halcón (Hawkbill) y placas cefálicas
+    this.ctx.save();
     this.ctx.fillStyle = '#b45309';
+    this.ctx.strokeStyle = '#451a03';
+    this.ctx.lineWidth = 1.2;
+
     this.ctx.beginPath();
     this.ctx.moveTo(26, -4);
-    this.ctx.quadraticCurveTo(38, -9, 46, -7);
-    this.ctx.bezierCurveTo(56, -5, 60, -1, 58, 3);
-    this.ctx.bezierCurveTo(54, 7, 42, 5, 28, 3);
+    this.ctx.quadraticCurveTo(40, -10, 48, -8);
+    this.ctx.bezierCurveTo(58, -6, 62, -1, 60, 3);
+    this.ctx.bezierCurveTo(56, 8, 44, 6, 28, 4);
     this.ctx.closePath();
     this.ctx.fill();
+    this.ctx.stroke();
 
-    // Pico córneo amarillento
+    // Placas escamadas cefálicas amarillas
     this.ctx.fillStyle = '#fde047';
     this.ctx.beginPath();
-    this.ctx.moveTo(52, -3);
-    this.ctx.lineTo(61, 0);
-    this.ctx.lineTo(54, 4);
+    this.ctx.arc(38, -5, 2.2, 0, Math.PI * 2);
+    this.ctx.arc(43, -2, 1.8, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // Pico córneo ganchudo de rapaz marina
+    this.ctx.fillStyle = '#fef08a';
+    this.ctx.beginPath();
+    this.ctx.moveTo(54, -4);
+    this.ctx.lineTo(64, -1);
+    this.ctx.lineTo(56, 5);
     this.ctx.closePath();
     this.ctx.fill();
 
-    // Ojo vivaz
-    this.ctx.fillStyle = '#fef08a';
+    // Ojo vivaz con iris miel
+    this.ctx.fillStyle = '#fde047';
     this.ctx.beginPath();
-    this.ctx.arc(46, -3.5, 2.6, 0, Math.PI * 2);
+    this.ctx.arc(48, -4, 2.8, 0, Math.PI * 2);
     this.ctx.fill();
     this.ctx.fillStyle = '#0f172a';
     this.ctx.beginPath();
-    this.ctx.arc(46.5, -3.5, 1.5, 0, Math.PI * 2);
-    this.ctx.fill();
-
-    // Aleta delantera natatoria principal (paleta arqueada con batido rítmico)
-    this.ctx.save();
-    this.ctx.translate(16, 2);
-    this.ctx.rotate(0.30 + flap * 0.40);
-    const flipperGrad = this.ctx.createLinearGradient(0, 0, 42, 24);
-    flipperGrad.addColorStop(0, '#92400e');
-    flipperGrad.addColorStop(0.5, '#d97706');
-    flipperGrad.addColorStop(1, '#f59e0b');
-    this.ctx.fillStyle = flipperGrad;
-
-    this.ctx.beginPath();
-    this.ctx.moveTo(0, -3);
-    this.ctx.bezierCurveTo(16, -4, 38, 7, 54, 24);
-    this.ctx.bezierCurveTo(44, 30, 26, 24, 10, 15);
-    this.ctx.bezierCurveTo(4, 9, 0, 4, 0, -3);
-    this.ctx.closePath();
-    this.ctx.fill();
-
-    // Manchas escamadas
-    this.ctx.fillStyle = '#451a03';
-    this.ctx.beginPath();
-    this.ctx.arc(18, 9, 2.0, 0, Math.PI * 2);
-    this.ctx.arc(30, 16, 2.2, 0, Math.PI * 2);
-    this.ctx.fill();
-    this.ctx.restore();
-  }
-
-  // 5. DELFÍN MANCHADO (Stenella attenuata)
-  renderDolphin(d) {
-    this.renderMarineAnimalUnified(d, () => {
-      this.ctx.rotate(d.angle);
-      this.ctx.scale(d.scale * (d.facing || 1), d.scale);
-      this.renderDolphinBody(d);
-    });
-  }
-
-  renderDolphinBody(d) {
-    const swimPhase = clamp01(d.progress || 0) * Math.PI * 4;
-    const tailBeat = Math.sin(swimPhase) * 0.16;
-    const flipperSweep = Math.sin(swimPhase + 0.9) * 0.10;
-
-    // Cuerpo torpedo countershaded
-    const capeGrad = this.ctx.createLinearGradient(0, -28, 0, 24);
-    capeGrad.addColorStop(0, '#1e293b');
-    capeGrad.addColorStop(0.45, '#475569');
-    capeGrad.addColorStop(0.85, '#94a3b8');
-    capeGrad.addColorStop(1, '#f8fafc');
-
-    this.ctx.fillStyle = capeGrad;
-    this.ctx.beginPath();
-    this.ctx.moveTo(80, 2);
-    this.ctx.bezierCurveTo(65, -4, 55, -16, 38, -18);
-    this.ctx.bezierCurveTo(14, -20, -16, -18, -45, -7);
-    this.ctx.bezierCurveTo(-65, -1, -80, 2, -92, 4);
-    this.ctx.lineTo(-92, 10);
-    this.ctx.bezierCurveTo(-68, 13, -44, 18, -10, 20);
-    this.ctx.bezierCurveTo(20, 22, 48, 18, 64, 9);
-    this.ctx.lineTo(80, 2);
-    this.ctx.closePath();
-    this.ctx.fill();
-
-    // Aleta dorsal falciforme
-    this.ctx.fillStyle = '#1e293b';
-    this.ctx.beginPath();
-    this.ctx.moveTo(-6, -19);
-    this.ctx.bezierCurveTo(-3, -42, 11, -44, 18, -42);
-    this.ctx.quadraticCurveTo(8, -32, 14, -18);
-    this.ctx.closePath();
-    this.ctx.fill();
-
-    // Aleta pectoral articulada desde el hombro.
-    this.ctx.save();
-    this.ctx.translate(22, 9);
-    this.ctx.rotate(flipperSweep);
-    this.ctx.translate(-22, -9);
-    this.ctx.fillStyle = '#334155';
-    this.ctx.beginPath();
-    this.ctx.moveTo(22, 9);
-    this.ctx.bezierCurveTo(14, 28, 4, 42, -6, 46);
-    this.ctx.bezierCurveTo(0, 34, 8, 22, 14, 11);
-    this.ctx.closePath();
-    this.ctx.fill();
-    this.ctx.restore();
-
-    // Aleta caudal bilobulada
-    this.ctx.save();
-    this.ctx.translate(-92, 7);
-    this.ctx.rotate(tailBeat);
-    this.ctx.fillStyle = '#1e293b';
-    this.ctx.beginPath();
-    this.ctx.moveTo(0, 0);
-    this.ctx.bezierCurveTo(-8, -14, -20, -22, -28, -25);
-    this.ctx.bezierCurveTo(-24, -14, -16, -5, -10, 0);
-    this.ctx.bezierCurveTo(-16, 5, -24, 14, -28, 25);
-    this.ctx.bezierCurveTo(-20, 22, -8, 14, 0, 0);
-    this.ctx.closePath();
-    this.ctx.fill();
-    this.ctx.restore();
-
-    // Ojo y línea de comisura bucal
-    this.ctx.fillStyle = '#000000';
-    this.ctx.beginPath();
-    this.ctx.arc(46, -2, 2.8, 0, Math.PI * 2);
+    this.ctx.arc(48.5, -4, 1.5, 0, Math.PI * 2);
     this.ctx.fill();
     this.ctx.fillStyle = '#ffffff';
     this.ctx.beginPath();
-    this.ctx.arc(47, -3, 1.0, 0, Math.PI * 2);
+    this.ctx.arc(49.2, -4.6, 0.6, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.restore();
+
+    // E. Aleta natatoria delantera principal (Hidroala en figura de 8 con torsión propulsiva)
+    this.ctx.save();
+    this.ctx.translate(16, 2);
+    this.ctx.rotate(0.28 + flap * 0.44 + twistAngle * 0.35);
+
+    const flipperGrad = this.ctx.createLinearGradient(0, 0, 48, 28);
+    flipperGrad.addColorStop(0, '#92400e');
+    flipperGrad.addColorStop(0.45, '#d97706');
+    flipperGrad.addColorStop(0.85, '#f59e0b');
+    flipperGrad.addColorStop(1, '#fef08a');
+    this.ctx.fillStyle = flipperGrad;
+    this.ctx.strokeStyle = '#451a03';
+    this.ctx.lineWidth = 1.6;
+
+    this.ctx.beginPath();
+    this.ctx.moveTo(0, -4);
+    // Borde de ataque con doble curvatura aerodinámica
+    this.ctx.bezierCurveTo(18, -6, 42, 6, 60, 26);
+    // Borde de fuga festoneado
+    this.ctx.bezierCurveTo(48, 32, 28, 26, 10, 16);
+    this.ctx.bezierCurveTo(4, 10, 0, 4, 0, -4);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Escamas oscuras y reflejos en la aleta
+    this.ctx.fillStyle = '#451a03';
+    this.ctx.beginPath();
+    this.ctx.arc(20, 8, 2.2, 0, Math.PI * 2);
+    this.ctx.arc(34, 15, 2.5, 0, Math.PI * 2);
+    this.ctx.arc(46, 22, 1.8, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.restore();
+
+    // F. Estela hidrodinámica de vórtices y burbujas liberadas en el agua
+    this.ctx.fillStyle = 'rgba(224, 242, 254, 0.70)';
+    const bubbleTime = fPhase * 2.5;
+    for (let b = 1; b <= 5; b++) {
+      const bx = -48 - b * 10 + Math.sin(bubbleTime + b) * 4;
+      const by = 8 + Math.cos(bubbleTime + b * 1.4) * 6;
+      this.ctx.beginPath();
+      this.ctx.arc(bx, by, 1.3 + (b % 3) * 0.9, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
+  }
+
+  // 5. DELFÍN MANCHADO (Stenella attenuata) — CINEMÁTICA DE MANADA, FLEXIÓN CAUDAL Y ESTELA KELVIN
+  renderDolphin(d) {
+    this.renderMarineAnimalUnified(d, () => {
+      // 1. Delfín acompañante en profundidad (Manada en sincronía boids con retraso de fase)
+      this.ctx.save();
+      const podLag = Math.sin((d.progress || 0) * Math.PI) * 0.16;
+      this.ctx.translate(-46, 20 - podLag * 18);
+      this.ctx.rotate(d.angle * 0.90 + 0.04);
+      this.ctx.scale(d.scale * 0.76 * (d.facing || 1), d.scale * 0.76);
+      this.ctx.globalAlpha = 0.82;
+      this.renderDolphinBody(d, true);
+      this.ctx.restore();
+
+      // 2. Delfín líder acrobático en primer plano con inclinación de banqueo
+      this.ctx.save();
+      this.ctx.rotate(d.angle);
+      this.ctx.scale(d.scale * (d.facing || 1), d.scale);
+      this.renderDolphinBody(d, false);
+      this.ctx.restore();
+    });
+  }
+
+  renderDolphinBody(d, isCompanion = false) {
+    // Flexión biomecánica no lineal del pedúnculo caudal durante el salto acrobático
+    const p = d.progress || 0.5;
+    const caudalFlex = Math.sin(p * Math.PI * 4.2) * 0.24;
+    const isExhaling = p > 0.35 && p < 0.65;
+
+    // A. Cuerpo torpedo countershaded de tres tonos (Capa dorsal oscura, parche torácico grisáceo y vientre nacarado)
+    const capeGrad = this.ctx.createLinearGradient(0, -28, 0, 24);
+    capeGrad.addColorStop(0, isCompanion ? '#1e293b' : '#0f172a');     // Capa dorsal cetácea profunda
+    capeGrad.addColorStop(0.38, isCompanion ? '#475569' : '#334155');   // Pizarra intermedio
+    capeGrad.addColorStop(0.72, isCompanion ? '#94a3b8' : '#64748b');   // Flancos grisáceos
+    capeGrad.addColorStop(0.92, isCompanion ? '#cbd5e1' : '#f1f5f9');   // Vientre perla
+    capeGrad.addColorStop(1, '#ffffff');
+
+    this.ctx.fillStyle = capeGrad;
+    this.ctx.strokeStyle = isCompanion ? '#1e293b' : '#0f172a';
+    this.ctx.lineWidth = 1.6;
+
+    this.ctx.beginPath();
+    this.ctx.moveTo(82, 1);
+    // Rostro y melón redondeado
+    this.ctx.bezierCurveTo(72, -3, 62, -15, 42, -17);
+    // Lomo aerodinámico
+    this.ctx.bezierCurveTo(18, -19, -16, -17, -46, -7);
+    // Pedúnculo caudal articulado
+    this.ctx.bezierCurveTo(-66, -1, -80, 2, -94, 4 + caudalFlex * 19);
+    this.ctx.lineTo(-94, 10 + caudalFlex * 19);
+    // Quilla ventral
+    this.ctx.bezierCurveTo(-70, 13, -44, 18, -10, 20);
+    this.ctx.bezierCurveTo(20, 22, 48, 18, 66, 9);
+    this.ctx.lineTo(82, 1);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+
+    // Moteado sutil en el flanco (característico de Stenella attenuata)
+    if (!isCompanion) {
+      this.ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      for (let s = -28; s <= 32; s += 12) {
+        this.ctx.beginPath();
+        this.ctx.arc(s, 2 + (s % 5) * 1.5, 1.2, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+    }
+
+    // B. Aleta dorsal falciforme con curvatura ganchuda hidrodinámica
+    this.ctx.save();
+    this.ctx.fillStyle = isCompanion ? '#334155' : '#1e293b';
+    this.ctx.strokeStyle = '#0f172a';
+    this.ctx.lineWidth = 1.2;
+
+    this.ctx.beginPath();
+    this.ctx.moveTo(-6, -18);
+    this.ctx.bezierCurveTo(-3, -42, 12, -45, 20, -42);
+    this.ctx.quadraticCurveTo(8, -32, 14, -17);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+    this.ctx.restore();
+
+    // C. Aleta pectoral con ángulo de ataque cambered
+    this.ctx.save();
+    this.ctx.fillStyle = isCompanion ? '#475569' : '#334155';
+    this.ctx.strokeStyle = '#0f172a';
+    this.ctx.lineWidth = 1.2;
+
+    this.ctx.beginPath();
+    this.ctx.moveTo(22, 9);
+    this.ctx.bezierCurveTo(14, 28, 4, 44, -7, 48);
+    this.ctx.bezierCurveTo(-1, 36, 8, 22, 14, 11);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+    this.ctx.restore();
+
+    // D. Aleta caudal bilobulada con empuje elástico y muesca central
+    this.ctx.save();
+    this.ctx.translate(-94, 7 + caudalFlex * 19);
+    this.ctx.rotate(caudalFlex * 1.45);
+
+    const flukeGrad = this.ctx.createLinearGradient(0, 0, -28, 0);
+    flukeGrad.addColorStop(0, isCompanion ? '#334155' : '#1e293b');
+    flukeGrad.addColorStop(1, isCompanion ? '#475569' : '#0f172a');
+    this.ctx.fillStyle = flukeGrad;
+    this.ctx.strokeStyle = '#0f172a';
+    this.ctx.lineWidth = 1.3;
+
+    this.ctx.beginPath();
+    this.ctx.moveTo(0, 0);
+    // Lóbulo superior
+    this.ctx.bezierCurveTo(-8, -14, -22, -23, -30, -26);
+    this.ctx.bezierCurveTo(-26, -14, -18, -5, -11, 0);
+    // Muesca central en V
+    // Lóbulo inferior
+    this.ctx.bezierCurveTo(-18, 5, -26, 14, -30, 26);
+    this.ctx.bezierCurveTo(-22, 23, -8, 14, 0, 0);
+    this.ctx.closePath();
+    this.ctx.fill();
+    this.ctx.stroke();
+    this.ctx.restore();
+
+    // E. Ojo inteligente, melón y línea de comisura bucal
+    this.ctx.fillStyle = '#0f172a';
+    this.ctx.beginPath();
+    this.ctx.arc(48, -2, 2.9, 0, Math.PI * 2);
+    this.ctx.fill();
+    this.ctx.fillStyle = '#ffffff';
+    this.ctx.beginPath();
+    this.ctx.arc(49, -2.8, 1.1, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    // Línea de sonrisa de delfín
+    this.ctx.strokeStyle = '#334155';
+    this.ctx.lineWidth = 1.1;
+    this.ctx.beginPath();
+    this.ctx.moveTo(80, 2);
+    this.ctx.quadraticCurveTo(62, 3, 52, 2);
+    this.ctx.stroke();
+
+    // F. Micro-vapor del espiráculo al romper la superficie
+    if (isExhaling && !isCompanion) {
+      this.ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      this.ctx.beginPath();
+      this.ctx.ellipse(36, -20, 5, 2.5, -0.2, 0, Math.PI * 2);
+      this.ctx.fill();
+    }
+
+    // G. Estela de agua y gotas de espuma al saltar (Estela Kelvin aerodinámica)
+    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    this.ctx.beginPath();
+    this.ctx.ellipse(-88, 8 + caudalFlex * 15, 15, 5.5, 0.1, 0, Math.PI * 2);
+    this.ctx.fill();
+
+    this.ctx.fillStyle = 'rgba(224, 242, 254, 0.90)';
+    this.ctx.beginPath();
+    this.ctx.arc(-98, 4 + caudalFlex * 15, 2.6, 0, Math.PI * 2);
+    this.ctx.arc(-94, 15 + caudalFlex * 15, 2.2, 0, Math.PI * 2);
+    this.ctx.arc(-82, 17 + caudalFlex * 15, 3.0, 0, Math.PI * 2);
     this.ctx.fill();
   }
 
@@ -3925,25 +5108,24 @@ class WhaleCanvasEngine extends BaseGameModule {
 
     this.ctx.save();
 
-    // 8 capas suaves de oleaje: conservan la geometría y el movimiento,
-    // pero dejan respirar la silueta de los actores en la zona de juego.
+    // 8 Capas Progresivas de Oleaje con Gradientes de Profundidad Oceánica
     const waveLayers = [
       // 1. Swell del Horizonte Lejano (Z ~ 0.42)
-      { yRatio: 0.418, amp: 2.0, freq: 0.007, phase: t * 0.9, color: 'rgba(186, 230, 253, 0.12)', lw: 0.7, fill: 'rgba(14, 165, 233, 0.04)', bandH: 12, segment: 132, gap: 74 },
+      { yRatio: 0.418, amp: 2.0, freq: 0.007, phase: t * 0.9, color: 'rgba(186, 230, 253, 0.35)', lw: 1.0, fill: 'rgba(14, 165, 233, 0.06)', bandH: 12 },
       // 2. Swell de Fondo Marino (Z ~ 0.45)
-      { yRatio: 0.442, amp: 2.8, freq: 0.009, phase: t * 1.2 + 1.2, color: 'rgba(125, 211, 252, 0.14)', lw: 0.8, fill: 'rgba(2, 132, 199, 0.05)', bandH: 14, segment: 146, gap: 70 },
+      { yRatio: 0.442, amp: 2.8, freq: 0.009, phase: t * 1.2 + 1.2, color: 'rgba(125, 211, 252, 0.40)', lw: 1.2, fill: 'rgba(2, 132, 199, 0.08)', bandH: 14 },
       // 3. Ondulación Media Lejana (Z ~ 0.48)
-      { yRatio: 0.470, amp: 3.8, freq: 0.011, phase: t * 1.5 + 2.5, color: 'rgba(56, 189, 248, 0.16)', lw: 0.9, fill: 'rgba(2, 132, 199, 0.06)', bandH: 18, segment: 160, gap: 66 },
+      { yRatio: 0.470, amp: 3.8, freq: 0.011, phase: t * 1.5 + 2.5, color: 'rgba(56, 189, 248, 0.45)', lw: 1.4, fill: 'rgba(2, 132, 199, 0.10)', bandH: 18 },
       // 4. Rompiente Media Principal (Z ~ 0.52)
-      { yRatio: 0.500, amp: 5.0, freq: 0.013, phase: t * 1.9 + 3.8, color: 'rgba(217, 242, 238, 0.18)', lw: 1.0, fill: 'rgba(3, 105, 161, 0.07)', bandH: 22, segment: 174, gap: 62 },
+      { yRatio: 0.500, amp: 5.0, freq: 0.013, phase: t * 1.9 + 3.8, color: 'rgba(255, 255, 255, 0.55)', lw: 1.6, fill: 'rgba(3, 105, 161, 0.12)', bandH: 22 },
       // 5. Swell Intermedio (Z ~ 0.56)
-      { yRatio: 0.534, amp: 6.2, freq: 0.015, phase: t * 2.3 + 4.9, color: 'rgba(217, 242, 238, 0.20)', lw: 1.1, fill: 'rgba(7, 89, 133, 0.08)', bandH: 26, segment: 188, gap: 58 },
+      { yRatio: 0.534, amp: 6.2, freq: 0.015, phase: t * 2.3 + 4.9, color: 'rgba(224, 242, 254, 0.60)', lw: 1.8, fill: 'rgba(7, 89, 133, 0.14)', bandH: 26 },
       // 6. Ola Cercana (Z ~ 0.60)
-      { yRatio: 0.568, amp: 7.5, freq: 0.017, phase: t * 2.7 + 6.1, color: 'rgba(217, 242, 238, 0.23)', lw: 1.2, fill: 'rgba(12, 74, 110, 0.09)', bandH: 30, segment: 202, gap: 54 },
+      { yRatio: 0.568, amp: 7.5, freq: 0.017, phase: t * 2.7 + 6.1, color: 'rgba(255, 255, 255, 0.65)', lw: 2.0, fill: 'rgba(12, 74, 110, 0.16)', bandH: 30 },
       // 7. Oleaje Frontal (Z ~ 0.65)
-      { yRatio: 0.605, amp: 8.5, freq: 0.019, phase: t * 3.1 + 7.4, color: 'rgba(217, 242, 238, 0.25)', lw: 1.3, fill: 'rgba(12, 74, 110, 0.10)', bandH: 34, segment: 216, gap: 50 },
+      { yRatio: 0.605, amp: 8.5, freq: 0.019, phase: t * 3.1 + 7.4, color: 'rgba(240, 249, 255, 0.70)', lw: 2.2, fill: 'rgba(12, 74, 110, 0.18)', bandH: 34 },
       // 8. Rompiente Espumosa de Primer Plano (Z ~ 0.70)
-      { yRatio: 0.645, amp: 9.5, freq: 0.022, phase: t * 3.6 + 8.6, color: 'rgba(217, 242, 238, 0.28)', lw: 1.4, fill: 'rgba(8, 47, 73, 0.11)', bandH: 38, segment: 230, gap: 46 }
+      { yRatio: 0.645, amp: 9.5, freq: 0.022, phase: t * 3.6 + 8.6, color: 'rgba(255, 255, 255, 0.75)', lw: 2.4, fill: 'rgba(8, 47, 73, 0.20)', bandH: 38 }
     ];
 
     waveLayers.forEach(w => {
@@ -3958,19 +5140,12 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.ctx.fillRect(0, baseY - w.amp, this.width, w.bandH + w.amp * 2);
 
       // 2. Cresta espumosa con armónicos ondulantes
-      const crestGradient = this.ctx.createLinearGradient(0, 0, this.width, 0);
-      crestGradient.addColorStop(0, 'rgba(217, 242, 238, 0)');
-      crestGradient.addColorStop(0.08, w.color);
-      crestGradient.addColorStop(0.92, w.color);
-      crestGradient.addColorStop(1, 'rgba(217, 242, 238, 0)');
-      this.ctx.strokeStyle = crestGradient;
+      this.ctx.strokeStyle = w.color;
       this.ctx.lineWidth = w.lw;
       this.ctx.beginPath();
       for (let x = 0; x <= this.width; x += 14) {
         const y = baseY + Math.sin(x * w.freq + w.phase) * w.amp + Math.cos(x * (w.freq * 0.5) + w.phase * 0.7) * (w.amp * 0.35);
-        const cycle = w.segment + w.gap;
-        const inGap = ((x + w.phase * 18) % cycle) >= w.segment;
-        if (x === 0 || inGap) this.ctx.moveTo(x, y);
+        if (x === 0) this.ctx.moveTo(x, y);
         else this.ctx.lineTo(x, y);
       }
       this.ctx.stroke();
@@ -4000,15 +5175,165 @@ class WhaleCanvasEngine extends BaseGameModule {
       if (f.alpha !== undefined) this.ctx.globalAlpha = Math.max(0, Math.min(1, f.alpha));
       this.ctx.scale(f.scale, f.scale);
 
-      this.ctx.fillStyle = '#93c5fd';
-      this.ctx.beginPath();
-      this.ctx.ellipse(0, 0, 16, 5, 0, 0, Math.PI * 2);
-      this.ctx.fill();
+      // Inclinación aerodinámica y banqueo angular según la fase de vuelo y efecto suelo
+      const p = f.progress || 0;
+      const glidePitch = (p - 0.5) * 0.48;
+      const bankAngle = Math.sin(p * Math.PI) * 0.08;
+      this.ctx.rotate(glidePitch + bankAngle);
 
-      const wingFlutter = Math.sin(f.finPhase) * 6;
-      this.ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      const distToWater = Math.abs(f.y - f.waterY);
+      const isTaxiing = distToWater < 16 * f.scale;
+
+      // 1. Estela hidrodinámica de taxi acuático en la superficie (Batido caudal a 60 Hz)
+      if (isTaxiing) {
+        const taxiPhase = (this.gameTime || 0) * 60;
+        const taxiSway = Math.sin(taxiPhase) * 4.0;
+
+        this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        this.ctx.lineWidth = 1.4;
+        this.ctx.beginPath();
+        this.ctx.ellipse(-16 + taxiSway * 0.5, 6, 12, 2.8, 0, 0, Math.PI * 2);
+        this.ctx.stroke();
+
+        this.ctx.fillStyle = 'rgba(224, 242, 254, 0.90)';
+        this.ctx.beginPath();
+        this.ctx.arc(-22 + taxiSway, 5, 1.8, 0, Math.PI * 2);
+        this.ctx.arc(-18 - taxiSway, 7, 1.4, 0, Math.PI * 2);
+        this.ctx.arc(-14 + taxiSway * 0.8, 6, 1.6, 0, Math.PI * 2);
+        this.ctx.fill();
+      }
+
+      // 2. Ala pectoral lejana (en perspectiva tridimensional con flutter elástico)
+      const wingFlutter = Math.sin(f.finPhase) * 2.8;
+      this.ctx.save();
+      this.ctx.translate(-2, -4);
+      this.ctx.rotate(-0.38 + wingFlutter * 0.06);
+
+      const farWingGrad = this.ctx.createLinearGradient(0, 0, 22, -32);
+      farWingGrad.addColorStop(0, 'rgba(37, 99, 235, 0.70)');
+      farWingGrad.addColorStop(0.35, 'rgba(56, 189, 248, 0.65)');
+      farWingGrad.addColorStop(0.75, 'rgba(192, 132, 252, 0.55)');
+      farWingGrad.addColorStop(1, 'rgba(255, 255, 255, 0.90)');
+      this.ctx.fillStyle = farWingGrad;
+
       this.ctx.beginPath();
-      this.ctx.ellipse(-2, -6 + wingFlutter, 10, 4, -Math.PI * 0.25, 0, Math.PI * 2);
+      this.ctx.moveTo(0, 0);
+      this.ctx.quadraticCurveTo(12, -22, 26, -32);
+      this.ctx.quadraticCurveTo(10, -26, -8, -10);
+      this.ctx.closePath();
+      this.ctx.fill();
+      this.ctx.restore();
+
+      // 3. Aletas pélvicas secundarias ventrales (estabilizadores tipo cuatro alas - Cheilopogon)
+      this.ctx.save();
+      this.ctx.translate(-8, 3);
+      this.ctx.rotate(0.18 + wingFlutter * 0.04);
+      this.ctx.fillStyle = 'rgba(56, 189, 248, 0.75)';
+      this.ctx.beginPath();
+      this.ctx.moveTo(0, 0);
+      this.ctx.lineTo(8, 8);
+      this.ctx.lineTo(4, 9);
+      this.ctx.lineTo(-4, 2);
+      this.ctx.closePath();
+      this.ctx.fill();
+      this.ctx.restore();
+
+      // 4. Cola bifurcada hipocerca (Lóbulo inferior hipertrofiado para propulsión en superficie)
+      const tailBeat = isTaxiing ? Math.sin((this.gameTime || 0) * 55) * 3.5 : 0;
+      this.ctx.save();
+      this.ctx.translate(-14, 0);
+      this.ctx.rotate(tailBeat * 0.08);
+
+      this.ctx.fillStyle = '#1e3a8a';
+      this.ctx.strokeStyle = '#0f172a';
+      this.ctx.lineWidth = 1.0;
+      this.ctx.beginPath();
+      this.ctx.moveTo(0, 0);
+      this.ctx.lineTo(-10, -7);
+      this.ctx.lineTo(-7, 0);
+      this.ctx.lineTo(-15, 11); // Lóbulo inferior hipocerco alargado
+      this.ctx.lineTo(-6, 3);
+      this.ctx.closePath();
+      this.ctx.fill();
+      this.ctx.stroke();
+      this.ctx.restore();
+
+      // 5. Cuerpo fusiforme torpedo countershaded (Azul cobalto dorsal y plata ventral especular)
+      const bodyGrad = this.ctx.createLinearGradient(0, -7, 0, 6);
+      bodyGrad.addColorStop(0, '#172554');       // Azul abisal superior
+      bodyGrad.addColorStop(0.35, '#2563eb');     // Azul zafiro
+      bodyGrad.addColorStop(0.70, '#93c5fd');     // Reflejo celeste
+      bodyGrad.addColorStop(0.90, '#ffffff');     // Vientre plateado nacarado
+      bodyGrad.addColorStop(1, '#e2e8f0');
+      this.ctx.fillStyle = bodyGrad;
+      this.ctx.strokeStyle = '#0f172a';
+      this.ctx.lineWidth = 1.1;
+
+      this.ctx.beginPath();
+      this.ctx.moveTo(20, 0);
+      this.ctx.bezierCurveTo(14, -6, -4, -7, -16, -2);
+      this.ctx.lineTo(-16, 2);
+      this.ctx.bezierCurveTo(-4, 6, 14, 5, 20, 0);
+      this.ctx.closePath();
+      this.ctx.fill();
+      this.ctx.stroke();
+
+      // Línea lateral iridiscente turquesa (Iridophores de alta refracción)
+      this.ctx.strokeStyle = 'rgba(56, 189, 248, 0.95)';
+      this.ctx.lineWidth = 1.0;
+      this.ctx.beginPath();
+      this.ctx.moveTo(16, 0);
+      this.ctx.quadraticCurveTo(0, 0.6, -14, 0);
+      this.ctx.stroke();
+
+      // 6. Ala pectoral delantera principal (Planeador delta translúcido iridiscente con radios)
+      this.ctx.save();
+      this.ctx.translate(2, 0);
+      this.ctx.rotate(0.22 + wingFlutter * 0.08);
+
+      const wingGrad = this.ctx.createLinearGradient(0, 0, 32, 42);
+      wingGrad.addColorStop(0, 'rgba(29, 78, 216, 0.90)');      // Raíz azul real
+      wingGrad.addColorStop(0.25, 'rgba(56, 189, 248, 0.85)');   // Turquesa eléctrico
+      wingGrad.addColorStop(0.55, 'rgba(192, 132, 252, 0.75)');  // Refracción violeta iridiscente
+      wingGrad.addColorStop(0.85, 'rgba(224, 242, 254, 0.80)');  // Nácar
+      wingGrad.addColorStop(1, 'rgba(255, 255, 255, 0.98)');     // Borde cristalino
+      this.ctx.fillStyle = wingGrad;
+      this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      this.ctx.lineWidth = 1.2;
+
+      this.ctx.beginPath();
+      this.ctx.moveTo(0, 0);
+      // Borde de ataque con catenaria delta aerodinámica
+      this.ctx.bezierCurveTo(16, 22, 28, 38, 34, 46);
+      // Borde de fuga cóncavo
+      this.ctx.bezierCurveTo(18, 38, 4, 26, -10, 10);
+      this.ctx.closePath();
+      this.ctx.fill();
+      this.ctx.stroke();
+
+      // Radios alares estructurales delicados
+      this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      this.ctx.lineWidth = 0.8;
+      for (let r = 1; r <= 4; r++) {
+        this.ctx.beginPath();
+        this.ctx.moveTo(0, 0);
+        this.ctx.lineTo(8 + r * 6, 18 + r * 7);
+        this.ctx.stroke();
+      }
+      this.ctx.restore();
+
+      // 7. Ojo esférico cristalino con pupila negra dilatada y reflejo estelar
+      this.ctx.fillStyle = '#fde047';
+      this.ctx.beginPath();
+      this.ctx.arc(14, -1.2, 2.0, 0, Math.PI * 2);
+      this.ctx.fill();
+      this.ctx.fillStyle = '#0f172a';
+      this.ctx.beginPath();
+      this.ctx.arc(14.3, -1.2, 1.1, 0, Math.PI * 2);
+      this.ctx.fill();
+      this.ctx.fillStyle = '#ffffff';
+      this.ctx.beginPath();
+      this.ctx.arc(14.8, -1.6, 0.6, 0, Math.PI * 2);
       this.ctx.fill();
 
       this.ctx.restore();
@@ -4109,17 +5434,8 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.ctx.fillStyle = '#ffffff';
       this.ctx.strokeStyle = color || '#0f172a';
       this.ctx.lineWidth = 4;
-      const badgeWidth = this.ctx.measureText(badgeText).width;
-      const badgeHalfWidth = Math.min(this.width * 0.48, badgeWidth * 0.5 + 8);
-      const badgeScreenX = Math.max(badgeHalfWidth, Math.min(this.width - badgeHalfWidth, x));
-      const preferredBadgeY = y + r + 26;
-      const badgeScreenY = preferredBadgeY > this.height - 44
-        ? Math.max(22, y - r - 18)
-        : preferredBadgeY;
-      const badgeLocalX = badgeScreenX - x;
-      const badgeLocalY = badgeScreenY - y;
-      this.ctx.strokeText(badgeText, badgeLocalX, badgeLocalY);
-      this.ctx.fillText(badgeText, badgeLocalX, badgeLocalY);
+      this.ctx.strokeText(badgeText, 0, r + 26);
+      this.ctx.fillText(badgeText, 0, r + 26);
     }
 
     this.ctx.restore();
@@ -4183,12 +5499,8 @@ class WhaleCanvasEngine extends BaseGameModule {
       this.ctx.fillStyle = pop.color;
       this.ctx.strokeStyle = '#ffffff';
       this.ctx.lineWidth = 4.5;
-      const textWidth = this.ctx.measureText(pop.text).width;
-      const halfWidth = Math.min(this.width * 0.48, textWidth * 0.5 + 8);
-      const x = Math.max(halfWidth, Math.min(this.width - halfWidth, pop.x));
-      const y = Math.max(24, Math.min(this.height - 18, pop.y));
-      this.ctx.strokeText(pop.text, x, y);
-      this.ctx.fillText(pop.text, x, y);
+      this.ctx.strokeText(pop.text, pop.x, pop.y);
+      this.ctx.fillText(pop.text, pop.x, pop.y);
     });
     this.ctx.restore();
   }

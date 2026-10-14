@@ -42,6 +42,7 @@ Thumbs.db
 
 # Local recovery snapshots and large external reference applications
 /.codex-recovery/
+/scratch/
 /recursos/Juegos serios apk-*/
 *.apk
 *.aab

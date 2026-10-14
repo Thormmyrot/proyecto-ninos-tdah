@@ -59,13 +59,78 @@
       <feGaussianBlur stdDeviation="8" result="blur"/>
       <feComposite in="SourceGraphic" in2="blur" operator="over"/>
     </filter>
+    <style>
+    @keyframes waveMotion {
+      0%, 100% { transform: translateY(0) translateX(0); opacity: 0.28; }
+      50% { transform: translateY(3px) translateX(6px); opacity: 0.50; }
+    }
+    @keyframes waveMotionAlt {
+      0%, 100% { transform: translateY(0) translateX(0); opacity: 0.22; }
+      50% { transform: translateY(-3px) translateX(-5px); opacity: 0.45; }
+    }
+    @keyframes trailMarch {
+      from { stroke-dashoffset: 40; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes waypointPulse {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 3px rgba(245, 158, 11, 0.5)); }
+      50% { transform: scale(1.12); filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.95)); }
+    }
+    @keyframes beaconSweep {
+      0%, 100% { opacity: 0.20; transform: rotate(-5deg); }
+      50% { opacity: 0.55; transform: rotate(10deg); }
+    }
+    @keyframes whaleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes spoutPuff {
+      0%, 100% { opacity: 0.35; transform: scaleY(0.75); }
+      50% { opacity: 0.95; transform: scaleY(1.18); }
+    }
+    @keyframes sirenBlink {
+      0%, 100% { fill: #0284c7; }
+      50% { fill: #ef4444; }
+    }
+    @keyframes domeGleam {
+      0%, 100% { opacity: 0.70; }
+      50% { opacity: 0.96; }
+    }
+    @keyframes cloudDriftA {
+      0% { transform: translateX(-240px); }
+      100% { transform: translateX(1480px); }
+    }
+    @keyframes cloudDriftB {
+      0% { transform: translateX(-320px); }
+      100% { transform: translateX(1480px); }
+    }
+    @keyframes compassNeedle {
+      0%, 100% { transform: rotate(-7deg); }
+      50% { transform: rotate(7deg); }
+    }
+    .anim-wave-1 { animation: waveMotion 5s ease-in-out infinite; }
+    .anim-wave-2 { animation: waveMotionAlt 6.5s ease-in-out infinite; }
+    .anim-trail-active { animation: trailMarch 2s linear infinite; }
+    .anim-waypoint-1 { animation: waypointPulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .anim-waypoint-2 { animation: waypointPulse 2.6s ease-in-out infinite 0.5s; transform-box: fill-box; transform-origin: center; }
+    .anim-waypoint-3 { animation: waypointPulse 2.8s ease-in-out infinite 1.0s; transform-box: fill-box; transform-origin: center; }
+    .anim-waypoint-4 { animation: waypointPulse 3.0s ease-in-out infinite 1.5s; transform-box: fill-box; transform-origin: center; }
+    .anim-beacon { animation: beaconSweep 4.5s ease-in-out infinite; transform-origin: 1202px 270px; }
+    .anim-whale { animation: whaleFloat 4s ease-in-out infinite; }
+    .anim-spout { animation: spoutPuff 3.2s ease-in-out infinite; transform-origin: center bottom; }
+    .anim-siren { animation: sirenBlink 1.2s ease-in-out infinite; }
+    .anim-dome { animation: domeGleam 3s ease-in-out infinite alternate; }
+    .anim-cloud-1 { animation: cloudDriftA 68s linear infinite; }
+    .anim-cloud-2 { animation: cloudDriftB 94s linear infinite 35s; }
+    .anim-compass { animation: compassNeedle 6s ease-in-out infinite; transform-origin: center; }
+  </style>
   </defs>
 
   <!-- 1. FONDO DE OCÉANO PACÍFICO -->
   <rect width="1376" height="768" fill="url(#mapOcean)"/>
 
   <!-- Ondas y corrientes marinas -->
-  <g stroke="#ffffff" stroke-linecap="round" opacity="0.25">
+  <g stroke="#ffffff" stroke-linecap="round" class="anim-wave-1" opacity="0.32">
     <path d="M 60,80 C 140,75 220,85 300,80" stroke-width="2"/>
     <path d="M 180,140 C 260,135 340,145 420,140" stroke-width="2"/>
     <path d="M 1120,80 C 1200,75 1280,85 1350,80" stroke-width="2"/>
@@ -120,11 +185,11 @@
     <rect x="-12" y="-45" width="24" height="10" fill="#fef08a" stroke="#ca8a04" stroke-width="1.5"/>
     <path d="M -12,-45 Q 0,-62 12,-45 Z" fill="#dc2626" stroke="#991b1b" stroke-width="1.5"/>
     <!-- Rayos de luz del faro -->
-    <polygon points="12,-40 140,-80 150,-20 12,-38" fill="#fef08a" opacity="0.35"/>
+    <polygon points="12,-40 140,-80 150,-20 12,-38" fill="#fef08a" class="anim-beacon" opacity="0.45"/>
   </g>
 
   <!-- Gran Ballena Jorobada en la Bahía Noreste -->
-  <g transform="translate(1130, 200)">
+  <g transform="translate(1130, 200)" class="anim-whale">
     <!-- Lomo y aleta dorsal emergiendo -->
     <path d="M -70,25 C -50,-15 10,-35 65,-15 C 80,-10 95,5 110,25 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
     <polygon points="15,-28 25,-48 35,-25" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
@@ -138,9 +203,13 @@
     <!-- Salpicadura y espuma marina alrededor de la ballena -->
     <ellipse cx="20" cy="26" rx="90" ry="12" fill="#ffffff" opacity="0.65"/>
     <ellipse cx="20" cy="26" rx="75" ry="8" fill="#bae6fd" opacity="0.8"/>
-    <!-- Geiser de respiración -->
-    <path d="M -25,-25 Q -30,-70 -50,-90 Q -25,-85 -20,-30 Z" fill="#e0f2fe" opacity="0.75"/>
-    <path d="M -20,-25 Q -15,-75 0,-95 Q -10,-85 -15,-30 Z" fill="#ffffff" opacity="0.85"/>
+    <!-- Geiser de respiración con animación viva -->
+    <g class="anim-spout">
+      <path d="M -25,-25 Q -30,-70 -50,-90 Q -25,-85 -20,-30 Z" fill="#e0f2fe" opacity="0.85"/>
+      <path d="M -20,-25 Q -15,-75 0,-95 Q -10,-85 -15,-30 Z" fill="#ffffff" opacity="0.95"/>
+      <circle cx="-35" cy="-85" r="4" fill="#bae6fd" opacity="0.8"/>
+      <circle cx="-10" cy="-90" r="5" fill="#ffffff" opacity="0.85"/>
+    </g>
   </g>
 
   <!-- Barco de avistamiento en el mar de Station 1 -->
@@ -241,7 +310,7 @@
     <rect x="-12" y="-3" width="14" height="6" fill="#ef4444"/>
     <rect x="-8" y="-7" width="6" height="14" fill="#ef4444"/>
     <!-- Sirena azul -->
-    <circle cx="0" cy="-12" r="3" fill="#0284c7"/>
+    <circle cx="0" cy="-12" r="3.5" fill="#0284c7" class="anim-siren"/>
   </g>
 
   <!-- =========================================================================
@@ -267,7 +336,7 @@
 
   <!-- Cúpulas Geodésicas de Cristal del Acuario -->
   <!-- Cúpula 1 (Delfines) -->
-  <g transform="translate(290, 520)">
+  <g transform="translate(290, 520)" class="anim-dome">
     <circle cx="0" cy="0" r="44" fill="#67e8f9" stroke="#0284c7" stroke-width="3" opacity="0.85"/>
     <path d="M -44,0 A 44,44 0 0,1 44,0 Z" fill="#bae6fd" opacity="0.6"/>
     <!-- Retícula geodésica -->
@@ -303,17 +372,65 @@
   </g>
 
   <!-- =========================================================================
-       5. CIRCUITO DE SENDEROS DE ARENA INTERCONECTADOS (1 -> 2 -> 3 -> 4)
+       5. CIRCUITO CARTOGRÁFICO DE EXPEDICIÓN (1 ➔ 2 ➔ 3 ➔ 4) CON RUTA ANIMADA
        ========================================================================= -->
-  <g stroke="#f59e0b" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round" fill="none" opacity="0.85">
-    <!-- Sendero Estación 1 (Faro/Ballenas) -> Estación 2 (Selva) -->
+  <!-- Halo dorado bajo la ruta de expedición -->
+  <g stroke="#f59e0b" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.45" filter="url(#softGlow)">
     <path d="M 1110,270 C 1090,340 1060,400 1020,450 C 990,490 980,540 960,570"/>
-    <!-- Sendero Estación 2 (Selva) -> Estación 3 (Rescate) -->
-    <path d="M 880,520 C 820,440 760,390 680,350 C 640,320 580,310 520,300"/>
-    <!-- Sendero Estación 3 (Rescate) -> Estación 4 (Acuario) -->
-    <path d="M 460,320 C 400,360 380,410 350,460 C 330,490 300,530 260,540"/>
-    <!-- Cierre del circuito: Estación 4 (Acuario) -> Estación 1 (Ballenas) por la costa norte -->
-    <path d="M 370,470 C 460,420 560,380 720,330 C 880,280 1000,260 1080,250" stroke="#0284c7" opacity="0.5"/>
+    <path d="M 960,570 C 880,520 820,440 760,390 C 680,350 640,320 520,300"/>
+    <path d="M 520,300 C 460,320 400,360 350,460 C 300,530 280,540 260,540"/>
+    <path d="M 260,540 C 350,460 480,380 720,330 C 920,270 1020,260 1110,270" stroke="#38bdf8" opacity="0.3"/>
+  </g>
+
+  <!-- Ruta dorada viva y animada con flujo continuo de avance (1 -> 2 -> 3 -> 4) -->
+  <g stroke="#fef08a" stroke-width="4.5" stroke-dasharray="14 10" stroke-linecap="round" fill="none" class="anim-trail-active" opacity="0.95">
+    <!-- Tramo 1: Mirador de Ballenas ➔ Selva de los Animales -->
+    <path d="M 1110,270 C 1090,340 1060,400 1020,450 C 990,490 980,540 960,570"/>
+    <!-- Tramo 2: Selva de los Animales ➔ Ruta de Rescate -->
+    <path d="M 960,570 C 880,520 820,440 760,390 C 680,350 640,320 520,300"/>
+    <!-- Tramo 3: Ruta de Rescate ➔ Acuario Marino -->
+    <path d="M 520,300 C 460,320 400,360 350,460 C 300,530 280,540 260,540"/>
+    <!-- Tramo 4 (Retorno marítimo al inicio): Acuario ➔ Mirador -->
+    <path d="M 260,540 C 350,460 480,380 720,330 C 920,270 1020,260 1110,270" stroke="#0ea5e9" stroke-width="3" stroke-dasharray="10 12" opacity="0.45"/>
+  </g>
+
+  <!-- Flechas directas de navegación sobre el sendero -->
+  <g fill="#d97706" opacity="0.85">
+    <!-- Flecha 1 -> 2 -->
+    <polygon points="1035,430 1045,445 1025,442" transform="rotate(45 1035 435)"/>
+    <!-- Flecha 2 -> 3 -->
+    <polygon points="740,375 750,390 730,388" transform="rotate(-40 740 380)"/>
+    <!-- Flecha 3 -> 4 -->
+    <polygon points="360,450 370,465 350,462" transform="rotate(40 360 455)"/>
+  </g>
+
+  <!-- Puntos Clave de Estación (Hitos Cartográficos Guiados 1, 2, 3, 4) -->
+  <!-- Hito 1: Mirador de Ballenas (Activo / Destacado) -->
+  <g transform="translate(1110, 270)" class="anim-waypoint-1">
+    <circle cx="0" cy="0" r="19" fill="#f59e0b" stroke="#ffffff" stroke-width="3"/>
+    <circle cx="0" cy="0" r="14" fill="#0369a1"/>
+    <text x="0" y="5" font-family="Fredoka, sans-serif" font-size="14" font-weight="900" fill="#ffffff" text-anchor="middle">1</text>
+  </g>
+
+  <!-- Hito 2: Selva de los Animales -->
+  <g transform="translate(960, 570)" class="anim-waypoint-2">
+    <circle cx="0" cy="0" r="18" fill="#15803d" stroke="#ffffff" stroke-width="2.5"/>
+    <circle cx="0" cy="0" r="13" fill="#16a34a"/>
+    <text x="0" y="5" font-family="Fredoka, sans-serif" font-size="14" font-weight="900" fill="#ffffff" text-anchor="middle">2</text>
+  </g>
+
+  <!-- Hito 3: Ruta de Rescate -->
+  <g transform="translate(520, 300)" class="anim-waypoint-3">
+    <circle cx="0" cy="0" r="18" fill="#dc2626" stroke="#ffffff" stroke-width="2.5"/>
+    <circle cx="0" cy="0" r="13" fill="#b91c1c"/>
+    <text x="0" y="5" font-family="Fredoka, sans-serif" font-size="14" font-weight="900" fill="#ffffff" text-anchor="middle">3</text>
+  </g>
+
+  <!-- Hito 4: Acuario Marino -->
+  <g transform="translate(260, 540)" class="anim-waypoint-4">
+    <circle cx="0" cy="0" r="18" fill="#0284c7" stroke="#ffffff" stroke-width="2.5"/>
+    <circle cx="0" cy="0" r="13" fill="#0369a1"/>
+    <text x="0" y="5" font-family="Fredoka, sans-serif" font-size="14" font-weight="900" fill="#ffffff" text-anchor="middle">4</text>
   </g>
 
   <!-- Huellas de animales y niños a lo largo de senderos -->
@@ -326,12 +443,26 @@
     <ellipse cx="754" cy="418" rx="3" ry="4" transform="rotate(-40 754 418)"/>
   </g>
 
+    <!-- Nubes tropicales suaves flotando en el cielo sobre el océano -->
+  <g class="anim-cloud-1" opacity="0.45" filter="url(#softGlow)">
+    <ellipse cx="60" cy="45" rx="55" ry="18" fill="#ffffff"/>
+    <ellipse cx="45" cy="40" rx="35" ry="22" fill="#ffffff"/>
+    <ellipse cx="80" cy="42" rx="30" ry="18" fill="#ffffff"/>
+  </g>
+  <g class="anim-cloud-2" opacity="0.38" filter="url(#softGlow)">
+    <ellipse cx="80" cy="95" rx="70" ry="20" fill="#ffffff"/>
+    <ellipse cx="60" cy="90" rx="42" ry="24" fill="#ffffff"/>
+    <ellipse cx="105" cy="92" rx="38" ry="20" fill="#ffffff"/>
+  </g>
+
   <!-- 6. ROSA DE LOS VIENTOS NÁUTICA (NORTE / GALÁPAGOS) -->
   <g transform="translate(1300, 90)">
     <circle cx="0" cy="0" r="28" fill="#ffffff" stroke="#0284c7" stroke-width="2" opacity="0.9"/>
     <!-- Puntas cardinales -->
-    <polygon points="0,-24 5,-6 0,-2 -5,-6" fill="#ef4444"/>
-    <polygon points="0,24 5,6 0,2 -5,6" fill="#0284c7"/>
+    <g class="anim-compass">
+      <polygon points="0,-24 5,-6 0,-2 -5,-6" fill="#ef4444"/>
+      <polygon points="0,24 5,6 0,2 -5,6" fill="#0284c7"/>
+    </g>
     <polygon points="24,0 6,5 2,0 6,-5" fill="#0284c7"/>
     <polygon points="-24,0 -6,5 -2,0 -6,-5" fill="#0284c7"/>
     <circle cx="0" cy="0" r="3" fill="#f59e0b"/>
