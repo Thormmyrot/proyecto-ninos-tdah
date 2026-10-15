@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Estación 1: Mirador de Ballenas - Neuroaventura (Subproyecto Aislado)</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="../../app_estudiante/css/student_app.css">
+  
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #0284c7;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    /* Barra Superior de Control del Subproyecto Modular */
+    .modular-dev-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 38px;
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 99999;
+      font-size: 13px;
+      font-weight: 600;
+      border-bottom: 2px solid #38bdf8;
+      backdrop-filter: blur(8px);
+    }
+
+    .modular-dev-bar .dev-tag {
+      background: #0284c7;
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .modular-dev-bar .dev-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .modular-dev-bar button {
+      background: #334155;
+      color: #fff;
+      border: 1px solid #475569;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .modular-dev-bar button:hover {
+      background: #0284c7;
+      border-color: #38bdf8;
+    }
+
+    .modular-dev-bar button.active-lvl {
+      background: #10b981;
+      border-color: #34d399;
+    }
+
+    #app-viewport {
+      margin-top: 38px;
+      height: calc(100dvh - 38px);
+      position: relative;
+    }
+
+    #screen-game-whale {
+      display: block !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de Desarrollo y Pruebas para la IA / Desarrollador -->
+  <div class="modular-dev-bar">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span class="dev-tag">Estación 1 Modular</span>
+      <span>🐋 Mirador de Ballenas (CPT Go/No-Go)</span>
+    </div>
+    <div class="dev-controls">
+      <span>Nivel:</span>
+      <button type="button" class="btn-lvl active-lvl" data-lvl="1">1</button>
+      <button type="button" class="btn-lvl" data-lvl="2">2</button>
+      <button type="button" class="btn-lvl" data-lvl="3">3</button>
+      <button type="button" class="btn-lvl" data-lvl="4">4</button>
+      <button type="button" class="btn-lvl" data-lvl="5">5</button>
+      <span style="color: #64748b; margin: 0 4px;">|</span>
+      <button type="button" id="btnDevRestart">🔄 Reiniciar</button>
+    </div>
+  </div>
+
+  <div id="app-viewport">
+    <div class="app-screen active" id="screen-game-whale">
+      <canvas id="whale-game-canvas"></canvas>
+
+      <!-- HUD Superior del Juego -->
+      <div class="game-top-hud" role="region" aria-label="Panel de estado de expedición">
+        <div class="hud-cluster hud-cluster-mission">
+          <div class="hud-pill hud-pill-player" title="Carné de explorador activo">
+            <span class="hud-icon" id="hudKidAvatar">🐋</span>
+            <span class="hud-player-name" id="hudKidName">EXPLORADOR BALLENA</span>
+          </div>
+
+          <div class="hud-pill hud-level-pill" id="hudWhaleLevelBadge" title="Nivel de expedición actual">
+            🌊 Nivel 1: Aguas Mansas
+          </div>
+
+          <div class="hud-pill hud-pill-goal" id="hudWhaleGoalProgress" title="Fotos obtenidas / Meta del nivel">
+            📸 0 / 5 Fotos
+          </div>
+
+          <div class="hud-pill hud-pill-score" id="hudWhaleScore" title="Puntuación acumulada">
+            ⭐ 0 Pts
+          </div>
+
+          <div class="hud-pill hud-pill-streak" id="hudCalmStreak" title="Racha de calma sostenida" style="display: none;">
+            ⭐ Calma: x0
+          </div>
+        </div>
+
+        <div class="hud-cluster hud-cluster-center">
+          <div class="hud-instruction" id="hudWhaleInstruction" role="status" aria-live="polite">
+            💡 <b>Misión:</b> ¡Toca la ballena cuando salte! Evita otros animales.
+          </div>
+        </div>
+
+        <div class="hud-cluster hud-cluster-actions">
+          <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseGame" title="Pausar Expedición (P)" aria-label="Pausar expedición">
+            <span>⏸️</span>
+            <span class="hud-btn-text">Pausa</span>
+          </button>
+
+          <div class="hud-pill hud-pill-timer" title="Tiempo restante" role="timer" aria-live="off">
+            <span>⏳</span>
+            <span id="hudGameTimer">1:30</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bandeja de Fotos Polaroid en la Esquina Inferior Izquierda -->
+      <div class="polaroid-tray">
+        <span style="font-size: 12px; font-weight: 700; color: #94a3b8;">Carrete:</span>
+        <div id="polaroidTrayThumbnails" style="display: flex; gap: 6px;">
+          <button type="button" class="polaroid-thumbnail" title="Foto de expedición" aria-label="Foto 1" disabled>🐋</button>
+          <button type="button" class="polaroid-thumbnail" title="Foto de expedición" aria-label="Foto 2" disabled>🐋</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Nivel Completado -->
+    <div class="modal-backdrop" id="modalLevelComplete">
+      <div class="modal-card">
+        <h3 class="font-fun" id="modalLevelCompleteTitle">¡Nivel Completado!</h3>
+        <p id="modalLevelCompleteText">Has fotografiado todas las ballenas de esta zona.</p>
+        <button class="btn-primary" id="btnNextLevel">Siguiente Nivel ➔</button>
+      </div>
+    </div>
+
+    <!-- Modal de Pausa -->
+    <div class="modal-backdrop" id="modalPause">
+      <div class="modal-card pause-modal-card">
+        <h3 class="font-fun">Expedición en Pausa</h3>
+        <button class="btn-primary" id="btnResumeGame">▶️ Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrapper del Subproyecto Modular -->
+  <script type="module">
+    import { WhaleCanvasEngine } from './js/whale_canvas_engine.js';
+    import {
+      initWhaleGameControls,
+      startWhaleGameSession,
+      stopWhaleGameSession,
+      pauseWhaleGame,
+      resumeWhaleGame,
+      getWhaleGame
+    } from './js/whale_game_coordinator.js';
+    import { initAudioEngine, getAudioEngine } from '../shared/js/audio_engine.js';
+    import { StorageRepository } from '../shared/js/storage_repository.js';
+    import { SessionState } from '../shared/js/session_state.js';
+
+    // Inicializar mocks y dependencias globales en entorno aislado
+    window.sessionState = new SessionState();
+    window.sessionState.currentStudent = { id: 'STUDENT_DEV', name: 'Explorador Dev' };
+    window.StorageRepository = StorageRepository;
+    window.audioEngine = initAudioEngine();
+
+    // Iniciar controles del coordinador
+    initWhaleGameControls({
+      showScreen: (screenId) => console.log('[Whale Standalone] Navegar a:', screenId)
+    });
+
+    // Arrancar la sesión de juego automáticamente
+    startWhaleGameSession();
+
+    // Controles de la barra de desarrollador
+    document.querySelectorAll('.btn-lvl').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.btn-lvl').forEach(b => b.classList.remove('active-lvl'));
+        btn.classList.add('active-lvl');
+        const lvl = parseInt(btn.dataset.lvl, 10);
+        const engine = getWhaleGame();
+        if (engine && typeof engine.setLevel === 'function') {
+          engine.setLevel(lvl);
+        }
+      });
+    });
+
+    document.getElementById('btnDevRestart').addEventListener('click', () => {
+      const activeBtn = document.querySelector('.btn-lvl.active-lvl');
+      const lvl = activeBtn ? parseInt(activeBtn.dataset.lvl, 10) : 1;
+      const engine = getWhaleGame();
+      if (engine && typeof engine.setLevel === 'function') {
+        engine.setLevel(lvl);
+      }
+    });
+
+    console.log('🐋 [Estación 1 Modular] Iniciada correctamente en modo interactivo aislado.');
+  </script>
+</body>
+</html>

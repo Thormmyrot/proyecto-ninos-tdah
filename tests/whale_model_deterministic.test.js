@@ -28,6 +28,16 @@ import assert from 'node:assert/strict';
 // de navegador ya lo proporciona y el fixture lo modela explícitamente en Node.
 globalThis.window = globalThis.window || globalThis;
 
+if (!globalThis.localStorage) {
+  const mockStorage = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => mockStorage.get(key) || null,
+    setItem: (key, val) => mockStorage.set(key, String(val)),
+    removeItem: (key) => mockStorage.delete(key),
+    clear: () => mockStorage.clear()
+  };
+}
+
 // Carga de dependencias del modelo y contratos
 await import('../app_estudiante/js/game_module.js');
 await import('../app_estudiante/js/telemetry_engine.js');

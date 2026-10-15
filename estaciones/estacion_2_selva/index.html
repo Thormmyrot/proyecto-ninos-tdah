@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Estación 2: Selva de los Animales - Neuroaventura (Subproyecto Aislado)</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="../../app_estudiante/css/student_app.css">
+  
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #064e3b;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .modular-dev-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 38px;
+      background: rgba(6, 78, 59, 0.95);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 99999;
+      font-size: 13px;
+      font-weight: 600;
+      border-bottom: 2px solid #10b981;
+      backdrop-filter: blur(8px);
+    }
+
+    .modular-dev-bar .dev-tag {
+      background: #10b981;
+      color: #064e3b;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .modular-dev-bar .dev-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .modular-dev-bar button {
+      background: #047857;
+      color: #fff;
+      border: 1px solid #059669;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .modular-dev-bar button:hover {
+      background: #10b981;
+      color: #064e3b;
+    }
+
+    .modular-dev-bar button.active-lvl {
+      background: #fbbf24;
+      color: #78350f;
+      border-color: #f59e0b;
+    }
+
+    #app-viewport {
+      margin-top: 38px;
+      height: calc(100dvh - 38px);
+      position: relative;
+    }
+
+    #screen-game-animals {
+      display: block !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de Desarrollo y Pruebas para la IA / Desarrollador -->
+  <div class="modular-dev-bar">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span class="dev-tag">Estación 2 Modular</span>
+      <span>🦜 Selva de los Animales (Memoria Auditiva Secuencial)</span>
+    </div>
+    <div class="dev-controls">
+      <span>Nivel:</span>
+      <button type="button" class="btn-lvl active-lvl" data-lvl="1">Span 2</button>
+      <button type="button" class="btn-lvl" data-lvl="2">Span 3</button>
+      <button type="button" class="btn-lvl" data-lvl="3">Span 4</button>
+      <span style="color: #34d399; margin: 0 4px;">|</span>
+      <button type="button" id="btnDevRestart">🔄 Reiniciar</button>
+    </div>
+  </div>
+
+  <div id="app-viewport">
+    <div class="app-screen active" id="screen-game-animals">
+      <!-- HUD Superior del Juego -->
+      <div class="game-top-hud" role="region" aria-label="Panel de expedición Selva de los Animales">
+        <div class="hud-cluster hud-cluster-mission">
+          <div class="hud-pill hud-pill-player" title="Carné de explorador activo">
+            <span class="hud-icon" id="hudKidAvatarAnimals">🦜</span>
+            <span class="hud-player-name" id="hudKidNameAnimals">EXPLORADOR</span>
+          </div>
+          <div class="hud-pill hud-level-pill" id="hudAnimalsLevelBadge" title="Expedición">
+            🌿 Expedición: Selva 2.5D
+          </div>
+          <div class="hud-pill hud-pill-goal" id="hudAnimalsGoalProgress" title="Animales descubiertos">
+            🐾 Animales: 0 / 5
+          </div>
+          <div class="hud-pill hud-pill-score" id="hudAnimalsScore" title="Puntuación acumulada">
+            ⭐ 0 Pts
+          </div>
+        </div>
+
+        <div class="hud-cluster hud-cluster-center">
+          <div class="hud-instruction" id="hudAnimalsInstruction" role="status" aria-live="polite">
+            🧭 <b>Misión:</b> ¡Recorre el sendero en 2.5D, acércate a los animales y escucha sus cantos reales!
+          </div>
+        </div>
+
+        <div class="hud-cluster hud-cluster-actions">
+          <button type="button" class="hud-pill hud-btn" id="btnOpenAnimalsCabin" title="Visitar la Cabaña del Guía Guardaparque" aria-label="Abrir cabaña del guía">
+            <span>🏕️</span>
+            <span class="hud-btn-text">Cabaña</span>
+          </button>
+          <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseAnimalsGame" title="Pausar Expedición (P)" aria-label="Pausar expedición">
+            <span>⏸️</span>
+            <span class="hud-btn-text">Pausa</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Contenedor Principal del Minijuego -->
+      <div class="animals-game-viewport">
+        <!-- Fase 1: Escucha y Exploración a Pantalla Completa -->
+        <div class="animals-stage-container listening-stage" id="animalsListeningStage">
+          <div class="jungle-expedition-scene" id="animalsExpeditionScene" aria-label="Explorador recorriendo la selva en perspectiva 2.5D">
+            <canvas id="animals-game-canvas" class="animals-3d-canvas" width="960" height="540"></canvas>
+          </div>
+
+          <!-- Radio Transceptor del Guía Guardaparque -->
+          <div class="jungle-radio-transceiver" id="jungleRadioTransceiver" aria-live="polite">
+            <div class="radio-avatar">🧭</div>
+            <div class="radio-content">
+              <div class="radio-badge">🧭 GUÍA GUARDAPARQUE · EXPLORADOR AMAZÓNICO</div>
+              <div class="radio-message" id="jungleRadioMessage">¡Avanza por el sendero! Usa el joystick táctil o las flechas del teclado para caminar hacia los animales.</div>
+            </div>
+            <div class="radio-signal-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          </div>
+
+          <!-- Joystick Táctil Dinámico Flotante -->
+          <div class="virtual-joystick-dynamic" id="animalsJoystickDynamic" aria-label="Control táctil dinámico" style="display: none;">
+            <div class="joystick-base" id="animalsJoystickBase">
+              <div class="joystick-stick" id="animalsJoystickStick"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fase 2: Recuerdo y Selección Táctil Ordenada -->
+        <div class="animals-stage-container recall-stage" id="animalsRecallStage" style="display: none;">
+          <div class="jungle-discovery-banner" aria-hidden="true"><span>🌿</span> ¡Encuentro con la Fauna Selvática! <span>🌿</span></div>
+          <div class="recall-header-bar">
+            <span class="recall-prompt font-fun">¿En qué orden cantaron los animales?</span>
+            <div class="recall-tools">
+              <button type="button" class="btn-secondary recall-tool-btn" id="btnAnimalsReplay" title="Escuchar la secuencia de nuevo">
+                <span>🔊 Repetir</span> <span id="lblAnimalsReplayCount" class="replay-badge">(2)</span>
+              </button>
+              <button type="button" class="btn-secondary recall-tool-btn" id="btnAnimalsClear" title="Limpiar casillas de respuesta">
+                🔄 Borrar
+              </button>
+            </div>
+          </div>
+
+          <div class="animals-slots-container" id="animalsSlotsContainer" role="region" aria-label="Casillas de secuencia"></div>
+          <div class="animals-choice-tray" id="animalsChoiceTray" role="region" aria-label="Opciones de animales"></div>
+
+          <div class="recall-confirm-bar" style="margin-top: 12px; display: flex; justify-content: center; width: 100%;">
+            <button type="button" class="btn-primary" id="btnAnimalsConfirmOrder" disabled style="display: inline-flex; padding: 12px 34px; font-size: 16px;">
+              <span>✅ Confirmar Orden</span> ➔
+            </button>
+          </div>
+        </div>
+
+        <div class="animals-feedback-toast" id="animalsFeedbackToast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- Modales de Nivel y Pausa -->
+    <div class="modal-backdrop" id="modalAnimalsLevelComplete">
+      <div class="modal-card">
+        <h3 class="font-fun">¡Nivel Superado!</h3>
+        <p>¡Has recordado con éxito la secuencia sonora de los animales!</p>
+        <button class="btn-primary" id="btnAnimalsNextLevel">Siguiente Nivel ➔</button>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalAnimalsVictory">
+      <div class="modal-card">
+        <h3 class="font-fun">🎉 ¡Gran Explorador de la Selva!</h3>
+        <p>Has completado todos los desafíos de memoria auditiva.</p>
+        <button class="btn-primary" id="btnAnimalsVictoryReturn">¡Continuar Aventura! 🗺️</button>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalAnimalsPause">
+      <div class="modal-card pause-modal-card">
+        <h3 class="font-fun">Selva en Calma</h3>
+        <button class="btn-primary" id="btnResumeAnimalsPause">▶️ Continuar</button>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalAnimalsCabin">
+      <div class="modal-card cabin-modal-card">
+        <h3 class="font-fun">🏕️ Cabaña del Guía Guardaparque</h3>
+        <p>Aquí puedes consultar tus especies descubiertas y notas de campo.</p>
+        <button class="btn-primary" id="btnCloseAnimalsCabin">Volver al Sendero</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrapper del Subproyecto Modular -->
+  <script type="module">
+    import {
+      initAnimalsGameControls,
+      startAnimalsGameSession,
+      stopAnimalsGameSession,
+      getAnimalsGame
+    } from './js/animals_game_coordinator.js';
+    import { initAudioEngine } from '../shared/js/audio_engine.js';
+    import { StorageRepository } from '../shared/js/storage_repository.js';
+    import { SessionState } from '../shared/js/session_state.js';
+
+    // Inicializar mocks y dependencias globales en entorno aislado
+    window.sessionState = new SessionState();
+    window.sessionState.currentStudent = { id: 'STUDENT_DEV', name: 'Explorador Dev' };
+    window.StorageRepository = StorageRepository;
+    window.audioEngine = initAudioEngine();
+
+    // Iniciar controles del coordinador
+    initAnimalsGameControls({
+      showScreen: (screenId) => console.log('[Animals Standalone] Navegar a:', screenId)
+    });
+
+    // Arrancar la sesión de juego
+    startAnimalsGameSession();
+
+    // Controles de nivel
+    document.querySelectorAll('.btn-lvl').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.btn-lvl').forEach(b => b.classList.remove('active-lvl'));
+        btn.classList.add('active-lvl');
+        const lvl = parseInt(btn.dataset.lvl, 10);
+        const game = getAnimalsGame();
+        if (game && typeof game.setLevel === 'function') {
+          game.setLevel(lvl);
+        }
+      });
+    });
+
+    document.getElementById('btnDevRestart').addEventListener('click', () => {
+      const activeBtn = document.querySelector('.btn-lvl.active-lvl');
+      const lvl = activeBtn ? parseInt(activeBtn.dataset.lvl, 10) : 1;
+      const game = getAnimalsGame();
+      if (game && typeof game.setLevel === 'function') {
+        game.setLevel(lvl);
+      }
+    });
+
+    console.log('🦜 [Estación 2 Modular] Iniciada correctamente en modo interactivo aislado.');
+  </script>
+</body>
+</html>
