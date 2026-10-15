@@ -58,3 +58,10 @@ Thumbs.db
 /recursos/Juegos serios apk-*/
 *.apk
 *.aab
+
+# Paquetes de intercambio temporal para IAs en navegador
+PAQUETE_GEMINI_*.zip
+paquete_gemini_*/
+reemplazar_estacion_*/*
+!reemplazar_estacion_*/LEEME.txt
+

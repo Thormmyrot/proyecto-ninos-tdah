@@ -1,0 +1,11 @@
+Buzón de recepción de archivos de Gemini:
+
+Pega aquí directamente los archivos que te entregue Gemini 4 Argon:
+- animals_game_coordinator.js
+- animals_game_model.js
+- jungle_canvas_engine.js
+(o archivos de test si los modificó).
+
+Luego, ejecuta `actualizar_y_probar_en_telefono.bat` o dile a Antigravity:
+"Ya pegué los cambios de Gemini, compílalos y pruébalos en el teléfono".
+Antigravity se encargará de sincronizarlos, verificar los tests, compilar el APK e instalarlo en tu teléfono.
