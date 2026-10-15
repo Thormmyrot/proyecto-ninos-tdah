@@ -554,8 +554,8 @@ function renderEncounterRecallInterface(encounter) {
       }
 
       cardBtn.innerHTML = `
-        <span style="font-size: 28px; line-height: 1;">${anim.emoji || '🐾'}</span>
-        <span class="animal-card-label" style="font-size: 13px; font-weight: 700; color: #ecfdf5; margin-top: 4px;">${anim.shortName || anim.name}</span>
+        <span class="animal-choice-emoji">${anim.emoji || '🐾'}</span>
+        <span class="animal-card-label">${anim.shortName || anim.name}</span>
       `;
 
       cardBtn.addEventListener('click', () => {

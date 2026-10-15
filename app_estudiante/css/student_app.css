@@ -3854,25 +3854,35 @@ body,
   margin: 0;
 }
 
-/* Fase 2: Recuerdo y Selección Táctil Ordenada (Desafío de 3 Animales) */
+/* Fase 2: Recuerdo y Selección Táctil Ordenada (Desafío de 3 Animales / Registro de Campo) */
 .recall-stage,
 #animalsRecallStage {
   position: absolute !important;
-  inset: clamp(10px, 3vh, 24px) clamp(16px, 5vw, 60px) clamp(10px, 3vh, 20px) !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: min(94vw, 720px) !important;
+  max-width: calc(100vw - 24px) !important;
+  max-height: calc(100vh - 12px) !important;
+  max-height: calc(100dvh - 12px) !important;
   display: none !important;
   flex-direction: column !important;
   align-items: center !important;
-  justify-content: space-between !important;
+  justify-content: center !important;
   pointer-events: auto !important;
-  z-index: 28 !important;
-  background: radial-gradient(circle at 50% 30%, rgba(6, 78, 59, 0.94), rgba(2, 44, 34, 0.98)) !important;
-  backdrop-filter: blur(8px) !important;
-  border: 2.5px solid #34d399 !important;
-  border-radius: 22px !important;
-  padding: 14px 20px !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6) !important;
-  animation: fadeIn 0.3s ease !important;
+  z-index: 50 !important;
+  background: radial-gradient(circle at 50% 25%, rgba(6, 78, 59, 0.96), rgba(2, 44, 34, 0.99)) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 2px solid #34d399 !important;
+  border-radius: 18px !important;
+  padding: clamp(6px, 1.6vh, 12px) clamp(10px, 2.5vw, 20px) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(110, 231, 183, 0.25) !important;
+  animation: fadeIn 0.25s ease !important;
   box-sizing: border-box !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  gap: clamp(3px, 1vh, 8px) !important;
 }
 
 .recall-stage.show,
@@ -3881,11 +3891,22 @@ body,
 }
 
 #animalsRecallStage .jungle-discovery-banner {
-  display: block !important;
-  font-size: 13.5px;
-  font-weight: 800;
-  color: #a7f3d0;
-  margin-bottom: 2px;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  font-size: clamp(10.5px, 1.8vh, 12px) !important;
+  font-weight: 800 !important;
+  color: #a7f3d0 !important;
+  letter-spacing: 0.3px !important;
+  text-transform: uppercase !important;
+  background: rgba(6, 95, 70, 0.45) !important;
+  border: 1px solid rgba(110, 231, 183, 0.25) !important;
+  border-radius: 16px !important;
+  padding: 1px 10px !important;
+  margin: 0 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
 }
 
 #animalsRecallStage .recall-header-bar {
@@ -3893,15 +3914,143 @@ body,
   align-items: center !important;
   justify-content: space-between !important;
   width: 100% !important;
-  max-width: 680px !important;
+  max-width: 650px !important;
+  margin: 0 !important;
+  padding: 0 4px !important;
+  box-sizing: border-box !important;
+  gap: 8px !important;
+}
+
+#animalsRecallStage .recall-prompt {
+  font-size: clamp(12.5px, 2vh, 15px) !important;
+  font-weight: 800 !important;
+  color: #fef08a !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6) !important;
+  line-height: 1.2 !important;
+  margin: 0 !important;
+}
+
+#animalsRecallStage .recall-tools {
+  display: flex !important;
+  gap: 6px !important;
+  align-items: center !important;
+  flex-shrink: 0 !important;
+}
+
+#animalsRecallStage .recall-tool-btn {
+  min-height: 30px !important;
+  height: 30px !important;
+  min-width: 0 !important;
+  padding: 2px 10px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+  color: #065f46 !important;
+  border: 1.5px solid #a7f3d0 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  transition: transform 0.15s ease, background 0.15s ease !important;
+}
+
+#animalsRecallStage .recall-tool-btn:hover {
+  background: #ffffff !important;
+  transform: translateY(-1px) !important;
+}
+
+#animalsRecallStage .recall-tool-btn:active {
+  transform: translateY(1px) !important;
 }
 
 #animalsRecallStage .animals-slots-container {
   display: flex !important;
-  gap: 16px !important;
+  gap: clamp(8px, 1.8vw, 14px) !important;
   justify-content: center !important;
   align-items: center !important;
-  margin: 6px 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 650px !important;
+}
+
+#animalsRecallStage .animals-slot-box {
+  width: clamp(62px, 9vw, 82px) !important;
+  height: clamp(50px, 12.5vh, 66px) !important;
+  min-width: 58px !important;
+  min-height: 48px !important;
+  border-radius: 12px !important;
+  background: rgba(6, 78, 59, 0.65) !important;
+  border: 2px dashed #6ee7b7 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  padding: 2px 4px !important;
+  box-sizing: border-box !important;
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  user-select: none !important;
+  position: relative !important;
+}
+
+#animalsRecallStage .animals-slot-box:hover,
+#animalsRecallStage .animals-slot-box:focus {
+  border-color: #fef08a !important;
+  transform: translateY(-2px) !important;
+  outline: none !important;
+}
+
+#animalsRecallStage .animals-slot-box.filled {
+  background: #ffffff !important;
+  border: 2px solid #10b981 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
+}
+
+#animalsRecallStage .slot-ordinal {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  color: #a7f3d0 !important;
+  line-height: 1 !important;
+}
+
+#animalsRecallStage .animals-slot-box.filled .slot-ordinal {
+  color: #065f46 !important;
+}
+
+#animalsRecallStage .slot-animal-emoji {
+  font-size: clamp(20px, 3.8vh, 26px) !important;
+  margin: 1px 0 !important;
+  line-height: 1 !important;
+}
+
+#animalsRecallStage .slot-animal-name {
+  font-size: clamp(9.5px, 1.2vw, 11px) !important;
+  font-weight: 800 !important;
+  color: #065f46 !important;
+  line-height: 1.1 !important;
+  text-align: center !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+#animalsRecallStage .slot-empty-number {
+  font-size: clamp(14px, 2.2vh, 17px) !important;
+  font-weight: 800 !important;
+  color: #a7f3d0 !important;
+  line-height: 1 !important;
+}
+
+#animalsRecallStage .slot-empty-label {
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  color: #6ee7b7 !important;
+  line-height: 1 !important;
+  margin-top: 2px !important;
 }
 
 #animalsRecallStage .animals-choice-tray {
@@ -3910,52 +4059,122 @@ body,
   bottom: auto !important;
   transform: none !important;
   display: flex !important;
-  gap: 14px !important;
+  flex-direction: row !important;
+  gap: clamp(8px, 1.8vw, 14px) !important;
   justify-content: center !important;
   align-items: center !important;
   width: 100% !important;
-  max-width: 680px !important;
+  max-width: 650px !important;
+  margin: 0 !important;
+  padding: 0 !important;
   pointer-events: auto !important;
 }
 
 #animalsRecallStage .animal-choice-card-btn {
-  width: clamp(100px, 18vw, 150px) !important;
-  height: clamp(86px, 16vh, 120px) !important;
-  min-width: 90px !important;
-  min-height: 80px !important;
+  width: clamp(84px, 13vw, 115px) !important;
+  height: clamp(52px, 13vh, 68px) !important;
+  min-width: 74px !important;
+  min-height: 50px !important;
   opacity: 1 !important;
   pointer-events: auto !important;
   border: 2px solid #6ee7b7 !important;
-  border-radius: 16px !important;
-  background: rgba(6, 95, 70, 0.65) !important;
+  border-radius: 12px !important;
+  background: rgba(6, 95, 70, 0.75) !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  padding: 6px !important;
+  padding: 4px 6px !important;
   cursor: pointer !important;
+  box-sizing: border-box !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25) !important;
   transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease !important;
+  user-select: none !important;
+}
+
+#animalsRecallStage .animal-choice-card-btn span:first-child,
+#animalsRecallStage .animal-choice-card-btn .animal-card-art,
+#animalsRecallStage .animal-choice-card-btn .animal-choice-emoji {
+  font-size: clamp(20px, 3.8vh, 26px) !important;
+  line-height: 1 !important;
+  display: block !important;
+  margin-bottom: 1px !important;
+}
+
+#animalsRecallStage .animal-choice-card-btn .animal-card-label {
+  font-size: clamp(10px, 1.3vw, 11.5px) !important;
+  font-weight: 700 !important;
+  color: #ecfdf5 !important;
+  margin-top: 1px !important;
+  line-height: 1.1 !important;
+  text-align: center !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
 }
 
 #animalsRecallStage .animal-choice-card-btn:hover {
-  background: rgba(16, 185, 129, 0.5) !important;
+  background: rgba(16, 185, 129, 0.55) !important;
   border-color: #fef08a !important;
-  transform: translateY(-3px) scale(1.03) !important;
+  transform: translateY(-2px) scale(1.02) !important;
 }
 
 #animalsRecallStage .animal-choice-card-btn.selected {
-  opacity: 0.45 !important;
+  opacity: 0.38 !important;
   border-color: #64748b !important;
+  background: rgba(30, 41, 59, 0.5) !important;
   pointer-events: none !important;
-  filter: grayscale(0.6) !important;
+  filter: grayscale(0.7) !important;
+  transform: scale(0.96) !important;
 }
 
 #animalsRecallStage .animal-choice-card-btn img {
-  width: clamp(40px, 7vw, 56px) !important;
-  height: clamp(40px, 7vw, 56px) !important;
+  width: clamp(28px, 5vh, 36px) !important;
+  height: clamp(28px, 5vh, 36px) !important;
   object-fit: contain !important;
-  border-radius: 10px !important;
-  margin-bottom: 4px !important;
+  border-radius: 8px !important;
+  margin-bottom: 2px !important;
+}
+
+#animalsRecallStage .recall-confirm-bar {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#animalsRecallStage #btnAnimalsConfirmOrder {
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 4px clamp(16px, 3.5vw, 28px) !important;
+  font-size: clamp(12px, 1.6vw, 14px) !important;
+  font-weight: 800 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  cursor: pointer !important;
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+#animalsRecallStage #btnAnimalsConfirmOrder:not(:disabled):hover {
+  transform: translateY(-1px) scale(1.02) !important;
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.5) !important;
+}
+
+#animalsRecallStage #btnAnimalsConfirmOrder:not(:disabled):active {
+  transform: translateY(1px) !important;
+}
+
+#animalsRecallStage #btnAnimalsConfirmOrder:disabled {
+  opacity: 0.6 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
 }
 
 .recall-header-bar {
@@ -4165,11 +4384,8 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
 @keyframes faunaReveal { from { opacity: 0; transform: translateY(34px) scale(.68); } to { opacity: 1; } }
 
 @media (max-height: 600px) {
-  .recall-stage { inset: 58px 12px 10px; }
   .jungle-expedition-scene { height: 100% !important; inset: 0 !important; width: 100% !important; }
   .animals-choice-tray { width: min(88vw, 690px); }
-  .animal-choice-card-btn { height: 112px; }
-  .recall-tool-btn { min-height: 42px; padding: 5px 10px; }
 }
 
 /* Toast de Retroalimentación Inmediata */
