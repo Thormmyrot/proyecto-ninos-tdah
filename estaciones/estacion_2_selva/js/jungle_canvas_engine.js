@@ -19,21 +19,43 @@ export class JungleCanvasEngine {
     this.isRunning = false;
     this.isPaused = false;
     this.isDestroyed = false;
-    this.lastTime = performance.now();
+    this.lastTime = (typeof performance !== 'undefined' && typeof performance.now === 'function') ? performance.now() : Date.now();
     this.animFrameId = null;
+    this.elapsedTime = 0;
 
-    // Mundo en coordenadas 2.5D (X: longitud del sendero, Y: elevación/profundidad)
+    // Mundo en coordenadas 2.5D (X: longitud del sendero del Bosque Seco Tropical, Y: elevación/profundidad)
     this.worldWidth = 3600;
     this.worldHeight = 1600;
     this.pathCenterY = 430;
 
-    // Cámara con interpolación suave (Lerp)
+    // Campo de viento orgánico procedural (estilo A Short Hike / Alba)
+    this.windField = {
+      phase: 0,
+      gustIntensity: 0.35,
+      targetGustIntensity: 0.35,
+      direction: 1
+    };
+
+    // Cortina de Enfoque Auditivo TDAH (EndeavorRx style: reduce carga visual durante LISTENING/RETENTION)
+    this.auditoryFocus = {
+      active: false,
+      intensity: 0,
+      targetIntensity: 0,
+      activeStepIndex: -1,
+      totalSteps: 0,
+      pulsePhase: 0,
+      lastVocalColor: '#34d399'
+    };
+
+    // Cámara con interpolación suave (Lerp + Look-ahead sutil)
     this.camera = {
       x: 240,
       y: 430,
       targetX: 240,
       targetY: 430,
-      lerpSpeed: 0.08
+      lerpSpeed: 0.085,
+      zoom: 1.0,
+      targetZoom: 1.0
     };
 
     // Spritesheet del explorador para renderizado 2.5D
@@ -47,13 +69,13 @@ export class JungleCanvasEngine {
       this.spriteSheet.src = 'assets/jungle-expedition-sprites.png';
     }
 
-    // Avatar del Niño Explorador con soporte de profundidad 2.5D
+    // Avatar del Niño Guardián Juvenil con soporte de profundidad 2.5D y físicas elásticas (Spring)
     this.player = {
       x: 220,
       y: 430,
       vx: 0,
       vy: 0,
-      speed: 195, // px/s
+      speed: 205, // px/s (ligero y ágil al estilo A Short Hike)
       facing: 1, // 1: derecha, -1: izquierda
       isMoving: false,
       walkPhase: 0,
@@ -64,10 +86,23 @@ export class JungleCanvasEngine {
       isBlinking: false,
       waterRippleTimer: 0,
       inPuddle: false,
+      wetBootsTimer: 0, // Deja huellas húmedas tras cruzar charcos
       depthScale: 1.0, // Escala calculada según Y (profundidad 2.5D)
       state: 'exploring', // 'exploring', 'listening', 'retaining', 'recalling'
       targetPoint: null, // Para click / tap-to-move
-      dustTimer: 0
+      dustTimer: 0,
+      footprintTimer: 0,
+      footprintSide: 1,
+      // Físicas elásticas (Squash & Stretch) y micro-celebración
+      springScaleX: 1.0,
+      springScaleY: 1.0,
+      springVelX: 0,
+      springVelY: 0,
+      jumpOffset: 0,
+      jumpVel: 0,
+      celebrationTimer: 0,
+      radioWaveRings: [],
+      earCupBlend: 0
     };
 
     // Entradas de control (Joystick y Teclado)
@@ -260,7 +295,7 @@ export class JungleCanvasEngine {
         animal: null,
         defaultAnimal: {
           id: 'jaguar',
-          name: 'Jaguar Amazónico',
+          name: 'Jaguar del Bosque Tropical',
           emoji: '🐆',
           scientific: 'Panthera onca',
           realPhoto: 'assets/real_jaguar_photo.svg',
@@ -291,6 +326,22 @@ export class JungleCanvasEngine {
     this.canopyY = 220;
     this.spatialAudioTimer = 0;
 
+    // Inicializar físicas elásticas (Squash & Stretch) en cada baliza de fauna
+    this.soundBeacons.forEach((b) => {
+      b.springScaleX = 1.0;
+      b.springScaleY = 1.0;
+      b.springVelX = 0;
+      b.springVelY = 0;
+      b.singingTimer = 0;
+      b.celebrationTimer = 0;
+      b.breathPhase = Math.random() * Math.PI * 2;
+    });
+
+    // Huellas dinámicas en el sendero, notas musicales flotantes y polen con parallax
+    this.footprints = [];
+    this.musicalNotes = [];
+    this.pollenSpores = [];
+
     // Partículas (polvo de pasos, luciérnagas, polen dorado)
     this.particles = [];
     this.fireflies = [];
@@ -317,19 +368,83 @@ export class JungleCanvasEngine {
       });
     }
 
-    // Hojas cayendo con la brisa
-    for (let i = 0; i < 20; i++) {
+    // Hojas y motas de algodón de ceibo cayendo con la brisa
+    for (let i = 0; i < 24; i++) {
       this.leaves.push({
         x: Math.random() * this.worldWidth,
-        y: Math.random() * 500,
+        y: Math.random() * 560,
         vx: 15 + Math.random() * 25,
-        vy: 20 + Math.random() * 30,
+        vy: 18 + Math.random() * 28,
         angle: Math.random() * Math.PI * 2,
-        vAngle: -1 + Math.random() * 2,
+        vAngle: -1.2 + Math.random() * 2.4,
         size: 5 + Math.random() * 6,
-        color: Math.random() > 0.5 ? '#15803d' : '#84cc16'
+        color: i % 3 === 0 ? '#facc15' : (Math.random() > 0.5 ? '#15803d' : '#84cc16')
       });
     }
+
+    // Polen dorado y esporas flotantes del bosque seco tropical con profundidad Parallax
+    for (let i = 0; i < 48; i++) {
+      this.pollenSpores.push({
+        x: Math.random() * this.worldWidth,
+        y: 110 + Math.random() * 980,
+        radius: 1.2 + Math.random() * 2.8,
+        alpha: 0.25 + Math.random() * 0.55,
+        phase: Math.random() * Math.PI * 2,
+        parallax: 0.82 + Math.random() * 0.36,
+        driftSpeed: 8 + Math.random() * 16,
+        tint: i % 4 === 0 ? 'rgba(167, 243, 208, ' : 'rgba(254, 240, 138, '
+      });
+    }
+  }
+
+  /**
+   * Impulso elástico (Squash & Stretch) para el explorador o la fauna
+   */
+  triggerElasticImpulse(target, scaleX = 1.24, scaleY = 0.78) {
+    if (!target) return;
+    target.springScaleX = scaleX;
+    target.springScaleY = scaleY;
+  }
+
+  /**
+   * Emite ondas desde el radio transceptor del Guardián Juvenil
+   */
+  triggerRadioPulse(color = '#38bdf8') {
+    if (!this.player) return;
+    this.player.radioWaveRings.push({ radius: 6, alpha: 0.95, color });
+    this.player.radioWaveRings.push({ radius: 16, alpha: 0.65, color });
+    this.triggerElasticImpulse(this.player, 1.12, 0.90);
+  }
+
+  /**
+   * Configura el modo de enfoque auditivo para proteger la memoria de trabajo en TDAH
+   */
+  setAuditoryFocusState(active, options = {}) {
+    this.auditoryFocus.active = Boolean(active);
+    this.auditoryFocus.targetIntensity = active ? 1.0 : 0.0;
+    if (options.stepIndex !== undefined) this.auditoryFocus.activeStepIndex = options.stepIndex;
+    if (options.totalSteps !== undefined) this.auditoryFocus.totalSteps = options.totalSteps;
+    if (options.color) this.auditoryFocus.lastVocalColor = options.color;
+    this.player.state = active ? 'listening' : (this.recallMode ? 'recalling' : 'exploring');
+    this.camera.targetZoom = active ? 1.04 : 1.0;
+  }
+
+  /**
+   * Activa o desactiva la brisa intensa del Nivel 3 (distractor ambiental)
+   */
+  setEnvironmentalWindBoost(enabled) {
+    this.windField.targetGustIntensity = enabled ? 0.85 : 0.35;
+  }
+
+  /**
+   * Calcula el desplazamiento de balanceo del viento en una coordenada (x, y)
+   */
+  _getWindSwayAt(x, y = 400, amplitude = 1.0) {
+    const t = this.elapsedTime || 0;
+    const gust = this.windField ? this.windField.gustIntensity : 0.35;
+    const primary = Math.sin(t * 2.1 + x * 0.0045 + y * 0.002);
+    const secondary = Math.cos(t * 3.7 - x * 0.008) * 0.35;
+    return (primary + secondary) * (0.65 + gust * 0.95) * amplitude;
   }
 
   _bindControls() {
@@ -680,6 +795,32 @@ export class JungleCanvasEngine {
         }
       }
       this.player.inPuddle = inPuddle;
+      if (inPuddle) {
+        this.player.wetBootsTimer = 2.8;
+      } else if (this.player.wetBootsTimer > 0) {
+        this.player.wetBootsTimer = Math.max(0, this.player.wetBootsTimer - dt);
+      }
+
+      // Huellas dinámicas de botas de guardaparque en el sendero (Game Feel / Juice)
+      this.player.footprintTimer = (this.player.footprintTimer || 0) + dt;
+      if (this.player.footprintTimer > 0.19) {
+        this.player.footprintTimer = 0;
+        this.player.footprintSide = (this.player.footprintSide || 1) * -1;
+        const moveAngle = Math.atan2(this.player.vy, this.player.vx);
+        const perpX = -Math.sin(moveAngle) * 4.5 * this.player.footprintSide;
+        const perpY = Math.cos(moveAngle) * 2.8 * this.player.footprintSide;
+        this.footprints.push({
+          x: this.player.x + perpX,
+          y: this.player.y + 4 + perpY,
+          angle: moveAngle,
+          scale: this.player.depthScale || 1.0,
+          alpha: inPuddle || this.player.wetBootsTimer > 0 ? 0.72 : 0.48,
+          isWet: inPuddle || this.player.wetBootsTimer > 0
+        });
+        if (this.footprints.length > 45) {
+          this.footprints.shift();
+        }
+      }
 
       // Partículas de polvo de pasos en tierra seca si no está en un charco
       if (!inPuddle) {
@@ -698,13 +839,69 @@ export class JungleCanvasEngine {
         }
       }
     } else {
+      // Si acaba de detenerse, pequeño squash elástico de asentamiento
+      if (Math.hypot(this.player.vx, this.player.vy) > 45) {
+        this.triggerElasticImpulse(this.player, 1.08, 0.93);
+      }
       // Amortiguación gradual (desaceleración suave en reposo)
       this.player.vx *= Math.max(0, 1 - dt * 10);
       this.player.vy *= Math.max(0, 1 - dt * 10);
       this.player.leanAngle *= Math.max(0, 1 - dt * 8);
-      this.player.idlePhase = (this.player.idlePhase || 0) + dt * 2.2;
+      this.player.idlePhase = (this.player.idlePhase || 0) + dt * 2.4;
       this.player.walkPhase = 0;
       this.player.inPuddle = false;
+    }
+
+    // Actualizar físicas elásticas (Hooke's law spring-damper) del Niño Explorador
+    const kSpring = 165;
+    const dSpring = 13;
+    const breathTargetX = 1.0 + Math.sin(this.player.idlePhase || 0) * 0.024;
+    const breathTargetY = 1.0 - Math.sin(this.player.idlePhase || 0) * 0.024;
+    this.player.springVelX += (breathTargetX - (this.player.springScaleX || 1)) * kSpring * dt;
+    this.player.springVelY += (breathTargetY - (this.player.springScaleY || 1)) * kSpring * dt;
+    this.player.springVelX *= Math.max(0, 1 - dSpring * dt);
+    this.player.springVelY *= Math.max(0, 1 - dSpring * dt);
+    this.player.springScaleX = (this.player.springScaleX || 1) + this.player.springVelX * dt;
+    this.player.springScaleY = (this.player.springScaleY || 1) + this.player.springVelY * dt;
+
+    // Salto de micro-celebración del explorador
+    if (this.player.celebrationTimer > 0) {
+      this.player.celebrationTimer = Math.max(0, this.player.celebrationTimer - dt);
+      this.player.jumpOffset = Math.abs(Math.sin(this.player.celebrationTimer * Math.PI * 3.5)) * 14;
+    } else {
+      this.player.jumpOffset *= Math.max(0, 1 - dt * 12);
+    }
+
+    // Transición suave de pose de escucha (mano en el oído / radio activo)
+    const wantEarCup = (this.player.state === 'listening' || this.auditoryFocus.active) ? 1.0 : 0.0;
+    this.player.earCupBlend = (this.player.earCupBlend || 0) + (wantEarCup - (this.player.earCupBlend || 0)) * Math.min(1, dt * 8);
+
+    // Ondas del radio transceptor en la mochila
+    if (this.player.radioWaveRings) {
+      for (let i = this.player.radioWaveRings.length - 1; i >= 0; i--) {
+        const rw = this.player.radioWaveRings[i];
+        rw.radius += dt * 52;
+        rw.alpha -= dt * 0.75;
+        if (rw.alpha <= 0) this.player.radioWaveRings.splice(i, 1);
+      }
+    }
+
+    // Desvanecimiento gradual de huellas en el sendero
+    for (let i = this.footprints.length - 1; i >= 0; i--) {
+      this.footprints[i].alpha -= dt * 0.065;
+      if (this.footprints[i].alpha <= 0.02) {
+        this.footprints.splice(i, 1);
+      }
+    }
+
+    // Actualizar campo de viento y cortina de enfoque auditivo TDAH
+    if (this.windField) {
+      this.windField.phase += dt * 1.8;
+      this.windField.gustIntensity += (this.windField.targetGustIntensity - this.windField.gustIntensity) * Math.min(1, dt * 2.5);
+    }
+    if (this.auditoryFocus) {
+      this.auditoryFocus.pulsePhase += dt * 3.2;
+      this.auditoryFocus.intensity += (this.auditoryFocus.targetIntensity - this.auditoryFocus.intensity) * Math.min(1, dt * 5.0);
     }
 
     // Actualizar ondas de agua de los charcos
@@ -772,10 +969,27 @@ export class JungleCanvasEngine {
     const now = this.elapsedTime || 0;
 
     this.soundBeacons.forEach((b, idx) => {
-      // Temporizador de animación de examen interactivo
+      // Temporizador de animación de examen interactivo y canto
       if (b.inspectAnimationTimer > 0) {
         b.inspectAnimationTimer -= dt;
       }
+      if (b.singingTimer > 0) {
+        b.singingTimer = Math.max(0, b.singingTimer - dt);
+      }
+      if (b.celebrationTimer > 0) {
+        b.celebrationTimer = Math.max(0, b.celebrationTimer - dt);
+      }
+
+      // Respiración orgánica y resorte elástico (Squash & Stretch) de cada animal
+      b.breathPhase = (b.breathPhase || 0) + dt * 3.1;
+      const bTargetX = 1.0 + Math.sin(b.breathPhase) * 0.032;
+      const bTargetY = 1.0 - Math.sin(b.breathPhase) * 0.032;
+      b.springVelX = (b.springVelX || 0) + (bTargetX - (b.springScaleX || 1)) * 150 * dt;
+      b.springVelY = (b.springVelY || 0) + (bTargetY - (b.springScaleY || 1)) * 150 * dt;
+      b.springVelX *= Math.max(0, 1 - 11 * dt);
+      b.springVelY *= Math.max(0, 1 - 11 * dt);
+      b.springScaleX = (b.springScaleX || 1) + b.springVelX * dt;
+      b.springScaleY = (b.springScaleY || 1) + b.springVelY * dt;
 
       // Ondas acústicas expansivas
       for (let i = b.soundRings.length - 1; i >= 0; i--) {
@@ -853,16 +1067,41 @@ export class JungleCanvasEngine {
       if (f.y > 580) f.y = 100;
     });
 
-    // Hojas
+    // Hojas reactivas al campo de viento orgánico
+    const windBoost = this.windField ? (0.8 + this.windField.gustIntensity * 1.4) : 1.0;
     this.leaves.forEach(l => {
-      l.x += l.vx * dt;
+      l.x += (l.vx * windBoost + Math.sin(this.elapsedTime * 2 + l.y * 0.02) * 14) * dt;
       l.y += l.vy * dt;
       l.angle += l.vAngle * dt;
-      if (l.y > 650) {
+      if (l.y > 720) {
         l.y = -20;
         l.x = Math.random() * this.worldWidth;
       }
+      if (l.x > this.worldWidth) l.x = 0;
     });
+
+    // Polen dorado y esporas flotantes con brisa
+    if (this.pollenSpores) {
+      this.pollenSpores.forEach(sp => {
+        sp.phase += dt * 1.9;
+        sp.x += (sp.driftSpeed * windBoost + Math.sin(sp.phase) * 12) * dt;
+        sp.y += Math.cos(sp.phase * 0.85) * 9 * dt;
+        if (sp.x > this.worldWidth) sp.x = 0;
+        if (sp.x < 0) sp.x = this.worldWidth;
+      });
+    }
+
+    // Notas musicales y símbolos de celebración flotantes
+    if (this.musicalNotes) {
+      for (let i = this.musicalNotes.length - 1; i >= 0; i--) {
+        const n = this.musicalNotes[i];
+        n.x += (n.vx + Math.sin(this.elapsedTime * 5 + i) * 15) * dt;
+        n.y += n.vy * dt;
+        n.scale = Math.min(1.25, n.scale + dt * 1.4);
+        n.alpha -= dt * 0.68;
+        if (n.alpha <= 0) this.musicalNotes.splice(i, 1);
+      }
+    }
   }
 
   _triggerPositionalBeaconVocalization(beacon, dx, dy, dist) {
@@ -924,16 +1163,35 @@ export class JungleCanvasEngine {
         const lower = (animalName || '').toLowerCase();
         if (lower.includes('tucán') || lower.includes('toucan')) id = 'toucan';
         else if (lower.includes('mono') || lower.includes('monkey')) id = 'monkey';
-        else if (lower.includes('delfín') || lower.includes('dolphin')) id = 'dolphin';
+        else if (lower.includes('guacamayo') || lower.includes('macaw')) id = 'macaw';
+        else if (lower.includes('rana') || lower.includes('frog')) id = 'frog';
         else if (lower.includes('jaguar')) id = 'jaguar';
-        else if (lower.includes('piquero') || lower.includes('booby')) id = 'booby';
       }
       beacon.animal = { id: id || 'toucan', name: animalName, emoji: animalEmoji };
       beacon.triggered = true;
+      beacon.singingTimer = 1.15;
       beacon.triggerTime = this.elapsedTime || 0;
       beacon.lastVocalizeTime = this.elapsedTime || 0; // Evitar duplicar llamada inmediata de proximidad
       beacon.soundRings.push({ radius: 10, alpha: 1.0 });
-      beacon.soundRings.push({ radius: 30, alpha: 0.8 });
+      beacon.soundRings.push({ radius: 28, alpha: 0.85 });
+      beacon.soundRings.push({ radius: 46, alpha: 0.65 });
+
+      // Impulso elástico (Squash & Stretch) al cantar + notas musicales flotantes
+      this.triggerElasticImpulse(beacon, 0.80, 1.28);
+      this.triggerRadioPulse('#34d399');
+      const symbols = ['♪', '♫', '♬'];
+      for (let n = 0; n < 3; n++) {
+        this.musicalNotes.push({
+          x: beacon.x + (n - 1) * 16,
+          y: beacon.y - 68 - n * 6,
+          vx: (n - 1) * 18,
+          vy: -42 - n * 10,
+          symbol: symbols[n % symbols.length],
+          color: '#fde047',
+          scale: 0.75,
+          alpha: 1.0
+        });
+      }
     }
   }
 
@@ -991,18 +1249,48 @@ export class JungleCanvasEngine {
   showTrialFeedback(result) {
     this.lastFeedbackOutcome = result;
     this.feedbackEffectTimer = 1.6;
+    this.setAuditoryFocusState(false);
+
     if (result && result.isSuccess) {
-      for (let i = 0; i < 30; i++) {
+      // Micro-celebración sincronizada: salto alegre del Guardián y de los animales cercanos
+      this.player.celebrationTimer = 1.25;
+      this.triggerElasticImpulse(this.player, 0.84, 1.24);
+      this.triggerRadioPulse('#fde047');
+
+      this.soundBeacons.forEach((b) => {
+        b.celebrationTimer = 1.25;
+        this.triggerElasticImpulse(b, 0.82, 1.26);
+      });
+
+      const celebrationIcons = ['⭐', '💚', '🎵', '✨'];
+      for (let i = 0; i < 6; i++) {
+        this.musicalNotes.push({
+          x: this.player.x + (i - 2.5) * 22,
+          y: this.player.y - 64 - (i % 2) * 12,
+          vx: (i - 2.5) * 24,
+          vy: -55 - (i % 3) * 14,
+          symbol: celebrationIcons[i % celebrationIcons.length],
+          color: '#fde047',
+          scale: 0.85,
+          alpha: 1.0
+        });
+      }
+
+      for (let i = 0; i < 32; i++) {
         this.particles.push({
-          x: this.player.x + (Math.random() - 0.5) * 60,
+          x: this.player.x + (Math.random() - 0.5) * 65,
           y: this.player.y - 45 + (Math.random() - 0.5) * 40,
-          vx: (Math.random() - 0.5) * 110,
-          vy: -60 - Math.random() * 80,
+          vx: (Math.random() - 0.5) * 115,
+          vy: -65 - Math.random() * 85,
           radius: 3.5 + Math.random() * 3,
           alpha: 1.0,
           color: Math.random() > 0.4 ? 'rgba(254, 240, 138, ' : 'rgba(52, 211, 153, '
         });
       }
+    } else {
+      // Feedback amable no punitivo: pulso cálido en el radio para alentar otro intento
+      this.triggerElasticImpulse(this.player, 1.08, 0.92);
+      this.triggerRadioPulse('#f59e0b');
     }
   }
 
@@ -1058,6 +1346,9 @@ export class JungleCanvasEngine {
 
     // 3. Suelo 2.5D: Laguna marina y Sendero de tierra
     this._renderGroundAndTrails(ctx);
+
+    // 3.5 Huellas dinámicas de botas de explorador sobre el sendero
+    this._renderDynamicFootprints(ctx);
 
     // Indicador táctil de destino en el sendero (Tap-to-Move)
     if (this.player.targetPoint) {
@@ -1152,6 +1443,35 @@ export class JungleCanvasEngine {
       ctx.ellipse(x + sway * 1.2, vineDrop, 5, 3, 0.3, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  /**
+   * Renderiza las huellas dinámicas que deja el Guardián Juvenil al recorrer el sendero
+   */
+  _renderDynamicFootprints(ctx) {
+    if (!this.footprints || this.footprints.length === 0) return;
+    ctx.save();
+    for (let i = 0; i < this.footprints.length; i++) {
+      const fp = this.footprints[i];
+      ctx.save();
+      ctx.translate(fp.x, fp.y);
+      ctx.rotate(fp.angle);
+      ctx.scale(fp.scale, fp.scale * 0.65);
+
+      ctx.fillStyle = fp.isWet
+        ? `rgba(14, 116, 144, ${fp.alpha})`
+        : `rgba(56, 22, 4, ${fp.alpha})`;
+
+      // Suela delantera y tacón de bota de guardaparque
+      ctx.beginPath();
+      ctx.ellipse(2.5, 0, 4.2, 2.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-3.2, 0, 2.4, 2.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   /**
@@ -1923,10 +2243,30 @@ export class JungleCanvasEngine {
   _renderAnimalOnBeacon(ctx, beacon, time) {
     const animalId = beacon.animal.id || 'toucan';
     const isInspecting = beacon.inspectAnimationTimer > 0;
-    const inspectBob = isInspecting ? Math.sin(beacon.inspectAnimationTimer * Math.PI * 4) * 12 : 0;
+    const isSinging = (beacon.singingTimer || 0) > 0;
+    const isCelebrating = (beacon.celebrationTimer || 0) > 0;
+    const inspectBob = isInspecting
+      ? Math.sin(beacon.inspectAnimationTimer * Math.PI * 4) * 12
+      : (isCelebrating ? Math.abs(Math.sin(beacon.celebrationTimer * Math.PI * 4)) * 14 : 0);
 
     ctx.save();
     ctx.translate(0, -56 - inspectBob);
+    ctx.scale(beacon.springScaleX || 1.0, beacon.springScaleY || 1.0);
+
+    // Aura bioacústica dorada/esmeralda cuando el animal está cantando
+    if (isSinging) {
+      ctx.save();
+      const singPulse = Math.sin(time * 12) * 0.15 + 0.85;
+      const auraGrad = ctx.createRadialGradient(0, -8, 4, 0, -8, 42 * singPulse);
+      auraGrad.addColorStop(0, 'rgba(254, 240, 138, 0.65)');
+      auraGrad.addColorStop(0.55, 'rgba(52, 211, 153, 0.30)');
+      auraGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(0, -8, 42 * singPulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Halo dorado si está siendo examinado activamente
     if (isInspecting) {
@@ -3133,7 +3473,7 @@ export class JungleCanvasEngine {
 
     if (item.type === 'fern') {
       // Helecho gigante con frondas oscilantes
-      const sway = Math.sin(time * 2.2 + item.x * 0.01) * 0.08;
+      const sway = this._getWindSwayAt(item.x, item.y, 0.095);
       ctx.fillStyle = 'rgba(12, 38, 22, 0.28)';
       ctx.beginPath();
       ctx.ellipse(0, 4, 30, 9, 0, 0, Math.PI * 2);
@@ -3295,7 +3635,7 @@ export class JungleCanvasEngine {
     ctx.fill();
 
     // Lianas colgantes oscilantes con la brisa
-    const lianaSway = Math.sin(time * 1.8 + tree.x * 0.01) * 8;
+    const lianaSway = this._getWindSwayAt(tree.x, tree.y, 9.5);
     ctx.strokeStyle = '#3f6212';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -3332,7 +3672,7 @@ export class JungleCanvasEngine {
     ctx.restore();
 
     // 4. Copa de hojas en capas reactivas al viento
-    const windSway = Math.sin(time * 2.0 + tree.x * 0.005) * 6;
+    const windSway = this._getWindSwayAt(tree.x, tree.y - 180, 7.5);
 
     if (tree.type === 'palm') {
       ctx.save();
@@ -3424,10 +3764,29 @@ export class JungleCanvasEngine {
     ctx.fill();
     ctx.restore();
 
-    // 2. Aplicar escala de profundidad 2.5D, orientación horizontal y balanceo
-    ctx.scale(facing * depthScale, depthScale);
+    // 2. Aplicar escala de profundidad 2.5D, física elástica (Squash & Stretch), salto celebratorio y balanceo
+    const sx = (p.springScaleX || 1.0) * depthScale;
+    const sy = (p.springScaleY || 1.0) * depthScale;
+    const jumpY = p.jumpOffset || 0;
+    ctx.scale(facing * sx, sy);
     ctx.rotate(tiltAngle);
-    ctx.translate(0, -walkBob);
+    ctx.translate(0, -walkBob - jumpY);
+
+    // Ondas concéntricas del Radio Transceptor VHF en la antena de la mochila
+    if (p.radioWaveRings && p.radioWaveRings.length > 0) {
+      ctx.save();
+      ctx.translate(-20, -70);
+      p.radioWaveRings.forEach((rw) => {
+        ctx.strokeStyle = rw.color === '#fde047'
+          ? `rgba(253, 224, 71, ${rw.alpha})`
+          : (rw.color === '#f59e0b' ? `rgba(245, 158, 11, ${rw.alpha})` : `rgba(56, 189, 248, ${rw.alpha})`);
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, rw.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
 
     // 3. Renderizado del Niño Explorador con Ilustración Indie Estilizada y Articulación Completa
     this._renderIndieExplorer(ctx, p, walkCycle, cosCycle, walkBob, armSwing, isMoving, time);
@@ -3755,11 +4114,12 @@ export class JungleCanvasEngine {
     ctx.restore(); // Cadera delantera
 
     // =========================================================================
-    // 6. BRAZO DELANTERO (Front Arm) Y BRÚJULA DE MUÑECA
+    // 6. BRAZO DELANTERO (Front Arm) Y TRANSCEPTOR / POSE DE ESCUCHA ACTIVA
     // =========================================================================
     ctx.save();
     ctx.translate(4, -48);
-    ctx.rotate(armSwing);
+    const earCupRot = (p.earCupBlend || 0) * -2.15;
+    ctx.rotate(armSwing * (1 - (p.earCupBlend || 0)) + earCupRot);
 
     // Manga de camisa caqui arremangada
     ctx.fillStyle = '#ca8a04';
@@ -3958,6 +4318,19 @@ export class JungleCanvasEngine {
       ctx.fill();
     });
 
+    // Polen dorado y esporas flotantes con bokeh suave
+    if (this.pollenSpores) {
+      const time = this.elapsedTime || 0;
+      this.pollenSpores.forEach(sp => {
+        const pulseAlpha = sp.alpha * (0.7 + 0.3 * Math.sin(time * 2.5 + sp.phase));
+        const px = sp.x + (this.camera.x * (1 - sp.parallax));
+        ctx.fillStyle = `${sp.tint}${pulseAlpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(px, sp.y, sp.radius, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
     // Hojas meciéndose
     this.leaves.forEach(l => {
       ctx.save();
@@ -3969,31 +4342,51 @@ export class JungleCanvasEngine {
       ctx.fill();
       ctx.restore();
     });
+
+    // Notas musicales y símbolos de celebración flotantes (Alba / A Short Hike juice)
+    if (this.musicalNotes && this.musicalNotes.length > 0) {
+      ctx.save();
+      this.musicalNotes.forEach(n => {
+        ctx.save();
+        ctx.translate(n.x, n.y);
+        ctx.scale(n.scale, n.scale);
+        ctx.globalAlpha = Math.max(0, Math.min(1, n.alpha));
+        ctx.font = 'bold 18px "Fredoka", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = n.color || '#fde047';
+        ctx.shadowColor = 'rgba(6, 78, 59, 0.85)';
+        ctx.shadowBlur = 6;
+        ctx.fillText(n.symbol, 0, 0);
+        ctx.restore();
+      });
+      ctx.restore();
+    }
   }
 
   _renderVolumetricCanopyLight(ctx) {
     const camX = this.camera.x;
     const time = this.elapsedTime || performance.now() / 1000;
 
-    // Rayos de sol crepusculares (God Rays) filtrándose por los claros del dosel
+    // Rayos de sol crepusculares (God Rays) filtrándose por los claros del dosel del Bosque Seco Tropical
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
 
-    for (let i = 0; i < 5; i++) {
-      const beamOffset = Math.sin(time * 0.8 + i * 1.3) * 15;
-      const rx = camX - 420 + i * 210 + beamOffset;
-      const rayGrad = ctx.createLinearGradient(rx, 0, rx + 160, 680);
-      rayGrad.addColorStop(0, 'rgba(254, 240, 138, 0.24)');
-      rayGrad.addColorStop(0.35, 'rgba(253, 224, 71, 0.12)');
-      rayGrad.addColorStop(0.75, 'rgba(254, 243, 199, 0.04)');
+    for (let i = 0; i < 6; i++) {
+      const beamOffset = Math.sin(time * 0.75 + i * 1.25) * 18;
+      const beamPulse = 0.85 + 0.15 * Math.sin(time * 1.6 + i * 0.9);
+      const rx = camX - 460 + i * 195 + beamOffset;
+      const rayGrad = ctx.createLinearGradient(rx, 0, rx + 175, 740);
+      rayGrad.addColorStop(0, `rgba(254, 240, 138, ${(0.26 * beamPulse).toFixed(3)})`);
+      rayGrad.addColorStop(0.38, `rgba(253, 224, 71, ${(0.13 * beamPulse).toFixed(3)})`);
+      rayGrad.addColorStop(0.75, `rgba(167, 243, 208, ${(0.05 * beamPulse).toFixed(3)})`);
       rayGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
 
       ctx.fillStyle = rayGrad;
       ctx.beginPath();
       ctx.moveTo(rx, 0);
-      ctx.lineTo(rx + 65, 0);
-      ctx.lineTo(rx + 210, 680);
-      ctx.lineTo(rx + 80, 680);
+      ctx.lineTo(rx + 72, 0);
+      ctx.lineTo(rx + 225, 740);
+      ctx.lineTo(rx + 82, 740);
       ctx.closePath();
       ctx.fill();
     }
@@ -4010,16 +4403,79 @@ export class JungleCanvasEngine {
   }
 
   _renderScreenOverlays(ctx) {
-    // 1. Radar táctico holográfico en la esquina superior derecha (estilo Bad 2 Bad: Apocalypse)
+    // 0. Cortina de Enfoque Auditivo TDAH durante LISTENING / RETENTION (reduce carga visual)
+    if (this.auditoryFocus && this.auditoryFocus.intensity > 0.02) {
+      this._renderAuditoryFocusCurtain(ctx);
+    }
+
+    // 1. Radar bioacústico de Guardaparque en la esquina superior derecha
     this._renderTacticalRadar(ctx);
 
-    // 2. Diario de Campo / Secuencia de cantos en la parte superior central (CERO TARJETAS DOM)
+    // 2. Diario de Campo / Secuencia de cantos en la parte superior central
     this._renderFieldJournalHUD(ctx);
 
-    // 3. Destello de acierto / error general si hay feedback activo
+    // 3. Aura de feedback amable y no punitivo si hay resultado reciente
     if (this.feedbackEffectTimer > 0) {
       this._renderFeedbackOverlay(ctx);
     }
+  }
+
+  /**
+   * Cortina de Enfoque Auditivo (EndeavorRx / Baddeley):
+   * Atenúa suavemente la periferia visual durante el canto para evitar distracción visoespacial
+   * y centrar la atención del niño en la onda acústica del bosque.
+   */
+  _renderAuditoryFocusCurtain(ctx) {
+    const intensity = this.auditoryFocus.intensity;
+    const pulse = Math.sin(this.auditoryFocus.pulsePhase || 0) * 0.5 + 0.5;
+    const cx = this.width / 2;
+    const cy = this.height / 2;
+
+    ctx.save();
+    const vignette = ctx.createRadialGradient(
+      cx, cy, Math.min(this.width, this.height) * 0.22,
+      cx, cy, Math.max(this.width, this.height) * 0.72
+    );
+    vignette.addColorStop(0, `rgba(6, 78, 59, ${0.12 * intensity})`);
+    vignette.addColorStop(0.65, `rgba(4, 47, 46, ${0.42 * intensity})`);
+    vignette.addColorStop(1, `rgba(2, 24, 18, ${0.68 * intensity})`);
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, this.width, this.height);
+
+    // Ondas concéntricas de escucha bioacústica en el centro de la pantalla
+    for (let r = 0; r < 3; r++) {
+      const wavePhase = ((this.auditoryFocus.pulsePhase * 0.45 + r * 0.33) % 1);
+      const radius = 34 + wavePhase * 110;
+      const alpha = (1 - wavePhase) * 0.45 * intensity;
+      ctx.strokeStyle = `rgba(253, 224, 71, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 18, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Indicador diegético de paso de escucha
+    if (this.auditoryFocus.totalSteps > 0) {
+      const pillW = 240;
+      const pillH = 34;
+      ctx.fillStyle = `rgba(6, 78, 59, ${0.9 * intensity})`;
+      ctx.strokeStyle = `rgba(250, 204, 21, ${(0.6 + pulse * 0.35) * intensity})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cx - pillW / 2, 76, pillW, pillH, 17);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(254, 243, 199, ${intensity})`;
+      ctx.font = 'bold 12.5px "Fredoka", sans-serif';
+      ctx.textAlign = 'center';
+      const stepNum = Math.min(this.auditoryFocus.activeStepIndex + 1, this.auditoryFocus.totalSteps);
+      const label = stepNum > 0
+        ? `📻 ESCUCHANDO CANTO ${stepNum} DE ${this.auditoryFocus.totalSteps}...`
+        : '🌿 RETENIENDO SECUENCIA EN MEMORIA...';
+      ctx.fillText(label, cx, 97);
+    }
+    ctx.restore();
   }
 
   /**
@@ -4294,9 +4750,16 @@ export class JungleCanvasEngine {
 
   _renderFeedbackOverlay(ctx) {
     const isSuccess = this.lastFeedbackOutcome && this.lastFeedbackOutcome.isSuccess;
-    const alpha = Math.min(0.4, this.feedbackEffectTimer * 0.25);
+    const alpha = Math.min(0.28, this.feedbackEffectTimer * 0.18);
     ctx.save();
-    ctx.fillStyle = isSuccess ? `rgba(16, 185, 129, ${alpha})` : `rgba(239, 68, 68, ${alpha})`;
+    // Cero castigo visual (nunca rojo estridente en TDAH): verde esmeralda en acierto, ámbar cálido en guía
+    const edgeGrad = ctx.createRadialGradient(
+      this.width / 2, this.height / 2, Math.min(this.width, this.height) * 0.3,
+      this.width / 2, this.height / 2, Math.max(this.width, this.height) * 0.65
+    );
+    edgeGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    edgeGrad.addColorStop(1, isSuccess ? `rgba(16, 185, 129, ${alpha})` : `rgba(245, 158, 11, ${alpha * 0.85})`);
+    ctx.fillStyle = edgeGrad;
     ctx.fillRect(0, 0, this.width, this.height);
     ctx.restore();
   }

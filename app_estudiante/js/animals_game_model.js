@@ -1,10 +1,16 @@
 /**
  * Neuroaventura: AnimalsGameModel (Estación 2 - Selva de los Animales)
  * Modelo neurocognitivo puro desacoplado del DOM para entrenamiento de
- * Memoria de Trabajo Auditiva y Memoria Secuencial (Span Auditivo).
+ * Memoria de Trabajo Auditiva Secuencial (Auditory Sequential Span - Baddeley / Barkley).
+ *
+ * Inspiración de Diseño y Clínica:
+ * - Alba: A Wildlife Adventure (Vínculo empático con la fauna, registro bioacústico, cuaderno de campo).
+ * - A Short Hike (Exploración cálida, descubrimiento sin presiones punitivas).
+ * - EndeavorRx (Dosificación dopaminérgica calibrada, control de carga perceptual durante codificación,
+ *   scaffolding adaptativo y clasificación diagnóstica fina de errores ejecutivos).
  *
  * Integra el contrato GameModule con seams inyectables (Clock, RNG, Scheduler)
- * para garantizar pruebas unitarias 100% deterministas.
+ * para garantizar pruebas unitarias y de integración 100% deterministas.
  */
 
 import {
@@ -15,52 +21,121 @@ import {
 } from './game_module.js';
 
 export const ANIMALS = Object.freeze({
-  toucan: { id: 'toucan', name: 'Tucán', emoji: '🦜', color: '#10b981' },
-  monkey: { id: 'monkey', name: 'Mono', emoji: '🐒', color: '#f59e0b' },
-  macaw: { id: 'macaw', name: 'Guacamayo', emoji: '🦜', color: '#ef4444' },
-  frog: { id: 'frog', name: 'Rana', emoji: '🐸', color: '#06b6d4' },
-  jaguar: { id: 'jaguar', name: 'Jaguar', emoji: '🐆', color: '#ec4899' }
+  toucan: Object.freeze({
+    id: 'toucan',
+    name: 'Tucán',
+    fullName: 'Tucán Pico Iris Costero',
+    scientific: 'Ramphastos ambiguus',
+    emoji: '🦜',
+    color: '#10b981',
+    accentColor: '#fde047',
+    frequencyBand: 'Mid-High (750–1350 Hz)',
+    onoma: '¡Croac-trr, croac-trr!',
+    habitat: 'Copa del Gran Ceibo',
+    conservationNote: 'Dispersor clave de semillas del bosque seco tropical; su pico termorregula el calor ecuatorial.'
+  }),
+  monkey: Object.freeze({
+    id: 'monkey',
+    name: 'Mono',
+    fullName: 'Mono Aullador de la Costa',
+    scientific: 'Alouatta palliata',
+    emoji: '🐒',
+    color: '#f59e0b',
+    accentColor: '#fef3c7',
+    frequencyBand: 'Low-Mid (380–760 Hz)',
+    onoma: '¡Uuu-juu, auh-auh!',
+    habitat: 'Dosel de Lianas yhiguerones',
+    conservationNote: 'Guardián acústico del bosque; su canto marca los corredores biológicos al amanecer.'
+  }),
+  macaw: Object.freeze({
+    id: 'macaw',
+    name: 'Guacamayo',
+    fullName: 'Guacamayo Verde Mayor',
+    scientific: 'Ara ambiguus',
+    emoji: '🦜',
+    color: '#ef4444',
+    accentColor: '#38bdf8',
+    frequencyBand: 'High (650–1600 Hz)',
+    onoma: '¡Kree-aah, kree-aah!',
+    habitat: 'Mirador del Dosel',
+    conservationNote: 'Vuela en parejas fieles toda su vida y anida en los árboles más antiguos de la reserva.'
+  }),
+  frog: Object.freeze({
+    id: 'frog',
+    name: 'Rana',
+    fullName: 'Rana Arborícola de Cristal',
+    scientific: 'Agalychnis spurrelli',
+    emoji: '🐸',
+    color: '#06b6d4',
+    accentColor: '#4ade80',
+    frequencyBand: 'Low-Resonant (140–260 Hz)',
+    onoma: '¡Croac-plop, croac!',
+    habitat: 'Orilla del Humedal Estacional',
+    conservationNote: 'Bioindicador de agua limpia; despierta con la brisa húmeda para entonar su coro nocturno.'
+  }),
+  jaguar: Object.freeze({
+    id: 'jaguar',
+    name: 'Jaguar',
+    fullName: 'Jaguar del Bosque Tropical',
+    scientific: 'Panthera onca',
+    emoji: '🐆',
+    color: '#ec4899',
+    accentColor: '#f59e0b',
+    frequencyBand: 'Sub-Bass (70–130 Hz)',
+    onoma: '¡Grrr-uff, rrr-uff!',
+    habitat: 'Altar de Roca Ancestral',
+    conservationNote: 'Especie paraguas que protege el equilibrio de toda la selva costera con su presencia silenciosa.'
+  })
 });
 
 export const ANIMAL_KEYS = Object.freeze(Object.keys(ANIMALS));
 
 export const ANIMAL_LEVELS = Object.freeze([
-  {
+  Object.freeze({
     level: 1,
     name: 'Primeros Cantos',
+    subtitle: 'Sendero de los Ceibos',
     badge: '🦜 Nivel 1',
     span: 2,
     poolSize: 3, // 2 targets + 1 distractor
     roundsGoal: 2,
     environmentalDistractor: false,
+    maxReplaysPerRound: 2,
     retentionMs: 1500,
     stepDurationMs: 900,
-    stepPauseMs: 400
-  },
-  {
+    stepPauseMs: 400,
+    narrativeBrief: 'Sintoniza tu radio VHF: dos habitantes del bosque seco cantarán en orden. Escucha con calma antes de registrar sus voces.'
+  }),
+  Object.freeze({
     level: 2,
     name: 'Ecos de la Selva',
+    subtitle: 'Quebrada del Manglar y Puente Colgante',
     badge: '🦜 Nivel 2',
     span: 3,
     poolSize: 5, // 3 targets + 2 distractors
     roundsGoal: 2,
     environmentalDistractor: false,
+    maxReplaysPerRound: 2,
     retentionMs: 1500,
     stepDurationMs: 900,
-    stepPauseMs: 400
-  },
-  {
+    stepPauseMs: 400,
+    narrativeBrief: 'El bosque cobra vida: tres especies se comunican entre las copas. Cierra un instante los ojos o mira las ondas doradas y retén su secuencia.'
+  }),
+  Object.freeze({
     level: 3,
     name: 'Coro Isleño',
+    subtitle: 'Santuario del Mirador Alto',
     badge: '🦜 Nivel 3',
     span: 4,
     poolSize: 5, // 4 targets + 1 distractor
     roundsGoal: 2,
     environmentalDistractor: true,
+    maxReplaysPerRound: 2,
     retentionMs: 1500,
     stepDurationMs: 850,
-    stepPauseMs: 350
-  }
+    stepPauseMs: 350,
+    narrativeBrief: 'Sopla la brisa marina entre las hojas (distractor acústico). Filtra el viento y registra los cuatro cantos del gran coro.'
+  })
 ]);
 
 export const STATES = Object.freeze({
@@ -81,17 +156,28 @@ export const OUTCOMES = Object.freeze({
   OMISSION: 'OMISSION'
 });
 
+export const SLOT_STATUS = Object.freeze({
+  CORRECT: 'correct',
+  MISPLACED: 'misplaced',
+  INTRUSION: 'intrusion',
+  REPEATED: 'repeated',
+  OMITTED: 'omitted'
+});
+
 export class AnimalsGameModel extends GameModule {
   /**
    * @param {Object} [callbacks]
    * @param {Function} [callbacks.onStateChange]
    * @param {Function} [callbacks.onListeningStep]
+   * @param {Function} [callbacks.onRetentionStart]
    * @param {Function} [callbacks.onRecallStart]
    * @param {Function} [callbacks.onSelectionChange]
+   * @param {Function} [callbacks.onReplayTriggered]
    * @param {Function} [callbacks.onTrialFeedback]
    * @param {Function} [callbacks.onLevelComplete]
    * @param {Function} [callbacks.onVictory]
    * @param {Function} [callbacks.onScoreChange]
+   * @param {Function} [callbacks.onRadioBroadcast]
    * @param {Object} [options]
    * @param {SystemClock} [options.clock]
    * @param {SystemRNG} [options.rng]
@@ -110,10 +196,26 @@ export class AnimalsGameModel extends GameModule {
     this.roundsGoal = this.levelConfig.roundsGoal;
     this.totalAttempts = 0;
     this.streak = 0;
+    this.maxStreak = 0;
+    this.consecutiveErrors = 0;
 
     this.presentedSequence = [];
     this.availableChoices = [];
     this.userSelection = [];
+    this.stepSelectionTimestamps = [];
+
+    this.replaysRemaining = this.levelConfig.maxReplaysPerRound || 2;
+    this.replaysUsedInRound = 0;
+    this.totalReplaysUsed = 0;
+
+    // Registro de vínculo con la fauna (estilo Alba: A Wildlife Adventure)
+    this.speciesAffinity = {
+      toucan: { heard: 0, recalledCorrectly: 0, masteryStars: 0 },
+      monkey: { heard: 0, recalledCorrectly: 0, masteryStars: 0 },
+      macaw: { heard: 0, recalledCorrectly: 0, masteryStars: 0 },
+      frog: { heard: 0, recalledCorrectly: 0, masteryStars: 0 },
+      jaguar: { heard: 0, recalledCorrectly: 0, masteryStars: 0 }
+    };
 
     this.listeningStepIndex = 0;
     this.listeningTimer = null;
@@ -121,10 +223,11 @@ export class AnimalsGameModel extends GameModule {
     this.feedbackTimer = null;
 
     this.onsetTimestamp = null;
+    this.firstSelectionTimestamp = null;
     this.lastTrialOutcome = null;
     this.trialHistory = [];
 
-    // QA Seam explícito (A-115 pattern)
+    // QA Seam explícito (A-115 pattern) - 100% retrocompatible y enriquecido
     this.qa = Object.freeze({
       getState: () => this.state,
       getCurrentLevel: () => this.currentLevel,
@@ -133,12 +236,21 @@ export class AnimalsGameModel extends GameModule {
       getAvailableChoices: () => [...this.availableChoices],
       getUserSelection: () => [...this.userSelection],
       getScore: () => this.score,
+      getStreak: () => this.streak,
       getRoundsWon: () => this.roundsWon,
       getRoundsGoal: () => this.roundsGoal,
+      getReplaysRemaining: () => this.replaysRemaining,
+      getSpeciesAffinity: () => JSON.parse(JSON.stringify(this.speciesAffinity)),
       setRoundsGoal: (n) => { this.roundsGoal = Number(n); },
       submitTestSequence: (seq) => this.submitSequence(seq),
+      replayCurrentSequence: () => this.replaySequence(),
       forceRecallPhase: () => {
         this._cancelAllTimers();
+        if (this.presentedSequence.length === 0) {
+          const trial = this.generateTrialData();
+          this.presentedSequence = trial.sequence;
+          this.availableChoices = trial.choices;
+        }
         this._enterRecallPhase();
       },
       flushFeedback: () => {
@@ -164,9 +276,13 @@ export class AnimalsGameModel extends GameModule {
     this.levelConfig = this.getLevelConfig(this.currentLevel);
     this.roundsGoal = this.levelConfig.roundsGoal;
     this.roundsWon = 0;
+    this.consecutiveErrors = 0;
     this.presentedSequence = [];
     this.availableChoices = [];
     this.userSelection = [];
+    this.stepSelectionTimestamps = [];
+    this.replaysRemaining = this.levelConfig.maxReplaysPerRound || 2;
+    this.replaysUsedInRound = 0;
     this._setState(STATES.IDLE);
   }
 
@@ -176,9 +292,26 @@ export class AnimalsGameModel extends GameModule {
     if (typeof this.callbacks.onStateChange === 'function') {
       this.callbacks.onStateChange(this.state, {
         level: this.currentLevel,
+        levelName: this.levelConfig.name,
+        span: this.levelConfig.span,
         roundsWon: this.roundsWon,
         roundsGoal: this.roundsGoal,
-        score: this.score
+        score: this.score,
+        streak: this.streak,
+        replaysRemaining: this.replaysRemaining
+      });
+    }
+  }
+
+  _emitRadioBroadcast(speaker, text, mood = 'calm') {
+    if (typeof this.callbacks.onRadioBroadcast === 'function') {
+      this.callbacks.onRadioBroadcast({
+        speaker,
+        text,
+        mood,
+        level: this.currentLevel,
+        state: this.state,
+        timestamp: this.now()
       });
     }
   }
@@ -200,6 +333,7 @@ export class AnimalsGameModel extends GameModule {
 
   /**
    * Genera de forma determinista la secuencia target y los distractores usando this.random().
+   * Mantiene exactamente el orden de llamadas a this.random() para preservar el contrato determinista.
    */
   generateTrialData() {
     const span = this.levelConfig.span;
@@ -249,22 +383,67 @@ export class AnimalsGameModel extends GameModule {
   }
 
   /**
-   * Inicia una ronda de presentación auditiva.
+   * Inicia una ronda de presentación auditiva nueva.
+   * @param {Object} [options]
+   * @param {boolean} [options.preserveSequence=false] Si es true, reutiliza la secuencia actual (para scaffolding tras error o re-escucha).
    */
-  startRound() {
+  startRound(options = {}) {
     if (this.isDestroyed || this.isPaused) return;
 
     this._cancelAllTimers();
-    const trial = this.generateTrialData();
-    this.presentedSequence = trial.sequence;
-    this.availableChoices = trial.choices;
+
+    const preserve = Boolean(options && options.preserveSequence && this.presentedSequence.length === this.levelConfig.span);
+    if (!preserve) {
+      const trial = this.generateTrialData();
+      this.presentedSequence = trial.sequence;
+      this.availableChoices = trial.choices;
+      this.replaysRemaining = this.levelConfig.maxReplaysPerRound || 2;
+      this.replaysUsedInRound = 0;
+    }
+
     this.userSelection = [];
+    this.stepSelectionTimestamps = [];
     this.listeningStepIndex = 0;
     this.onsetTimestamp = null;
+    this.firstSelectionTimestamp = null;
     this.lastTrialOutcome = null;
 
     this._setState(STATES.LISTENING);
+    this._emitRadioBroadcast(
+      'Guardaparque Mateo',
+      preserve
+        ? `🔊 Re-sintonizando el transceptor... Escucha de nuevo los ${this.levelConfig.span} cantos en calma.`
+        : `📡 Canal bioacústico abierto. Presta atención a los ${this.levelConfig.span} cantos del bosque.`,
+      'focus'
+    );
     this._playNextListeningStep();
+  }
+
+  /**
+   * Scaffolding neurocognitivo para TDAH:
+   * Permite al niño re-escuchar la MISMA secuencia durante la fase de RECALL
+   * sin cambiar los animales objetivo, reduciendo frustración por lapsos atencionales.
+   * @returns {boolean} true si se inició la re-escucha.
+   */
+  replaySequence() {
+    if (this.isDestroyed || this.isPaused) return false;
+    if (this.state !== STATES.RECALL) return false;
+    if (this.replaysRemaining <= 0) return false;
+
+    this.replaysRemaining--;
+    this.replaysUsedInRound++;
+    this.totalReplaysUsed++;
+
+    if (typeof this.callbacks.onReplayTriggered === 'function') {
+      this.callbacks.onReplayTriggered({
+        replaysRemaining: this.replaysRemaining,
+        replaysUsedInRound: this.replaysUsedInRound,
+        sequenceLength: this.presentedSequence.length
+      });
+    }
+
+    this.startRound({ preserveSequence: true });
+    return true;
   }
 
   _playNextListeningStep() {
@@ -275,28 +454,44 @@ export class AnimalsGameModel extends GameModule {
       const stepIndex = this.listeningStepIndex;
       this.listeningStepIndex++;
 
+      if (this.speciesAffinity[currentAnimalId]) {
+        this.speciesAffinity[currentAnimalId].heard++;
+      }
+
       if (typeof this.callbacks.onListeningStep === 'function') {
         this.callbacks.onListeningStep({
           stepIndex,
           totalSteps: this.presentedSequence.length,
           animalId: currentAnimalId,
-          animal: ANIMALS[currentAnimalId]
+          animal: ANIMALS[currentAnimalId],
+          replaysRemaining: this.replaysRemaining
         });
       }
 
-      // Tiempo que dura el sonido más la pausa antes del siguiente
+      // Tiempo que dura el sonido más la pausa inter-estímulo antes del siguiente
       const delay = this.levelConfig.stepDurationMs + this.levelConfig.stepPauseMs;
       this.listeningTimer = this.scheduler.setTimeout(() => {
         this._playNextListeningStep();
       }, delay);
     } else {
-      // Todos los sonidos terminaron: ingresar al intervalo de retención silenciosa
+      // Todos los sonidos terminaron: ingresar al intervalo de retención silenciosa (bucle fonológico activo)
       this._enterRetentionPhase();
     }
   }
 
   _enterRetentionPhase() {
     this._setState(STATES.RETENTION);
+    this._emitRadioBroadcast(
+      'Guardaparque Mateo',
+      '🌿 Silencio en el sendero... Guarda el eco de las voces en tu mente.',
+      'calm'
+    );
+    if (typeof this.callbacks.onRetentionStart === 'function') {
+      this.callbacks.onRetentionStart({
+        retentionMs: this.levelConfig.retentionMs,
+        span: this.levelConfig.span
+      });
+    }
     this.retentionTimer = this.scheduler.setTimeout(() => {
       this._enterRecallPhase();
     }, this.levelConfig.retentionMs);
@@ -304,12 +499,20 @@ export class AnimalsGameModel extends GameModule {
 
   _enterRecallPhase() {
     this.onsetTimestamp = this.now();
+    this.firstSelectionTimestamp = null;
+    this.stepSelectionTimestamps = [];
     this._setState(STATES.RECALL);
+    this._emitRadioBroadcast(
+      'Guardaparque Mateo',
+      `📖 Abre tu Cuaderno de Guardián: registra los ${this.levelConfig.span} animales en el orden exacto en que cantaron.`,
+      'action'
+    );
     if (typeof this.callbacks.onRecallStart === 'function') {
       this.callbacks.onRecallStart({
         span: this.levelConfig.span,
         choices: [...this.availableChoices],
-        onsetTimestamp: this.onsetTimestamp
+        onsetTimestamp: this.onsetTimestamp,
+        replaysRemaining: this.replaysRemaining
       });
     }
   }
@@ -318,10 +521,19 @@ export class AnimalsGameModel extends GameModule {
     if (this.state !== STATES.RECALL || this.isPaused || this.isDestroyed) return false;
     if (this.userSelection.length >= this.levelConfig.span) return false;
 
+    const nowTs = this.now();
+    if (this.firstSelectionTimestamp === null) {
+      this.firstSelectionTimestamp = nowTs;
+    }
+    this.stepSelectionTimestamps.push(nowTs);
     this.userSelection.push(animalId);
 
     if (typeof this.callbacks.onSelectionChange === 'function') {
-      this.callbacks.onSelectionChange([...this.userSelection]);
+      this.callbacks.onSelectionChange([...this.userSelection], {
+        addedAnimalId: animalId,
+        slotIndex: this.userSelection.length - 1,
+        span: this.levelConfig.span
+      });
     }
 
     // Auto-evaluar si se completaron todos los espacios del span
@@ -335,9 +547,14 @@ export class AnimalsGameModel extends GameModule {
   removeSlot(index) {
     if (this.state !== STATES.RECALL || this.isPaused || this.isDestroyed) return;
     if (index >= 0 && index < this.userSelection.length) {
-      this.userSelection.splice(index, 1);
+      const removed = this.userSelection.splice(index, 1)[0];
+      this.stepSelectionTimestamps.splice(index, 1);
       if (typeof this.callbacks.onSelectionChange === 'function') {
-        this.callbacks.onSelectionChange([...this.userSelection]);
+        this.callbacks.onSelectionChange([...this.userSelection], {
+          removedAnimalId: removed,
+          removedIndex: index,
+          span: this.levelConfig.span
+        });
       }
     }
   }
@@ -345,8 +562,12 @@ export class AnimalsGameModel extends GameModule {
   clearSlots() {
     if (this.state !== STATES.RECALL || this.isPaused || this.isDestroyed) return;
     this.userSelection = [];
+    this.stepSelectionTimestamps = [];
     if (typeof this.callbacks.onSelectionChange === 'function') {
-      this.callbacks.onSelectionChange([...this.userSelection]);
+      this.callbacks.onSelectionChange([...this.userSelection], {
+        cleared: true,
+        span: this.levelConfig.span
+      });
     }
   }
 
@@ -400,25 +621,165 @@ export class AnimalsGameModel extends GameModule {
     return OUTCOMES.INVERSION;
   }
 
+  /**
+   * Diagnóstico detallado casilla por casilla para feedback formativo no punitivo (TDAH).
+   * Permite mostrar al niño exactamente qué posiciones acertó y cuáles intercambió.
+   */
+  classifyOutcomeDetails(presented, recalled) {
+    const outcome = this.classifyOutcome(presented, recalled);
+    const presentedArr = Array.isArray(presented) ? presented : [];
+    const recalledArr = Array.isArray(recalled) ? recalled : [];
+    const presentedSet = new Set(presentedArr);
+
+    const seenCounts = {};
+    const slotEvaluations = presentedArr.map((expectedId, idx) => {
+      const chosenId = recalledArr[idx];
+      if (!chosenId) {
+        return {
+          slotIndex: idx,
+          expectedId,
+          chosenId: null,
+          status: SLOT_STATUS.OMITTED
+        };
+      }
+      seenCounts[chosenId] = (seenCounts[chosenId] || 0) + 1;
+      if (chosenId === expectedId) {
+        return {
+          slotIndex: idx,
+          expectedId,
+          chosenId,
+          status: SLOT_STATUS.CORRECT
+        };
+      }
+      if (!presentedSet.has(chosenId)) {
+        return {
+          slotIndex: idx,
+          expectedId,
+          chosenId,
+          status: SLOT_STATUS.INTRUSION
+        };
+      }
+      const expectedTotal = presentedArr.filter((x) => x === chosenId).length;
+      if (seenCounts[chosenId] > expectedTotal) {
+        return {
+          slotIndex: idx,
+          expectedId,
+          chosenId,
+          status: SLOT_STATUS.REPEATED
+        };
+      }
+      return {
+        slotIndex: idx,
+        expectedId,
+        chosenId,
+        status: SLOT_STATUS.MISPLACED
+      };
+    });
+
+    const correctCount = slotEvaluations.filter((s) => s.status === SLOT_STATUS.CORRECT).length;
+
+    return {
+      outcome,
+      slotEvaluations,
+      correctPositionsCount: correctCount,
+      totalPositions: presentedArr.length
+    };
+  }
+
+  /**
+   * Construye un mensaje de coaching formativo y empático adaptado al perfil de error TDAH.
+   */
+  _buildFormativeCoaching(outcome, details) {
+    if (outcome === OUTCOMES.HIT) {
+      return {
+        headline: '¡Sintonía Bioacústica Perfecta!',
+        message: `¡Registraste los ${details.totalPositions} cantos en el orden exacto! Los animales confían más en ti.`,
+        tip: 'Sigue respirando con calma para mantener tu racha de Guardián.'
+      };
+    }
+
+    if (outcome === OUTCOMES.INVERSION) {
+      const correctSlots = details.slotEvaluations
+        .filter((s) => s.status === SLOT_STATUS.CORRECT)
+        .map((s) => `${s.slotIndex + 1}º`);
+      const prefix = correctSlots.length > 0
+        ? `¡Acertaste la posición ${correctSlots.join(' y ')}! `
+        : '¡Identificaste todas las especies que cantaron! ';
+      return {
+        headline: '¡Oído agudo! Solo cambiaron de lugar',
+        message: `${prefix}Dos voces se intercambiaron en el orden. Escucha la melodía mentalmente del primero al último.`,
+        tip: 'Truco de Guardaparque: susurra el primer animal apenas lo escuches.'
+      };
+    }
+
+    if (outcome === OUTCOMES.INTRUSION) {
+      const intruderSlot = details.slotEvaluations.find((s) => s.status === SLOT_STATUS.INTRUSION);
+      const intruderName = intruderSlot && ANIMALS[intruderSlot.chosenId]
+        ? ANIMALS[intruderSlot.chosenId].name
+        : 'Uno de los animales';
+      return {
+        headline: '¡Un vecino curioso se coló en el registro!',
+        message: `${intruderName} estaba cerca en el sendero, pero no cantó en esta secuencia.`,
+        tip: 'Usa el botón de Re-escucha si necesitas confirmar quién cantó.'
+      };
+    }
+
+    if (outcome === OUTCOMES.REPETITION) {
+      return {
+        headline: '¡Eco duplicado en el cuaderno!',
+        message: 'Marcaste al mismo animal más de una vez. En cada ronda cantan especies distintas.',
+        tip: 'Observa qué casillas ya llenaste antes de sellar la siguiente.'
+      };
+    }
+
+    return {
+      headline: '¡Sin prisa, Guardián!',
+      message: 'Faltaron casillas por completar en tu cuaderno de campo.',
+      tip: 'Completa todas las casillas del coro antes de enviar tu registro.'
+    };
+  }
+
   submitSequence(selection = null) {
     if (this.state !== STATES.RECALL && this.state !== STATES.IDLE) return null;
 
     const chosen = selection ? [...selection] : [...this.userSelection];
     const submitTimestamp = this.now();
     const rawTR = this.onsetTimestamp != null ? Math.max(0, Math.round(submitTimestamp - this.onsetTimestamp)) : 0;
+    const firstTouchLatencyMs = (this.onsetTimestamp != null && this.firstSelectionTimestamp != null)
+      ? Math.max(0, Math.round(this.firstSelectionTimestamp - this.onsetTimestamp))
+      : rawTR;
 
-    const outcome = this.classifyOutcome(this.presentedSequence, chosen);
+    const details = this.classifyOutcomeDetails(this.presentedSequence, chosen);
+    const outcome = details.outcome;
     this.totalAttempts++;
 
     const isSuccess = outcome === OUTCOMES.HIT;
     if (isSuccess) {
       this.streak++;
+      if (this.streak > this.maxStreak) {
+        this.maxStreak = this.streak;
+      }
+      this.consecutiveErrors = 0;
       const streakBonus = this.streak >= 2 ? 2 : 0;
       this.score += 10 + streakBonus;
       this.roundsWon++;
+
+      // Actualizar vínculo/maestría por especie en el cuaderno de campo
+      chosen.forEach((animalId) => {
+        if (this.speciesAffinity[animalId]) {
+          this.speciesAffinity[animalId].recalledCorrectly++;
+          this.speciesAffinity[animalId].masteryStars = Math.min(
+            3,
+            Math.ceil(this.speciesAffinity[animalId].recalledCorrectly / 2)
+          );
+        }
+      });
     } else {
       this.streak = 0;
+      this.consecutiveErrors++;
     }
+
+    const coaching = this._buildFormativeCoaching(outcome, details);
 
     const trialResult = {
       level: this.currentLevel,
@@ -426,10 +787,17 @@ export class AnimalsGameModel extends GameModule {
       presentedSequence: [...this.presentedSequence],
       recalledSequence: chosen,
       outcome,
+      slotEvaluations: details.slotEvaluations,
+      correctPositionsCount: details.correctPositionsCount,
+      coaching,
       rawReactionTimeMs: rawTR,
+      firstTouchLatencyMs,
+      replaysUsed: this.replaysUsedInRound,
+      replaysRemaining: this.replaysRemaining,
       onsetTimestamp: this.onsetTimestamp,
       submitTimestamp,
       isSuccess,
+      streak: this.streak,
       roundsWon: this.roundsWon,
       roundsGoal: this.roundsGoal,
       score: this.score
@@ -439,6 +807,11 @@ export class AnimalsGameModel extends GameModule {
     this.trialHistory.push(trialResult);
 
     this._setState(STATES.FEEDBACK);
+    this._emitRadioBroadcast(
+      'Guardaparque Mateo',
+      `${coaching.headline} ${coaching.message}`,
+      isSuccess ? 'celebrate' : 'support'
+    );
 
     if (typeof this.callbacks.onTrialFeedback === 'function') {
       this.callbacks.onTrialFeedback(trialResult);
@@ -461,21 +834,37 @@ export class AnimalsGameModel extends GameModule {
     if (this.roundsWon >= this.roundsGoal) {
       if (this.currentLevel < 3) {
         this._setState(STATES.LEVEL_COMPLETE);
+        this._emitRadioBroadcast(
+          'Guardaparque Mateo',
+          `🎖️ ¡Sector ${this.currentLevel} completado! Tu memoria auditiva de ${this.levelConfig.span} voces está lista para el siguiente sendero.`,
+          'celebrate'
+        );
         if (typeof this.callbacks.onLevelComplete === 'function') {
           this.callbacks.onLevelComplete({
             level: this.currentLevel,
+            levelName: this.levelConfig.name,
             score: this.score,
-            span: this.levelConfig.span
+            span: this.levelConfig.span,
+            maxStreak: this.maxStreak,
+            speciesAffinity: JSON.parse(JSON.stringify(this.speciesAffinity))
           });
         }
       } else {
         this._setState(STATES.VICTORY);
+        this._emitRadioBroadcast(
+          'Guardaparque Mateo',
+          '🏆 ¡Misión cumplida, Guardián Bioacústico! Has censado todo el Coro Isleño de la Isla de la Plata.',
+          'celebrate'
+        );
         if (typeof this.callbacks.onVictory === 'function') {
           this.callbacks.onVictory({
             totalScore: this.score,
             maxSpan: this.levelConfig.span,
             levelsCompleted: 3,
-            starsWon: 3
+            starsWon: 3,
+            maxStreak: this.maxStreak,
+            totalReplaysUsed: this.totalReplaysUsed,
+            speciesAffinity: JSON.parse(JSON.stringify(this.speciesAffinity))
           });
         }
       }
@@ -500,8 +889,8 @@ export class AnimalsGameModel extends GameModule {
   resume(options = {}) {
     super.resume(options);
     if (this.state === STATES.LISTENING || this.state === STATES.RETENTION) {
-      // Por simplicidad neurocognitiva, reanudar en escucha reinicia la secuencia para evitar distorsión
-      this.startRound();
+      // Por higiene neurocognitiva, reanudar en mitad de la escucha reinicia la secuencia actual sin penalizar
+      this.startRound({ preserveSequence: true });
     }
   }
 
@@ -517,6 +906,7 @@ export class AnimalsGameModel extends GameModule {
     this.presentedSequence = [];
     this.availableChoices = [];
     this.userSelection = [];
+    this.stepSelectionTimestamps = [];
     this.callbacks = {};
   }
 }
