@@ -5267,7 +5267,7 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
 }
 
 /* ==========================================================================
-   ESTACIÓN 4: MOTOR CANVAS 2.5D ACUARIO MARINO (DOCK DE CRISTAL & HÁBITATS)
+   ESTACIÓN 4: MOTOR CANVAS 2.5D ACUARIO MARINO (MISIÓN JERÁRQUICA, HUD Y DOCK)
    ========================================================================== */
 .aquarium-3d-canvas {
   position: absolute;
@@ -5280,16 +5280,10 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
   touch-action: none;
 }
 
-#screen-game-aquarium .aquarium-tools-tray,
-#screen-game-aquarium .aquarium-alarm-banner,
-#screen-game-aquarium .aquarium-feedback-toast {
-  position: relative;
-  z-index: 12;
-}
-
-#screen-game-aquarium .aquarium-orders-board,
-#screen-game-aquarium .hud-cluster-center,
-#screen-game-aquarium .aquarium-world-header {
+#screen-game-aquarium .aquarium-world-header,
+#screen-game-aquarium .aquarium-reef-silhouette,
+#screen-game-aquarium .aquarium-game-viewport::before,
+#screen-game-aquarium .aquarium-game-viewport::after {
   display: none !important;
 }
 
@@ -5299,43 +5293,196 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
   left: 0 !important;
   right: 0 !important;
   pointer-events: none !important;
-  z-index: 15 !important;
-  padding: clamp(4px, 1.2vh, 10px) clamp(10px, 2vw, 24px) !important;
+  z-index: 20 !important;
+  padding: clamp(4px, 1vh, 8px) clamp(8px, 1.5vw, 18px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
 }
 
 #screen-game-aquarium .game-top-hud .hud-cluster-mission {
   pointer-events: auto !important;
   flex-wrap: nowrap !important;
-  max-width: 44vw !important;
-  gap: 4px !important;
+  max-width: 58vw !important;
+  gap: 5px !important;
+  overflow-x: auto;
 }
 
-#screen-game-aquarium .game-top-hud .hud-pill-player,
-#screen-game-aquarium .game-top-hud #hudAquariumPhaseBadge {
+#screen-game-aquarium .game-top-hud .hud-pill-player {
   display: none !important;
 }
 
+#screen-game-aquarium .game-top-hud #hudAquariumPhaseBadge,
+#screen-game-aquarium .game-top-hud .hud-pill-goal,
+#screen-game-aquarium .game-top-hud .hud-pill-step {
+  display: inline-flex !important;
+}
+
 #screen-game-aquarium .game-top-hud .hud-pill {
-  padding: 3px 8px !important;
+  padding: 3px 9px !important;
   font-size: 11px !important;
-  min-height: 28px !important;
+  min-height: 30px !important;
+  height: 30px !important;
+  white-space: nowrap !important;
+}
+
+#screen-game-aquarium .game-top-hud #hudAquariumPhaseBadge {
+  max-width: 230px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #screen-game-aquarium .game-top-hud .hud-pill-welfare {
-  max-width: 135px !important;
+  max-width: 155px !important;
+}
+
+#screen-game-aquarium .hud-cluster-center {
+  display: flex !important;
+  position: static !important;
+  transform: none !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  max-width: 34vw !important;
+  pointer-events: none !important;
+}
+
+#screen-game-aquarium .hud-instruction {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 4px 12px;
+  font-size: 11.5px;
+  min-height: 30px;
+  height: 30px;
+  line-height: 1.3;
+  border-radius: 12px;
+  background: rgba(5, 40, 56, 0.92);
+  color: #f0fcff;
+  border: 1.5px solid rgba(103, 232, 249, 0.65);
+  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.35);
+}
+
+#screen-game-aquarium .hud-instruction b {
+  color: #fde047;
 }
 
 #screen-game-aquarium .game-top-hud .hud-cluster-actions {
   pointer-events: auto !important;
 }
 
+#screen-game-aquarium .game-top-hud .hud-btn-pause {
+  min-width: 48px !important;
+  min-height: 44px !important;
+  height: 44px !important;
+}
+
+/* Panel de Misión Jerárquica y Secuencia de Cuidados */
+#screen-game-aquarium .aquarium-orders-board {
+  display: flex !important;
+  position: absolute !important;
+  z-index: 14 !important;
+  top: clamp(42px, 7.5vh, 52px) !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: auto !important;
+  max-width: min(94vw, 880px) !important;
+  padding: 5px 12px !important;
+  margin: 0 !important;
+  gap: 8px !important;
+  background: rgba(7, 34, 52, 0.90) !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.55) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 6px 20px rgba(2, 6, 23, 0.42) !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  pointer-events: auto !important;
+}
+
+#screen-game-aquarium .orders-board-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+#screen-game-aquarium .orders-captain-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(254, 243, 199, 0.92);
+  border: 1.5px solid #f59e0b;
+  padding: 1px;
+  flex-shrink: 0;
+}
+
+#screen-game-aquarium .aquarium-orders-board .orders-board-label {
+  font-size: 11.5px !important;
+  color: #fde047 !important;
+  white-space: nowrap;
+}
+
+#screen-game-aquarium .aquarium-mission-hierarchy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+#screen-game-aquarium .mission-task-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 10px;
+  padding: 3px 7px;
+}
+
+#screen-game-aquarium .mission-task-group.status-in_progress {
+  border-color: #38bdf8;
+  background: rgba(14, 116, 144, 0.32);
+}
+
+#screen-game-aquarium .mission-task-group.status-completed {
+  border-color: #34d399;
+  background: rgba(6, 95, 70, 0.32);
+}
+
+#screen-game-aquarium .mission-task-header {
+  font-size: 10px;
+  font-weight: 800;
+  color: #bae6fd;
+  white-space: nowrap;
+}
+
+#screen-game-aquarium .mission-microsteps-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#screen-game-aquarium .aquarium-orders-board .order-pill {
+  padding: 2px 8px !important;
+  font-size: 11px !important;
+  white-space: nowrap;
+}
+
+#screen-game-aquarium .aquarium-orders-board .order-pill.locked {
+  opacity: 0.52;
+  border-style: dashed;
+}
+
+/* Rejilla de especies sincronizada como capa de estado accesible sin interceptar ni desalinear el Canvas */
 #screen-game-aquarium .aquarium-species-grid {
   position: absolute !important;
   inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
   pointer-events: none !important;
-  z-index: 10 !important;
+  z-index: 6 !important;
 }
 
 #screen-game-aquarium .aquarium-species-card {
@@ -5343,140 +5490,131 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  pointer-events: auto !important;
-  cursor: pointer !important;
+  pointer-events: none !important;
 }
 
-/* Dock de herramientas flotante de alta fidelidad estética (Glassmorphism Marino) */
+/* Bandeja de Herramientas Ergonómica de Acuarista (Visible y con áreas táctiles >= 48x48px) */
 #screen-game-aquarium .aquarium-tools-tray {
-  background: rgba(15, 23, 42, 0.82) !important;
+  display: flex !important;
+  position: absolute !important;
+  left: 50% !important;
+  bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
+  transform: translateX(-50%) !important;
+  z-index: 16 !important;
+  background: rgba(15, 23, 42, 0.88) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
-  border: 2px solid rgba(56, 189, 248, 0.45) !important;
-  border-radius: 28px !important;
-  box-shadow: 0 8px 32px rgba(2, 6, 23, 0.55), 0 0 16px rgba(56, 189, 248, 0.2) !important;
+  border: 2px solid rgba(56, 189, 248, 0.55) !important;
+  border-radius: 24px !important;
+  box-shadow: 0 8px 28px rgba(2, 6, 23, 0.55), 0 0 14px rgba(56, 189, 248, 0.2) !important;
   padding: 6px 14px !important;
-  margin-bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
-  max-width: 90% !important;
+  gap: clamp(8px, 1.6vw, 14px) !important;
+  max-width: 92vw !important;
+  margin: 0 !important;
+  pointer-events: auto !important;
 }
 
 #screen-game-aquarium .aquarium-tool-btn {
-  background: rgba(30, 41, 59, 0.85) !important;
-  border: 2px solid rgba(148, 163, 184, 0.4) !important;
-  border-radius: 20px !important;
+  background: rgba(30, 41, 59, 0.92) !important;
+  border: 2px solid rgba(148, 163, 184, 0.45) !important;
+  border-radius: 16px !important;
   color: #f8fafc !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28) !important;
   min-height: 48px !important;
-  min-width: clamp(75px, 12vw, 105px) !important;
+  min-width: clamp(84px, 11vw, 114px) !important;
   padding: 5px 12px !important;
+  cursor: pointer !important;
   transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, border-color 0.15s ease !important;
 }
 
 #screen-game-aquarium .aquarium-tool-btn .tool-label {
   color: #e2e8f0 !important;
-  font-weight: 700 !important;
+  font-weight: 800 !important;
   font-size: 11.5px !important;
-  letter-spacing: 0.3px !important;
+  letter-spacing: 0.2px !important;
 }
 
+#screen-game-aquarium .aquarium-tool-btn.selected,
 #screen-game-aquarium .aquarium-tool-btn.active,
 #screen-game-aquarium .aquarium-tool-btn:focus-visible {
   background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
-  border-color: #38bdf8 !important;
-  box-shadow: 0 0 20px rgba(56, 189, 248, 0.6), 0 4px 14px rgba(0, 0, 0, 0.3) !important;
-  transform: translateY(-3px) scale(1.05) !important;
+  border-color: #fde047 !important;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.65), 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+  transform: translateY(-3px) scale(1.04) !important;
 }
 
+#screen-game-aquarium .aquarium-tool-btn.selected .tool-label,
 #screen-game-aquarium .aquarium-tool-btn.active .tool-label {
   color: #ffffff !important;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
 }
 
-/* Estación 4: HUD de una línea y controles que dejan visible el oceanario. */
-#screen-game-aquarium .aquarium-species-grid,
-#screen-game-aquarium .aquarium-tools-tray,
-#screen-game-aquarium .aquarium-world-header,
-#screen-game-aquarium .aquarium-reef-silhouette {
+#screen-game-aquarium .aquarium-care-menu[hidden] {
   display: none !important;
 }
-#screen-game-aquarium .hud-cluster-center {
-  display: flex !important;
-  position: static;
-  transform: none;
-  width: min(38vw, 420px);
-  flex: 1 1 auto;
-  min-width: 0;
+
+#screen-game-aquarium .aquarium-feedback-toast {
+  position: absolute !important;
+  bottom: clamp(68px, 14vh, 84px) !important;
+  left: 50% !important;
+  z-index: 30 !important;
 }
-#screen-game-aquarium .hud-instruction {
-  width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  padding: 5px 10px;
-  font-size: 11px;
-  line-height: 1.4;
-  border-radius: 12px;
-  background: rgba(5, 40, 56, .88);
-  color: #f0fcff;
-  border: 1px solid rgba(171, 242, 251, .6);
+
+/* Regla Viewport Crítica de Modales en Landscape Móvil (<= 336px) */
+#modalAquariumPhaseComplete .modal-card,
+#modalAquariumVictory .modal-card,
+#modalAquariumPause .modal-card {
+  max-height: min(336px, calc(100vh - 12px)) !important;
+  max-height: min(336px, calc(100dvh - 12px)) !important;
+  overflow-y: auto !important;
+  box-sizing: border-box !important;
 }
-#screen-game-aquarium .game-top-hud .hud-cluster-mission { max-width: 54vw !important; }
-#screen-game-aquarium .game-top-hud #hudAquariumPhaseBadge { display: flex !important; }
-#screen-game-aquarium .game-top-hud .hud-pill-goal,
-#screen-game-aquarium .game-top-hud .hud-pill-step { display: none !important; }
-#screen-game-aquarium .aquarium-game-viewport::before,
-#screen-game-aquarium .aquarium-game-viewport::after { display: none; }
-#screen-game-aquarium .aquarium-orders-board { display: none !important; }
-#screen-game-aquarium .aquarium-game-viewport.orders-visible .aquarium-orders-board {
-  display: flex !important;
-  position: absolute;
-  z-index: 12;
-  top: 46px;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: min(82vw, 620px);
-  padding: 5px 10px;
-  margin: 0;
-  gap: 5px;
-  background: rgba(5, 34, 52, .9);
+
+#modalAquariumPhaseComplete button,
+#modalAquariumVictory button,
+#modalAquariumPause button {
+  min-height: 48px !important;
 }
-#screen-game-aquarium .aquarium-orders-board .orders-board-label { font-size: 11px; }
-#screen-game-aquarium .aquarium-orders-board .order-pill { padding: 2px 6px; font-size: 11px; }
-#screen-game-aquarium .aquarium-care-menu {
-  position: absolute;
-  z-index: 16;
-  left: 50%;
-  bottom: max(10px, env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  width: min(94vw, 520px);
-  padding: 8px;
-  border-radius: 16px;
-  background: rgba(4, 38, 57, .94);
-  border: 1px solid #94dfe8;
-  box-shadow: 0 6px 24px rgba(0, 20, 37, .4);
-  color: white;
-  text-align: center;
-}
-#screen-game-aquarium .aquarium-care-menu[hidden] { display: none !important; }
-#screen-game-aquarium .care-menu-title { display: block; font-size: 12px; margin-bottom: 5px; }
-#screen-game-aquarium .care-menu-timers { display: block; font-size: 10px; color: #beeef2; margin-bottom: 5px; }
-#screen-game-aquarium .care-menu-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
-#screen-game-aquarium .care-menu-actions button {
-  min-height: 42px;
-  padding: 4px 9px;
-  border: 1px solid #7dd3df;
-  border-radius: 10px;
-  background: #e6f9fc;
-  color: #123d51;
-  font: 700 12px sans-serif;
-  cursor: pointer;
-}
-#screen-game-aquarium .care-menu-actions button[hidden] { display: none; }
-#screen-game-aquarium .care-menu-actions button:focus-visible { outline: 3px solid #f9d374; }
-@media (max-width: 850px) {
-  #screen-game-aquarium .hud-cluster-center { width: 30vw; }
-  #screen-game-aquarium .game-top-hud #hudAquariumPhaseBadge { max-width: 100px; overflow: hidden; white-space: nowrap; }
-  #screen-game-aquarium .game-top-hud .hud-pill-welfare { max-width: 85px !important; }
+
+@media (max-width: 960px), (max-height: 500px) {
+  #screen-game-aquarium .game-top-hud #hudAquariumPhaseBadge {
+    max-width: 140px;
+  }
+  #screen-game-aquarium .mission-task-header {
+    display: none;
+  }
+  #screen-game-aquarium .aquarium-orders-board {
+    top: 38px !important;
+    padding: 3px 8px !important;
+    max-width: 98vw !important;
+    gap: 5px !important;
+  }
+  #screen-game-aquarium .aquarium-orders-board .orders-board-label {
+    font-size: 10.5px !important;
+  }
+  #screen-game-aquarium .aquarium-mission-hierarchy {
+    gap: 4px !important;
+  }
+  #screen-game-aquarium .mission-task-group {
+    padding: 2px 4px !important;
+    gap: 3px !important;
+  }
+  #screen-game-aquarium .aquarium-orders-board .order-pill {
+    padding: 2px 6px !important;
+    font-size: 10px !important;
+    gap: 3px !important;
+  }
+  #screen-game-aquarium .aquarium-orders-board .order-text {
+    font-size: 10px !important;
+  }
+  #screen-game-aquarium .aquarium-orders-board .order-tool-emoji,
+  #screen-game-aquarium .aquarium-orders-board .order-species-emoji {
+    font-size: 12px !important;
+  }
+  #screen-game-aquarium .aquarium-orders-board .order-step-num {
+    width: 16px !important;
+    height: 16px !important;
+    font-size: 9.5px !important;
+  }
 }
 
 /* ==========================================================================

@@ -1,14 +1,14 @@
 /**
  * Neuroaventura: AquariumGameCoordinator (Estación 4 - Acuario Marino)
- * Orquestador UI/DOM y puente entre AquariumGameModel, AudioEngine,
- * Navigation, SessionState, StorageRepository y TelemetryEngine.
+ * Orquestador UI/DOM y puente entre AquariumGameModel, AquariumCanvasEngine,
+ * AudioEngine, SessionState, StorageRepository y TelemetryEngine.
  *
- * Administra la experiencia táctil infantil del cuidador del acuario:
- * - Tablero interactivo de órdenes y actualización por alarma.
- * - Tanques de especies marinas con touch targets >= 48px.
- * - Bandeja ergonómica de herramientas de cuidado.
- * - Retroalimentación inmediata, cálida y sin ansiedad.
- * - Telemetría AQUARIUM_UPDATING y persistencia por perfil anónimo.
+ * Responsabilidades:
+ * - Coordinar tanto la Misión Piloto Jerárquica del Nivel 1 como las 4 fases heredadas.
+ * - Sincronizar la fuente de verdad única de recintos (`enclosureStates`) con el motor Canvas 2D.
+ * - Unificar la interacción entre selección de hábitat en Canvas y bandeja de herramientas DOM.
+ * - Garantizar que los cuidados ambientales nunca contaminen las métricas cognitivas (`AQUARIUM_UPDATING`).
+ * - Gestionar modales, pausa, reanudación, reinicio y salida sin fugas de temporizadores ni listeners.
  */
 
 import {
@@ -16,7 +16,9 @@ import {
   STATES,
   OUTCOMES,
   AQUARIUM_TOOLS,
-  AQUARIUM_SPECIES
+  AQUARIUM_NEED_TYPES,
+  AQUARIUM_SPECIES,
+  AQUARIUM_MISSIONS_CATALOG
 } from './aquarium_game_model.js';
 import { AquariumCanvasEngine } from './aquarium_canvas_engine.js';
 
@@ -28,13 +30,29 @@ let selectedHabitat = null;
 let arrivedHabitat = null;
 let pendingCareTool = null;
 let lastCareDisplaySecond = -1;
+let activeSessionMode = { mode: 'mission', phase: 1, missionId: 'mission_lvl1_clownfish_reef' };
+const uiTimers = new Set();
+
+function scheduleUITimeout(fn, delayMs) {
+  const id = setTimeout(() => {
+    uiTimers.delete(id);
+    fn();
+  }, delayMs);
+  uiTimers.add(id);
+  return id;
+}
+
+function clearAllUITimeouts() {
+  uiTimers.forEach((id) => clearTimeout(id));
+  uiTimers.clear();
+}
 
 function renderCareCountdown() {
   if (!selectedHabitat || !aquariumGame) return;
   const timers = aquariumGame.getHabitatCare()[selectedHabitat];
   const label = document.querySelector('#aquariumCareMenu .care-menu-timers');
   if (!timers || !label) return;
-  label.textContent = `🐟 ${Math.ceil(timers.feedingTimer)}s · 🧽 ${Math.ceil(timers.cleaningTimer)}s · 🩺 ${Math.ceil(timers.healthTimer)}s · 🔧 ${Math.ceil(timers.maintenanceTimer)}s`;
+  label.textContent = `🐟 ${Math.ceil(timers.feedingTimer)}s · 🧽 ${Math.ceil(timers.cleaningTimer)}s · 📋 ${Math.ceil(timers.inspectionTimer ?? 60)}s · 🩺 ${Math.ceil(timers.healthTimer)}s`;
 }
 
 function closeCareMenu() {
@@ -44,39 +62,121 @@ function closeCareMenu() {
   arrivedHabitat = null;
   pendingCareTool = null;
   lastCareDisplaySecond = -1;
+  if (aquariumCanvasEngine) {
+    aquariumCanvasEngine.setSelectedHabitat(null);
+  }
 }
 
-function openCareMenu(speciesId) {
-  const menu = document.getElementById('aquariumCareMenu');
-  if (!menu || !aquariumGame) return;
-  selectedHabitat = speciesId;
-  arrivedHabitat = null;
-  pendingCareTool = null;
-  renderCareCountdown();
+function syncEnclosureStatesToView() {
+  if (!aquariumGame) return;
+  const enclosures = aquariumGame.getAllEnclosureStates();
+  if (aquariumCanvasEngine) {
+    aquariumCanvasEngine.setEnclosureStates(enclosures);
+    aquariumCanvasEngine.setCareNeeds(aquariumGame.getHabitatCare());
+  }
+  updateSpeciesTanksStatus(
+    aquariumGame.targetOrders || [],
+    aquariumGame.currentStepIndex || 0,
+    enclosures
+  );
+}
+
+/**
+ * Gestiona la selección de un hábitat en el Canvas o la rejilla accesible.
+ * Soporta tanto el flujo "Herramienta -> Hábitat" como "Hábitat -> Herramienta".
+ * @param {string} speciesId
+ */
+function handleHabitatSelect(speciesId) {
+  if (!aquariumGame || !aquariumGame.isRunning || aquariumGame.isPaused) return;
   const species = AQUARIUM_SPECIES[speciesId];
-  const title = menu.querySelector('.care-menu-title');
-  if (title) title.textContent = species ? species.name : 'Hábitat';
-  menu.hidden = false;
-  const care = aquariumGame.getHabitatCare()[speciesId];
-  menu.querySelectorAll('[data-care-tool]').forEach((button) => {
-    button.hidden = aquariumGame.state === STATES.EXECUTING_ORDERS
-      && !aquariumGame.phaseConfig.activeTools.includes(button.dataset.careTool)
-      && !(button.dataset.careTool === 'filter' && care?.maintenanceTimer <= 0);
-  });
+  if (!species) return;
+
+  selectedHabitat = speciesId;
+  if (aquariumCanvasEngine) {
+    aquariumCanvasEngine.setSelectedHabitat(speciesId);
+  }
+
+  const alreadyAtTarget = aquariumCanvasEngine ? aquariumCanvasEngine.isAtHabitat(speciesId) : true;
+  if (alreadyAtTarget) {
+    arrivedHabitat = speciesId;
+  } else {
+    arrivedHabitat = null;
+  }
+
+  // Si el jugador ya tenía una herramienta seleccionada en la bandeja, programar ejecución al llegar
+  if (aquariumGame.selectedTool) {
+    pendingCareTool = aquariumGame.selectedTool;
+    if (alreadyAtTarget) {
+      finishCare(speciesId, pendingCareTool);
+      return;
+    }
+    const instructionEl = document.getElementById('hudAquariumInstruction');
+    if (instructionEl) {
+      const toolObj = AQUARIUM_TOOLS[pendingCareTool];
+      instructionEl.innerHTML = `🚶 <b>En camino a ${species.name}:</b> aplicando ${toolObj ? toolObj.name : pendingCareTool}…`;
+    }
+    return;
+  }
+
+  // Si aún no había herramienta seleccionada, guiar formativamente en HUD y resaltar bandeja
+  const enclosure = aquariumGame.getEnclosureState(speciesId);
+  const needBadge = enclosure?.activeNeed?.badgeText || 'su cuidado';
+  const instructionEl = document.getElementById('hudAquariumInstruction');
+  if (instructionEl) {
+    if (species.isDistractor) {
+      instructionEl.innerHTML = `🫧 <b>${species.name}:</b> Esta especie está en reposo. Revisa el objetivo activo.`;
+    } else if (enclosure?.activeNeed) {
+      instructionEl.innerHTML = `📍 <b>${species.name} seleccionado (${needBadge}):</b> Toca la herramienta correspondiente abajo.`;
+    } else {
+      instructionEl.innerHTML = `📍 <b>${species.name}:</b> Este recinto ya está en calma. Revisa el recinto con notificación activa.`;
+    }
+  }
+
+  renderCareCountdown();
 }
 
+/**
+ * Ejecuta el cuidado una vez que el acuarista llegó al recinto y se dispone de herramienta.
+ * Separa estrictamente las acciones cognitivas de las ambientales.
+ * @param {string} speciesId
+ * @param {string} toolId
+ */
 function finishCare(speciesId, toolId) {
-  if (!aquariumGame || !aquariumCanvasEngine || !aquariumGame.isRunning || aquariumGame.isPaused) return;
-  const clinical = aquariumGame.state === STATES.EXECUTING_ORDERS && toolId !== 'filter';
-  aquariumCanvasEngine.setGameState({ selectedTool: toolId });
-  if (clinical) {
+  if (!aquariumGame || !aquariumGame.isRunning || aquariumGame.isPaused) return;
+
+  const isEnvironmentalOnly = (aquariumGame.state !== STATES.EXECUTING_ORDERS) || toolId === 'filter';
+  if (aquariumCanvasEngine) {
+    aquariumCanvasEngine.setGameState({ selectedTool: toolId });
+  }
+
+  if (!isEnvironmentalOnly) {
     aquariumGame.selectTool(toolId);
     aquariumGame.applyToolToSpecies(speciesId);
-  } else if (aquariumGame.completeHabitatCare(speciesId, toolId)) {
-    aquariumCanvasEngine.triggerCareEffect(speciesId, true, 0);
+  } else {
+    const applied = aquariumGame.completeHabitatCare(speciesId, toolId);
+    if (applied) {
+      if (aquariumCanvasEngine) {
+        aquariumCanvasEngine.triggerCareEffect(speciesId, true, 0, toolId);
+      }
+      showFeedbackToast({
+        isSuccess: true,
+        title: '¡Cuidado Ambiental Completado!',
+        detail: `${AQUARIUM_SPECIES[speciesId]?.name || 'El recinto'} recibió mantenimiento ambiental sin afectar la prueba cognitiva.`
+      });
+    } else {
+      if (aquariumCanvasEngine) {
+        aquariumCanvasEngine.triggerCareEffect(speciesId, false, 0, toolId);
+      }
+      showFeedbackToast({
+        isSuccess: false,
+        title: 'Herramienta no requerida',
+        detail: 'Esa acción no corresponde con la necesidad actual del recinto.'
+      });
+    }
   }
-  aquariumCanvasEngine.setCareNeeds(aquariumGame.getHabitatCare());
-  closeCareMenu();
+
+  pendingCareTool = null;
+  syncEnclosureStatesToView();
 }
 
 export function getAquariumGame() {
@@ -92,14 +192,68 @@ export function getAquariumCanvasEngine() {
 }
 
 /**
- * Inicializa y arranca la sesión del juego de Acuario Marino.
- * @param {number} phase
+ * Inicia específicamente una misión jerárquica (por defecto la misión piloto del Nivel 1).
+ * @param {string|Object} [missionIdOrConfig='mission_lvl1_clownfish_reef']
  */
-export function startAquariumGameSession(phase = 1) {
+export function startAquariumMissionSession(missionIdOrConfig = 'mission_lvl1_clownfish_reef') {
+  const missionId = typeof missionIdOrConfig === 'string'
+    ? missionIdOrConfig
+    : (missionIdOrConfig?.id || 'mission_lvl1_clownfish_reef');
+  return startAquariumGameSession({
+    mode: 'mission',
+    phase: 1,
+    missionId,
+    missionConfig: typeof missionIdOrConfig === 'object' ? missionIdOrConfig : null
+  });
+}
+
+/**
+ * Reinicia la sesión activa (misión o fase heredada) de forma limpia sin fugas de temporizadores.
+ */
+export function restartAquariumGameSession() {
+  if (activeSessionMode.mode === 'mission') {
+    return startAquariumMissionSession(activeSessionMode.missionConfig || activeSessionMode.missionId);
+  }
+  return startAquariumGameSession(activeSessionMode.phase || 1);
+}
+
+/**
+ * Inicializa y arranca la sesión del juego de Acuario Marino.
+ * Soporta número de fase (1..4) u objeto de opciones `{ mode: 'mission'|'phase', phase, missionId }`.
+ * @param {number|Object} [phaseOrOptions=1]
+ */
+export function startAquariumGameSession(phaseOrOptions = 1) {
+  clearAllUITimeouts();
   closeCareMenu();
+
+  // Ocultar cualquier modal abierto previamente
+  document.querySelectorAll('#modalAquariumPause, #modalAquariumPhaseComplete, #modalAquariumVictory').forEach((m) => {
+    m.classList.remove('show');
+  });
+
   if (aquariumGame && !aquariumGame.isDestroyed) {
     aquariumGame.destroy();
   }
+
+  let isMissionMode = false;
+  let phase = 1;
+  let missionTarget = 'mission_lvl1_clownfish_reef';
+
+  if (typeof phaseOrOptions === 'object' && phaseOrOptions !== null) {
+    phase = Math.max(1, Math.min(4, Number(phaseOrOptions.phase) || 1));
+    isMissionMode = phaseOrOptions.mode === 'mission';
+    missionTarget = phaseOrOptions.missionConfig || phaseOrOptions.missionId || 'mission_lvl1_clownfish_reef';
+  } else {
+    phase = Math.max(1, Math.min(4, Number(phaseOrOptions) || 1));
+    isMissionMode = false;
+  }
+
+  activeSessionMode = {
+    mode: isMissionMode ? 'mission' : 'phase',
+    phase,
+    missionId: typeof missionTarget === 'string' ? missionTarget : missionTarget.id,
+    missionConfig: typeof missionTarget === 'object' ? missionTarget : null
+  };
 
   const viewport = document.querySelector('#screen-game-aquarium .aquarium-game-viewport');
   if (viewport) {
@@ -109,10 +263,18 @@ export function startAquariumGameSession(phase = 1) {
   }
   const alarmBanner = document.getElementById('aquariumAlarmBanner');
   if (alarmBanner) alarmBanner.classList.remove('show', 'ringing');
+  const toast = document.getElementById('aquariumFeedbackToast');
+  if (toast) toast.classList.remove('show');
 
   aquariumGame = new AquariumGameModel({
     onStateChange: handleStateChange,
     onOrdersChange: handleOrdersChange,
+    onMissionChange: handleMissionChange,
+    onEnclosureStateChange: (enclosures) => {
+      if (aquariumCanvasEngine) {
+        aquariumCanvasEngine.setEnclosureStates(enclosures);
+      }
+    },
     onAlarm: handleAlarm,
     onSelectedToolChange: handleSelectedToolChange,
     onStepFeedback: handleStepFeedback,
@@ -122,7 +284,7 @@ export function startAquariumGameSession(phase = 1) {
     onWelfareChange: handleWelfareChange
   });
 
-  // Inicializar o reanudar el motor gráfico Canvas 2.5D
+  // Inicializar o reanudar el motor gráfico Canvas 2D
   if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
     const canvasEl = document.getElementById('aquarium-game-canvas');
     if (canvasEl && typeof canvasEl.getContext === 'function') {
@@ -133,13 +295,15 @@ export function startAquariumGameSession(phase = 1) {
         canvasEl.width = w;
         canvasEl.height = h;
 
-        if (!aquariumCanvasEngine) {
+        if (!aquariumCanvasEngine || aquariumCanvasEngine.isDestroyed) {
           aquariumCanvasEngine = new AquariumCanvasEngine(canvasEl, {
-            onHabitatSelect: openCareMenu,
+            onHabitatSelect: handleHabitatSelect,
             onGroundTouch: closeCareMenu,
             onHabitatArrive: (speciesId) => {
               arrivedHabitat = speciesId;
-              if (pendingCareTool && selectedHabitat === speciesId) finishCare(speciesId, pendingCareTool);
+              if (pendingCareTool && selectedHabitat === speciesId) {
+                finishCare(speciesId, pendingCareTool);
+              }
             },
             onTick: (dt) => {
               if (!aquariumGame) return;
@@ -149,14 +313,6 @@ export function startAquariumGameSession(phase = 1) {
               if (selectedHabitat && second !== lastCareDisplaySecond) {
                 lastCareDisplaySecond = second;
                 renderCareCountdown();
-              }
-            },
-            onInstructionChange: ({ title, detail, alarm }) => {
-              const instructionEl = document.getElementById('hudAquariumInstruction');
-              if (instructionEl) {
-                instructionEl.innerHTML = alarm
-                  ? `🚨 <b style="color:#fca5a5;">${title}:</b> ${detail}`
-                  : `🧭 <b>${title}:</b> ${detail}`;
               }
             }
           });
@@ -173,18 +329,28 @@ export function startAquariumGameSession(phase = 1) {
   }
 
   syncKidProfileHUD();
-  aquariumGame.setPhase(phase);
+
+  if (isMissionMode) {
+    aquariumGame.startMission(missionTarget);
+  } else {
+    aquariumGame.setPhase(phase);
+    aquariumGame.start();
+  }
+
   if (aquariumCanvasEngine && aquariumGame.phaseConfig) {
-    aquariumCanvasEngine.setSpeciesData(aquariumGame.phaseConfig.species);
+    aquariumCanvasEngine.setSpeciesData(aquariumGame.phaseConfig.activeSpecies);
+    aquariumCanvasEngine.setEnclosureStates(aquariumGame.getAllEnclosureStates());
     aquariumCanvasEngine.setCareNeeds(aquariumGame.getHabitatCare());
   }
+
   renderToolsTray();
   renderSpeciesGrid();
-  aquariumGame.start();
+  syncEnclosureStatesToView();
   updateHUD();
 }
 
 export function stopAquariumGameSession() {
+  clearAllUITimeouts();
   closeCareMenu();
   if (aquariumGame && !aquariumGame.isDestroyed) {
     aquariumGame.stop();
@@ -207,14 +373,14 @@ export function resumeAquariumGame() {
   const pauseModal = document.getElementById('modalAquariumPause');
   if (pauseModal) pauseModal.classList.remove('show');
   if (aquariumGame && aquariumGame.isPaused) {
+    if (aquariumCanvasEngine) aquariumCanvasEngine.resume();
     aquariumGame.resume();
     updateHUD();
-    if (aquariumCanvasEngine) aquariumCanvasEngine.resume();
   }
 }
 
 function syncKidProfileHUD() {
-  const student = (window.sessionState && window.sessionState.currentStudent)
+  const student = (typeof window !== 'undefined' && window.sessionState && window.sessionState.currentStudent)
     ? window.sessionState.currentStudent
     : { name: 'Acuarista', avatar: '🐬' };
 
@@ -228,20 +394,32 @@ function syncKidProfileHUD() {
 function updateHUD() {
   if (!aquariumGame) return;
   const cfg = aquariumGame.phaseConfig;
+  const mission = aquariumGame.getMissionState();
 
   const phaseBadge = document.getElementById('hudAquariumPhaseBadge');
   if (phaseBadge) {
-    phaseBadge.textContent = `${cfg.badge}: ${cfg.name}`;
+    phaseBadge.textContent = mission
+      ? `${mission.badge}: ${mission.title}`
+      : `${cfg.badge}: ${cfg.name}`;
   }
 
   const goalProgress = document.getElementById('hudAquariumGoalProgress');
   if (goalProgress) {
-    goalProgress.textContent = `📋 Cuidado ${aquariumGame.roundsWon + 1} / ${aquariumGame.roundsGoal}`;
+    if (mission) {
+      const completedTasks = mission.tasks.filter((t) => t.status === 'COMPLETED').length;
+      goalProgress.textContent = `🎯 Tareas ${completedTasks} / ${mission.tasks.length}`;
+    } else {
+      goalProgress.textContent = `📋 Ronda ${Math.min(aquariumGame.roundsWon + 1, aquariumGame.roundsGoal)} / ${aquariumGame.roundsGoal}`;
+    }
   }
 
+  const totalSteps = aquariumGame.targetOrders.length || cfg.stepsCount;
+  const currentStepHuman = Math.min(aquariumGame.currentStepIndex + 1, totalSteps);
   const stepProgress = document.getElementById('hudAquariumStepProgress');
   if (stepProgress) {
-    stepProgress.textContent = `Paso ${aquariumGame.currentStepIndex + 1} / ${aquariumGame.targetOrders.length || cfg.stepsCount}`;
+    stepProgress.textContent = mission
+      ? `Micropaso ${currentStepHuman} / ${totalSteps}`
+      : `Paso ${currentStepHuman} / ${totalSteps}`;
   }
 
   const scoreEl = document.getElementById('hudAquariumScore');
@@ -278,6 +456,22 @@ function handleWelfareChange(newWelfare) {
   }
 }
 
+function showFeedbackToast({ isSuccess, title, detail }) {
+  const toast = document.getElementById('aquariumFeedbackToast');
+  if (!toast) return;
+  toast.className = `aquarium-feedback-toast show ${isSuccess ? 'success' : 'gentle-error'}`;
+  toast.innerHTML = `
+    <span style="font-size: 24px;">${isSuccess ? '🎉' : '💡'}</span>
+    <div>
+      <b>${title}</b>
+      <div style="font-size: 13px;">${detail}</div>
+    </div>
+  `;
+  scheduleUITimeout(() => {
+    if (toast) toast.classList.remove('show');
+  }, 1800);
+}
+
 function handleSelectedToolChange(toolId, meta = {}) {
   if (aquariumCanvasEngine) {
     aquariumCanvasEngine.setGameState({ selectedTool: toolId });
@@ -286,30 +480,46 @@ function handleSelectedToolChange(toolId, meta = {}) {
   if (viewport) viewport.dataset.selectedTool = toolId || '';
   const toolButtons = document.querySelectorAll('.aquarium-tool-btn');
   toolButtons.forEach((btn) => {
-    if (btn.getAttribute('data-tool') === toolId) {
-      btn.classList.add('selected');
-    } else {
-      btn.classList.remove('selected');
-    }
+    const isMatch = btn.getAttribute('data-tool') === toolId;
+    btn.classList.toggle('selected', isMatch);
+    btn.classList.toggle('active', isMatch);
+    btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
   });
 
-  if (meta.promptSelect) {
-    const toast = document.getElementById('aquariumFeedbackToast');
-    if (toast) {
-      toast.className = 'aquarium-feedback-toast show gentle-error';
-      toast.innerHTML = `
-        <span style="font-size: 24px;">💡</span>
-        <div>
-          <b>Elige tu herramienta primero</b>
-          <div style="font-size: 13px;">Toca Pescado, Cepillo, Vitaminas, Aro o Libreta antes de atender el hábitat marino.</div>
-        </div>
-      `;
-      setTimeout(() => toast.classList.remove('show'), 1500);
+  if (toolId && AQUARIUM_TOOLS[toolId]) {
+    const toolObj = AQUARIUM_TOOLS[toolId];
+    const instructionEl = document.getElementById('hudAquariumInstruction');
+    if (instructionEl && aquariumGame?.state === STATES.EXECUTING_ORDERS) {
+      const currentTarget = aquariumGame.targetOrders[aquariumGame.currentStepIndex];
+      const spName = currentTarget ? AQUARIUM_SPECIES[currentTarget.species]?.name : 'el recinto';
+      instructionEl.innerHTML = `🛠️ <b>${toolObj.name} lista:</b> Ahora toca <b>${spName}</b> en el acuario para ${toolObj.actionName.toLowerCase()}.`;
     }
+  }
+
+  if (meta.promptSelect) {
+    const expectedToolObj = meta.expectedTool ? AQUARIUM_TOOLS[meta.expectedTool] : null;
+    const detail = expectedToolObj
+      ? `Selecciona primero ${expectedToolObj.name} en la bandeja inferior y luego toca el recinto.`
+      : 'Toca la herramienta correspondiente en la bandeja inferior antes de atender el hábitat marino.';
+    showFeedbackToast({
+      isSuccess: false,
+      title: 'Elige tu herramienta de biólogo marino primero',
+      detail
+    });
   }
 }
 
-function handleOrdersChange({ orders, isAlarm, activeStepIndex }) {
+function handleMissionChange(missionState) {
+  if (!missionState) return;
+  renderOrdersOrMissionBoard({
+    orders: aquariumGame ? aquariumGame.targetOrders : [],
+    activeStepIndex: missionState.currentMicroStepIndex,
+    mission: missionState
+  });
+  updateHUD();
+}
+
+function handleOrdersChange({ orders, isAlarm, activeStepIndex, mission }) {
   if (aquariumCanvasEngine) {
     aquariumCanvasEngine.setGameState({
       orders: orders || [],
@@ -317,36 +527,98 @@ function handleOrdersChange({ orders, isAlarm, activeStepIndex }) {
       alarmActive: Boolean(isAlarm)
     });
   }
+  renderOrdersOrMissionBoard({
+    orders: orders || [],
+    activeStepIndex: activeStepIndex || 0,
+    mission: mission || (aquariumGame ? aquariumGame.getMissionState() : null)
+  });
+  syncEnclosureStatesToView();
+  updateHUD();
+}
+
+function renderOrdersOrMissionBoard({ orders, activeStepIndex, mission }) {
   const container = document.getElementById('aquariumOrdersContainer');
   if (!container) return;
 
+  const boardLabel = document.querySelector('.aquarium-orders-board .orders-board-label');
+  if (boardLabel) {
+    if (mission) {
+      boardLabel.innerHTML = `<span>🎯</span><span>Misión 1:</span>`;
+    } else {
+      boardLabel.innerHTML = `<span>📋</span><span>Secuencia de Cuidados:</span>`;
+    }
+  }
+
   container.innerHTML = '';
+
+  if (mission && Array.isArray(mission.tasks)) {
+    const hierarchyWrap = document.createElement('div');
+    hierarchyWrap.className = 'aquarium-mission-hierarchy';
+
+    mission.tasks.forEach((task) => {
+      const taskGroup = document.createElement('div');
+      taskGroup.className = `mission-task-group status-${task.status.toLowerCase()}`;
+      taskGroup.setAttribute('data-task-id', task.id);
+
+      const taskHeader = document.createElement('div');
+      taskHeader.className = 'mission-task-header';
+      const taskStatusIcon = task.status === 'COMPLETED' ? '✔' : (task.status === 'IN_PROGRESS' ? '▶' : '•');
+      taskHeader.textContent = `${taskStatusIcon} ${task.title}`;
+      taskGroup.appendChild(taskHeader);
+
+      const stepsRow = document.createElement('div');
+      stepsRow.className = 'mission-microsteps-row';
+
+      task.microSteps.forEach((ms) => {
+        const isCompleted = ms.status === 'COMPLETED';
+        const isCurrent = ms.status === 'ACTIVE';
+        const isLocked = ms.status === 'LOCKED';
+
+        const pill = document.createElement('div');
+        pill.className = `order-pill mission-step-pill ${isCompleted ? 'completed' : ''} ${isCurrent ? 'current' : ''} ${isLocked ? 'locked' : ''}`;
+        pill.setAttribute('data-microstep-id', ms.id);
+        pill.setAttribute('data-need-id', ms.needId);
+        pill.setAttribute('data-tool', ms.tool);
+        pill.setAttribute('data-species', ms.species);
+
+        const stepBadge = isCompleted ? '✔' : (isLocked ? '🔒' : ms.order);
+        pill.innerHTML = `
+          <span class="order-step-num">${stepBadge}</span>
+          <span class="order-tool-emoji">${ms.toolEmoji}</span>
+          <span class="order-text">${ms.title}</span>
+          <span class="order-species-emoji">${ms.speciesEmoji}</span>
+        `;
+        stepsRow.appendChild(pill);
+      });
+
+      taskGroup.appendChild(stepsRow);
+      hierarchyWrap.appendChild(taskGroup);
+    });
+
+    container.appendChild(hierarchyWrap);
+    return;
+  }
+
   orders.forEach((ord, idx) => {
     const isCompleted = idx < activeStepIndex;
     const isCurrent = idx === activeStepIndex;
 
     const pill = document.createElement('div');
     pill.className = `order-pill ${isCompleted ? 'completed' : ''} ${isCurrent ? 'current' : ''}`;
+    pill.setAttribute('data-tool', ord.tool);
+    pill.setAttribute('data-species', ord.species);
     pill.innerHTML = `
       <span class="order-step-num">${isCompleted ? '✔' : ord.step}</span>
       <span class="order-tool-emoji">${ord.toolEmoji}</span>
       <span class="order-arrow">➔</span>
       <span class="order-species-emoji">${ord.speciesEmoji}</span>
-      <span class="order-text">${ord.speciesName}</span>
+      <span class="order-text">${ord.actionName ? `${ord.actionName} · ${ord.speciesName}` : ord.speciesName}</span>
     `;
     container.appendChild(pill);
   });
-
-  const stepProgress = document.getElementById('hudAquariumStepProgress');
-  if (stepProgress) {
-    stepProgress.textContent = `Paso ${activeStepIndex + 1} / ${orders.length}`;
-  }
-
-  // Actualizar estados visuales en los tanques de especies
-  updateSpeciesTanksStatus(orders, activeStepIndex);
 }
 
-function updateSpeciesTanksStatus(orders, activeStepIndex) {
+function updateSpeciesTanksStatus(orders, activeStepIndex, enclosures = {}) {
   const currentTarget = orders[activeStepIndex];
   const speciesCards = document.querySelectorAll('.aquarium-species-card');
 
@@ -354,27 +626,39 @@ function updateSpeciesTanksStatus(orders, activeStepIndex) {
     const spId = card.getAttribute('data-species');
     const isDistractor = AQUARIUM_SPECIES[spId] ? AQUARIUM_SPECIES[spId].isDistractor : false;
     const statusEl = card.querySelector('.species-status-pill');
+    const enclosure = enclosures[spId] || (aquariumGame ? aquariumGame.getEnclosureState(spId) : null);
 
     if (isDistractor) {
       if (statusEl) statusEl.textContent = 'Observando 🫧';
       card.classList.remove('target-active', 'completed');
+      card.removeAttribute('data-active-need');
       return;
     }
 
     const wasCared = orders.some((ord, idx) => idx < activeStepIndex && ord.species === spId);
     const isCurrent = currentTarget && currentTarget.species === spId;
+    const activeNeed = enclosure?.activeNeed || null;
 
-    if (isCurrent) {
+    if (activeNeed) {
       card.classList.add('target-active');
       card.classList.remove('completed');
-      if (statusEl) statusEl.textContent = '¡Tu turno! ⭐';
-    } else if (wasCared) {
+      card.setAttribute('data-active-need', activeNeed.needId);
+      card.setAttribute('data-required-tool', activeNeed.toolId);
+      if (statusEl) statusEl.textContent = activeNeed.badgeText;
+    } else if (isCurrent) {
+      const needBadge = AQUARIUM_NEED_TYPES[currentTarget.tool]?.badgeText || '¡Tu turno! ⭐';
+      card.classList.add('target-active');
+      card.classList.remove('completed');
+      if (statusEl) statusEl.textContent = needBadge;
+    } else if (wasCared || enclosure?.visualCondition?.careCompletedCount > 0) {
       card.classList.remove('target-active');
       card.classList.add('completed');
+      card.removeAttribute('data-active-need');
       if (statusEl) statusEl.textContent = 'Atendido ✔';
     } else {
       card.classList.remove('target-active', 'completed');
-      if (statusEl) statusEl.textContent = 'Esperando';
+      card.removeAttribute('data-active-need');
+      if (statusEl) statusEl.textContent = 'En calma';
     }
   });
 }
@@ -389,131 +673,158 @@ function handleAlarm({ newOrders, message }) {
   const viewport = document.querySelector('#screen-game-aquarium .aquarium-game-viewport');
   if (viewport) {
     viewport.classList.add('alarm-active');
-    setTimeout(() => viewport.classList.remove('alarm-active'), 2300);
+    scheduleUITimeout(() => viewport.classList.remove('alarm-active'), 2300);
   }
   const alarmBanner = document.getElementById('aquariumAlarmBanner');
   if (alarmBanner) {
     alarmBanner.classList.add('show', 'ringing');
     const msgEl = document.getElementById('aquariumAlarmText');
     if (msgEl) msgEl.textContent = message;
-    setTimeout(() => {
+    scheduleUITimeout(() => {
       alarmBanner.classList.remove('show', 'ringing');
     }, 2200);
   }
 
-  if (window.audioEngine && typeof window.audioEngine.playAlarmReorder === 'function') {
+  if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playAlarmReorder === 'function') {
     window.audioEngine.playAlarmReorder();
   }
 }
 
-function handleStateChange(state, info) {
-  if (state === STATES.PREVIEW_ORDERS || state === STATES.ALARM_UPDATE || state === STATES.FEEDBACK) closeCareMenu();
+function handleStateChange(state) {
+  if (state === STATES.PREVIEW_ORDERS || state === STATES.ALARM_UPDATE || state === STATES.FEEDBACK) {
+    closeCareMenu();
+  }
   if (aquariumCanvasEngine) {
     aquariumCanvasEngine.setGameState({ state });
   }
   const viewport = document.querySelector('#screen-game-aquarium .aquarium-game-viewport');
   if (viewport) {
     viewport.dataset.aquariumState = state;
-    viewport.classList.toggle('orders-visible', state === STATES.PREVIEW_ORDERS || state === STATES.ALARM_UPDATE);
+    // Mantener visible el tablero de misión/órdenes tanto en previsualización como en ejecución
+    viewport.classList.toggle(
+      'orders-visible',
+      state === STATES.PREVIEW_ORDERS || state === STATES.ALARM_UPDATE || state === STATES.EXECUTING_ORDERS
+    );
     viewport.classList.toggle('care-active', state === STATES.EXECUTING_ORDERS);
   }
-  const worldMessage = document.getElementById('aquariumWorldMessage');
-  if (worldMessage) {
-    worldMessage.textContent = state === STATES.PREVIEW_ORDERS
-      ? 'Observa los cuidados del acuario en el tablero'
-      : state === STATES.EXECUTING_ORDERS
-        ? 'Elige una herramienta de acuarista y cuida el hábitat'
-        : 'El parque acuario está listo para recibir a los visitantes';
-  }
+
+  syncEnclosureStatesToView();
   updateHUD();
 
   const instructionEl = document.getElementById('hudAquariumInstruction');
-  if (!instructionEl) return;
+  if (!instructionEl || !aquariumGame) return;
+
+  const mission = aquariumGame.getMissionState();
+  const currentTarget = aquariumGame.targetOrders[aquariumGame.currentStepIndex];
 
   if (state === STATES.PREPARING) {
-    instructionEl.textContent = '🐬 Prepárate para cuidar el oceanario';
+    instructionEl.innerHTML = mission
+      ? `🐬 <b>${mission.title}:</b> Preparando el hábitat marino…`
+      : '🐬 Prepárate para cuidar el oceanario';
   } else if (state === STATES.PREVIEW_ORDERS) {
-    instructionEl.textContent = '🧠 Memoriza la secuencia de cuidados';
+    instructionEl.innerHTML = mission
+      ? `🎯 <b>Objetivo:</b> ${mission.objective}`
+      : '🧠 <b>Observa y memoriza</b> la secuencia de cuidados del acuario';
   } else if (state === STATES.ALARM_UPDATE) {
-    instructionEl.textContent = '📢 Megafonía: actualiza la secuencia';
+    instructionEl.innerHTML = '📢 <b>¡Megafonía!</b> Cambió la prioridad. Revisa el nuevo orden de cuidados';
   } else if (state === STATES.EXECUTING_ORDERS) {
-    instructionEl.textContent = '🐬 Toca un tanque y elige un cuidado';
+    if (mission && mission.activeMicroStep) {
+      instructionEl.innerHTML = `🧭 <b>${mission.activeMicroStep.taskTitle}:</b> ${mission.activeMicroStep.instruction}`;
+    } else if (currentTarget) {
+      const toolObj = AQUARIUM_TOOLS[currentTarget.tool];
+      instructionEl.innerHTML = `🐬 <b>Paso ${currentTarget.step}:</b> Usa <b>${toolObj ? toolObj.name : currentTarget.tool}</b> en <b>${currentTarget.speciesName}</b>`;
+    } else {
+      instructionEl.innerHTML = '🐬 Selecciona una herramienta y toca el hábitat marino correspondiente';
+    }
   }
 }
 
 function handleStepFeedback(trialResult) {
-  const toast = document.getElementById('aquariumFeedbackToast');
-  const { outcome, isSuccess, speciesName, usedTool, alarmFired } = trialResult;
+  const { outcome, isSuccess, speciesName, usedTool, formativeGuidance } = trialResult;
+
   if (aquariumCanvasEngine && trialResult.speciesId) {
-    aquariumCanvasEngine.triggerCareEffect(trialResult.speciesId, isSuccess);
-    if (isSuccess) aquariumGame.completeHabitatCare(trialResult.speciesId, trialResult.usedTool);
+    aquariumCanvasEngine.triggerCareEffect(
+      trialResult.speciesId,
+      isSuccess,
+      trialResult.points || 15,
+      usedTool
+    );
   }
+  syncEnclosureStatesToView();
+
   const targetCard = trialResult.speciesId
     ? document.querySelector(`.aquarium-species-card[data-species="${trialResult.speciesId}"]`)
     : null;
   if (targetCard) {
     targetCard.classList.add(isSuccess ? 'care-success' : 'care-mistake');
-    setTimeout(() => targetCard.classList.remove('care-success', 'care-mistake'), 1500);
+    scheduleUITimeout(() => targetCard.classList.remove('care-success', 'care-mistake'), 1400);
   }
+
   const viewport = document.querySelector('#screen-game-aquarium .aquarium-game-viewport');
   if (viewport && isSuccess) {
     viewport.classList.add('world-care-success');
-    setTimeout(() => viewport.classList.remove('world-care-success'), 1500);
+    scheduleUITimeout(() => viewport.classList.remove('world-care-success'), 1400);
   }
 
+  const toast = document.getElementById('aquariumFeedbackToast');
   if (toast) {
     toast.className = 'aquarium-feedback-toast show';
 
     if (isSuccess) {
       toast.classList.add('success');
       const toolObj = AQUARIUM_TOOLS[usedTool] || {};
+      const detailText = formativeGuidance
+        || (speciesName
+          ? `${speciesName} recibió ${toolObj.name || 'su atención'}. (+15 Pts)`
+          : '¡Tarea completada con éxito! (+15 Pts)');
+
       toast.innerHTML = `
         <span style="font-size: 26px;">🎉</span>
         <div>
           <b>¡Excelente Cuidado del Acuario!</b>
-          <div style="font-size: 13px;">${speciesName ? `${speciesName} recibió ${toolObj.name || 'su atención'}. (+15 Pts)` : '¡Tarea completada con éxito! (+15 Pts)'}</div>
+          <div style="font-size: 13px;">${detailText}</div>
         </div>
       `;
-      if (window.audioEngine && typeof window.audioEngine.playAquariumSuccess === 'function') {
+      if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playAquariumSuccess === 'function') {
         window.audioEngine.playAquariumSuccess();
       }
     } else {
       toast.classList.add('gentle-error');
-      let msg = 'Respira con calma. Intenta de nuevo el pedido.';
+      let msg = formativeGuidance || 'Respira con calma. Revisa la necesidad del recinto e intenta de nuevo.';
 
-      if (outcome === OUTCOMES.UPDATING_ERROR) {
-        msg = '📢 ¡Recuerda el aviso por megafonía! Debes seguir el nuevo orden actualizado.';
-      } else if (outcome === OUTCOMES.REPETITION) {
-        msg = '¡Ese hábitat ya fue atendido en este turno! Continúa con el siguiente.';
-      } else if (outcome === OUTCOMES.OMISSION) {
-        msg = '¡El tiempo de cuidado expiró! Selecciona la herramienta y el hábitat marino.';
-      } else if (outcome === OUTCOMES.INCORRECT) {
-        msg = 'Revisa la herramienta y el hábitat solicitado en el tablero de órdenes.';
+      if (!formativeGuidance) {
+        if (outcome === OUTCOMES.UPDATING_ERROR) {
+          msg = '📢 ¡Recuerda el aviso por megafonía! Debes seguir el nuevo orden actualizado.';
+        } else if (outcome === OUTCOMES.REPETITION) {
+          msg = '¡Ese hábitat ya fue atendido en este turno! Continúa con el siguiente.';
+        } else if (outcome === OUTCOMES.OMISSION) {
+          msg = '¡El tiempo de este paso terminó! Selecciona la herramienta y el hábitat indicado.';
+        }
       }
 
       toast.innerHTML = `
         <span style="font-size: 26px;">💚</span>
         <div>
-          <b>Acuario en Calma:</b>
+          <b>Orientación de Biólogo Marino:</b>
           <div style="font-size: 13px;">${msg}</div>
         </div>
       `;
-      if (window.audioEngine && typeof window.audioEngine.playAquariumGentleMistake === 'function') {
+      if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playAquariumGentleMistake === 'function') {
         window.audioEngine.playAquariumGentleMistake();
       }
     }
 
-    setTimeout(() => {
+    scheduleUITimeout(() => {
       if (toast) toast.classList.remove('show');
-    }, 1400);
+    }, 1600);
   }
 
-  // Registrar en TelemetryEngine y persistir en StorageRepository
-  if (window.TelemetryEngine && window.StorageRepository && window.sessionState) {
+  // Registrar en TelemetryEngine y persistir en StorageRepository (solo ensayos cognitivos reales)
+  if (typeof window !== 'undefined' && window.TelemetryEngine && window.StorageRepository && window.sessionState) {
     if (typeof window.TelemetryEngine.createAquariumTrialEvent === 'function') {
       const trialEvent = window.TelemetryEngine.createAquariumTrialEvent({
         sessionId: window.sessionState.sessionId,
-        anonChildId: window.sessionState.currentStudent.id,
+        anonChildId: window.sessionState.currentStudent?.id || 'NINO_01',
         trialIndex: trialResult.trialIndex,
         phase: trialResult.phase,
         stepIndex: trialResult.stepIndex,
@@ -529,7 +840,10 @@ function handleStepFeedback(trialResult) {
         extraContext: {
           score: trialResult.score,
           welfare: trialResult.welfare,
-          roundsWon: trialResult.roundsWon
+          roundsWon: trialResult.roundsWon,
+          missionId: trialResult.missionId || null,
+          microStepId: trialResult.microStepId || null,
+          rejectionReason: trialResult.rejectionReason || null
         }
       });
       window.StorageRepository.saveEvent(trialEvent);
@@ -537,14 +851,17 @@ function handleStepFeedback(trialResult) {
   }
 }
 
-function handlePhaseComplete({ phase, score, starsWon, welfare }) {
-  if (window.audioEngine && typeof window.audioEngine.playVictoryFanfare === 'function') {
+function handlePhaseComplete({ phase, score, starsWon, welfare, missionId, missionTitle }) {
+  if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playVictoryFanfare === 'function') {
     window.audioEngine.playVictoryFanfare();
   }
 
-  // Persistir progreso de fase en sessionState
-  if (window.sessionState && typeof window.sessionState.recordAquariumPhaseProgress === 'function') {
-    window.sessionState.recordAquariumPhaseProgress(phase, score, { welfare, starsWon });
+  if (typeof window !== 'undefined' && window.sessionState && typeof window.sessionState.recordAquariumPhaseProgress === 'function') {
+    window.sessionState.recordAquariumPhaseProgress(phase, score, {
+      welfare,
+      starsWon,
+      missionId: missionId || null
+    });
   }
 
   const modal = document.getElementById('modalAquariumPhaseComplete');
@@ -553,8 +870,16 @@ function handlePhaseComplete({ phase, score, starsWon, welfare }) {
   const scoreBadge = document.getElementById('aquariumPhaseCompleteScore');
   const welfareBadge = document.getElementById('aquariumPhaseCompleteWelfare');
 
-  if (title) title.textContent = `¡Fase ${phase} Superada!`;
-  if (subtitle) subtitle.textContent = '¡Has demostrado una memoria de trabajo y flexibilidad marina excelentes!';
+  if (title) {
+    title.textContent = missionId
+      ? `🎉 ¡Misión del Nivel ${phase} Completada!`
+      : `¡Fase ${phase} Superada!`;
+  }
+  if (subtitle) {
+    subtitle.textContent = missionTitle
+      ? `Completaste "${missionTitle}": el Arrecife de Peces Payaso quedó limpio, alimentado y verificado.`
+      : '¡Has demostrado una memoria de trabajo y flexibilidad marina excelentes!';
+  }
   if (scoreBadge) scoreBadge.textContent = `${score} Pts`;
   if (welfareBadge) welfareBadge.textContent = `${welfare}% Eco-Salud`;
 
@@ -562,12 +887,11 @@ function handlePhaseComplete({ phase, score, starsWon, welfare }) {
 }
 
 function handleVictory({ totalScore, starsWon, welfare }) {
-  if (window.audioEngine && typeof window.audioEngine.playVictoryFanfare === 'function') {
+  if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playVictoryFanfare === 'function') {
     window.audioEngine.playVictoryFanfare();
   }
 
-  // Registrar victoria de la Estación 4 y completar circuito obligatorio
-  if (window.sessionState && typeof window.sessionState.recordGame4Completion === 'function') {
+  if (typeof window !== 'undefined' && window.sessionState && typeof window.sessionState.recordGame4Completion === 'function') {
     window.sessionState.recordGame4Completion({
       score: totalScore,
       starsWon,
@@ -579,13 +903,13 @@ function handleVictory({ totalScore, starsWon, welfare }) {
   const scoreEl = document.getElementById('aquariumVictoryScore');
   const welfareEl = document.getElementById('aquariumVictoryWelfare');
   if (scoreEl) scoreEl.textContent = `${totalScore} Pts`;
-  if (welfareEl) welfareEl.textContent = `${welfare}%`;
+  if (welfareEl) welfareEl.textContent = `${welfare}% Eco-Salud`;
 
   if (modal) modal.classList.add('show');
 }
 
 /**
- * Renderiza los tanques de especies activas en el acuario.
+ * Renderiza las tarjetas accesibles de especies activas y las sincroniza con las coordenadas del Canvas.
  */
 function renderSpeciesGrid() {
   const grid = document.getElementById('aquariumSpeciesGrid');
@@ -602,22 +926,24 @@ function renderSpeciesGrid() {
     card.type = 'button';
     card.className = `aquarium-species-card species-${spKey} ${sp.isDistractor ? 'distractor' : ''}`;
     card.setAttribute('data-species', spKey);
-    card.setAttribute('aria-label', `Especie ${sp.name}`);
+    card.setAttribute('aria-label', `Recinto ${sp.name}`);
 
     card.innerHTML = `
       <div class="species-bubble-anim"></div>
       <div class="species-art species-art-${spKey}" aria-hidden="true"></div>
       <div class="species-name">${sp.name}</div>
-      <div class="species-status-pill">Esperando</div>
+      <div class="species-status-pill">En calma</div>
     `;
 
     card.addEventListener('click', (e) => {
       e.preventDefault();
-      if (window.audioEngine && typeof window.audioEngine.playBubblePop === 'function') {
+      if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playBubblePop === 'function') {
         window.audioEngine.playBubblePop();
       }
-      if (aquariumCanvasEngine) aquariumCanvasEngine.moveToHabitat(spKey);
-      openCareMenu(spKey);
+      if (aquariumCanvasEngine) {
+        aquariumCanvasEngine.moveToHabitat(spKey);
+      }
+      handleHabitatSelect(spKey);
     });
 
     grid.appendChild(card);
@@ -625,7 +951,8 @@ function renderSpeciesGrid() {
 }
 
 /**
- * Renderiza la bandeja de herramientas disponibles.
+ * Renderiza la bandeja ergonómica de herramientas disponibles.
+ * Permite tanto elegir herramienta antes de tocar el hábitat como aplicarla a un hábitat ya seleccionado.
  */
 function renderToolsTray() {
   const tray = document.getElementById('aquariumToolsTray');
@@ -642,20 +969,33 @@ function renderToolsTray() {
     btn.type = 'button';
     btn.className = 'aquarium-tool-btn';
     btn.setAttribute('data-tool', toolKey);
-    btn.setAttribute('aria-label', `Herramienta ${tool.name}`);
+    btn.setAttribute('aria-label', `Herramienta ${tool.name} (${tool.actionName})`);
+    btn.setAttribute('aria-pressed', 'false');
 
     btn.innerHTML = `
       <span class="tool-icon">${tool.emoji}</span>
-      <span class="tool-label">${tool.name}</span>
+      <span class="tool-label">${tool.actionName}</span>
     `;
 
     btn.addEventListener('click', (e) => {
       e.preventDefault();
-      if (window.audioEngine && typeof window.audioEngine.playToolAction === 'function') {
+      if (!aquariumGame || !aquariumGame.isRunning || aquariumGame.isPaused) return;
+      if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playToolAction === 'function') {
         window.audioEngine.playToolAction();
       }
-      if (aquariumGame) {
-        aquariumGame.selectTool(toolKey);
+
+      aquariumGame.selectTool(toolKey);
+
+      // Si el jugador ya seleccionó un hábitat en el Canvas, desplazar/ejecutar de inmediato sobre él
+      if (selectedHabitat) {
+        pendingCareTool = toolKey;
+        const alreadyThere = (arrivedHabitat === selectedHabitat)
+          || (aquariumCanvasEngine && aquariumCanvasEngine.isAtHabitat(selectedHabitat));
+        if (alreadyThere) {
+          finishCare(selectedHabitat, toolKey);
+        } else if (aquariumCanvasEngine) {
+          aquariumCanvasEngine.moveToHabitat(selectedHabitat);
+        }
       }
     });
 
@@ -664,12 +1004,12 @@ function renderToolsTray() {
 }
 
 /**
- * Inicializa controladores interactivos y modales de la Estación 4.
+ * Inicializa controladores interactivos y modales de la Estación 4 de forma idempotente.
  */
 export function initAquariumGameControls(options = {}) {
+  extShowScreen = options.showScreen || extShowScreen || null;
   if (controlsInitialized) return;
   controlsInitialized = true;
-  extShowScreen = options.showScreen || null;
 
   const careMenu = document.getElementById('aquariumCareMenu');
   if (careMenu) {
@@ -677,10 +1017,14 @@ export function initAquariumGameControls(options = {}) {
       const button = event.target.closest('[data-care-tool]');
       if (!button || !selectedHabitat) return;
       pendingCareTool = button.dataset.careTool;
-      if (arrivedHabitat === selectedHabitat) finishCare(selectedHabitat, pendingCareTool);
-      else {
+      const alreadyThere = (arrivedHabitat === selectedHabitat)
+        || (aquariumCanvasEngine && aquariumCanvasEngine.isAtHabitat(selectedHabitat));
+      if (alreadyThere) {
+        finishCare(selectedHabitat, pendingCareTool);
+      } else {
         const title = careMenu.querySelector('.care-menu-title');
         if (title) title.textContent = 'El acuarista va en camino…';
+        if (aquariumCanvasEngine) aquariumCanvasEngine.moveToHabitat(selectedHabitat);
       }
     });
   }
@@ -701,18 +1045,13 @@ export function initAquariumGameControls(options = {}) {
     });
   }
 
-  // Modal Pausa: Reiniciar Fase
+  // Modal Pausa: Reiniciar Fase / Misión
   const btnRestart = document.getElementById('btnRestartAquariumPause');
   if (btnRestart) {
     btnRestart.addEventListener('click', () => {
       const modal = document.getElementById('modalAquariumPause');
       if (modal) modal.classList.remove('show');
-      if (aquariumGame) {
-        aquariumGame.setPhase(aquariumGame.currentPhase);
-        renderToolsTray();
-        renderSpeciesGrid();
-        aquariumGame.start();
-      }
+      restartAquariumGameSession();
     });
   }
 
@@ -727,19 +1066,28 @@ export function initAquariumGameControls(options = {}) {
     });
   }
 
-  // Modal Fase Completa: Avanzar Fase
+  // Modal Fase / Misión Completa: Avanzar Fase
   const btnNextPhase = document.getElementById('btnNextAquariumPhase');
   if (btnNextPhase) {
     btnNextPhase.addEventListener('click', () => {
       const modal = document.getElementById('modalAquariumPhaseComplete');
       if (modal) modal.classList.remove('show');
       if (aquariumGame) {
-        const nextPhase = aquariumGame.currentPhase + 1;
-        aquariumGame.setPhase(nextPhase);
-        renderToolsTray();
-        renderSpeciesGrid();
-        aquariumGame.start();
+        const nextPhase = activeSessionMode.mode === 'mission'
+          ? 1
+          : Math.min(4, aquariumGame.currentPhase + 1);
+        startAquariumGameSession(nextPhase);
       }
+    });
+  }
+
+  // Modal Fase / Misión Completa: Repetir Misión
+  const btnReplayMission = document.getElementById('btnReplayAquariumMission');
+  if (btnReplayMission) {
+    btnReplayMission.addEventListener('click', () => {
+      const modal = document.getElementById('modalAquariumPhaseComplete');
+      if (modal) modal.classList.remove('show');
+      restartAquariumGameSession();
     });
   }
 
@@ -754,14 +1102,28 @@ export function initAquariumGameControls(options = {}) {
     });
   }
 
-  // Modal Victoria: Regresar al Mapa (Circuito Completo)
-  const btnVictoryNext = document.getElementById('btnAquariumVictoryNext');
-  if (btnVictoryNext) {
-    btnVictoryNext.addEventListener('click', () => {
-      const modal = document.getElementById('modalAquariumVictory');
-      if (modal) modal.classList.remove('show');
-      stopAquariumGameSession();
-      if (extShowScreen) extShowScreen('screen-map');
-    });
-  }
+  // Modal Victoria: Regresar al Mapa (soporta ambos IDs: btnAquariumVictoryNext y btnAquariumVictoryReturn)
+  ['btnAquariumVictoryNext', 'btnAquariumVictoryReturn'].forEach((btnId) => {
+    const btnVictory = document.getElementById(btnId);
+    if (btnVictory) {
+      btnVictory.addEventListener('click', () => {
+        const modal = document.getElementById('modalAquariumVictory');
+        if (modal) modal.classList.remove('show');
+        stopAquariumGameSession();
+        if (extShowScreen) extShowScreen('screen-map');
+      });
+    }
+  });
+}
+
+if (typeof window !== "undefined") {
+  window.getAquariumGame = getAquariumGame;
+  window.getAquariumGameQA = getAquariumGameQA;
+  window.getAquariumCanvasEngine = getAquariumCanvasEngine;
+  window.startAquariumGameSession = startAquariumGameSession;
+  window.startAquariumMissionSession = startAquariumMissionSession;
+  window.restartAquariumGameSession = restartAquariumGameSession;
+  window.pauseAquariumGame = pauseAquariumGame;
+  window.resumeAquariumGame = resumeAquariumGame;
+  window.stopAquariumGameSession = stopAquariumGameSession;
 }

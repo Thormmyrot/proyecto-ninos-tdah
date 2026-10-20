@@ -1,20 +1,13 @@
 /**
- * Neuroaventura: AquariumCanvasEngine (Estación 4 - Acuario y Parque Marino estilo Simulación FarmVille)
- * Motor 2.5D de alta fidelidad en Canvas 2D con estética de parque temático y acuario interactivo:
- * - Vista panorámica costera junto a la bahía de la Isla de la Plata con agua turquesa, faro y navío del Capitán.
- * - Parque temático marino: Paseos peatonales de losas coralinas, césped esmeralda, palmeras, farolas náuticas y pabellón del acuario.
- * - Visitantes del parque: Familias y niños paseando por los senderos, admirando los estanques, sacando fotos y aplaudiendo.
- * - 6 Hábitats Marinos:
- *     1. turtle: Laguna Costera de Tortugas Verdes (🐢)
- *     2. dolphin: Bahía Acrobática de Delfines (🐬)
- *     3. clownfish: Arrecife de Peces Payaso y Anémonas (🐠)
- *     4. octopus: Gruta del Pulpo de Arrecife (🐙)
- *     5. crab: Rocallosa de Cangrejos Ermitaños (🦀 - Distractor)
- *     6. jellyfish: Torre de Medusas Bioluminiscentes (🪼 - Distractor)
- * - Avatar del Acuarista / Biólogo Marino: Niño/Niña con uniforme náutico, chaleco azul/cian y gorra marinera.
- * - Cuidados interactivos: Alimentación (🐟), Limpieza (🧽), Atención Médica (🩺), Entrenamiento (🎯) y Revisión (📋).
- * - Sistema de partículas ricas: Ondas cáusticas en el agua, salpicaduras, burbujas, destellos, corazones y notas musicales.
- * - Megafonía del parque para eventos de actualización (Updating clínico).
+ * Neuroaventura: AquariumCanvasEngine (Estación 4 - Acuario y Parque Marino estilo Simulación)
+ * Motor 2.5D de alta fidelidad en Canvas 2D con ciclo visual completo de cuidado de hábitats:
+ * 1. Recinto muestra su necesidad real mediante globo flotante consistente (🐟 Alimentar, 🧽 Limpiar, 📋 Revisar, 🩺 Medicar, 🎯 Entrenar).
+ * 2. Selección visual del recinto con halo táctil y confirmación de destino.
+ * 3. Desplazamiento fluido del acuarista hacia el recinto seleccionado.
+ * 4. Animación reconocible y diferenciada por herramienta sobre el recinto (alimento cayendo, cepillo limpiando algas, escaneo con libreta, vitaminas, aro).
+ * 5. Respuesta visual inmediata del animal y cambio de estado físico del tanque (desaparición de algas, nado alegre, sello de verificación).
+ * 6. Integración verificada de sprites desde `assets_referencia/aquarium-sanctuary-fauna-v1.png` con recorte exacto y fallback vectorial.
+ * 7. Gestión estricta de ciclo de vida (`cancelFrame` y desregistro de listeners en `destroy()`).
  */
 
 import {
@@ -23,8 +16,12 @@ import {
   SystemRNG,
   SystemScheduler
 } from './game_module.js';
+import {
+  AQUARIUM_NEED_TYPES,
+  AQUARIUM_TOOLS
+} from './aquarium_game_model.js';
 
-// Coordenadas y metadatos de los 6 hábitats marinos del parque (estilo FarmVille / Theme Park)
+// Coordenadas y metadatos de los 6 hábitats marinos del parque
 export const AQUARIUM_HABITATS = [
   {
     id: 'turtle',
@@ -33,8 +30,8 @@ export const AQUARIUM_HABITATS = [
     species: 'Tortuga Verde',
     emoji: '🐢',
     type: 'habitat',
-    xRatio: 0.17,
-    yRatio: 0.38,
+    xRatio: 0.18,
+    yRatio: 0.44,
     waterColor: '#06b6d4',
     deckColor: '#0284c7',
     isDistractor: false
@@ -46,8 +43,8 @@ export const AQUARIUM_HABITATS = [
     species: 'Peces Payaso',
     emoji: '🐠',
     type: 'habitat',
-    xRatio: 0.38,
-    yRatio: 0.52,
+    xRatio: 0.42,
+    yRatio: 0.54,
     waterColor: '#38bdf8',
     deckColor: '#0369a1',
     isDistractor: false
@@ -59,8 +56,8 @@ export const AQUARIUM_HABITATS = [
     species: 'Delfín Saltarín',
     emoji: '🐬',
     type: 'habitat',
-    xRatio: 0.63,
-    yRatio: 0.34,
+    xRatio: 0.65,
+    yRatio: 0.40,
     waterColor: '#0ea5e9',
     deckColor: '#0284c7',
     isDistractor: false
@@ -72,8 +69,8 @@ export const AQUARIUM_HABITATS = [
     species: 'Pulpo de Arrecife',
     emoji: '🐙',
     type: 'habitat',
-    xRatio: 0.83,
-    yRatio: 0.52,
+    xRatio: 0.84,
+    yRatio: 0.54,
     waterColor: '#6366f1',
     deckColor: '#4338ca',
     isDistractor: false
@@ -85,8 +82,8 @@ export const AQUARIUM_HABITATS = [
     species: 'Cangrejo Ermitaño',
     emoji: '🦀',
     type: 'distractor',
-    xRatio: 0.25,
-    yRatio: 0.80,
+    xRatio: 0.26,
+    yRatio: 0.77,
     waterColor: '#0d9488',
     deckColor: '#0f766e',
     isDistractor: true
@@ -98,27 +95,45 @@ export const AQUARIUM_HABITATS = [
     species: 'Medusas de Cristal',
     emoji: '🪼',
     type: 'distractor',
-    xRatio: 0.73,
-    yRatio: 0.80,
+    xRatio: 0.72,
+    yRatio: 0.77,
     waterColor: '#8b5cf6',
     deckColor: '#6d28d9',
     isDistractor: true
   }
 ];
 
-// Alias para compatibilidad total con cualquier referencia previa
 export const FARM_ZONES = AQUARIUM_HABITATS;
+
+// Recortes verificados sobre assets_referencia/aquarium-sanctuary-fauna-v1.png (1223x1286 RGBA)
+export const FAUNA_SPRITE_ATLAS = Object.freeze({
+  turtle: Object.freeze({ sx: 15, sy: 18, sw: 585, sh: 410 }),
+  clownfish: Object.freeze({ sx: 665, sy: 38, sw: 518, sh: 365 }),
+  dolphin: Object.freeze({ sx: 10, sy: 425, sw: 600, sh: 430 }),
+  octopus: Object.freeze({ sx: 610, sy: 432, sw: 598, sh: 424 }),
+  crab: Object.freeze({ sx: 35, sy: 855, sw: 576, sh: 380 }),
+  jellyfish: Object.freeze({ sx: 610, sy: 855, sw: 568, sh: 418 })
+});
+
+const ACTION_BY_TOOL = Object.freeze({
+  feed: 'feeding',
+  brush: 'brushing',
+  medicine: 'medicating',
+  scan: 'scanning',
+  net: 'training',
+  filter: 'maintenance'
+});
 
 export class AquariumCanvasEngine extends GameModule {
   constructor(canvasElement, options = {}, seams = {}) {
     super(seams);
 
     this.canvas = canvasElement;
-    this.ctx = canvasElement.getContext('2d');
+    this.ctx = canvasElement ? canvasElement.getContext('2d') : null;
     this.options = options || {};
 
-    this.width = canvasElement.width || 960;
-    this.height = canvasElement.height || 540;
+    this.width = (canvasElement && canvasElement.width) || 960;
+    this.height = (canvasElement && canvasElement.height) || 540;
 
     // Estado del juego sincronizado con el modelo
     this.gameState = {
@@ -126,14 +141,15 @@ export class AquariumCanvasEngine extends GameModule {
       orders: [],
       currentStepIndex: 0,
       selectedTool: null,
-      alarmActive: false
+      alarmActive: false,
+      activeSpecies: ['turtle', 'clownfish', 'dolphin', 'octopus', 'crab', 'jellyfish']
     };
 
     // Parámetros de animación
     this.time = 0;
+    this.frameId = null;
     this.clouds = [];
     this.seabirds = [];
-    this.palmLeaves = [];
     this.visitors = [];
     this.particles = [];
     this.floatingTexts = [];
@@ -141,51 +157,92 @@ export class AquariumCanvasEngine extends GameModule {
 
     // Avatar del Acuarista / Cuidador Marino
     this.trainer = {
-      x: this.width * 0.5,
-      y: this.height * 0.65,
-      targetX: this.width * 0.5,
-      targetY: this.height * 0.65,
-      speed: 260, // px/s
+      x: this.width * 0.42,
+      y: this.height * 0.66,
+      targetX: this.width * 0.42,
+      targetY: this.height * 0.66,
+      speed: 280, // px/s
       isWalking: false,
-      facing: 1,  // 1: derecha, -1: izquierda
+      facing: 1,
       walkCycle: 0,
       actionCycle: 0,
-      currentAction: null, // 'feeding', 'brushing', 'medicating', 'training', 'scanning'
+      currentAction: null,
+      activeToolId: null,
       actionTimer: 0
     };
+
     this.destination = null;
     this.pendingHabitat = null;
+    this.selectedHabitat = null;
     this.pressedKeys = new Set();
     this.careNeeds = {};
+    this.enclosureStates = {};
 
     // Alarma / Megafonía del acuario
     this.alarmFlash = 0;
     this.alarmIntensity = 0;
 
+    // Sprites de referencia
+    this.faunaSpriteSheet = null;
+    this.faunaSpriteLoaded = false;
+
+    // Referencias de listeners para limpieza en destroy()
+    this._boundPointerDown = null;
+    this._boundKeyDown = null;
+    this._boundKeyUp = null;
+    this._boundBlur = null;
+
     this._initPark();
+    this._loadReferenceSprites();
     this._bindTouch();
   }
 
+  _loadReferenceSprites() {
+    if (typeof Image === 'undefined') return;
+    const candidatePaths = [
+      ...(typeof window !== 'undefined' && window.__AQUARIUM_FAUNA_SPRITE_DATA_URI ? [window.__AQUARIUM_FAUNA_SPRITE_DATA_URI] : []),
+      './assets_referencia/aquarium-sanctuary-fauna-v1.png',
+      './assets/aquarium-sanctuary-fauna-v1.png',
+      '../assets/aquarium-sanctuary-fauna-v1.png'
+    ];
+    let pathIndex = 0;
+    const img = new Image();
+    img.decoding = 'async';
+
+    const tryNext = () => {
+      if (pathIndex >= candidatePaths.length) return;
+      img.src = candidatePaths[pathIndex++];
+    };
+
+    img.onload = () => {
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+        this.faunaSpriteSheet = img;
+        this.faunaSpriteLoaded = true;
+      }
+    };
+    img.onerror = () => {
+      tryNext();
+    };
+    tryNext();
+  }
+
   _initPark() {
-    // 1. Nubes tropicales suaves
     this.clouds = [
       { x: this.width * 0.1, y: 30, speed: 10, scale: 1.1, opacity: 0.85 },
       { x: this.width * 0.45, y: 45, speed: 7, scale: 0.85, opacity: 0.75 },
       { x: this.width * 0.8, y: 20, speed: 12, scale: 1.25, opacity: 0.9 }
     ];
 
-    // 2. Aves marinas (gaviotas y pelícanos) volando sobre la bahía
     this.seabirds = [
       { x: this.width * 0.25, y: 55, speed: 38, wingPhase: 0, scale: 0.9 },
       { x: this.width * 0.70, y: 40, speed: 45, wingPhase: 1.4, scale: 1.1 },
       { x: this.width * 0.85, y: 70, speed: 32, wingPhase: 2.8, scale: 0.75 }
     ];
 
-    // 3. Visitantes animados del parque (Familias y niños)
     this.visitors = [
       {
         x: this.width * 0.22,
-        y: this.height * 0.46,
+        y: this.height * 0.48,
         targetX: this.width * 0.35,
         speed: 22,
         color: '#f43f5e',
@@ -196,8 +253,8 @@ export class AquariumCanvasEngine extends GameModule {
         bobPhase: 0
       },
       {
-        x: this.width * 0.48,
-        y: this.height * 0.60,
+        x: this.width * 0.50,
+        y: this.height * 0.62,
         targetX: this.width * 0.58,
         speed: 18,
         color: '#eab308',
@@ -209,7 +266,7 @@ export class AquariumCanvasEngine extends GameModule {
       },
       {
         x: this.width * 0.75,
-        y: this.height * 0.46,
+        y: this.height * 0.48,
         targetX: this.width * 0.65,
         speed: 20,
         color: '#8b5cf6',
@@ -221,48 +278,36 @@ export class AquariumCanvasEngine extends GameModule {
       }
     ];
 
-    // 4. Estados de animación de hábitats marinos
     AQUARIUM_HABITATS.forEach((h) => {
+      const existing = this.habitatAnim.get(h.id);
       this.habitatAnim.set(h.id, {
-        waterPhase: this.random() * Math.PI * 2,
-        creaturePhase: this.random() * Math.PI * 2,
+        waterPhase: existing ? existing.waterPhase : this.random() * Math.PI * 2,
+        creaturePhase: existing ? existing.creaturePhase : this.random() * Math.PI * 2,
         successPop: 0,
         mistakeShake: 0,
         dolphinJump: 0,
         turtlePaddle: 0,
-        octopusWave: 0
+        octopusWave: 0,
+        clownfishFeedDash: 0,
+        toolEffect: null
       });
     });
   }
 
   _bindTouch() {
-    if (!this.canvas) return;
+    if (!this.canvas || typeof this.canvas.addEventListener !== 'function') return;
 
-    const handlePointer = (evt) => {
-      if (this.isPaused || !this.isRunning) return;
+    this._boundPointerDown = (evt) => {
+      if (this.isPaused || !this.isRunning || this.isDestroyed) return;
       const rect = this.canvas.getBoundingClientRect();
-      const clientX = evt.clientX;
-      const clientY = evt.clientY;
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
 
-      const x = ((clientX - rect.left) / rect.width) * this.width;
-      const y = ((clientY - rect.top) / rect.height) * this.height;
+      const x = ((evt.clientX - rect.left) / rect.width) * this.width;
+      const y = ((evt.clientY - rect.top) / rect.height) * this.height;
 
-      // Detectar toque sobre alguno de los 6 hábitats marinos
-      let clickedHabitat = null;
-      let minDistance = Math.max(48, Math.min(this.width, this.height) * 0.12);
-
-      AQUARIUM_HABITATS.forEach((hab) => {
-        const hx = hab.xRatio * this.width;
-        const hy = hab.yRatio * this.height;
-        const dist = Math.hypot(x - hx, y - hy);
-        const bubbleHit = Math.abs(x - hx) < 62 && y >= hy - Math.max(110, this.height * .17) && y < hy - 35;
-        if (dist < minDistance || (bubbleHit && !clickedHabitat)) {
-          minDistance = dist;
-          clickedHabitat = hab;
-        }
-      });
-
+      const clickedHabitat = this.findHabitatAtPoint(x, y);
       if (clickedHabitat) {
+        this.selectedHabitat = clickedHabitat.id;
         this.moveToHabitat(clickedHabitat.id);
         this.options.onHabitatSelect?.(clickedHabitat.id);
       } else {
@@ -272,11 +317,14 @@ export class AquariumCanvasEngine extends GameModule {
       }
     };
 
-    this.canvas.addEventListener('pointerdown', handlePointer, { passive: true });
-    if (typeof window === 'undefined') return;
-    window.addEventListener('keydown', (event) => {
-      if (!this.isRunning || this.isPaused || !this.canvas.closest('.app-screen.active')) return;
-      const key = event.key.toLowerCase();
+    this.canvas.addEventListener('pointerdown', this._boundPointerDown, { passive: true });
+
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+
+    this._boundKeyDown = (event) => {
+      if (!this.isRunning || this.isPaused || this.isDestroyed) return;
+      if (this.canvas.closest && !this.canvas.closest('.app-screen.active')) return;
+      const key = (event.key || '').toLowerCase();
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright'].includes(key)) {
         event.preventDefault();
         this.pressedKeys.add(key);
@@ -284,9 +332,69 @@ export class AquariumCanvasEngine extends GameModule {
         this.destination = null;
         this.options.onGroundTouch?.();
       }
+    };
+    this._boundKeyUp = (event) => {
+      this.pressedKeys.delete((event.key || '').toLowerCase());
+    };
+    this._boundBlur = () => {
+      this.pressedKeys.clear();
+    };
+
+    window.addEventListener('keydown', this._boundKeyDown);
+    window.addEventListener('keyup', this._boundKeyUp);
+    window.addEventListener('blur', this._boundBlur);
+  }
+
+  _unbindTouch() {
+    if (this.canvas && this._boundPointerDown && typeof this.canvas.removeEventListener === 'function') {
+      this.canvas.removeEventListener('pointerdown', this._boundPointerDown);
+    }
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      if (this._boundKeyDown) window.removeEventListener('keydown', this._boundKeyDown);
+      if (this._boundKeyUp) window.removeEventListener('keyup', this._boundKeyUp);
+      if (this._boundBlur) window.removeEventListener('blur', this._boundBlur);
+    }
+    this._boundPointerDown = null;
+    this._boundKeyDown = null;
+    this._boundKeyUp = null;
+    this._boundBlur = null;
+  }
+
+  /**
+   * Detecta si un punto (en coordenadas de Canvas) cae sobre un recinto o su burbuja de notificación.
+   * @param {number} x
+   * @param {number} y
+   * @returns {Object|null}
+   */
+  findHabitatAtPoint(x, y) {
+    let clickedHabitat = null;
+    let minDistance = Math.max(58, Math.min(this.width, this.height) * 0.13);
+
+    AQUARIUM_HABITATS.forEach((hab) => {
+      const hx = hab.xRatio * this.width;
+      const hy = hab.yRatio * this.height;
+      const dist = Math.hypot(x - hx, y - hy);
+      const bubbleTop = hy - Math.max(112, this.height * 0.18);
+      const bubbleHit = Math.abs(x - hx) <= 68 && y >= bubbleTop && y <= hy + 38;
+      if (dist < minDistance || (bubbleHit && !clickedHabitat)) {
+        minDistance = Math.min(minDistance, dist);
+        clickedHabitat = hab;
+      }
     });
-    window.addEventListener('keyup', (event) => this.pressedKeys.delete(event.key.toLowerCase()));
-    window.addEventListener('blur', () => this.pressedKeys.clear());
+
+    return clickedHabitat;
+  }
+
+  setSelectedHabitat(speciesId) {
+    this.selectedHabitat = speciesId || null;
+  }
+
+  isAtHabitat(speciesId) {
+    const habitat = AQUARIUM_HABITATS.find((item) => item.id === speciesId);
+    if (!habitat) return false;
+    const targetX = Math.max(24, Math.min(this.width - 24, habitat.xRatio * this.width));
+    const targetY = Math.max(this.height * 0.28, Math.min(this.height * 0.9, habitat.yRatio * this.height + 44));
+    return Math.hypot(this.trainer.x - targetX, this.trainer.y - targetY) <= 14;
   }
 
   moveTo(x, y) {
@@ -300,11 +408,25 @@ export class AquariumCanvasEngine extends GameModule {
   moveToHabitat(speciesId) {
     const habitat = AQUARIUM_HABITATS.find((item) => item.id === speciesId);
     if (!habitat) return;
+    this.selectedHabitat = speciesId;
     this.pendingHabitat = speciesId;
-    this.moveTo(habitat.xRatio * this.width, habitat.yRatio * this.height + 46);
+    this.moveTo(habitat.xRatio * this.width, habitat.yRatio * this.height + 44);
+
+    // Si el acuarista ya se encuentra junto al recinto, notificar llegada en el próximo tick/inmediato
+    if (this.isAtHabitat(speciesId)) {
+      this.pendingHabitat = null;
+      this.destination = null;
+      this.options.onHabitatArrive?.(speciesId);
+    }
   }
 
-  setCareNeeds(needs) { this.careNeeds = needs || {}; }
+  setCareNeeds(needs) {
+    this.careNeeds = needs || {};
+  }
+
+  setEnclosureStates(enclosures) {
+    this.enclosureStates = enclosures || {};
+  }
 
   start() {
     super.start();
@@ -314,6 +436,8 @@ export class AquariumCanvasEngine extends GameModule {
 
   pause() {
     super.pause();
+    this._cancelScheduledFrame();
+    this.pressedKeys.clear();
   }
 
   resume() {
@@ -324,17 +448,33 @@ export class AquariumCanvasEngine extends GameModule {
 
   stop() {
     super.stop();
+    this._cancelScheduledFrame();
+    this.pressedKeys.clear();
   }
 
   destroy() {
+    this._cancelScheduledFrame();
+    this._unbindTouch();
     super.destroy();
     this.particles = [];
     this.floatingTexts = [];
+    this.pressedKeys.clear();
+  }
+
+  _cancelScheduledFrame() {
+    if (this.frameId !== null) {
+      this.scheduler.cancelFrame(this.frameId);
+      this.frameId = null;
+    }
   }
 
   _scheduleFrame() {
     if (!this.isRunning || this.isPaused || this.isDestroyed) return;
-    this.scheduler.requestFrame(() => this._loop());
+    this._cancelScheduledFrame();
+    this.frameId = this.scheduler.requestFrame(() => {
+      this.frameId = null;
+      this._loop();
+    });
   }
 
   _loop() {
@@ -353,12 +493,14 @@ export class AquariumCanvasEngine extends GameModule {
   }
 
   resize(w, h) {
-    const oldWidth = this.width;
-    const oldHeight = this.height;
+    const oldWidth = this.width || 960;
+    const oldHeight = this.height || 540;
     this.width = w || 960;
     this.height = h || 540;
-    this.canvas.width = this.width;
-    this.canvas.height = this.height;
+    if (this.canvas) {
+      this.canvas.width = this.width;
+      this.canvas.height = this.height;
+    }
     this.trainer.x *= this.width / oldWidth;
     this.trainer.y *= this.height / oldHeight;
     this.trainer.targetX *= this.width / oldWidth;
@@ -371,7 +513,9 @@ export class AquariumCanvasEngine extends GameModule {
   }
 
   setSpeciesData(species) {
-    // Compatible con llamadas externas del coordinador
+    if (Array.isArray(species) && species.length > 0) {
+      this.gameState.activeSpecies = [...species];
+    }
   }
 
   setGameState(statePatch = {}) {
@@ -381,85 +525,107 @@ export class AquariumCanvasEngine extends GameModule {
     }
   }
 
-  triggerCareEffect(habitatId, isSuccess, points = 15) {
+  /**
+   * Dispara la animación reconocible de la herramienta utilizada y la reacción del hábitat/especie.
+   * @param {string} habitatId
+   * @param {boolean} isSuccess
+   * @param {number} [points=15]
+   * @param {string|null} [explicitToolId=null]
+   */
+  triggerCareEffect(habitatId, isSuccess, points = 15, explicitToolId = null) {
     const habitat = AQUARIUM_HABITATS.find((h) => h.id === habitatId);
     if (!habitat) return;
 
     const hx = habitat.xRatio * this.width;
     const hy = habitat.yRatio * this.height;
     const anim = this.habitatAnim.get(habitatId);
+    const tool = explicitToolId || this.gameState.selectedTool || 'scan';
 
     if (isSuccess) {
       if (anim) {
         anim.successPop = 1.0;
+        anim.toolEffect = {
+          toolId: tool,
+          timer: 1.25,
+          duration: 1.25,
+          isSuccess: true
+        };
         if (habitatId === 'dolphin') anim.dolphinJump = 1.0;
         if (habitatId === 'turtle') anim.turtlePaddle = 1.0;
         if (habitatId === 'octopus') anim.octopusWave = 1.0;
+        if (habitatId === 'clownfish' && tool === 'feed') anim.clownfishFeedDash = 1.0;
       }
 
-      // Acción correspondiente del acuarista
-      const tool = this.gameState.selectedTool;
-      if (tool === 'feed') this.trainer.currentAction = 'feeding';
-      else if (tool === 'brush') this.trainer.currentAction = 'brushing';
-      else if (tool === 'medicine') this.trainer.currentAction = 'medicating';
-      else if (tool === 'net') this.trainer.currentAction = 'training';
-      else this.trainer.currentAction = 'scanning';
-      this.trainer.actionTimer = 0.9;
+      // Acción visible del acuarista sincronizada con la herramienta utilizada
+      this.trainer.currentAction = ACTION_BY_TOOL[tool] || 'scanning';
+      this.trainer.activeToolId = tool;
+      this.trainer.actionTimer = 1.15;
 
-      // Partículas marinas según el hábitat y cuidado
-      if (habitatId === 'dolphin' || habitatId === 'turtle') {
-        // Salpicaduras de agua y corazones marinos
+      // Partículas diferenciadas según la herramienta utilizada
+      if (tool === 'feed') {
         for (let i = 0; i < 8; i++) {
           this.particles.push({
-            type: 'splash',
-            x: hx + (this.random() - 0.5) * 35,
-            y: hy + (this.random() - 0.5) * 15,
-            vx: (this.random() - 0.5) * 60,
-            vy: -40 - this.random() * 50,
-            life: 0.8,
-            color: '#38bdf8',
-            size: 4 + this.random() * 4
+            type: 'pellets',
+            x: hx + (this.random() - 0.5) * 34,
+            y: hy - 22 - this.random() * 10,
+            vx: (this.random() - 0.5) * 14,
+            vy: 24 + this.random() * 20,
+            life: 0.95,
+            color: i % 2 === 0 ? '#fb923c' : '#facc15',
+            size: 3.5 + this.random() * 2
           });
         }
         for (let i = 0; i < 4; i++) {
           this.particles.push({
             type: 'heart',
-            x: hx + (this.random() - 0.5) * 30,
-            y: hy - 15,
-            vx: (this.random() - 0.5) * 25,
-            vy: -35 - this.random() * 25,
+            x: hx + (this.random() - 0.5) * 32,
+            y: hy - 12,
+            vx: (this.random() - 0.5) * 24,
+            vy: -32 - this.random() * 22,
             life: 1.0,
-            size: 14 + this.random() * 5
+            size: 14 + this.random() * 4
           });
         }
-      } else {
-        // Burbujas nacaradas y estrellas doradas
-        for (let i = 0; i < 10; i++) {
+      } else if (tool === 'brush') {
+        for (let i = 0; i < 12; i++) {
           this.particles.push({
             type: 'bubble',
-            x: hx + (this.random() - 0.5) * 40,
-            y: hy + (this.random() - 0.5) * 20,
-            vx: (this.random() - 0.5) * 30,
-            vy: -30 - this.random() * 40,
-            life: 0.9,
-            color: '#bae6fd',
-            size: 5 + this.random() * 5
-          });
-          this.particles.push({
-            type: 'star',
-            x: hx + (this.random() - 0.5) * 45,
-            y: hy,
-            vx: (this.random() - 0.5) * 90,
-            vy: -50 - this.random() * 60,
-            life: 0.9,
-            color: '#facc15',
-            size: 5 + this.random() * 4
+            x: hx + (this.random() - 0.5) * 52,
+            y: hy + (this.random() - 0.5) * 24,
+            vx: (this.random() - 0.5) * 36,
+            vy: -35 - this.random() * 35,
+            life: 0.95,
+            color: '#e0f2fe',
+            size: 4 + this.random() * 5
           });
         }
-      }
-
-      // Notación musical si fue entrenamiento
-      if (tool === 'net') {
+      } else if (tool === 'scan') {
+        for (let i = 0; i < 6; i++) {
+          this.particles.push({
+            type: 'star',
+            x: hx + (this.random() - 0.5) * 44,
+            y: hy + (this.random() - 0.5) * 18,
+            vx: (this.random() - 0.5) * 45,
+            vy: -40 - this.random() * 30,
+            life: 0.9,
+            color: '#38bdf8',
+            size: 4 + this.random() * 3
+          });
+        }
+      } else if (tool === 'medicine') {
+        for (let i = 0; i < 7; i++) {
+          this.particles.push({
+            type: 'star',
+            x: hx + (this.random() - 0.5) * 40,
+            y: hy,
+            vx: (this.random() - 0.5) * 50,
+            vy: -38 - this.random() * 35,
+            life: 0.95,
+            color: '#34d399',
+            size: 5 + this.random() * 3
+          });
+        }
+      } else if (tool === 'net') {
         this.particles.push({
           type: 'note',
           x: hx,
@@ -471,18 +637,25 @@ export class AquariumCanvasEngine extends GameModule {
         });
       }
 
-      // Texto flotante de puntuación
+      const actionLabel = AQUARIUM_TOOLS[tool]?.actionName || 'Cuidado';
       this.floatingTexts.push({
-        text: points > 0 ? `+${points} ⭐` : '¡Cuidado listo!',
+        text: points > 0 ? `✔ ${actionLabel} (+${points} ⭐)` : `✔ ${actionLabel} listo`,
         x: hx,
-        y: hy - 25,
-        life: 1.0,
-        color: '#fbbf24'
+        y: hy - 30,
+        life: 1.15,
+        color: '#fde047'
       });
     } else {
-      if (anim) anim.mistakeShake = 0.5;
+      if (anim) {
+        anim.mistakeShake = 0.55;
+        anim.toolEffect = {
+          toolId: tool,
+          timer: 0.55,
+          duration: 0.55,
+          isSuccess: false
+        };
+      }
 
-      // Gotas y burbujas de aviso formativo
       for (let i = 0; i < 6; i++) {
         this.particles.push({
           type: 'dust',
@@ -523,14 +696,12 @@ export class AquariumCanvasEngine extends GameModule {
       if (Math.abs(dx) > 4) {
         v.x += Math.sign(dx) * v.speed * dt;
       } else {
-        // Pausar y cambiar de destino
         v.targetX = (0.2 + this.random() * 0.6) * this.width;
       }
       if (v.isPhoto) {
         v.photoTimer += dt;
         if (v.photoTimer > 3.5) {
           v.photoTimer = 0;
-          // Destello de cámara del visitante
           this.particles.push({
             type: 'flash',
             x: v.x,
@@ -542,61 +713,72 @@ export class AquariumCanvasEngine extends GameModule {
       }
     });
 
-    // 4. Movimiento del acuarista por teclado o destino táctil.
-    const axisX = Number(this.pressedKeys.has('d') || this.pressedKeys.has('arrowright')) - Number(this.pressedKeys.has('a') || this.pressedKeys.has('arrowleft'));
-    const axisY = Number(this.pressedKeys.has('s') || this.pressedKeys.has('arrowdown')) - Number(this.pressedKeys.has('w') || this.pressedKeys.has('arrowup'));
+    // 4. Movimiento del acuarista por teclado o destino táctil
+    const axisX = Number(this.pressedKeys.has('d') || this.pressedKeys.has('arrowright'))
+      - Number(this.pressedKeys.has('a') || this.pressedKeys.has('arrowleft'));
+    const axisY = Number(this.pressedKeys.has('s') || this.pressedKeys.has('arrowdown'))
+      - Number(this.pressedKeys.has('w') || this.pressedKeys.has('arrowup'));
+
     if (axisX || axisY) {
       const length = Math.hypot(axisX, axisY);
-      this.trainer.x = Math.max(24, Math.min(this.width - 24, this.trainer.x + axisX / length * this.trainer.speed * dt));
-      this.trainer.y = Math.max(this.height * 0.28, Math.min(this.height * 0.9, this.trainer.y + axisY / length * this.trainer.speed * dt));
+      this.trainer.x = Math.max(24, Math.min(this.width - 24, this.trainer.x + (axisX / length) * this.trainer.speed * dt));
+      this.trainer.y = Math.max(this.height * 0.28, Math.min(this.height * 0.9, this.trainer.y + (axisY / length) * this.trainer.speed * dt));
       this.trainer.targetX = this.trainer.x;
       this.trainer.targetY = this.trainer.y;
       this.trainer.isWalking = true;
       if (axisX) this.trainer.facing = Math.sign(axisX);
       this.trainer.walkCycle += dt * 12;
     } else {
-    const dx = this.trainer.targetX - this.trainer.x;
-    const dy = this.trainer.targetY - this.trainer.y;
-    const dist = Math.hypot(dx, dy);
+      const dx = this.trainer.targetX - this.trainer.x;
+      const dy = this.trainer.targetY - this.trainer.y;
+      const dist = Math.hypot(dx, dy);
 
-    if (dist > 6) {
-      this.trainer.isWalking = true;
-      const step = Math.min(dist, this.trainer.speed * dt);
-      this.trainer.x += (dx / dist) * step;
-      this.trainer.y += (dy / dist) * step;
-      this.trainer.facing = dx >= 0 ? 1 : -1;
-      this.trainer.walkCycle += dt * 9;
-    } else {
-      this.trainer.isWalking = false;
-      this.trainer.walkCycle = 0;
-      if (this.pendingHabitat) {
-        const arrived = this.pendingHabitat;
-        this.pendingHabitat = null;
-        this.destination = null;
-        this.options.onHabitatArrive?.(arrived);
-      } else if (this.destination) {
-        this.destination = null;
+      if (dist > 6) {
+        this.trainer.isWalking = true;
+        const step = Math.min(dist, this.trainer.speed * dt);
+        this.trainer.x += (dx / dist) * step;
+        this.trainer.y += (dy / dist) * step;
+        this.trainer.facing = dx >= 0 ? 1 : -1;
+        this.trainer.walkCycle += dt * 9;
+      } else {
+        this.trainer.isWalking = false;
+        this.trainer.walkCycle = 0;
+        if (this.pendingHabitat) {
+          const arrived = this.pendingHabitat;
+          this.pendingHabitat = null;
+          this.destination = null;
+          this.options.onHabitatArrive?.(arrived);
+        } else if (this.destination) {
+          this.destination = null;
+        }
       }
-    }
     }
 
     if (this.trainer.actionTimer > 0) {
       this.trainer.actionTimer -= dt;
-      this.trainer.actionCycle += dt * 8;
+      this.trainer.actionCycle += dt * 10;
       if (this.trainer.actionTimer <= 0) {
         this.trainer.currentAction = null;
+        this.trainer.activeToolId = null;
       }
     }
 
-    // 5. Animación de hábitats marinos
+    // 5. Animación de hábitats marinos y efectos de herramientas
     this.habitatAnim.forEach((anim) => {
       anim.waterPhase += dt * 2.5;
       anim.creaturePhase += dt * 2.0;
-      if (anim.successPop > 0) anim.successPop = Math.max(0, anim.successPop - dt * 2.5);
+      if (anim.successPop > 0) anim.successPop = Math.max(0, anim.successPop - dt * 2.2);
       if (anim.mistakeShake > 0) anim.mistakeShake = Math.max(0, anim.mistakeShake - dt * 2.5);
       if (anim.dolphinJump > 0) anim.dolphinJump = Math.max(0, anim.dolphinJump - dt * 1.5);
       if (anim.turtlePaddle > 0) anim.turtlePaddle = Math.max(0, anim.turtlePaddle - dt * 2.0);
       if (anim.octopusWave > 0) anim.octopusWave = Math.max(0, anim.octopusWave - dt * 2.0);
+      if (anim.clownfishFeedDash > 0) anim.clownfishFeedDash = Math.max(0, anim.clownfishFeedDash - dt * 1.4);
+      if (anim.toolEffect) {
+        anim.toolEffect.timer -= dt;
+        if (anim.toolEffect.timer <= 0) {
+          anim.toolEffect = null;
+        }
+      }
     });
 
     // 6. Partículas
@@ -604,8 +786,8 @@ export class AquariumCanvasEngine extends GameModule {
       const p = this.particles[i];
       p.x += (p.vx || 0) * dt;
       p.y += (p.vy || 0) * dt;
-      p.life -= dt * 1.3;
-      if (p.type === 'star' || p.type === 'splash') p.vy += 120 * dt; // Gravedad
+      p.life -= dt * 1.15;
+      if (p.type === 'star' || p.type === 'splash') p.vy += 110 * dt;
       if (p.life <= 0) {
         this.particles.splice(i, 1);
       }
@@ -614,8 +796,8 @@ export class AquariumCanvasEngine extends GameModule {
     // 7. Textos flotantes
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const t = this.floatingTexts[i];
-      t.y -= 35 * dt;
-      t.life -= dt * 1.1;
+      t.y -= 30 * dt;
+      t.life -= dt * 1.0;
       if (t.life <= 0) {
         this.floatingTexts.splice(i, 1);
       }
@@ -629,308 +811,32 @@ export class AquariumCanvasEngine extends GameModule {
   }
 
   render() {
+    if (!this.ctx) return;
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.width, this.height);
 
-    // 1. Cielo y Océano de la Bahía (Isla de la Plata)
+    // 1. Arquitectura interior del Oceanario y Galería de Hábitats
     this._renderAquariumArchitecture(ctx);
 
-    // 2. Pabellón de Bienvenida, Faro y Navío
-    // La arquitectura interior se pinta como una sola escena continua.
-
-    // 3. Suelo del Parque: Césped, Paseos Adoquinados y Palmeras
-
-    // 4. Visitantes y Turistas paseando
+    // 2. Visitantes del parque
     this._renderVisitors(ctx);
 
-    // 5. Los 6 Hábitats de Especies Marinas
+    // 3. Los 6 Hábitats de Especies Marinas + Animación de herramienta
     this._renderHabitats(ctx);
 
-    // 6. Avatar del Acuarista / Cuidador Marino
+    // 4. Avatar del Acuarista / Biólogo Marino
     this._renderAcuarista(ctx);
 
+    // 5. Indicador de destino y Globos de Necesidad consistentes
     this._renderWaypointAndNeeds(ctx);
 
-    // 7. Partículas y textos flotantes
+    // 6. Partículas y textos flotantes
     this._renderParticles(ctx);
 
-    // 8. Resplandor de Megafonía / Alarma de Updating
+    // 7. Resplandor de Megafonía / Alarma de Updating
     if (this.alarmIntensity > 0) {
       this._renderAlarmAlert(ctx);
     }
-  }
-
-  _renderSkyAndOcean(ctx) {
-    const horizonY = this.height * 0.28;
-
-    // Cielo azul tropical
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
-    skyGrad.addColorStop(0, '#0284c7');
-    skyGrad.addColorStop(0.65, '#38bdf8');
-    skyGrad.addColorStop(1, '#bae6fd');
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, this.width, horizonY);
-
-    // Sol radiante en la esquina
-    const sunX = this.width * 0.88;
-    const sunY = 50;
-    const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 65);
-    sunGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
-    sunGlow.addColorStop(0.4, 'rgba(250, 204, 21, 0.45)');
-    sunGlow.addColorStop(1, 'rgba(250, 204, 21, 0)');
-    ctx.fillStyle = sunGlow;
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, 65, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#fef08a';
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, 20, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Nubes
-    this.clouds.forEach((c) => {
-      ctx.fillStyle = `rgba(255, 255, 255, ${c.opacity})`;
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, 20 * c.scale, 0, Math.PI * 2);
-      ctx.arc(c.x + 18 * c.scale, c.y - 8 * c.scale, 25 * c.scale, 0, Math.PI * 2);
-      ctx.arc(c.x + 42 * c.scale, c.y, 22 * c.scale, 0, Math.PI * 2);
-      ctx.arc(c.x + 22 * c.scale, c.y + 8 * c.scale, 18 * c.scale, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // Franja del Mar de la Bahía en el horizonte
-    const oceanGrad = ctx.createLinearGradient(0, horizonY - 18, 0, horizonY + 22);
-    oceanGrad.addColorStop(0, '#0369a1');
-    oceanGrad.addColorStop(0.5, '#0284c7');
-    oceanGrad.addColorStop(1, '#0ea5e9');
-    ctx.fillStyle = oceanGrad;
-    ctx.fillRect(0, horizonY - 18, this.width, 40);
-
-    // Olas y brillo en el mar
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 6; i++) {
-      const waveY = horizonY - 10 + i * 5;
-      const waveOffset = Math.sin(this.time * 2 + i) * 12;
-      ctx.beginPath();
-      ctx.moveTo(0, waveY);
-      for (let x = 0; x < this.width; x += 60) {
-        ctx.quadraticCurveTo(x + 30 + waveOffset, waveY - 2.5, x + 60, waveY);
-      }
-      ctx.stroke();
-    }
-
-    // Aves marinas volando
-    this.seabirds.forEach((b) => {
-      const wing = Math.sin(b.wingPhase) * 6 * b.scale;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2 * b.scale;
-      ctx.beginPath();
-      ctx.moveTo(b.x - 10 * b.scale, b.y + wing);
-      ctx.quadraticCurveTo(b.x - 4 * b.scale, b.y - 2 * b.scale, b.x, b.y);
-      ctx.quadraticCurveTo(b.x + 4 * b.scale, b.y - 2 * b.scale, b.x + 10 * b.scale, b.y + wing);
-      ctx.stroke();
-    });
-  }
-
-  _renderParkBuildings(ctx) {
-    const horizonY = this.height * 0.28;
-
-    // 1. Faro Marítimo de la Isla (Esquina derecha)
-    const fx = this.width * 0.91;
-    const fy = horizonY - 25;
-    // Risco rocoso del faro
-    ctx.fillStyle = '#64748b';
-    ctx.beginPath();
-    ctx.ellipse(fx, fy + 45, 32, 16, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Torre cónica blanca y roja
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.moveTo(fx - 10, fy + 40);
-    ctx.lineTo(fx - 6, fy);
-    ctx.lineTo(fx + 6, fy);
-    ctx.lineTo(fx + 10, fy + 40);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Franja roja del faro
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(fx - 8.5, fy + 14, 17, 12);
-
-    // Linterna y cúpula del faro
-    ctx.fillStyle = '#fde047';
-    ctx.fillRect(fx - 5, fy - 6, 10, 6);
-    ctx.fillStyle = '#dc2626';
-    ctx.beginPath();
-    ctx.arc(fx, fy - 6, 6, Math.PI, 0);
-    ctx.fill();
-
-    // Haz de luz giratorio suave
-    const lightAngle = this.time * 1.2;
-    ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
-    ctx.beginPath();
-    ctx.moveTo(fx, fy - 3);
-    ctx.lineTo(fx + Math.cos(lightAngle) * 90 - 15, fy + Math.sin(lightAngle) * 30 - 15);
-    ctx.lineTo(fx + Math.cos(lightAngle) * 90 + 15, fy + Math.sin(lightAngle) * 30 + 15);
-    ctx.closePath();
-    ctx.fill();
-
-    // 2. Barco de la Expedición Marina (fondeado en la bahía a la izquierda)
-    const bx = this.width * 0.12;
-    const by = horizonY - 6;
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.moveTo(bx - 26, by);
-    ctx.lineTo(bx - 20, by + 12);
-    ctx.lineTo(bx + 20, by + 12);
-    ctx.lineTo(bx + 30, by);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#0284c7';
-    ctx.fillRect(bx - 12, by - 10, 22, 10);
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(bx - 2, by - 16, 4, 6); // Chimenea
-
-    // 3. Pabellón de Entrada del Acuario (Centro-Izquierda)
-    const ax = this.width * 0.35;
-    const ay = horizonY + 8;
-    // Cúpula de cristal celeste
-    ctx.fillStyle = 'rgba(186, 230, 253, 0.85)';
-    ctx.beginPath();
-    ctx.arc(ax, ay, 24, Math.PI, 0);
-    ctx.fill();
-    ctx.strokeStyle = '#0284c7';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Fachada y columnas modernas
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(ax - 28, ay, 56, 18);
-    ctx.strokeStyle = '#0284c7';
-    ctx.strokeRect(ax - 28, ay, 56, 18);
-
-    // Letrero del acuario
-    ctx.fillStyle = '#0369a1';
-    ctx.font = 'bold 9px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('🐬 ACUARIO MARINO', ax, ay + 12);
-
-    // Megáfono de avisos sobre el pabellón
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.moveTo(ax + 20, ay - 14);
-    ctx.lineTo(ax + 32, ay - 20);
-    ctx.lineTo(ax + 32, ay - 8);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  _renderGroundAndPaths(ctx) {
-    const groundY = this.height * 0.32;
-
-    // Césped principal estilo parque turístico
-    const grassGrad = ctx.createLinearGradient(0, groundY, 0, this.height);
-    grassGrad.addColorStop(0, '#86efac');
-    grassGrad.addColorStop(0.35, '#4ade80');
-    grassGrad.addColorStop(1, '#22c55e');
-    ctx.fillStyle = grassGrad;
-    ctx.fillRect(0, groundY, this.width, this.height - groundY);
-
-    // Cuadrícula isométrica sutil estilo FarmVille / Parque
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.lineWidth = 1;
-    const step = 45;
-    for (let x = -this.height; x < this.width + this.height; x += step) {
-      ctx.beginPath();
-      ctx.moveTo(x, groundY);
-      ctx.lineTo(x + (this.height - groundY), this.height);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(x, this.height);
-      ctx.lineTo(x + (this.height - groundY), groundY);
-      ctx.stroke();
-    }
-
-    // Paseos peatonales adoquinados de losas coralinas (estilo parque temático)
-    ctx.strokeStyle = '#fed7aa';
-    ctx.lineWidth = 26;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(this.width * 0.12, this.height * 0.46);
-    ctx.quadraticCurveTo(this.width * 0.38, this.height * 0.58, this.width * 0.50, this.height * 0.62);
-    ctx.quadraticCurveTo(this.width * 0.68, this.height * 0.66, this.width * 0.88, this.height * 0.54);
-    ctx.stroke();
-
-    // Textura de adoquines pulidos centrales
-    ctx.strokeStyle = '#ffedd5';
-    ctx.lineWidth = 18;
-    ctx.stroke();
-
-    // Palmeras decorativas en los bordes del parque
-    this._renderPalmTree(ctx, this.width * 0.05, this.height * 0.55);
-    this._renderPalmTree(ctx, this.width * 0.94, this.height * 0.60);
-
-    // Farolas náuticas de parque
-    this._renderNauticalLamp(ctx, this.width * 0.32, this.height * 0.44);
-    this._renderNauticalLamp(ctx, this.width * 0.68, this.height * 0.44);
-  }
-
-  _renderPalmTree(ctx, px, py) {
-    ctx.save();
-    // Tronco curvado de palmera
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = 7;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(px, py + 20);
-    ctx.quadraticCurveTo(px + 8, py - 15, px + 5, py - 45);
-    ctx.stroke();
-
-    // Hojas de palmera verde esmeralda
-    const topX = px + 5;
-    const topY = py - 45;
-    ctx.fillStyle = '#15803d';
-    for (let i = 0; i < 5; i++) {
-      const angle = (i * Math.PI / 2.5) - Math.PI / 1.25 + Math.sin(this.time * 1.5 + i) * 0.08;
-      ctx.beginPath();
-      ctx.ellipse(topX + Math.cos(angle) * 16, topY + Math.sin(angle) * 12, 18, 6, angle, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Cocos
-    ctx.fillStyle = '#451a03';
-    ctx.beginPath();
-    ctx.arc(topX - 3, topY + 2, 3, 0, Math.PI * 2);
-    ctx.arc(topX + 3, topY + 2, 3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  _renderNauticalLamp(ctx, lx, ly) {
-    ctx.save();
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(lx, ly);
-    ctx.lineTo(lx, ly - 32);
-    ctx.stroke();
-
-    // Farol
-    ctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
-    ctx.beginPath();
-    ctx.arc(lx, ly - 32, 6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.restore();
   }
 
   _renderVisitors(ctx) {
@@ -939,13 +845,11 @@ export class AquariumCanvasEngine extends GameModule {
       const bob = Math.sin(v.bobPhase) * 2;
       ctx.translate(v.x, v.y + bob);
 
-      // Sombra
       ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
       ctx.beginPath();
       ctx.ellipse(0, 14, 10, 4.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Piernas
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -955,26 +859,22 @@ export class AquariumCanvasEngine extends GameModule {
       ctx.lineTo(3, 14);
       ctx.stroke();
 
-      // Camiseta / Cuerpo
       ctx.fillStyle = v.color;
       ctx.beginPath();
       ctx.roundRect(-7, -4, 14, 12, 3);
       ctx.fill();
 
-      // Cabeza
       ctx.fillStyle = '#fed7aa';
       ctx.beginPath();
       ctx.arc(0, -9, 6.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Gorrita
       ctx.fillStyle = v.capColor;
       ctx.beginPath();
       ctx.arc(0, -12, 6.5, Math.PI, 0);
       ctx.fill();
-      ctx.fillRect(-2, -13, 8, 2.5); // Visera
+      ctx.fillRect(-2, -13, 8, 2.5);
 
-      // Objeto en mano (Cámara 📸, Helado 🍦, Globo 🎈)
       ctx.font = '12px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(v.item, 10, -4);
@@ -984,6 +884,8 @@ export class AquariumCanvasEngine extends GameModule {
   }
 
   _renderHabitats(ctx) {
+    const activeSpeciesSet = new Set(this.gameState.activeSpecies || AQUARIUM_HABITATS.map((h) => h.id));
+
     AQUARIUM_HABITATS.forEach((hab) => {
       const hx = hab.xRatio * this.width;
       const hy = hab.yRatio * this.height;
@@ -991,329 +893,347 @@ export class AquariumCanvasEngine extends GameModule {
         waterPhase: 0,
         creaturePhase: 0,
         successPop: 0,
-        mistakeShake: 0
+        mistakeShake: 0,
+        clownfishFeedDash: 0,
+        toolEffect: null
       };
+      const enclosure = this.enclosureStates[hab.id] || null;
+      const isActiveInPhase = enclosure ? enclosure.activeInPhase : activeSpeciesSet.has(hab.id);
+      const isSelected = this.selectedHabitat === hab.id;
+      const hasActiveNeed = Boolean(enclosure && enclosure.activeNeed);
 
       ctx.save();
       ctx.translate(hx + (Math.sin(this.time * 30) * anim.mistakeShake * 8), hy);
 
-      // Efecto pop de acierto
-      const scale = 1.0 + anim.successPop * 0.22;
+      if (!isActiveInPhase) {
+        ctx.globalAlpha = 0.52;
+      }
+
+      const scale = 1.0 + anim.successPop * 0.18;
       ctx.scale(scale, scale);
 
+      // Halo táctil si el recinto está seleccionado o tiene necesidad prioritaria
+      if (isSelected || hasActiveNeed) {
+        ctx.save();
+        const pulse = Math.sin(this.time * 5) * 3;
+        ctx.strokeStyle = isSelected ? '#38bdf8' : '#fde047';
+        ctx.lineWidth = isSelected ? 3.5 : 2.5;
+        ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.18)' : 'rgba(250, 204, 21, 0.14)';
+        ctx.beginPath();
+        ctx.ellipse(0, 24, 58 + pulse, 22 + pulse * 0.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Sombra proyectada del hábitat en el suelo
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.20)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
       ctx.beginPath();
       ctx.ellipse(0, 26, 52, 19, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      this._renderGlassTank(ctx, hab, anim);
+      this._renderGlassTank(ctx, hab, anim, enclosure);
 
-      // Cartel náutico del hábitat con su emoji y nombre
-      this._renderMarineSign(ctx, hab.shortName, hab.emoji, hab.isDistractor);
+      // Animación reconocible de la herramienta aplicada sobre el recinto
+      if (anim.toolEffect) {
+        this._renderToolActionAnimation(ctx, hab, anim);
+      }
+
+      // Cartel náutico del hábitat con su emoji, nombre e indicador de estado
+      this._renderMarineSign(ctx, hab, enclosure, isSelected);
 
       ctx.restore();
     });
   }
 
-  _renderTurtleLagoon(ctx, anim) {
-    // 1. Laguna costera con borde de piedra de arrecife
-    ctx.fillStyle = '#0369a1';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 48, 28, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 3;
-    ctx.stroke();
+  _renderGlassTank(ctx, hab, anim, enclosure) {
+    const tankWidth = Math.max(84, Math.min(124, this.width * 0.112));
+    const tankHeight = Math.max(58, Math.min(84, this.height * 0.148));
+    const x = -tankWidth / 2;
+    const y = -tankHeight / 2;
+    const vc = enclosure?.visualCondition || {};
 
-    // Agua turquesa cristalina
-    const waterGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, 45);
-    waterGrad.addColorStop(0, '#67e8f9');
-    waterGrad.addColorStop(0.7, '#06b6d4');
-    waterGrad.addColorStop(1, '#0891b2');
-    ctx.fillStyle = waterGrad;
+    // Fondo acuático según especie y claridad del agua
+    const water = ctx.createLinearGradient(0, y, 0, -y);
+    if (hab.id === 'jellyfish') {
+      water.addColorStop(0, '#312e81');
+      water.addColorStop(1, '#1e1b4b');
+    } else if (hab.id === 'clownfish') {
+      water.addColorStop(0, '#06b6d4');
+      water.addColorStop(1, '#0369a1');
+    } else {
+      water.addColorStop(0, '#0891b2');
+      water.addColorStop(1, '#043a58');
+    }
+    ctx.fillStyle = water;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 45, 25, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Playa de arena en la orilla derecha
-    ctx.fillStyle = '#fef08a';
-    ctx.beginPath();
-    ctx.ellipse(26, 4, 14, 12, 0.3, 0, Math.PI * 2);
+    ctx.roundRect(x, y, tankWidth, tankHeight, 13);
     ctx.fill();
 
-    // Tortuga verde marina nadando
-    const paddle = Math.sin(anim.waterPhase * 2) * 5;
-    const tx = -6 + Math.cos(anim.creaturePhase) * 8;
-    const ty = -2 + Math.sin(anim.creaturePhase) * 5;
-
-    // Aletas
-    ctx.fillStyle = '#15803d';
+    ctx.save();
     ctx.beginPath();
-    ctx.ellipse(tx - 12, ty - 6 + paddle, 9, 3.5, 0.4, 0, Math.PI * 2);
-    ctx.ellipse(tx + 12, ty - 6 - paddle, 9, 3.5, -0.4, 0, Math.PI * 2);
-    ctx.ellipse(tx - 8, ty + 10, 6, 2.5, 0.3, 0, Math.PI * 2);
-    ctx.ellipse(tx + 8, ty + 10, 6, 2.5, -0.3, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.roundRect(x + 4, y + 4, tankWidth - 8, tankHeight - 8, 10);
+    ctx.clip();
 
-    // Caparazón verde oliva con diseño
-    ctx.fillStyle = '#166534';
-    ctx.beginPath();
-    ctx.ellipse(tx, ty, 14, 18, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#86efac';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Cabeza
-    ctx.fillStyle = '#22c55e';
-    ctx.beginPath();
-    ctx.ellipse(tx, ty - 18, 5, 6.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  _renderDolphinBay(ctx, anim) {
-    // 1. Estanque profundo de acrobacias con barandilla de cristal
-    ctx.fillStyle = '#0284c7';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 50, 30, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#bae6fd';
-    ctx.lineWidth = 3.5;
-    ctx.stroke();
-
-    // Agua azul profunda con reflejos de olas
-    const deepGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, 48);
-    deepGrad.addColorStop(0, '#38bdf8');
-    deepGrad.addColorStop(0.65, '#0284c7');
-    deepGrad.addColorStop(1, '#0369a1');
-    ctx.fillStyle = deepGrad;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 47, 27, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Boyas flotantes náuticas
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath();
-    ctx.arc(-32, -8, 4.5, 0, Math.PI * 2);
-    ctx.arc(32, -8, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Delfín saltarín en arco
-    const jump = anim.dolphinJump * 25 + Math.sin(anim.creaturePhase) * 6;
-    const dy = -6 - jump;
-    const dx = Math.sin(anim.creaturePhase) * 8;
-
-    // Cuerpo aerodinámico del delfín
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.ellipse(dx, dy, 22, 10, -0.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.ellipse(dx, dy + 3, 16, 5, -0.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Aleta dorsal y cola
-    ctx.fillStyle = '#0284c7';
-    ctx.beginPath();
-    ctx.moveTo(dx - 2, dy - 8);
-    ctx.lineTo(dx + 5, dy - 18);
-    ctx.lineTo(dx + 8, dy - 8);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(dx - 18, dy);
-    ctx.lineTo(dx - 28, dy - 6);
-    ctx.lineTo(dx - 28, dy + 6);
-    ctx.closePath();
-    ctx.fill();
-
-    // Salpicaduras de agua en la base
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-    ctx.beginPath();
-    ctx.arc(dx + 12, 12, 6, 0, Math.PI * 2);
-    ctx.arc(dx - 12, 12, 5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  _renderClownfishReef(ctx, anim) {
-    // 1. Tanque de arrecife coralino con cristal transparente
-    ctx.fillStyle = '#0891b2';
-    ctx.beginPath();
-    ctx.roundRect(-44, -22, 88, 44, 12);
-    ctx.fill();
-    ctx.strokeStyle = '#67e8f9';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    // Agua de arrecife
-    ctx.fillStyle = '#22d3ee';
-    ctx.beginPath();
-    ctx.roundRect(-41, -19, 82, 38, 9);
-    ctx.fill();
-
-    // Anémonas de coral que se mecen suavemente
-    const sway = Math.sin(anim.waterPhase) * 4;
-    ctx.fillStyle = '#f472b6';
-    for (let c = -24; c <= 24; c += 16) {
+    // Ondas cáusticas interiores
+    for (let i = 0; i < 4; i++) {
+      const caustic = Math.sin(this.time * 1.7 + i * 2 + anim.waterPhase) * 4;
+      ctx.strokeStyle = `rgba(167, 243, 252, ${0.14 + i * 0.03})`;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(c + sway * 0.5, 8, 7, 10, 0, 0, Math.PI * 2);
+      ctx.ellipse(-tankWidth * 0.25 + i * tankWidth * 0.18 + caustic, 5 + i * 5, 16, 4, -0.2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Corales y anémonas del fondo (especialmente ricos en el Arrecife Payaso)
+    if (hab.id === 'clownfish') {
+      const sway = Math.sin(this.time * 2.2 + anim.waterPhase) * 3;
+      for (let c = -28; c <= 28; c += 14) {
+        ctx.fillStyle = c % 28 === 0 ? '#f472b6' : '#fb7185';
+        ctx.beginPath();
+        ctx.ellipse(c + sway * 0.5, -y - 9, 6.5, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      for (let i = 0; i < 5; i++) {
+        const cx = x + 14 + i * (tankWidth - 28) / 4;
+        ctx.fillStyle = ['#f97373', '#fbbf66', '#9b75e4', '#43c6a6'][i % 4];
+        ctx.beginPath();
+        ctx.arc(cx, -y - 7, 4 + (i % 2), Math.PI, 0);
+        ctx.fill();
+      }
+    }
+
+    // Dibujar especie marina usando sprite de referencia (con proporción preservada) o vector
+    const feedOffset = anim.clownfishFeedDash > 0 ? -8 * anim.clownfishFeedDash : 0;
+    const swimX = Math.sin(this.time * 1.5 + anim.creaturePhase) * 6;
+    const swimY = -3 + Math.sin(this.time * 2.0 + anim.creaturePhase) * 3.5 + feedOffset;
+
+    const crop = FAUNA_SPRITE_ATLAS[hab.id];
+    if (this.faunaSpriteLoaded && this.faunaSpriteSheet && crop) {
+      const maxSpriteW = tankWidth * 0.56;
+      const maxSpriteH = tankHeight * 0.64;
+      const aspect = crop.sw / crop.sh;
+      let drawW = maxSpriteW;
+      let drawH = drawW / aspect;
+      if (drawH > maxSpriteH) {
+        drawH = maxSpriteH;
+        drawW = drawH * aspect;
+      }
+      ctx.drawImage(
+        this.faunaSpriteSheet,
+        crop.sx,
+        crop.sy,
+        crop.sw,
+        crop.sh,
+        swimX - drawW / 2,
+        swimY - drawH / 2,
+        drawW,
+        drawH
+      );
+    }
+
+    // En Arrecife Payaso, dibujar además el pez payaso naranja/blanco compañero entre las anémonas
+    if (hab.id === 'clownfish') {
+      const cfx = (this.faunaSpriteLoaded ? 14 : 0) + Math.cos(this.time * 2.1 + anim.creaturePhase) * 8;
+      const cfy = swimY + 3;
+      ctx.save();
+      ctx.translate(cfx, cfy);
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 11, 6.8, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-3.5, -6, 2.8, 12);
+      ctx.fillRect(2.5, -5, 2.4, 10);
+      ctx.fillStyle = '#ea580c';
+      ctx.beginPath();
+      ctx.moveTo(-10, 0);
+      ctx.lineTo(-15, -4.5);
+      ctx.lineTo(-15, 4.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(6.5, -1.5, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (!this.faunaSpriteLoaded) {
+      ctx.font = `${Math.max(26, tankHeight * 0.5)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(hab.emoji, swimX, swimY);
     }
 
-    // Pez payaso con franjas naranjas y blancas
-    const fx = -6 + Math.cos(anim.creaturePhase * 1.5) * 14;
-    const fy = -4 + Math.sin(anim.creaturePhase) * 6;
+    // Representación visual de algas en el cristal cuando requiere limpieza (algaeLevel > 0)
+    const brushProgress = (anim.toolEffect && anim.toolEffect.toolId === 'brush' && anim.toolEffect.isSuccess)
+      ? 1 - (anim.toolEffect.timer / anim.toolEffect.duration)
+      : 0;
+    const effectiveAlgae = Math.max(0, (vc.algaeLevel || 0) * (1 - brushProgress));
+    if (effectiveAlgae > 0.02) {
+      ctx.fillStyle = `rgba(101, 163, 13, ${0.32 * effectiveAlgae})`;
+      ctx.fillRect(x + 4, y + 4, tankWidth - 8, tankHeight - 8);
+      const patches = [
+        { px: x + 18, py: y + 16, r: 11 },
+        { px: x + tankWidth - 22, py: y + 20, r: 12 },
+        { px: x + 28, py: -y - 16, r: 10 },
+        { px: x + tankWidth - 26, py: -y - 14, r: 9 }
+      ];
+      ctx.fillStyle = `rgba(77, 124, 15, ${0.62 * effectiveAlgae})`;
+      patches.forEach((pt) => {
+        ctx.beginPath();
+        ctx.arc(pt.px, pt.py, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
 
-    ctx.fillStyle = '#f97316';
+    ctx.restore();
+
+    // Marco de cristal templado del tanque
+    ctx.strokeStyle = vc.verified
+      ? '#fde047'
+      : (enclosure?.activeNeed ? '#38bdf8' : 'rgba(205, 248, 253, 0.94)');
+    ctx.lineWidth = vc.verified ? 4.5 : 3.8;
     ctx.beginPath();
-    ctx.ellipse(fx, fy, 13, 8, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Franjas blancas clásicas
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(fx - 4, fy - 7, 3.5, 14);
-    ctx.fillRect(fx + 3, fy - 6, 3, 12);
-
-    // Cola y aletas
-    ctx.fillStyle = '#ea580c';
-    ctx.beginPath();
-    ctx.moveTo(fx - 12, fy);
-    ctx.lineTo(fx - 19, fy - 5);
-    ctx.lineTo(fx - 19, fy + 5);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  _renderOctopusGrotto(ctx, anim) {
-    // 1. Gruta de roca coralina sombreada
-    ctx.fillStyle = '#1e1b4b';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 46, 28, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#a855f7';
-    ctx.lineWidth = 3;
+    ctx.roundRect(x, y, tankWidth, tankHeight, 13);
     ctx.stroke();
 
-    // Cueva interior oscura
-    ctx.fillStyle = '#312e81';
+    // Brillo superior del cristal
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(0, 0, 42, 24, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(x + 12, y + 7);
+    ctx.lineTo(x + tankWidth * 0.42, y + 7);
+    ctx.stroke();
 
-    // Pulpo violeta inteligente asomando
-    const wave = Math.sin(anim.waterPhase) * 5;
-    const ox = 0;
-    const oy = -2;
-
-    // Tentáculos ondulantes
-    ctx.strokeStyle = '#c084fc';
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
-    for (let i = -3; i <= 3; i++) {
-      const tx = i * 8;
+    // Sello visual de estado verificado o inspeccionado en la esquina del tanque
+    if (vc.verified || (enclosure?.status === 'SATISFIED' && vc.careCompletedCount > 0)) {
+      ctx.fillStyle = '#10b981';
       ctx.beginPath();
-      ctx.moveTo(ox + tx * 0.5, oy + 4);
-      ctx.quadraticCurveTo(ox + tx, oy + 14 + wave, ox + tx * 1.2, oy + 20);
+      ctx.arc(-x - 10, y + 10, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✔', -x - 10, y + 10.5);
+    }
+
+    // Zócalo inferior del tanque
+    ctx.fillStyle = '#163c4e';
+    ctx.fillRect(x - 8, -y + 3, tankWidth + 16, 8);
+    ctx.fillStyle = '#91bec6';
+    ctx.fillRect(x - 8, -y + 3, tankWidth + 16, 2);
+  }
+
+  /**
+   * Dibuja una animación reconocible y específica de la herramienta utilizada sobre el recinto.
+   */
+  _renderToolActionAnimation(ctx, hab, anim) {
+    const effect = anim.toolEffect;
+    if (!effect) return;
+    const progress = 1 - Math.max(0, effect.timer / (effect.duration || 1));
+    const tankWidth = Math.max(84, Math.min(124, this.width * 0.112));
+    const tankHeight = Math.max(58, Math.min(84, this.height * 0.148));
+
+    ctx.save();
+    if (!effect.isSuccess) {
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(-tankWidth / 2 - 4, -tankHeight / 2 - 4, tankWidth + 8, tankHeight + 8, 15);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    if (effect.toolId === 'scan') {
+      // Barrido luminoso vertical de inspección con retícula y libreta 📋
+      const scanY = -tankHeight / 2 + progress * tankHeight;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-tankWidth / 2 + 4, scanY);
+      ctx.lineTo(tankWidth / 2 - 4, scanY);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.fillRect(-tankWidth / 2 + 4, -tankHeight / 2 + 4, tankWidth - 8, Math.max(4, scanY + tankHeight / 2 - 4));
+
+      ctx.font = '22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('📋', tankWidth / 2 - 8, scanY - 8);
+    } else if (effect.toolId === 'brush') {
+      // Cepillo limpiando el cristal de lado a lado con espuma
+      const sweepX = Math.sin(progress * Math.PI * 3) * (tankWidth * 0.34);
+      const sweepY = -tankHeight * 0.18 + progress * (tankHeight * 0.36);
+
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.78)';
+      ctx.beginPath();
+      ctx.arc(sweepX - 8, sweepY, 9, 0, Math.PI * 2);
+      ctx.arc(sweepX + 8, sweepY + 3, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = '24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🧽', sweepX, sweepY);
+    } else if (effect.toolId === 'feed') {
+      // Ración de pescado y gránulos cayendo al agua
+      const dropY = -tankHeight / 2 - 10 + progress * (tankHeight * 0.55);
+      ctx.font = '22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🐟', -10 + Math.sin(progress * 8) * 6, dropY);
+
+      ctx.fillStyle = '#fb923c';
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.arc(i * 12, dropY + 10 + Math.abs(i) * 4, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (effect.toolId === 'medicine') {
+      // Kit de vitaminas y cruces verdes de salud
+      const medY = -tankHeight * 0.25 + Math.sin(progress * Math.PI) * -10;
+      ctx.font = '22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🩺', 0, medY);
+    } else if (effect.toolId === 'net') {
+      // Aro de entrenamiento sobre el hábitat
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.ellipse(0, -tankHeight / 2 - 6, 18, 9, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Cabeza bulbosa del pulpo
-    ctx.fillStyle = '#a855f7';
-    ctx.beginPath();
-    ctx.ellipse(ox, oy - 6, 15, 13, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Grandes ojos curiosos
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(ox - 6, oy - 6, 4.5, 0, Math.PI * 2);
-    ctx.arc(ox + 6, oy - 6, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(ox - 5, oy - 6, 2.5, 0, Math.PI * 2);
-    ctx.arc(ox + 5, oy - 6, 2.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.restore();
   }
 
-  _renderCrabRocks(ctx, anim) {
-    // Poza de marea rocosa (Distractor lúdico)
-    ctx.fillStyle = '#334155';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 40, 24, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Rocas marinas
-    ctx.fillStyle = '#64748b';
-    ctx.beginPath();
-    ctx.arc(-18, -6, 12, 0, Math.PI * 2);
-    ctx.arc(16, -4, 14, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Cangrejo rojo ermitaño
-    const cx = Math.sin(anim.creaturePhase * 2) * 8;
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath();
-    ctx.ellipse(cx, 4, 10, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Pinzas
-    ctx.beginPath();
-    ctx.arc(cx - 12, 0, 4, 0, Math.PI * 2);
-    ctx.arc(cx + 12, 0, 4, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  _renderJellyfishTower(ctx, anim) {
-    // Cilindro acrílico de medusas bioluminiscentes (Distractor)
-    ctx.fillStyle = 'rgba(76, 29, 149, 0.45)';
-    ctx.beginPath();
-    ctx.roundRect(-24, -30, 48, 60, 16);
-    ctx.fill();
-    ctx.strokeStyle = '#c084fc';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    // Medusa pulsante flotando
-    const pulse = Math.sin(anim.waterPhase * 2) * 3;
-    const jy = -4 + Math.sin(anim.creaturePhase) * 10;
-
-    ctx.fillStyle = 'rgba(232, 121, 249, 0.85)';
-    ctx.beginPath();
-    ctx.arc(0, jy, 12 + pulse, Math.PI, 0);
-    ctx.fill();
-
-    // Tentáculos finos
-    ctx.strokeStyle = 'rgba(216, 180, 254, 0.75)';
-    ctx.lineWidth = 1.5;
-    for (let i = -6; i <= 6; i += 4) {
-      ctx.beginPath();
-      ctx.moveTo(i, jy);
-      ctx.lineTo(i + Math.sin(this.time * 3 + i) * 3, jy + 16);
-      ctx.stroke();
-    }
-  }
-
-  _renderMarineSign(ctx, name, emoji, isDistractor) {
-    // Placa de señalética iluminada bajo el cristal.
+  _renderMarineSign(ctx, hab, enclosure, isSelected) {
     const sx = 0;
-    const sy = Math.max(54, Math.min(80, this.height * .14)) / 2 + 17;
+    const sy = Math.max(58, Math.min(84, this.height * 0.148)) / 2 + 17;
 
-    ctx.fillStyle = '#103c50';
+    ctx.fillStyle = isSelected ? '#0c4a6e' : '#103c50';
     ctx.beginPath();
-    ctx.roundRect(sx - 53, sy - 10, 106, 20, 5);
+    ctx.roundRect(sx - 56, sy - 10, 112, 20, 6);
     ctx.fill();
-    ctx.strokeStyle = isDistractor ? '#a5b7cd' : '#75ddea';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = isSelected
+      ? '#fde047'
+      : (hab.isDistractor ? '#a5b7cd' : '#75ddea');
+    ctx.lineWidth = isSelected ? 2 : 1.5;
     ctx.stroke();
 
     ctx.fillStyle = '#e6fbff';
-    ctx.font = 'bold 10px sans-serif';
+    ctx.font = 'bold 10.5px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`${emoji} ${name}`, sx, sy);
+    ctx.fillText(`${hab.emoji} ${hab.shortName}`, sx, sy);
   }
 
   _renderAquariumArchitecture(ctx) {
@@ -1325,29 +1245,31 @@ export class AquariumCanvasEngine extends GameModule {
     ctx.fillStyle = wall;
     ctx.fillRect(0, 0, w, h);
 
-    // Ventanal oceánico monumental con profundidad, peces y luz cáustica.
-    const ocean = ctx.createLinearGradient(0, h * .1, 0, h * .5);
+    // Ventanal oceánico monumental con profundidad, peces y luz cáustica
+    const ocean = ctx.createLinearGradient(0, h * 0.1, 0, h * 0.5);
     ocean.addColorStop(0, '#026d93');
-    ocean.addColorStop(.6, '#064963');
+    ocean.addColorStop(0.6, '#064963');
     ocean.addColorStop(1, '#063048');
     ctx.fillStyle = ocean;
-    ctx.fillRect(w * .04, h * .1, w * .92, h * .38);
+    ctx.fillRect(w * 0.04, h * 0.1, w * 0.92, h * 0.38);
+
     for (let i = 0; i < 7; i++) {
-      const beamX = (i + .4) * w / 7 + Math.sin(this.time * .5 + i) * 16;
-      ctx.fillStyle = 'rgba(168, 244, 252, .055)';
+      const beamX = (i + 0.4) * w / 7 + Math.sin(this.time * 0.5 + i) * 16;
+      ctx.fillStyle = 'rgba(168, 244, 252, 0.055)';
       ctx.beginPath();
-      ctx.moveTo(beamX, h * .1);
-      ctx.lineTo(beamX + 38, h * .1);
-      ctx.lineTo(beamX + 105, h * .47);
-      ctx.lineTo(beamX + 55, h * .47);
+      ctx.moveTo(beamX, h * 0.1);
+      ctx.lineTo(beamX + 38, h * 0.1);
+      ctx.lineTo(beamX + 105, h * 0.47);
+      ctx.lineTo(beamX + 55, h * 0.47);
       ctx.fill();
     }
-    for (let i = 0; i < 28; i++) {
-      const fishX = ((i * 139 + this.time * (7 + i % 4)) % (w * .9)) + w * .05;
-      const fishY = h * (.15 + (i * 17 % 27) / 100);
-      ctx.fillStyle = i % 5 ? 'rgba(171, 224, 235, .32)' : 'rgba(255, 205, 111, .55)';
+
+    for (let i = 0; i < 20; i++) {
+      const fishX = ((i * 139 + this.time * (7 + (i % 4))) % (w * 0.9)) + w * 0.05;
+      const fishY = h * (0.15 + ((i * 17) % 27) / 100);
+      ctx.fillStyle = i % 5 ? 'rgba(171, 224, 235, 0.32)' : 'rgba(255, 205, 111, 0.55)';
       ctx.beginPath();
-      ctx.ellipse(fishX, fishY, 3 + i % 3, 1.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(fishX, fishY, 3 + (i % 3), 1.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
       ctx.moveTo(fishX - 3, fishY);
@@ -1356,138 +1278,128 @@ export class AquariumCanvasEngine extends GameModule {
       ctx.fill();
     }
 
-    // Arco de túnel submarino, montantes estructurales y pasarela de losas.
+    // Arco de túnel submarino y pasarela de losas
     ctx.strokeStyle = '#b2d8dd';
-    ctx.lineWidth = Math.max(7, w * .009);
+    ctx.lineWidth = Math.max(7, w * 0.009);
     ctx.beginPath();
-    ctx.moveTo(w * .31, h * .49);
-    ctx.quadraticCurveTo(w * .5, -h * .02, w * .69, h * .49);
+    ctx.moveTo(w * 0.31, h * 0.49);
+    ctx.quadraticCurveTo(w * 0.5, -h * 0.02, w * 0.69, h * 0.49);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(227, 250, 251, .35)';
-    ctx.lineWidth = 2;
-    for (let i = 1; i < 5; i++) {
-      const x = w * (.31 + i * .076);
-      ctx.beginPath();
-      ctx.moveTo(x, h * .47);
-      ctx.lineTo(x + (x < w * .5 ? 34 : -34), h * .12);
-      ctx.stroke();
-    }
-    const floor = ctx.createLinearGradient(0, h * .46, 0, h);
+
+    const floor = ctx.createLinearGradient(0, h * 0.46, 0, h);
     floor.addColorStop(0, '#778d96');
-    floor.addColorStop(.25, '#b1c6c6');
+    floor.addColorStop(0.25, '#b1c6c6');
     floor.addColorStop(1, '#506a75');
     ctx.fillStyle = floor;
-    ctx.fillRect(0, h * .47, w, h * .53);
-    ctx.strokeStyle = 'rgba(229, 246, 242, .28)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 10; i++) {
-      const y = h * (.5 + i * i * .0057);
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-    }
-    for (let i = -7; i <= 7; i++) {
-      ctx.beginPath(); ctx.moveTo(w * .5, h * .47); ctx.lineTo(w * (.5 + i * .12), h); ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(35, 83, 96, .5)';
-    ctx.beginPath();
-    ctx.moveTo(w * .47, h * .5); ctx.lineTo(w * .53, h * .5);
-    ctx.lineTo(w * .63, h); ctx.lineTo(w * .37, h); ctx.fill();
-    ctx.strokeStyle = 'rgba(185, 249, 249, .5)';
-    ctx.lineWidth = 2;
-    for (const side of [.08, .92]) {
-      const x = w * side;
-      ctx.strokeRect(x - 4, h * .13, 8, h * .35);
-      ctx.fillStyle = 'rgba(34, 220, 224, .3)';
-      ctx.fillRect(x - 9, h * .13, 18, h * .35);
-    }
-    // Barandillas de vidrio templado junto al paseo central.
-    for (const [start, end] of [[.03, .38], [.62, .97]]) {
-      ctx.fillStyle = 'rgba(184, 240, 243, .16)';
-      ctx.fillRect(w * start, h * .53, w * (end - start), h * .09);
-      ctx.strokeStyle = 'rgba(224, 252, 251, .72)';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(w * start, h * .53); ctx.lineTo(w * end, h * .53); ctx.stroke();
-      for (let x = start; x <= end; x += .08) {
-        ctx.fillStyle = '#afcdd2';
-        ctx.fillRect(w * x, h * .52, 3, h * .11);
-      }
-    }
-    ctx.fillStyle = '#e8f7f7';
-    ctx.font = `700 ${Math.max(11, Math.min(20, w * .018))}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText('OCEANARIO  •  GALERÍA DE HÁBITATS', w * .5, h * .115);
-  }
+    ctx.fillRect(0, h * 0.47, w, h * 0.53);
 
-  _renderGlassTank(ctx, hab, anim) {
-    const tankWidth = Math.max(76, Math.min(118, this.width * .105));
-    const tankHeight = Math.max(54, Math.min(80, this.height * .14));
-    const x = -tankWidth / 2;
-    const y = -tankHeight / 2;
-    const water = ctx.createLinearGradient(0, y, 0, -y);
-    water.addColorStop(0, hab.id === 'jellyfish' ? '#25356f' : '#087898');
-    water.addColorStop(1, hab.id === 'jellyfish' ? '#10264e' : '#043a58');
-    ctx.fillStyle = water;
-    ctx.beginPath(); ctx.roundRect(x, y, tankWidth, tankHeight, 13); ctx.fill();
-    ctx.save();
-    ctx.beginPath(); ctx.roundRect(x + 4, y + 4, tankWidth - 8, tankHeight - 8, 10); ctx.clip();
-    for (let i = 0; i < 4; i++) {
-      const caustic = Math.sin(this.time * 1.7 + i * 2 + anim.waterPhase) * 4;
-      ctx.strokeStyle = `rgba(167, 243, 252, ${.12 + i * .025})`;
-      ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(229, 246, 242, 0.25)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 9; i++) {
+      const y = h * (0.5 + i * i * 0.006);
       ctx.beginPath();
-      ctx.ellipse(-tankWidth * .27 + i * tankWidth * .18 + caustic, 6 + i * 5, 17, 4, -.2, 0, Math.PI * 2);
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
       ctx.stroke();
     }
-    for (let i = 0; i < 6; i++) {
-      const cx = x + 12 + i * (tankWidth - 22) / 6;
-      ctx.fillStyle = ['#f97373', '#fbbf66', '#9b75e4', '#43c6a6'][i % 4];
-      ctx.beginPath(); ctx.arc(cx, -y - 8, 4 + i % 3, Math.PI, 0); ctx.fill();
-      ctx.strokeStyle = ctx.fillStyle;
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(cx, -y - 8); ctx.lineTo(cx + Math.sin(this.time + i) * 3, -y - 19); ctx.stroke();
+    for (let i = -6; i <= 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, h * 0.47);
+      ctx.lineTo(w * (0.5 + i * 0.12), h);
+      ctx.stroke();
     }
-    ctx.font = `${Math.max(28, tankHeight * .53)}px sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(hab.emoji, Math.sin(this.time * 1.2 + anim.creaturePhase) * 5, -3 + Math.sin(this.time * 1.5) * 3);
-    ctx.restore();
-    ctx.strokeStyle = 'rgba(205, 248, 253, .94)';
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.roundRect(x, y, tankWidth, tankHeight, 13); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255, 255, 255, .5)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(x + 13, y + 7); ctx.lineTo(x + tankWidth * .4, y + 7); ctx.stroke();
-    ctx.fillStyle = '#163c4e';
-    ctx.fillRect(x - 8, -y + 3, tankWidth + 16, 8);
-    ctx.fillStyle = '#91bec6';
-    ctx.fillRect(x - 8, -y + 3, tankWidth + 16, 2);
   }
 
+  /**
+   * Renderiza el indicador de destino y los globos de notificación de necesidad de cada recinto.
+   * Cumple estrictamente el invariante: la notificación siempre muestra la acción/herramienta
+   * correspondiente a la necesidad activa del recinto.
+   */
   _renderWaypointAndNeeds(ctx) {
     if (this.destination) {
       const { x, y } = this.destination;
-      ctx.strokeStyle = 'rgba(255, 246, 170, .88)';
+      ctx.strokeStyle = 'rgba(255, 246, 170, 0.88)';
       ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(x, y + 20, 13 + Math.sin(this.time * 7) * 2, 5, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(x, y + 20, 13 + Math.sin(this.time * 7) * 2, 5, 0, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.fillStyle = '#fff4a4';
-      ctx.beginPath(); ctx.arc(x, y + 20, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, y + 20, 2.5, 0, Math.PI * 2);
+      ctx.fill();
     }
-    const labels = { feedingTimer: '🐟 Alimentar', cleaningTimer: '🧽 Limpiar', healthTimer: '🩺 Chequeo', maintenanceTimer: '🔧 Filtros' };
+
     AQUARIUM_HABITATS.forEach((hab) => {
-      const care = this.careNeeds[hab.id];
-      if (!care) return;
-      const due = Object.keys(labels).find((key) => care[key] <= 0);
-      const current = this.gameState.state === 'EXECUTING_ORDERS' && this.gameState.orders[this.gameState.currentStepIndex]?.species === hab.id;
-      if (!due && !current) return;
-      const label = current ? '✨ Atender' : labels[due];
+      if (hab.isDistractor) return;
+
+      const enclosure = this.enclosureStates[hab.id];
+      let notification = enclosure?.notification || null;
+
+      // Fallback determinista si no se inyectó enclosureStates pero hay orden activa en gameState
+      if (!notification && this.gameState.state === 'EXECUTING_ORDERS') {
+        const currentOrder = this.gameState.orders?.[this.gameState.currentStepIndex];
+        if (currentOrder && currentOrder.species === hab.id) {
+          const needDef = AQUARIUM_NEED_TYPES[currentOrder.tool];
+          if (needDef) {
+            notification = {
+              visible: true,
+              text: needDef.badgeText,
+              toolId: needDef.toolId,
+              needId: needDef.needId,
+              origin: 'clinical_order',
+              isUrgent: Boolean(this.gameState.alarmActive)
+            };
+          }
+        }
+      }
+
+      if (!notification || !notification.visible || !notification.text) return;
+
       const x = hab.xRatio * this.width;
-      const y = hab.yRatio * this.height - Math.max(58, this.height * .11) + Math.sin(this.time * 4 + x) * 3;
-      ctx.font = '700 12px sans-serif';
-      const bubbleWidth = ctx.measureText(label).width + 22;
-      ctx.fillStyle = current ? '#fff5bc' : '#e9fbff';
-      ctx.strokeStyle = current ? '#ecb746' : '#5bbacb';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(x - bubbleWidth / 2, y - 24, bubbleWidth, 27, 12); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#12394b'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(label, x, y - 11);
+      const tankHeight = Math.max(58, Math.min(84, this.height * 0.148));
+      const bounce = Math.sin(this.time * 4.2 + x * 0.02) * 3.5;
+      const bubbleCenterY = hab.yRatio * this.height - tankHeight / 2 - 24 + bounce;
+
+      ctx.save();
+      ctx.font = '800 12.5px sans-serif';
+      const textWidth = ctx.measureText(notification.text).width;
+      const bubbleWidth = Math.max(96, textWidth + 24);
+      const bubbleHeight = 28;
+      const bx = x - bubbleWidth / 2;
+      const by = bubbleCenterY - bubbleHeight / 2;
+
+      const isMatchingToolSelected = Boolean(
+        this.gameState.selectedTool && this.gameState.selectedTool === notification.toolId
+      );
+
+      // Fondo del globo de diálogo con cola triangular hacia el tanque
+      ctx.fillStyle = isMatchingToolSelected
+        ? '#ecfdf5'
+        : (notification.isUrgent ? '#fef2f2' : '#fffbeb');
+      ctx.strokeStyle = isMatchingToolSelected
+        ? '#10b981'
+        : (notification.isUrgent ? '#ef4444' : '#f59e0b');
+      ctx.lineWidth = 2.5;
+
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bubbleWidth, bubbleHeight, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      // Puntero inferior del globo señalando al recinto
+      ctx.beginPath();
+      ctx.moveTo(x - 6, by + bubbleHeight - 1);
+      ctx.lineTo(x, by + bubbleHeight + 7);
+      ctx.lineTo(x + 6, by + bubbleHeight - 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(notification.text, x, bubbleCenterY + 0.5);
+      ctx.restore();
     });
   }
 
@@ -1504,10 +1416,9 @@ export class AquariumCanvasEngine extends GameModule {
 
     ctx.scale(f.facing, 1);
 
-    // Animación de caminata
     const legSwing = Math.sin(f.walkCycle) * 7;
 
-    // Botas náuticas impermeables
+    // Botas náuticas
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(-6 + legSwing, 14, 5, 8);
     ctx.fillRect(1 - legSwing, 14, 5, 8);
@@ -1516,25 +1427,25 @@ export class AquariumCanvasEngine extends GameModule {
     ctx.fillStyle = '#0284c7';
     ctx.fillRect(-7, 4, 14, 11);
 
-    // Chaleco de biólogo marino (Cian brillante con cuello blanco)
+    // Chaleco de biólogo marino
     ctx.fillStyle = '#06b6d4';
     ctx.beginPath();
     ctx.roundRect(-9, -12, 18, 16, 4);
     ctx.fill();
 
-    // Insignia oficial del parque en el pecho
+    // Insignia oficial del parque
     ctx.fillStyle = '#facc15';
     ctx.beginPath();
     ctx.arc(-4, -6, 2.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cabeza del niño/niña acuarista
+    // Cabeza
     ctx.fillStyle = '#fed7aa';
     ctx.beginPath();
     ctx.arc(0, -18, 8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cara sonriente
+    // Expresión amable
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
     ctx.arc(3, -19, 1.2, 0, Math.PI * 2);
@@ -1546,53 +1457,44 @@ export class AquariumCanvasEngine extends GameModule {
     ctx.arc(4.5, -16, 2.5, 0, Math.PI);
     ctx.stroke();
 
-    // Gorra marinera de biólogo (blanca con visera azul)
+    // Gorra marinera de biólogo
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.arc(0, -22, 8.5, Math.PI, 0);
     ctx.fill();
     ctx.fillStyle = '#0369a1';
-    ctx.fillRect(1, -23, 10, 3); // Visera
+    ctx.fillRect(1, -23, 10, 3);
 
-    // Brazo y herramienta activa: oscila durante el cuidado al llegar.
-    const tool = this.gameState.selectedTool;
+    // Brazo y herramienta activa
+    const tool = f.activeToolId || this.gameState.selectedTool;
     const handY = -10 + (f.currentAction ? Math.sin(f.actionCycle) * 6 : 0);
     ctx.fillStyle = '#0284c7';
     ctx.beginPath();
     ctx.ellipse(8, -6, 4, 8, 0.3, 0, Math.PI * 2);
     ctx.fill();
 
-    // Renderizar herramienta sostenida por el acuarista
-    if (tool === 'feed') {
-      ctx.font = '14px sans-serif';
-      ctx.fillText('🐟', 12, handY);
-    } else if (tool === 'brush') {
-      ctx.font = '14px sans-serif';
-      ctx.fillText('🧽', 12, handY);
-    } else if (tool === 'medicine') {
-      ctx.font = '14px sans-serif';
-      ctx.fillText('🩺', 12, handY);
-    } else if (tool === 'net') {
-      ctx.font = '14px sans-serif';
-      ctx.fillText('🎯', 12, handY);
-    } else if (tool === 'scan') {
-      ctx.font = '14px sans-serif';
-      ctx.fillText('📋', 12, handY);
-    } else if (tool === 'filter') {
-      ctx.font = '14px sans-serif';
-      ctx.fillText('🔧', 12, handY);
+    const toolEmojiMap = {
+      feed: '🐟',
+      brush: '🧽',
+      medicine: '🩺',
+      net: '🎯',
+      scan: '📋',
+      filter: '🔧'
+    };
+    if (tool && toolEmojiMap[tool]) {
+      ctx.font = '15px sans-serif';
+      ctx.fillText(toolEmojiMap[tool], 12, handY);
     }
 
     ctx.restore();
   }
 
   _renderParticles(ctx) {
-    // 1. Partículas
     this.particles.forEach((p) => {
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
 
-      if (p.type === 'star') {
+      if (p.type === 'star' || p.type === 'pellets') {
         ctx.fillStyle = p.color || '#facc15';
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
@@ -1603,7 +1505,7 @@ export class AquariumCanvasEngine extends GameModule {
         ctx.fillText('💖', p.x, p.y);
       } else if (p.type === 'bubble') {
         ctx.strokeStyle = p.color || '#bae6fd';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.stroke();
@@ -1631,12 +1533,11 @@ export class AquariumCanvasEngine extends GameModule {
       ctx.restore();
     });
 
-    // 2. Textos flotantes (+15 ⭐)
     this.floatingTexts.forEach((t) => {
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, t.life));
       ctx.fillStyle = t.color || '#fbbf24';
-      ctx.font = 'bold 18px sans-serif';
+      ctx.font = 'bold 16px sans-serif';
       ctx.textAlign = 'center';
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 3;
@@ -1648,11 +1549,9 @@ export class AquariumCanvasEngine extends GameModule {
 
   _renderAlarmAlert(ctx) {
     ctx.save();
-    // Destello ámbar/rojo de megafonía
     ctx.fillStyle = `rgba(239, 68, 68, ${this.alarmIntensity * 0.18 * this.alarmFlash})`;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    // Banner flotante de megafonía en la parte superior
     const bw = Math.min(480, this.width * 0.75);
     const bx = (this.width - bw) / 2;
     const by = 16;
@@ -1668,7 +1567,7 @@ export class AquariumCanvasEngine extends GameModule {
     ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('📢 AVISO POR MEGAFONÍA: ¡Nuevo grupo de visitantes!', this.width / 2, by + 17);
+    ctx.fillText('📢 AVISO POR MEGAFONÍA: ¡Actualiza el orden de cuidado!', this.width / 2, by + 17);
     ctx.restore();
   }
 }
