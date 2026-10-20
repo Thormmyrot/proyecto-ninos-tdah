@@ -206,3 +206,232 @@ test('E2E FLOW: Inicialización y flujo completo de la Estación 2', () => {
   stopAnimalsGameSession();
   assert.equal(game.isRunning, false);
 });
+
+const {
+  openVoluntaryChallengePrompt,
+  acceptVoluntaryChallenge,
+  returnToTrailFromRecall,
+  getPendingChallengeTarget
+} = await import('../js/animals_game_coordinator.js');
+
+test('E2E FLOW: Selección completa en Cuaderno de Campo espera al botón Confirmar Orden y permite sustituir casillas', () => {
+  initAnimalsGameControls();
+  startAnimalsGameSession(1);
+  const game = getAnimalsGame();
+  const qa = getAnimalsGameQA();
+
+  qa.forceRecallPhase();
+  game.presentedSequence = ['toucan', 'monkey'];
+  game.availableChoices = ['toucan', 'monkey', 'frog'];
+
+  // Seleccionar hasta completar el span (2 animales)
+  game.selectAnimal('toucan');
+  game.selectAnimal('frog');
+
+  const btnConfirm = document.getElementById('btnAnimalsConfirmOrder');
+  assert.equal(game.state, STATES.RECALL, 'No debe evaluar prematuramente al llenar las casillas');
+  assert.equal(game.totalAttempts, 0, 'Cero evaluaciones antes de pulsar Confirmar Orden');
+  assert.equal(btnConfirm.disabled, false, 'El botón Confirmar Orden debe habilitarse al completar la selección');
+
+  // Sustituir la segunda casilla antes de confirmar
+  game.removeSlot(1);
+  assert.equal(btnConfirm.disabled, true, 'El botón Confirmar Orden se deshabilita al retirar una casilla');
+  game.selectAnimal('monkey');
+  assert.equal(btnConfirm.disabled, false, 'El botón Confirmar Orden vuelve a habilitarse al completar');
+  assert.deepEqual(game.userSelection, ['toucan', 'monkey']);
+
+  // Pulsar Confirmar Orden ejecuta la evaluación
+  btnConfirm.click();
+  assert.equal(game.totalAttempts, 1, 'La evaluación ocurre exactamente al pulsar Confirmar Orden');
+  assert.equal(qa.getLastTrialOutcome().outcome, OUTCOMES.HIT);
+
+  stopAnimalsGameSession();
+});
+
+test('E2E FLOW: Permanencia en fase de corrección tras respuesta equivocada incluso después de 1,5 segundos', async () => {
+  initAnimalsGameControls();
+  startAnimalsGameSession(1);
+  const game = getAnimalsGame();
+  const qa = getAnimalsGameQA();
+
+  qa.forceRecallPhase();
+  game.presentedSequence = ['toucan', 'monkey'];
+  game.availableChoices = ['toucan', 'monkey', 'frog'];
+
+  // Seleccionar orden invertido y pulsar Confirmar Orden
+  game.selectAnimal('monkey');
+  game.selectAnimal('toucan');
+  const btnConfirm = document.getElementById('btnAnimalsConfirmOrder');
+  btnConfirm.click();
+
+  assert.equal(qa.getLastTrialOutcome().isSuccess, false);
+  assert.equal(qa.getLastTrialOutcome().outcome, OUTCOMES.INVERSION);
+  assert.equal(game.state, STATES.RECALL, 'Debe mantenerse en RECALL tras error');
+
+  // Esperar más de 1,5 segundos (1600 ms) para comprobar que ningún temporizador cierre o reinicie la ronda
+  await new Promise((resolve) => setTimeout(resolve, 1600));
+
+  const recallStage = document.getElementById('animalsRecallStage');
+  assert.equal(game.state, STATES.RECALL, 'Sigue en fase de corrección (RECALL) después de 1,6 segundos');
+  assert.deepEqual(game.presentedSequence, ['toucan', 'monkey'], 'Conserva la misma secuencia objetivo para corrección o re-escucha');
+  assert.equal(recallStage.classList.contains('show'), true, 'El Cuaderno de Campo permanece visible');
+  assert.equal(recallStage.classList.contains('is-correcting'), true, 'Mantiene el estado visual de corrección');
+
+  // Corregir respuesta y confirmar con éxito
+  game.clearSlots();
+  game.selectAnimal('toucan');
+  game.selectAnimal('monkey');
+  btnConfirm.click();
+  assert.equal(qa.getLastTrialOutcome().isSuccess, true);
+
+  stopAnimalsGameSession();
+});
+
+test('E2E FLOW: Conservación de estado y ausencia de transiciones tardías al volver al sendero', async () => {
+  initAnimalsGameControls();
+  startAnimalsGameSession(2);
+  const game = getAnimalsGame();
+  const qa = getAnimalsGameQA();
+
+  // Configurar progreso parcial en Nivel 2
+  qa.forceRecallPhase();
+  const seq1 = qa.getPresentedSequence();
+  qa.submitTestSequence(seq1); // Gana 1 de 2 rondas (+10 pts)
+
+  assert.equal(game.currentLevel, 2);
+  assert.equal(game.roundsWon, 1);
+  assert.equal(game.score, 10);
+
+  // Iniciar segunda ronda y volver inmediatamente al sendero antes de que venzan temporizadores
+  game.startRound();
+  assert.equal(game.state, STATES.LISTENING);
+
+  returnToTrailFromRecall();
+  assert.equal(game.state, STATES.IDLE, 'Al volver al sendero pasa a IDLE');
+
+  // Esperar 1,6 segundos para verificar que ningún temporizador antiguo cambie la fase
+  await new Promise((resolve) => setTimeout(resolve, 1600));
+
+  const recallStage = document.getElementById('animalsRecallStage');
+  assert.equal(game.state, STATES.IDLE, 'No ocurren transiciones tardías tras 1,6 segundos en el sendero');
+  assert.equal(recallStage.classList.contains('show'), false, 'El Cuaderno de Campo sigue cerrado');
+  assert.equal(game.currentLevel, 2, 'Conserva el nivel actual');
+  assert.equal(game.roundsWon, 1, 'Conserva las rondas ganadas en el nivel');
+  assert.equal(game.score, 10, 'Conserva la puntuación acumulada');
+
+  stopAnimalsGameSession();
+});
+
+test('E2E FLOW: Correspondencia estricta entre el desafío voluntario anunciado y los estímulos generados', () => {
+  initAnimalsGameControls();
+  startAnimalsGameSession(1);
+  const game = getAnimalsGame();
+
+  // Nivel 1 (Span 2): anunciar encuentro con Jaguar, Rana y Tucán
+  openVoluntaryChallengePrompt({
+    type: 'encounter',
+    primaryAnimalId: 'jaguar',
+    label: 'Altar de Ruinas Antiguas',
+    animals: ['jaguar', 'frog', 'toucan']
+  });
+
+  const announcedLvl1 = getPendingChallengeTarget();
+  assert.ok(announcedLvl1, 'Objetivo de desafío voluntario registrado');
+  assert.deepEqual(announcedLvl1.animals, ['jaguar', 'frog', 'toucan']);
+
+  acceptVoluntaryChallenge();
+
+  assert.equal(game.presentedSequence.length, 2);
+  assert.ok(
+    game.presentedSequence.includes('jaguar'),
+    'El animal principal anunciado (jaguar) debe formar parte de la secuencia'
+  );
+  for (const stim of game.presentedSequence) {
+    assert.ok(
+      announcedLvl1.animals.includes(stim),
+      `El estímulo generado (${stim}) debe pertenecer al conjunto anunciado (${announcedLvl1.animals.join(', ')})`
+    );
+  }
+  for (const announced of announcedLvl1.animals) {
+    assert.ok(
+      game.availableChoices.includes(announced),
+      `El animal anunciado (${announced}) debe estar presente en las opciones del Cuaderno de Campo`
+    );
+  }
+
+  // Nivel 2 (Span 3): anunciar encuentro específico de 3 especies
+  game.setLevel(2);
+  openVoluntaryChallengePrompt({
+    type: 'encounter',
+    primaryAnimalId: 'macaw',
+    label: 'Mirador del Dosel',
+    animals: ['macaw', 'monkey', 'frog']
+  });
+  const announcedLvl2 = getPendingChallengeTarget();
+  acceptVoluntaryChallenge();
+
+  assert.equal(game.presentedSequence.length, 3);
+  assert.deepEqual(
+    [...game.presentedSequence].sort(),
+    ['frog', 'macaw', 'monkey'],
+    'En Nivel 2 (Span 3), los 3 animales que cantan coinciden exactamente con los 3 anunciados'
+  );
+  for (const stim of game.presentedSequence) {
+    assert.ok(announcedLvl2.animals.includes(stim));
+  }
+
+  stopAnimalsGameSession();
+});
+
+test('E2E FLOW: Funcionamiento completo de las transiciones entre niveles (Nivel 1 -> 2 -> 3 -> Victoria)', () => {
+  initAnimalsGameControls();
+  startAnimalsGameSession(1);
+  const game = getAnimalsGame();
+  const qa = getAnimalsGameQA();
+  const btnNextLevel = document.getElementById('btnAnimalsNextLevel');
+  const lvlModal = document.getElementById('modalAnimalsLevelComplete');
+  const vicModal = document.getElementById('modalAnimalsVictory');
+
+  // Superar Nivel 1 (2 rondas de Span 2)
+  for (let r = 0; r < 2; r++) {
+    qa.forceRecallPhase();
+    qa.submitTestSequence(qa.getPresentedSequence());
+  }
+  qa.flushFeedback();
+  assert.equal(game.state, STATES.LEVEL_COMPLETE, 'Nivel 1 completado');
+  assert.equal(lvlModal.classList.contains('show'), true, 'Modal de nivel superado visible tras Nivel 1');
+
+  // Transición a Nivel 2 mediante botón Siguiente Nivel
+  btnNextLevel.click();
+  assert.equal(lvlModal.classList.contains('show'), false, 'Modal de nivel superado se cierra al avanzar');
+  assert.equal(game.currentLevel, 2, 'Avanza a Nivel 2');
+  assert.equal(game.levelConfig.span, 3, 'Nivel 2 configura Span 3');
+  assert.equal(game.roundsWon, 0, 'Reinicia contador de rondas para Nivel 2');
+
+  // Superar Nivel 2 (2 rondas de Span 3)
+  for (let r = 0; r < 2; r++) {
+    qa.forceRecallPhase();
+    qa.submitTestSequence(qa.getPresentedSequence());
+  }
+  qa.flushFeedback();
+  assert.equal(game.state, STATES.LEVEL_COMPLETE, 'Nivel 2 completado');
+  assert.equal(lvlModal.classList.contains('show'), true, 'Modal de nivel superado visible tras Nivel 2');
+
+  // Transición a Nivel 3 mediante botón Siguiente Nivel
+  btnNextLevel.click();
+  assert.equal(game.currentLevel, 3, 'Avanza a Nivel 3');
+  assert.equal(game.levelConfig.span, 4, 'Nivel 3 configura Span 4');
+  assert.equal(game.levelConfig.environmentalDistractor, true, 'Nivel 3 activa distractor ambiental');
+
+  // Superar Nivel 3 (2 rondas de Span 4) -> Victoria final
+  for (let r = 0; r < 2; r++) {
+    qa.forceRecallPhase();
+    qa.submitTestSequence(qa.getPresentedSequence());
+  }
+  qa.flushFeedback();
+  assert.equal(game.state, STATES.VICTORY, 'Al superar Nivel 3 alcanza estado VICTORY');
+  assert.equal(vicModal.classList.contains('show'), true, 'Modal de victoria final visible');
+  assert.equal(window.sessionState.canAccessGame(3), true, 'Estación 3 desbloqueada tras victoria en Nivel 3');
+
+  stopAnimalsGameSession();
+});

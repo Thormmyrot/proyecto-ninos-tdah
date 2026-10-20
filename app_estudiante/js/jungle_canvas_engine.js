@@ -6,12 +6,37 @@
  * ciclo de caminata articulado, partículas atmosféricas y balizas de sonido espacial.
  */
 
+/**
+ * Resuelve la ruta de un recurso gráfico de Estación 2 compatible tanto con el
+ * paquete compacto independiente ('assets_referencia/') como con el repositorio principal ('assets/').
+ * @param {string} fileName
+ * @returns {string}
+ */
+export function resolveStation2AssetUrl(fileName) {
+  const cleanName = String(fileName || '').replace(/^(\.\/)?(assets_referencia|assets)\//, '');
+  const customDir = (typeof window !== 'undefined' && window.NEUROAVENTURA_ASSETS_DIR)
+    ? String(window.NEUROAVENTURA_ASSETS_DIR).replace(/\/+$/, '')
+    : 'assets_referencia';
+  return `${customDir}/${cleanName}`;
+}
+
+export const FAUNA_ILLUSTRATION_ASSET_PATHS = Object.freeze({
+  toucan: 'assets_referencia/real_toucan_photo.svg',
+  monkey: 'assets_referencia/real_howler_photo.svg',
+  macaw: 'assets_referencia/real_macaw_photo.svg',
+  frog: 'assets_referencia/real_dart_frog_photo.svg',
+  jaguar: 'assets_referencia/real_jaguar_photo.svg',
+  cabinInterior: 'assets_referencia/cabin_interior_explorer.svg',
+  spritesheet: 'assets_referencia/jungle-expedition-sprites.png'
+});
+
+// Se preserva el identificador exportado por compatibilidad de contrato con consumidores existentes
 export const REALISTIC_FAUNA_SVG_DATA_URIS = Object.freeze({
-  toucan: 'assets/real_toucan_photo.svg',
-  monkey: 'assets/real_howler_photo.svg',
-  macaw: 'assets/real_macaw_photo.svg',
-  frog: 'assets/real_dart_frog_photo.svg',
-  jaguar: 'assets/real_jaguar_photo.svg'
+  toucan: FAUNA_ILLUSTRATION_ASSET_PATHS.toucan,
+  monkey: FAUNA_ILLUSTRATION_ASSET_PATHS.monkey,
+  macaw: FAUNA_ILLUSTRATION_ASSET_PATHS.macaw,
+  frog: FAUNA_ILLUSTRATION_ASSET_PATHS.frog,
+  jaguar: FAUNA_ILLUSTRATION_ASSET_PATHS.jaguar
 });
 
 export class JungleCanvasEngine {
@@ -66,7 +91,7 @@ export class JungleCanvasEngine {
       targetZoom: 1.0
     };
 
-    // Spritesheet del explorador para renderizado 2.5D
+    // Atlas gráfico (spritesheet) del explorador y fauna para renderizado 2.5D
     this.spriteSheet = null;
     this.spriteLoaded = false;
     if (typeof Image !== 'undefined') {
@@ -74,7 +99,16 @@ export class JungleCanvasEngine {
       this.spriteSheet.onload = () => {
         this.spriteLoaded = true;
       };
-      this.spriteSheet.src = 'assets/jungle-expedition-sprites.png';
+      this.spriteSheet.onerror = () => {
+        if (this.spriteSheet && !this.spriteSheet._triedFallback) {
+          this.spriteSheet._triedFallback = true;
+          const currentSrc = this.spriteSheet.getAttribute ? (this.spriteSheet.getAttribute('src') || '') : (this.spriteSheet.src || '');
+          this.spriteSheet.src = currentSrc.includes('assets_referencia/')
+            ? 'assets/jungle-expedition-sprites.png'
+            : 'assets_referencia/jungle-expedition-sprites.png';
+        }
+      };
+      this.spriteSheet.src = resolveStation2AssetUrl('jungle-expedition-sprites.png');
     }
 
     // Avatar del Niño Guardián Juvenil con soporte de profundidad 2.5D y físicas elásticas (Spring)
@@ -241,7 +275,7 @@ export class JungleCanvasEngine {
       { x: 1560, y: 550, r: 32 }
     ];
 
-    // Balizas acústicas de fauna auténtica distribuidas por los senderos transitables
+    // Balizas acústicas de fauna nativa distribuidas por los senderos transitables
     this.soundBeacons = [
       {
         id: 'beacon_1',
@@ -255,7 +289,7 @@ export class JungleCanvasEngine {
           name: 'Tucán Toco',
           emoji: '🦜',
           scientific: 'Ramphastos toco',
-          realPhoto: 'assets/real_toucan_photo.svg',
+          realPhoto: 'assets_referencia/real_toucan_photo.svg',
           fact: 'Su enorme pico colorido es liviano como una esponja y le sirve para alcanzar frutas exóticas y refrescar su cuerpo en la selva.'
         },
         label: 'Copa del Gran Ceibo',
@@ -280,7 +314,7 @@ export class JungleCanvasEngine {
           name: 'Mono Aullador Rojo',
           emoji: '🐒',
           scientific: 'Alouatta seniculus',
-          realPhoto: 'assets/real_howler_photo.svg',
+          realPhoto: 'assets_referencia/real_howler_photo.svg',
           fact: 'Tiene un hueso hioides especial en su cuello que actúa como megáfono natural, haciendo que sus aullidos retumben a kilómetros.'
         },
         label: 'Bambuzal y Lianas',
@@ -305,7 +339,7 @@ export class JungleCanvasEngine {
           name: 'Guacamayo Rojo',
           emoji: '🦜',
           scientific: 'Ara macao',
-          realPhoto: 'assets/real_macaw_photo.svg',
+          realPhoto: 'assets_referencia/real_macaw_photo.svg',
           fact: 'Sus plumas brillantes rojas, amarillas y azules decoran las copas más altas y vuela en parejas fieles de por vida.'
         },
         label: 'Mirador del Dosel Selvático',
@@ -330,7 +364,7 @@ export class JungleCanvasEngine {
           name: 'Rana Calzonuda de Ojos Rojos',
           emoji: '🐸',
           scientific: 'Agalychnis callidryas',
-          realPhoto: 'assets/real_dart_frog_photo.svg',
+          realPhoto: 'assets_referencia/real_dart_frog_photo.svg',
           fact: 'Duerme bajo grandes hojas húmedas y abre sus enormes ojos rojos para sorprender a los depredadores cuando llueve.'
         },
         label: 'Orilla del Humedal Tropical',
@@ -355,7 +389,7 @@ export class JungleCanvasEngine {
           name: 'Jaguar del Bosque Tropical',
           emoji: '🐆',
           scientific: 'Panthera onca',
-          realPhoto: 'assets/real_jaguar_photo.svg',
+          realPhoto: 'assets_referencia/real_jaguar_photo.svg',
           fact: 'El felino más fuerte y majestuoso de América. Es un nadador excelente que patrulla con pisadas silenciosas entre los templos antiguos.'
         },
         label: 'Altar de Ruinas Antiguas',
@@ -1142,8 +1176,15 @@ export class JungleCanvasEngine {
       }
       b.isPlayerNear = isNear;
 
-      // Intervención del tutorial cuando el niño se acerca al animal
-      if (!this.recallMode && dist < (b.discoveryRadius || 135) && !b.discovered) {
+      // Reactivar disponibilidad si el niño se aleja suficientemente tras posponer
+      if (b.declinedWaitLeave && dist > (b.discoveryRadius || 135) + 45) {
+        b.declinedWaitLeave = false;
+        b.discovered = false;
+      }
+
+      // Activación de aviso de desafío voluntario cuando el niño se acerca al hábitat
+      const cooldownReady = !b.promptCooldownUntil || now >= b.promptCooldownUntil;
+      if (!this.recallMode && dist < (b.discoveryRadius || 135) && !b.discovered && cooldownReady) {
         if (this.options && typeof this.options.onBeaconDiscovery === 'function') {
           b.discovered = true;
           this.options.onBeaconDiscovery(b, idx);
@@ -1158,12 +1199,17 @@ export class JungleCanvasEngine {
       this._updateEnvironmentalSpatialAudio(px, py);
     }
 
-    // 3.5. Comprobar encuentros activos de grupos de 3 animales en Nivel 1
+    // 3.5. Comprobar encuentros activos en claros del sendero
     if (this.options.onEncounterTrigger && this.activeEncounters && this.activeEncounters.length > 0) {
       for (let i = 0; i < this.activeEncounters.length; i++) {
         const enc = this.activeEncounters[i];
-        if (!enc.triggered && !enc.completed) {
-          const dist = Math.hypot(px - enc.x, py - enc.y);
+        const dist = Math.hypot(px - enc.x, py - enc.y);
+        if (enc.declinedWaitLeave && dist > 185) {
+          enc.declinedWaitLeave = false;
+          enc.triggered = false;
+        }
+        const encCooldownReady = !enc.promptCooldownUntil || now >= enc.promptCooldownUntil;
+        if (!enc.triggered && !enc.completed && encCooldownReady) {
           if (dist <= 140) {
             enc.triggered = true;
             this.options.onEncounterTrigger(enc);
@@ -3854,6 +3900,28 @@ export class JungleCanvasEngine {
 
   setEncounters(encounters) {
     this.activeEncounters = encounters || [];
+  }
+
+  resetChallengeTriggers(resetCompletedEncounters = false) {
+    if (Array.isArray(this.soundBeacons)) {
+      this.soundBeacons.forEach((b) => {
+        b.discovered = false;
+        b.declinedWaitLeave = false;
+        b.promptCooldownUntil = 0;
+      });
+    }
+    if (Array.isArray(this.activeEncounters)) {
+      this.activeEncounters.forEach((enc) => {
+        if (resetCompletedEncounters) {
+          enc.completed = false;
+        }
+        if (!enc.completed) {
+          enc.triggered = false;
+          enc.declinedWaitLeave = false;
+          enc.promptCooldownUntil = 0;
+        }
+      });
+    }
   }
 
   _renderAnimalSpecies(ctx, animalId, time) {

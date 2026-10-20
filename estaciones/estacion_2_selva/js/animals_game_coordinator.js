@@ -10,7 +10,7 @@
  * 2. Cabaña Progresiva (Pasos 1 a 7): Saludo personalizado de Mateo + 5 fichas fotográficas
  *    1 por 1 con regla clínica estricta attachCabinHoldToPlay + Resumen compacto.
  * 3. Navegación Estándar: Botones claros de "Continuar / Avanzar" y "Regresar / Salir" en toda ventana.
- * 4. Descongestión Visual: Cero símbolos de oreja, textos cortos y claros, fotografías realistas.
+ * 4. Descongestión Visual: Cero símbolos de oreja, textos cortos y claros, fichas ilustradas vectoriales.
  * 5. Audio Clínico: Estímulos < 2s en sendero/desafíos y corte inmediato con stopAllAnimalSounds().
  */
 
@@ -24,7 +24,9 @@ import {
 } from './animals_game_model.js';
 import {
   JungleCanvasEngine,
-  REALISTIC_FAUNA_SVG_DATA_URIS
+  REALISTIC_FAUNA_SVG_DATA_URIS,
+  FAUNA_ILLUSTRATION_ASSET_PATHS,
+  resolveStation2AssetUrl
 } from './jungle_canvas_engine.js';
 
 let animalsGame = null;
@@ -55,7 +57,7 @@ export const FAUNA_SPECIES = Object.freeze({
     shortName: 'Tucán',
     emoji: '🦜',
     scientific: 'Ramphastos ambiguus',
-    photo: 'assets/real_toucan_photo.svg',
+    photo: FAUNA_ILLUSTRATION_ASSET_PATHS.toucan,
     photoDataUri: REALISTIC_FAUNA_SVG_DATA_URIS.toucan,
     soundDesc: 'Canto rítmico en notas profundas (¡Croac-trr!)',
     habitat: 'Copa del Gran Ceibo',
@@ -68,7 +70,7 @@ export const FAUNA_SPECIES = Object.freeze({
     shortName: 'Mono Aullador',
     emoji: '🐒',
     scientific: 'Alouatta seniculus',
-    photo: 'assets/real_howler_photo.svg',
+    photo: FAUNA_ILLUSTRATION_ASSET_PATHS.monkey,
     photoDataUri: REALISTIC_FAUNA_SVG_DATA_URIS.monkey,
     soundDesc: 'Canto gutural potente que viaja por las copas',
     habitat: 'Dosel de Lianas y Ceibos',
@@ -81,7 +83,7 @@ export const FAUNA_SPECIES = Object.freeze({
     shortName: 'Guacamayo',
     emoji: '🦜',
     scientific: 'Ara macao',
-    photo: 'assets/real_macaw_photo.svg',
+    photo: FAUNA_ILLUSTRATION_ASSET_PATHS.macaw,
     photoDataUri: REALISTIC_FAUNA_SVG_DATA_URIS.macaw,
     soundDesc: 'Graznido brillante y vibrante al cruzar el cielo',
     habitat: 'Mirador del Dosel Alto',
@@ -94,7 +96,7 @@ export const FAUNA_SPECIES = Object.freeze({
     shortName: 'Rana',
     emoji: '🐸',
     scientific: 'Agalychnis callidryas',
-    photo: 'assets/real_dart_frog_photo.svg',
+    photo: FAUNA_ILLUSTRATION_ASSET_PATHS.frog,
     photoDataUri: REALISTIC_FAUNA_SVG_DATA_URIS.frog,
     soundDesc: 'Croar rítmico y cristalino (¡Croac-plop!) junto al agua',
     habitat: 'Orilla del Humedal Tropical',
@@ -107,7 +109,7 @@ export const FAUNA_SPECIES = Object.freeze({
     shortName: 'Jaguar',
     emoji: '🐆',
     scientific: 'Panthera onca',
-    photo: 'assets/real_jaguar_photo.svg',
+    photo: FAUNA_ILLUSTRATION_ASSET_PATHS.jaguar,
     photoDataUri: REALISTIC_FAUNA_SVG_DATA_URIS.jaguar,
     soundDesc: 'Ronroneo grave y llamada profunda en la espesura',
     habitat: 'Altar de Roca Ancestral',
@@ -137,8 +139,36 @@ let tutorialActive = false;
 const tutorialDiscoveredAnimals = new Set();
 let currentInspectedAnimal = null;
 let pendingChallengeTarget = null;
+let activeChallengeEncounter = null;
+let lastDiagnosticEvaluations = null;
 let isChallengeActive = false;
 let resizeListenerBound = false;
+const coordinatorTimers = new Set();
+
+function scheduleCoordinatorTimer(callback, delayMs) {
+  const timerId = setTimeout(() => {
+    coordinatorTimers.delete(timerId);
+    callback();
+  }, delayMs);
+  coordinatorTimers.add(timerId);
+  return timerId;
+}
+
+export function clearCoordinatorTimers() {
+  for (const timerId of coordinatorTimers) {
+    clearTimeout(timerId);
+  }
+  coordinatorTimers.clear();
+}
+
+export function getPendingChallengeTarget() {
+  return pendingChallengeTarget
+    ? {
+        ...pendingChallengeTarget,
+        animals: Array.isArray(pendingChallengeTarget.animals) ? [...pendingChallengeTarget.animals] : []
+      }
+    : null;
+}
 
 function isAutomatedTest() {
   return typeof process !== 'undefined' && Boolean(process.env?.NODE_TEST_CONTEXT || process.env?.NODE_ENV === 'test');
@@ -158,12 +188,43 @@ let firstAcceptedTouchMonoMs = null;
 let anticipatoryTapCount = 0;
 
 /**
- * Obtiene la URL fotográfica realista garantizada para una especie (con soporte offline 100%).
+ * Obtiene la ruta de la ilustración vectorial de una especie (compatible con assets_referencia/ y assets/).
  */
 function getRealisticSpeciesPhoto(animalKey) {
   const canonical = animalKey === 'howler' ? 'monkey' : (animalKey === 'booby' || animalKey === 'dart_frog' ? 'frog' : animalKey);
   const sp = FAUNA_SPECIES[canonical] || FAUNA_SPECIES.toucan;
-  return sp.photoDataUri || sp.photo;
+  return resolveStation2AssetUrl(sp.photo || sp.photoDataUri || 'real_toucan_photo.svg');
+}
+
+function getCabinInteriorIllustrationUrl() {
+  return resolveStation2AssetUrl(FAUNA_ILLUSTRATION_ASSET_PATHS.cabinInterior || 'cabin_interior_explorer.svg');
+}
+
+function bindStation2ImageFallbacks(containerEl) {
+  if (!containerEl || typeof containerEl.querySelectorAll !== 'function') return;
+  const imgs = containerEl.querySelectorAll('img');
+  imgs.forEach((img) => {
+    if (!img || img._station2FallbackBound) return;
+    img._station2FallbackBound = true;
+    img.addEventListener('error', () => {
+      const currentSrc = img.getAttribute('src') || '';
+      if (!img._triedAltFolder) {
+        img._triedAltFolder = true;
+        if (currentSrc.includes('assets_referencia/')) {
+          img.setAttribute('src', currentSrc.replace('assets_referencia/', 'assets/'));
+          return;
+        }
+        if (currentSrc.includes('assets/')) {
+          img.setAttribute('src', currentSrc.replace('assets/', 'assets_referencia/'));
+          return;
+        }
+      }
+      if (!img._triedDataUriFallback && currentSrc.includes('cabin_interior_explorer')) {
+        img._triedDataUriFallback = true;
+        img.setAttribute('src', CABIN_INTERIOR_SVG_URI);
+      }
+    });
+  });
 }
 
 /**
@@ -724,10 +785,289 @@ function injectStation2Styles() {
       color: #fef08a;
     }
 
-    /* Fotografías realistas en Tarjetas y Casillas del Cuaderno de Campo */
+    /* HUD y Radio de Estación 2: alto contraste y adaptación a landscape compacto */
+    #screen-game-animals .game-top-hud .hud-level-pill {
+      background: linear-gradient(135deg, #047857 0%, #065f46 100%) !important;
+      color: #fef08a !important;
+      border: 2px solid #34d399 !important;
+      box-shadow: 0 3px 0 #022c22 !important;
+    }
+
+    #screen-game-animals .hud-cluster-center {
+      width: auto !important;
+      max-width: min(680px, 86vw) !important;
+    }
+
+    #screen-game-animals .hud-instruction {
+      display: block !important;
+      width: auto !important;
+      max-width: min(680px, 86vw) !important;
+      height: auto !important;
+      min-height: 28px !important;
+      padding: 4px 14px !important;
+      font-size: clamp(11px, 1.25vw, 13px) !important;
+      line-height: 1.25 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      text-align: center !important;
+      background: rgba(255, 253, 247, 0.96) !important;
+      color: #064e3b !important;
+      border: 2px solid #10b981 !important;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25) !important;
+    }
+
+    /* Indicador visual suave de Escucha Secuencial -> Retención -> Recuerdo */
+    .listening-sequence-banner {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 16;
+      background: rgba(4, 47, 36, 0.92);
+      border: 2px solid #34d399;
+      border-radius: 16px;
+      padding: 6px 14px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      color: #ecfdf5;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+      max-width: min(560px, 92vw);
+    }
+
+    .listening-sequence-banner.active {
+      display: inline-flex;
+    }
+
+    .listening-sequence-banner.retaining {
+      border-color: #fbbf24;
+      background: rgba(6, 78, 59, 0.95);
+    }
+
+    .listening-step-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .listening-step-dot {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1.5px solid rgba(110, 231, 183, 0.45);
+      color: #a7f3d0;
+      transition: all 0.2s ease;
+    }
+
+    .listening-step-dot.singing {
+      background: #fbbf24;
+      border-color: #fef08a;
+      color: #451a03;
+      transform: scale(1.08);
+    }
+
+    .listening-step-dot.done {
+      background: #10b981;
+      border-color: #a7f3d0;
+      color: #022c22;
+    }
+
+    .listening-banner-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #fef08a;
+      white-space: nowrap;
+    }
+
+    /* Perfeccionamiento visual del Cuaderno de Campo (#animalsRecallStage) */
+    #animalsRecallStage {
+      width: min(95vw, 750px) !important;
+      max-height: min(336px, calc(100vh - 12px)) !important;
+      max-height: min(336px, calc(100dvh - 12px)) !important;
+      padding: clamp(6px, 1.4vh, 10px) clamp(12px, 2.2vw, 18px) !important;
+      gap: clamp(4px, 1vh, 7px) !important;
+      justify-content: space-between !important;
+      overflow: hidden !important;
+    }
+
+    #animalsRecallStage.is-correcting {
+      border-color: #f59e0b !important;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), 0 0 0 2px #fbbf24 !important;
+    }
+
+    #animalsRecallStage .jungle-discovery-banner {
+      font-size: 10px !important;
+      padding: 1px 10px !important;
+      opacity: 0.92 !important;
+    }
+
+    #animalsRecallStage .recall-header-bar {
+      max-width: 710px !important;
+      background: rgba(2, 44, 34, 0.65) !important;
+      border: 1px solid rgba(52, 211, 153, 0.35) !important;
+      border-radius: 11px !important;
+      padding: 4px 10px !important;
+    }
+
+    #animalsRecallStage .recall-prompt {
+      font-size: clamp(12.5px, 2.1vh, 15px) !important;
+      font-weight: 800 !important;
+      color: #fef08a !important;
+      text-align: left !important;
+    }
+
+    /* Casillas numeradas con jerarquía clara */
+    #animalsRecallStage .animals-slots-container {
+      gap: clamp(8px, 1.8vw, 14px) !important;
+      max-width: 710px !important;
+      flex-wrap: nowrap !important;
+    }
+
+    #animalsRecallStage .animals-slot-box {
+      width: clamp(74px, 13.5vw, 108px) !important;
+      height: clamp(64px, 17.5vh, 78px) !important;
+      min-width: 68px !important;
+      min-height: 58px !important;
+      border-radius: 14px !important;
+      background: rgba(4, 47, 36, 0.78) !important;
+      border: 2px dashed rgba(110, 231, 183, 0.65) !important;
+      padding: 3px 6px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      position: relative !important;
+    }
+
+    #animalsRecallStage .animals-slot-box.next-target-slot {
+      border: 2.5px dashed #fbbf24 !important;
+      background: rgba(6, 95, 70, 0.82) !important;
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.2) !important;
+    }
+
+    #animalsRecallStage .animals-slot-box.filled {
+      background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%) !important;
+      border: 2.5px solid #10b981 !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+      animation: slotSpringPop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+    }
+
+    #animalsRecallStage .animals-slot-box.slot-status-correct {
+      background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%) !important;
+      border-color: #059669 !important;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35) !important;
+    }
+
+    #animalsRecallStage .animals-slot-box.slot-status-misplaced,
+    #animalsRecallStage .animals-slot-box.slot-status-intrusion {
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%) !important;
+      border-color: #d97706 !important;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.32) !important;
+    }
+
+    .slot-badge-top {
+      position: absolute;
+      top: 3px;
+      left: 5px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #065f46;
+      background: #a7f3d0;
+      padding: 0 5px;
+      border-radius: 999px;
+      line-height: 1.3;
+    }
+
+    .slot-remove-hint {
+      position: absolute;
+      top: 3px;
+      right: 5px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #64748b;
+      line-height: 1.2;
+    }
+
+    .slot-diagnostic-pill {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      line-height: 1.2;
+      margin-top: 1px;
+      white-space: nowrap;
+    }
+
+    /* Tarjetas de elección grandes, táctiles y con estado inequívoco */
+    #animalsRecallStage .animals-choice-tray {
+      gap: clamp(8px, 1.6vw, 12px) !important;
+      max-width: 710px !important;
+      flex-wrap: nowrap !important;
+    }
+
+    #animalsRecallStage .animal-choice-card-btn {
+      width: clamp(92px, 15.5vw, 124px) !important;
+      height: clamp(68px, 18.5vh, 84px) !important;
+      min-width: 80px !important;
+      min-height: 60px !important;
+      border-radius: 14px !important;
+      background: linear-gradient(165deg, rgba(6, 95, 70, 0.92) 0%, rgba(4, 47, 36, 0.96) 100%) !important;
+      border: 2px solid #6ee7b7 !important;
+      padding: 4px 6px !important;
+      position: relative !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      pointer-events: auto !important;
+      opacity: 1 !important;
+      filter: none !important;
+    }
+
+    #animalsRecallStage .animal-choice-card-btn.selected {
+      background: linear-gradient(165deg, rgba(20, 83, 45, 0.95) 0%, rgba(6, 78, 59, 0.98) 100%) !important;
+      border: 2.5px solid #fbbf24 !important;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), inset 0 0 10px rgba(251, 191, 36, 0.15) !important;
+      transform: translateY(-2px) !important;
+      pointer-events: auto !important;
+      opacity: 1 !important;
+      filter: none !important;
+    }
+
+    #animalsRecallStage .animal-choice-card-btn .card-order-badge,
+    .card-order-badge {
+      position: absolute !important;
+      top: 4px !important;
+      right: 5px !important;
+      background: rgba(15, 23, 42, 0.82) !important;
+      color: #a7f3d0 !important;
+      border: 1px solid rgba(110, 231, 183, 0.55) !important;
+      border-radius: 999px !important;
+      padding: 1px 6px !important;
+      font-size: 9.5px !important;
+      font-weight: 800 !important;
+      line-height: 1.2 !important;
+      display: inline-block !important;
+      margin: 0 !important;
+      width: auto !important;
+      height: auto !important;
+      pointer-events: none !important;
+    }
+
+    #animalsRecallStage .animal-choice-card-btn.selected .card-order-badge {
+      background: #fbbf24;
+      color: #451a03;
+      border-color: #fef08a;
+    }
+
     .animal-real-photo-thumb {
-      width: clamp(32px, 5.6vh, 40px) !important;
-      height: clamp(32px, 5.6vh, 40px) !important;
+      width: clamp(34px, 6.4vh, 44px) !important;
+      height: clamp(34px, 6.4vh, 44px) !important;
       border-radius: 50% !important;
       object-fit: cover !important;
       border: 2px solid #fbbf24 !important;
@@ -739,15 +1079,93 @@ function injectStation2Styles() {
     }
 
     .slot-real-photo-thumb {
-      width: clamp(26px, 4.8vh, 34px) !important;
-      height: clamp(26px, 4.8vh, 34px) !important;
+      width: clamp(28px, 5.2vh, 36px) !important;
+      height: clamp(28px, 5.2vh, 36px) !important;
       border-radius: 50% !important;
       object-fit: cover !important;
       border: 2px solid #059669 !important;
       background: #064e3b !important;
       display: block !important;
-      margin: 1px auto !important;
+      margin: 8px auto 1px auto !important;
       pointer-events: none !important;
+    }
+
+    #animalsRecallStage .recall-confirm-bar {
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      max-width: 710px !important;
+      gap: 10px !important;
+      padding-top: 2px !important;
+    }
+
+    /* Adaptación específica para teléfonos ultrapanorámicos en horizontal (ej. 800x360) */
+    @media (max-height: 420px) {
+      #screen-game-animals .game-top-hud {
+        top: 4px !important;
+      }
+      #screen-game-animals .game-top-hud .hud-pill {
+        height: 30px !important;
+        min-height: 30px !important;
+        font-size: 10.5px !important;
+        padding: 0 8px !important;
+      }
+      #screen-game-animals .jungle-radio-transceiver {
+        bottom: 4px !important;
+        padding: 3px 12px 3px 8px !important;
+        max-height: 46px !important;
+      }
+      #screen-game-animals .jungle-radio-transceiver .radio-message {
+        font-size: 11px !important;
+        line-height: 1.15 !important;
+      }
+      #animalsRecallStage {
+        max-height: min(312px, calc(100vh - 34px)) !important;
+        max-height: min(312px, calc(100dvh - 34px)) !important;
+        padding: 4px 10px !important;
+        gap: 3px !important;
+      }
+      #animalsRecallStage .jungle-discovery-banner {
+        display: none !important;
+      }
+      #animalsRecallStage .recall-header-bar {
+        padding: 2px 8px !important;
+      }
+      #animalsRecallStage .recall-tool-btn {
+        height: 26px !important;
+        min-height: 26px !important;
+        font-size: 10.5px !important;
+        padding: 1px 8px !important;
+      }
+      #animalsRecallStage .animals-slot-box {
+        height: 54px !important;
+        min-height: 52px !important;
+      }
+      .slot-real-photo-thumb {
+        width: 24px !important;
+        height: 24px !important;
+        margin: 6px auto 0 auto !important;
+      }
+      #animalsRecallStage .animal-choice-card-btn {
+        height: 58px !important;
+        min-height: 56px !important;
+      }
+      .animal-real-photo-thumb {
+        width: 28px !important;
+        height: 28px !important;
+      }
+      #animalsRecallStage #btnAnimalsConfirmOrder,
+      #animalsRecallStage #btnAnimalsReturnTrail {
+        height: 30px !important;
+        min-height: 30px !important;
+        font-size: 11.5px !important;
+        padding: 2px 12px !important;
+      }
+      .cabin-wizard-modal-card,
+      .challenge-prompt-modal-card {
+        max-height: min(312px, calc(100vh - 34px)) !important;
+        max-height: min(312px, calc(100dvh - 34px)) !important;
+      }
     }
 
     @media (max-width: 660px) {
@@ -817,22 +1235,92 @@ function triggerGentleBreezeEffect(stageEl) {
   }, 1250);
 }
 
-function generateEncounterData(id, pos) {
+function generateEncounterData(id, pos, minAnimals = 3) {
+  const count = Math.max(3, Math.min(SPECIES_ORDER.length, Number(minAnimals) || 3));
   const shuffledKeys = [...SPECIES_ORDER].sort(() => Math.random() - 0.5);
-  const selected3 = shuffledKeys.slice(0, 3);
-  const playbackOrder = [...selected3].sort(() => Math.random() - 0.5);
+  const selected = shuffledKeys.slice(0, count);
+  const playbackOrder = [...selected].sort(() => Math.random() - 0.5);
 
   return {
     id,
     x: pos.x,
     y: pos.y,
-    animals: selected3,
+    animals: selected,
     playbackOrder,
     replaysLeft: 2,
     triggered: false,
     promptDeclinedHere: false,
     completed: false
   };
+}
+
+function buildCoherentChallengeAnimals(seedAnimals = [], primaryAnimalId = null, spanCount = 2) {
+  const targetLen = Math.max(3, Math.min(SPECIES_ORDER.length, Number(spanCount) || 2));
+  const result = [];
+  if (primaryAnimalId && SPECIES_ORDER.includes(primaryAnimalId)) {
+    result.push(primaryAnimalId);
+  }
+  if (Array.isArray(seedAnimals)) {
+    for (const k of seedAnimals) {
+      if (SPECIES_ORDER.includes(k) && !result.includes(k)) {
+        result.push(k);
+      }
+    }
+  }
+  for (const k of SPECIES_ORDER) {
+    if (result.length >= targetLen) break;
+    if (!result.includes(k)) {
+      result.push(k);
+    }
+  }
+  return result.slice(0, Math.max(targetLen, result.length));
+}
+
+function ensureListeningSequenceBanner() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return null;
+  let banner = document.getElementById('animalsListeningProgressBanner');
+  if (banner) return banner;
+  const listenStage = document.getElementById('animalsListeningStage');
+  if (!listenStage || typeof document.createElement !== 'function' || typeof listenStage.appendChild !== 'function') return null;
+
+  banner = document.createElement('div');
+  banner.id = 'animalsListeningProgressBanner';
+  banner.className = 'listening-sequence-banner';
+  banner.setAttribute('aria-live', 'polite');
+  listenStage.appendChild(banner);
+  return banner;
+}
+
+function updateListeningSequenceBanner(mode, stepIndex = -1, totalSteps = 2, animalName = '') {
+  const banner = ensureListeningSequenceBanner();
+  if (!banner) return;
+  if (mode === 'hidden') {
+    banner.classList.remove('active', 'retaining');
+    return;
+  }
+  banner.classList.add('active');
+  if (mode === 'retention') banner.classList.add('retaining'); else banner.classList.remove('retaining');
+
+  const pills = [];
+  for (let i = 0; i < totalSteps; i++) {
+    let cls = 'listening-step-dot';
+    if (mode === 'listening') {
+      if (i < stepIndex) cls += ' done';
+      else if (i === stepIndex) cls += ' singing';
+    } else if (mode === 'retention') {
+      cls += ' done';
+    }
+    pills.push(`<span class="${cls}">${i + 1}º</span>`);
+  }
+
+  const labelText = mode === 'retention'
+    ? '🌿 Reteniendo orden... Abriendo Cuaderno de Campo'
+    : `🔊 Escuchando ${stepIndex + 1}º de ${totalSteps}${animalName ? `: ${animalName}` : ''}`;
+
+  banner.innerHTML = `
+    <div class="listening-step-pills">${pills.join('')}</div>
+    <span class="listening-banner-label">${labelText}</span>
+  `;
 }
 
 export function getAnimalsGame() {
@@ -944,10 +1432,23 @@ function ensureVoluntaryChallengeModal() {
 /**
  * Muestra el aviso emergente amigable de activación voluntaria al acercarse a un hábitat o claro
  */
-function openVoluntaryChallengePrompt(targetInfo) {
+export function openVoluntaryChallengePrompt(targetInfo = {}) {
   if (isChallengeActive || isPlayingEncounterAudio) return;
 
-  pendingChallengeTarget = targetInfo;
+  clearCoordinatorTimers();
+  const spanCount = animalsGame ? animalsGame.levelConfig.span : 2;
+  const primaryAnimalId = targetInfo?.primaryAnimalId || targetInfo?.animals?.[0] || 'toucan';
+  const coherentAnimals = buildCoherentChallengeAnimals(targetInfo?.animals, primaryAnimalId, spanCount);
+
+  if (targetInfo?.encounter) {
+    targetInfo.encounter.animals = coherentAnimals;
+  }
+
+  pendingChallengeTarget = {
+    ...targetInfo,
+    primaryAnimalId,
+    animals: coherentAnimals
+  };
   currentFlowStage = FLOW_STAGES.CHALLENGE_PROMPT;
 
   if (jungleCanvasEngine) {
@@ -958,35 +1459,31 @@ function openVoluntaryChallengePrompt(targetInfo) {
   }
 
   // Emitir canto ambiental suave (< 2s) al acercarse
-  const previewAnimalId = targetInfo?.primaryAnimalId || 'toucan';
-  playBoundedAnimalSound(previewAnimalId, null, 1300);
+  playBoundedAnimalSound(primaryAnimalId, null, 1300);
 
   const modal = ensureVoluntaryChallengeModal();
   if (!modal) return;
 
   const subEl = document.getElementById('challengePromptSubtitle');
   const photosEl = document.getElementById('challengePromptPhotos');
-  const spanCount = animalsGame ? animalsGame.levelConfig.span : 2;
 
   if (subEl) {
-    subEl.textContent = `${targetInfo?.label || 'Claro de la Selva'} · Secuencia de ${spanCount} cantos`;
+    subEl.textContent = `${targetInfo?.label || 'Claro de la Selva'} · Secuencia de ${spanCount} cantos entre estas especies`;
   }
 
   if (photosEl) {
     photosEl.innerHTML = '';
-    const displaySpecies = (targetInfo?.animals && targetInfo.animals.length > 0)
-      ? targetInfo.animals
-      : SPECIES_ORDER.slice(0, Math.max(3, spanCount));
-    displaySpecies.forEach((spKey) => {
+    coherentAnimals.forEach((spKey) => {
       const sp = FAUNA_SPECIES[spKey] || FAUNA_SPECIES.toucan;
       const item = document.createElement('div');
       item.className = 'challenge-prompt-photo-item';
       item.innerHTML = `
-        <img src="${getRealisticSpeciesPhoto(sp.id)}" data-photo-asset="${sp.photo}" alt="${sp.name}" />
+        <img src="${getRealisticSpeciesPhoto(sp.id)}" data-photo-asset="${sp.photo}" alt="Ilustración de ${sp.name}" />
         <span>${sp.shortName}</span>
       `;
       photosEl.appendChild(item);
     });
+    bindStation2ImageFallbacks(photosEl);
   }
 
   modal.classList.add('show');
@@ -998,11 +1495,33 @@ function openVoluntaryChallengePrompt(targetInfo) {
 
 export function acceptVoluntaryChallenge() {
   stopAllAnimalSounds();
+  clearCoordinatorTimers();
   const modal = typeof document !== 'undefined' ? document.getElementById('modalAnimalsChallengePrompt') : null;
   if (modal) modal.classList.remove('show');
 
+  const spanCount = animalsGame ? animalsGame.levelConfig.span : 2;
+  if (!pendingChallengeTarget) {
+    const fallbackEnc = activeEncounters.find((e) => !e.completed) || activeEncounters[0] || null;
+    const seedAnimals = fallbackEnc ? fallbackEnc.animals : SPECIES_ORDER.slice(0, Math.max(3, spanCount));
+    const primaryId = seedAnimals[0] || 'toucan';
+    pendingChallengeTarget = {
+      type: fallbackEnc ? 'encounter' : 'beacon',
+      encounter: fallbackEnc,
+      primaryAnimalId: primaryId,
+      animals: buildCoherentChallengeAnimals(seedAnimals, primaryId, spanCount)
+    };
+  } else {
+    pendingChallengeTarget.animals = buildCoherentChallengeAnimals(
+      pendingChallengeTarget.animals,
+      pendingChallengeTarget.primaryAnimalId,
+      spanCount
+    );
+  }
+
   isChallengeActive = true;
+  lastDiagnosticEvaluations = null;
   currentFlowStage = FLOW_STAGES.CHALLENGE_ACTIVE;
+  activeChallengeEncounter = pendingChallengeTarget.encounter || null;
 
   if (pendingChallengeTarget && pendingChallengeTarget.beacon) {
     const animal = pendingChallengeTarget.beacon.defaultAnimal || pendingChallengeTarget.beacon.animal;
@@ -1010,10 +1529,13 @@ export function acceptVoluntaryChallenge() {
     pendingChallengeTarget.beacon.discovered = true;
   }
 
-  // Iniciar la ronda de memoria secuencial usando el modelo clínico unificado
+  // Iniciar la ronda de memoria secuencial enviando el conjunto coherente de especies anunciadas
   if (animalsGame && !animalsGame.isDestroyed) {
     currentEncounter = null;
-    animalsGame.startRound();
+    animalsGame.startRound({
+      preferredAnimals: pendingChallengeTarget.animals,
+      primaryAnimalId: pendingChallengeTarget.primaryAnimalId
+    });
   } else if (pendingChallengeTarget && pendingChallengeTarget.encounter) {
     currentEncounter = pendingChallengeTarget.encounter;
     currentEncounter.replaysLeft = 2;
@@ -1028,12 +1550,26 @@ export function acceptVoluntaryChallenge() {
 
 export function declineVoluntaryChallenge() {
   stopAllAnimalSounds();
+  clearCoordinatorTimers();
   const modal = typeof document !== 'undefined' ? document.getElementById('modalAnimalsChallengePrompt') : null;
   if (modal) modal.classList.remove('show');
+
+  if (pendingChallengeTarget) {
+    const nowSec = (jungleCanvasEngine && jungleCanvasEngine.elapsedTime) ? jungleCanvasEngine.elapsedTime : 0;
+    if (pendingChallengeTarget.beacon) {
+      pendingChallengeTarget.beacon.declinedWaitLeave = true;
+      pendingChallengeTarget.beacon.promptCooldownUntil = nowSec + 4.5;
+    }
+    if (pendingChallengeTarget.encounter) {
+      pendingChallengeTarget.encounter.declinedWaitLeave = true;
+      pendingChallengeTarget.encounter.promptCooldownUntil = nowSec + 4.5;
+    }
+  }
 
   isChallengeActive = false;
   currentFlowStage = FLOW_STAGES.TRAIL_EXPLORATION;
   pendingChallengeTarget = null;
+  activeChallengeEncounter = null;
 
   updateRadioTransceiver(
     '🌿 Seguimos explorando a tu ritmo. Camina por el sendero o toca cualquier hábitat cuando quieras.',
@@ -1043,6 +1579,7 @@ export function declineVoluntaryChallenge() {
 }
 
 function handleBeaconDiscovery(beacon) {
+  if (isChallengeActive || isPlayingEncounterAudio) return;
   const animal = beacon.defaultAnimal || beacon.animal;
   if (!animal) return;
   tutorialDiscoveredAnimals.add(animal.id);
@@ -1052,12 +1589,13 @@ function handleBeaconDiscovery(beacon) {
     jungleCanvasEngine.triggerElasticImpulse(beacon, 0.82, 1.22);
   }
 
+  const spanCount = animalsGame ? animalsGame.levelConfig.span : 2;
   openVoluntaryChallengePrompt({
     type: 'beacon',
     beacon,
     primaryAnimalId: animal.id,
     label: `${beacon.label || 'Hábitat'} · ${animal.name}`,
-    animals: [animal.id, ...SPECIES_ORDER.filter(k => k !== animal.id).slice(0, 2)]
+    animals: buildCoherentChallengeAnimals([animal.id], animal.id, spanCount)
   });
 }
 
@@ -1140,7 +1678,7 @@ async function playEncounterAudioSequence(order) {
   if (currentEncounter) renderEncounterRecallInterface(currentEncounter);
 
   updateRadioTransceiver(
-    '📖 Selecciona las fotografías de los animales en el mismo orden en que cantaron.',
+    '📖 Selecciona las fichas ilustradas de los animales en el mismo orden en que cantaron.',
     'calm'
   );
 }
@@ -1162,7 +1700,7 @@ function openEncounterRecallModal(encounter) {
 
   const instructionEl = typeof document !== 'undefined' ? document.getElementById('hudAnimalsInstruction') : null;
   if (instructionEl) {
-    instructionEl.innerHTML = '📖 <b>Cuaderno de Campo:</b> Toca las fotografías en el orden en que cantaron.';
+    instructionEl.innerHTML = '📖 <b>Cuaderno de Campo:</b> Toca las fichas ilustradas en el orden en que cantaron.';
   }
 
   updateEncounterReplayBadge();
@@ -1212,8 +1750,11 @@ function ensureRecallStageReturnButton() {
 
 export function returnToTrailFromRecall() {
   stopAllAnimalSounds();
+  clearCoordinatorTimers();
   isChallengeActive = false;
   currentEncounter = null;
+  activeChallengeEncounter = null;
+  lastDiagnosticEvaluations = null;
   encounterSelection = [];
   currentFlowStage = FLOW_STAGES.TRAIL_EXPLORATION;
 
@@ -1225,12 +1766,22 @@ export function returnToTrailFromRecall() {
     jungleCanvasEngine.setAuditoryFocusState(false);
     jungleCanvasEngine.recallMode = false;
     jungleCanvasEngine.player.state = 'exploring';
+    if (typeof jungleCanvasEngine.resetChallengeTriggers === 'function') {
+      jungleCanvasEngine.resetChallengeTriggers(false);
+    }
   }
+
+  updateListeningSequenceBanner('hidden');
 
   const recallStage = typeof document !== 'undefined' ? document.getElementById('animalsRecallStage') : null;
   if (recallStage) {
-    recallStage.classList.remove('show');
+    recallStage.classList.remove('show', 'is-correcting');
     recallStage.style.display = 'none';
+  }
+
+  const toast = typeof document !== 'undefined' ? document.getElementById('animalsFeedbackToast') : null;
+  if (toast) {
+    toast.classList.remove('show');
   }
 
   const instructionEl = typeof document !== 'undefined' ? document.getElementById('hudAnimalsInstruction') : null;
@@ -1490,7 +2041,7 @@ export function renderCabinFieldGuide(step = currentCabinStep) {
     cardContainer.innerHTML = `
       <div class="cabin-wizard-media">
         <span class="cabin-step-pill">🏕️ Paso 1 de 7 · Bienvenida</span>
-        <img src="${CABIN_INTERIOR_SVG_URI}" alt="Interior de la Cabaña del Guardaparque" />
+        <img src="${getCabinInteriorIllustrationUrl()}" alt="Ilustración del interior de la Cabaña del Guardaparque" />
       </div>
       <div class="cabin-wizard-body">
         <div class="cabin-wizard-top-row">
@@ -1519,6 +2070,7 @@ export function renderCabinFieldGuide(step = currentCabinStep) {
       </div>
     `;
 
+    bindStation2ImageFallbacks(cardContainer);
     const btnSkip = document.getElementById('btnCabinSkipToTrail');
     const btnNext = document.getElementById('btnCabinStepNext');
     if (btnSkip) btnSkip.addEventListener('click', closeCabinAndEnterTrail);
@@ -1536,7 +2088,7 @@ export function renderCabinFieldGuide(step = currentCabinStep) {
     cardContainer.innerHTML = `
       <div class="cabin-wizard-media">
         <span class="cabin-step-pill">🐾 Animal ${speciesIdx + 1} de 5 · Paso ${currentCabinStep}/7</span>
-        <img src="${photoSrc}" data-photo-asset="${sp.photo}" alt="Fotografía real de ${sp.name}" />
+        <img src="${photoSrc}" data-photo-asset="${sp.photo}" alt="Ilustración de ${sp.name}" />
       </div>
       <div class="cabin-wizard-body">
         <div class="cabin-wizard-top-row">
@@ -1571,6 +2123,7 @@ export function renderCabinFieldGuide(step = currentCabinStep) {
       </div>
     `;
 
+    bindStation2ImageFallbacks(cardContainer);
     const holdBtn = document.getElementById('btnCabinHoldListen');
     if (holdBtn) {
       attachCabinHoldToPlay(holdBtn, sp.id);
@@ -1602,7 +2155,7 @@ export function renderCabinFieldGuide(step = currentCabinStep) {
   cardContainer.innerHTML = `
     <div class="cabin-wizard-media">
       <span class="cabin-step-pill">🌟 Paso 7 de 7 · Resumen</span>
-      <img src="${CABIN_INTERIOR_SVG_URI}" alt="Cabaña del Guía lista para salir al sendero" />
+      <img src="${getCabinInteriorIllustrationUrl()}" alt="Ilustración de la Cabaña del Guía lista para salir al sendero" />
     </div>
     <div class="cabin-wizard-body">
       <div class="cabin-wizard-top-row">
@@ -1635,6 +2188,8 @@ export function renderCabinFieldGuide(step = currentCabinStep) {
       }
     });
   }
+
+  bindStation2ImageFallbacks(cardContainer);
 
   const btnReview = document.getElementById('btnCabinReviewAnimals');
   const btnExitTrail = document.getElementById('btnCloseAnimalsCabin');
@@ -1711,6 +2266,21 @@ export function startAnimalsGameSession(level = 1) {
     animalsGame.destroy();
   }
 
+  clearCoordinatorTimers();
+  lastDiagnosticEvaluations = null;
+  activeChallengeEncounter = null;
+
+  // Evitar peticiones HTTP 404 a grabaciones externas aún no incorporadas; usar síntesis procedural inmediata
+  const ae = (typeof window !== 'undefined' && window.audioEngine) ||
+             (typeof globalThis !== 'undefined' && globalThis.audioEngine);
+  if (ae && ae.faunaLoadPromises && typeof ae.faunaLoadPromises.set === 'function' && !window?.NEUROAVENTURA_BIOACOUSTIC_ASSETS_AVAILABLE) {
+    ['toucan', 'monkey', 'howler', 'macaw', 'booby', 'jaguar', 'frog', 'dolphin'].forEach((id) => {
+      if (!ae.faunaLoadPromises.has(id)) {
+        ae.faunaLoadPromises.set(id, Promise.resolve(null));
+      }
+    });
+  }
+
   animalsGame = new AnimalsGameModel({
     onStateChange: handleStateChange,
     onListeningStep: handleListeningStep,
@@ -1723,6 +2293,8 @@ export function startAnimalsGameSession(level = 1) {
     onVictory: handleVictory,
     onScoreChange: handleScoreChange,
     onRadioBroadcast: handleRadioBroadcast
+  }, {
+    manualConfirm: true
   });
 
   // Inicializar o reiniciar motor 2.5D Canvas a pantalla completa
@@ -1806,25 +2378,45 @@ export function startAnimalsGameSession(level = 1) {
     recallStage.style.display = 'none';
   }
 
-  // Interceptar setLevel para mantener siempre el flujo unificado (sin saltar a modo automático rígido)
+  // Interceptar setLevel para mantener siempre el flujo unificado y refrescar encuentros/hábitats por nivel
   const originalSetLevel = animalsGame.setLevel.bind(animalsGame);
   animalsGame.setLevel = (lvl) => {
     stopAllAnimalSounds();
+    clearCoordinatorTimers();
     isChallengeActive = false;
     currentEncounter = null;
+    activeChallengeEncounter = null;
+    lastDiagnosticEvaluations = null;
     currentFlowStage = FLOW_STAGES.TRAIL_EXPLORATION;
 
     originalSetLevel(lvl);
-    if (jungleCanvasEngine && typeof jungleCanvasEngine.setEnvironmentalWindBoost === 'function') {
-      jungleCanvasEngine.setEnvironmentalWindBoost(animalsGame.levelConfig.environmentalDistractor);
+    activeEncounters = ENCOUNTER_POSITIONS.map((pos, idx) =>
+      generateEncounterData(`enc_${idx + 1}`, pos, animalsGame.levelConfig.span)
+    );
+    if (jungleCanvasEngine) {
+      jungleCanvasEngine.setEncounters(activeEncounters);
+      if (typeof jungleCanvasEngine.resetChallengeTriggers === 'function') {
+        jungleCanvasEngine.resetChallengeTriggers(true);
+      }
+      if (typeof jungleCanvasEngine.setEnvironmentalWindBoost === 'function') {
+        jungleCanvasEngine.setEnvironmentalWindBoost(animalsGame.levelConfig.environmentalDistractor);
+      }
+      if (typeof jungleCanvasEngine.setAuditoryFocusState === 'function') {
+        jungleCanvasEngine.setAuditoryFocusState(false);
+      }
+      jungleCanvasEngine.recallMode = false;
+      jungleCanvasEngine.player.state = 'exploring';
     }
-    if (jungleCanvasEngine && typeof jungleCanvasEngine.setAuditoryFocusState === 'function') {
-      jungleCanvasEngine.setAuditoryFocusState(false);
-    }
+    updateListeningSequenceBanner('hidden');
     if (recallStage) {
-      recallStage.classList.remove('show');
+      recallStage.classList.remove('show', 'is-correcting');
       recallStage.style.display = 'none';
     }
+    const lvlModal = typeof document !== 'undefined' ? document.getElementById('modalAnimalsLevelComplete') : null;
+    if (lvlModal) lvlModal.classList.remove('show');
+    const vicModal = typeof document !== 'undefined' ? document.getElementById('modalAnimalsVictory') : null;
+    if (vicModal) vicModal.classList.remove('show');
+
     updateRadioTransceiver(
       `🧭 Nivel ${animalsGame.currentLevel} (Span ${animalsGame.levelConfig.span}) listo en el sendero. Acércate a un hábitat para aceptar el desafío.`,
       'calm'
@@ -1865,6 +2457,8 @@ export function startAnimalsGameSession(level = 1) {
 
 export function stopAnimalsGameSession() {
   stopAllAnimalSounds();
+  clearCoordinatorTimers();
+  updateListeningSequenceBanner('hidden');
   isChallengeActive = false;
   if (jungleCanvasEngine) {
     jungleCanvasEngine.stop();
@@ -1879,6 +2473,7 @@ export function stopAnimalsGameSession() {
 
 export function pauseAnimalsGame() {
   stopAllAnimalSounds();
+  clearCoordinatorTimers();
   if (jungleCanvasEngine) {
     jungleCanvasEngine.pause();
   }
@@ -1955,12 +2550,14 @@ function handleScoreChange(newScore) {
 
 function handleRetentionStart({ span }) {
   if (!isChallengeActive && !isAutomatedTest()) return;
+  updateListeningSequenceBanner('retention', span, span);
   if (jungleCanvasEngine && typeof jungleCanvasEngine.setAuditoryFocusState === 'function') {
     jungleCanvasEngine.setAuditoryFocusState(true, { stepIndex: -1, totalSteps: span });
   }
 }
 
 function handleReplayTriggered({ replaysRemaining }) {
+  lastDiagnosticEvaluations = null;
   updateEncounterReplayBadge();
   updateRadioTransceiver(
     `🔁 Re-escucha activa (${replaysRemaining} restante${replaysRemaining === 1 ? '' : 's'}). Escucha el orden con calma.`,
@@ -1994,11 +2591,12 @@ function handleStateChange(state) {
   }
 
   if (!isChallengeActive && !isAutomatedTest()) {
+    updateListeningSequenceBanner('hidden');
     if (jungleCanvasEngine) {
       jungleCanvasEngine.setAuditoryFocusState(false);
     }
     if (recallStage) {
-      recallStage.classList.remove('show');
+      recallStage.classList.remove('show', 'is-correcting');
       recallStage.style.display = 'none';
     }
     if (instructionEl) {
@@ -2008,19 +2606,21 @@ function handleStateChange(state) {
   }
 
   if (state === STATES.LISTENING) {
+    lastDiagnosticEvaluations = null;
+    const span = animalsGame ? animalsGame.levelConfig.span : 2;
+    updateListeningSequenceBanner('listening', 0, span);
     if (jungleCanvasEngine) {
       jungleCanvasEngine.setAuditoryFocusState(true, {
         stepIndex: 0,
-        totalSteps: animalsGame ? animalsGame.levelConfig.span : 2
+        totalSteps: span
       });
     }
     if (listenStage) listenStage.style.display = 'flex';
     if (recallStage) {
-      recallStage.classList.remove('show');
+      recallStage.classList.remove('show', 'is-correcting');
       recallStage.style.display = 'none';
     }
     if (instructionEl) {
-      const span = animalsGame ? animalsGame.levelConfig.span : 2;
       instructionEl.innerHTML = `📻 <b>Escucha Activa:</b> Memoriza el orden de los ${span} cantos de la selva.`;
     }
 
@@ -2033,15 +2633,18 @@ function handleStateChange(state) {
       }
     }
   } else if (state === STATES.RETENTION) {
+    const span = animalsGame ? animalsGame.levelConfig.span : 2;
+    updateListeningSequenceBanner('retention', span, span);
     if (listenStage) listenStage.style.display = 'flex';
     if (recallStage) {
-      recallStage.classList.remove('show');
+      recallStage.classList.remove('show', 'is-correcting');
       recallStage.style.display = 'none';
     }
     if (instructionEl) {
       instructionEl.innerHTML = '🌿 <b>Retención:</b> Guarda el orden de los cantos un instante en tu memoria.';
     }
   } else if (state === STATES.RECALL) {
+    updateListeningSequenceBanner('hidden');
     if (jungleCanvasEngine) {
       jungleCanvasEngine.setAuditoryFocusState(false);
       if (animalsGame) {
@@ -2055,11 +2658,12 @@ function handleStateChange(state) {
     }
     if (instructionEl) {
       const span = animalsGame ? animalsGame.levelConfig.span : 2;
-      instructionEl.innerHTML = `📖 <b>Cuaderno de Campo:</b> Selecciona las ${span} fotografías en el orden en que cantaron.`;
+      instructionEl.innerHTML = `📖 <b>Cuaderno de Campo:</b> Ordena las ${span} fichas ilustradas y pulsa «Confirmar Orden».`;
     }
     updateEncounterReplayBadge();
-    renderRecallInterface();
+    renderRecallInterface(lastDiagnosticEvaluations);
   } else if (state === STATES.FEEDBACK) {
+    updateListeningSequenceBanner('hidden');
     if (recallStage) {
       recallStage.classList.add('show');
       recallStage.style.display = 'flex';
@@ -2069,6 +2673,8 @@ function handleStateChange(state) {
 
 function handleListeningStep({ stepIndex, totalSteps, animalId, animal }) {
   if (!isChallengeActive && !isAutomatedTest()) return;
+
+  updateListeningSequenceBanner('listening', stepIndex, totalSteps, animal ? animal.name : '');
 
   if (jungleCanvasEngine && animal) {
     jungleCanvasEngine.setAuditoryFocusState(true, {
@@ -2105,8 +2711,11 @@ function handleListeningStep({ stepIndex, totalSteps, animalId, animal }) {
 
 function handleRecallStart() {
   isChallengeActive = true;
+  lastDiagnosticEvaluations = null;
+  updateListeningSequenceBanner('hidden');
   const recallStage = typeof document !== 'undefined' ? document.getElementById('animalsRecallStage') : null;
   if (recallStage) {
+    recallStage.classList.remove('is-correcting');
     recallStage.classList.add('show');
     recallStage.style.display = 'flex';
   }
@@ -2129,10 +2738,29 @@ function renderRecallInterface(diagnosticSlots = null) {
   const span = animalsGame.levelConfig.span;
   const userSelection = animalsGame.userSelection;
   const choices = animalsGame.availableChoices;
+  const activeDiagnostics = Array.isArray(diagnosticSlots) ? diagnosticSlots : lastDiagnosticEvaluations;
+  const hasCorrectionState = Array.isArray(activeDiagnostics) && activeDiagnostics.some((s) => s && s.status !== SLOT_STATUS.CORRECT);
+
+  const recallStage = document.getElementById('animalsRecallStage');
+  if (recallStage && recallStage.classList) {
+    if (hasCorrectionState) recallStage.classList.add('is-correcting'); else recallStage.classList.remove('is-correcting');
+  }
+
+  const promptEl = document.getElementById('animalsRecallPrompt') ||
+    (recallStage && typeof recallStage.querySelector === 'function' ? recallStage.querySelector('.recall-prompt') : null);
+  if (promptEl) {
+    if (hasCorrectionState) {
+      promptEl.textContent = '💡 Revisa las casillas marcadas: toca una casilla para cambiarla o pulsa «Repetir»';
+    } else if (userSelection.length >= span) {
+      promptEl.textContent = `✅ Secuencia lista (${span}/${span}): revísala o pulsa «Confirmar Orden»`;
+    } else {
+      promptEl.textContent = `¿En qué orden cantaron? Elige el ${userSelection.length + 1}º animal (${userSelection.length}/${span})`;
+    }
+  }
 
   updateEncounterReplayBadge();
 
-  // 1. Renderizar casillas (Slots) con fotografías realistas y diagnóstico formativo
+  // 1. Renderizar casillas numeradas (Slots) con ilustraciones vectoriales y diagnóstico formativo
   const slotsContainer = document.getElementById('animalsSlotsContainer');
   if (slotsContainer) {
     slotsContainer.innerHTML = '';
@@ -2141,9 +2769,14 @@ function renderRecallInterface(diagnosticSlots = null) {
       slotBox.className = 'animals-slot-box';
       slotBox.setAttribute('role', 'button');
       slotBox.setAttribute('tabindex', '0');
+      slotBox.setAttribute('data-slot-index', String(i));
 
       const filledAnimalKey = userSelection[i];
-      const evalSlot = Array.isArray(diagnosticSlots) ? diagnosticSlots[i] : null;
+      const evalSlot = Array.isArray(activeDiagnostics) ? activeDiagnostics[i] : null;
+
+      if (!filledAnimalKey && i === userSelection.length) {
+        slotBox.classList.add('next-target-slot');
+      }
 
       if (evalSlot) {
         if (evalSlot.status === SLOT_STATUS.CORRECT) {
@@ -2175,30 +2808,33 @@ function renderRecallInterface(diagnosticSlots = null) {
         }
 
         slotBox.innerHTML = `
-          <div class="slot-ordinal" style="font-size: 10px; font-weight: 800;">${i + 1}º Canto</div>
-          <img class="slot-real-photo-thumb" src="${photoSrc}" data-photo-asset="${spInfo.photo || ''}" alt="${anim.name}" />
-          <div class="slot-animal-name" style="font-weight: 700;">${anim.name}</div>
+          <span class="slot-badge-top">${i + 1}º</span>
+          <span class="slot-remove-hint" aria-hidden="true">✕</span>
+          <img class="slot-real-photo-thumb" src="${photoSrc}" data-photo-asset="${spInfo.photo || ''}" alt="Ilustración de ${anim.name}" />
+          <div class="slot-animal-name" style="font-weight: 800;">${anim.name}</div>
           ${statusBadgeHtml}
         `;
-        slotBox.title = `Paso ${i + 1}: ${anim.name}. Toca para retirar.`;
+        slotBox.title = `Casilla ${i + 1}: ${anim.name}. Toca para retirar o cambiar.`;
         slotBox.addEventListener('click', () => {
           if (window.audioEngine && typeof window.audioEngine.playButtonTap === 'function') {
             window.audioEngine.playButtonTap();
           }
+          lastDiagnosticEvaluations = null;
           animalsGame.removeSlot(i);
         });
       } else {
         slotBox.innerHTML = `
           <div class="slot-empty-number">${i + 1}º</div>
-          <div class="slot-empty-label">Cantó</div>
+          <div class="slot-empty-label">${i === userSelection.length ? 'Siguiente' : 'Canto'}</div>
         `;
-        slotBox.title = `Espacio para el animal que cantó en orden ${i + 1}`;
+        slotBox.title = `Casilla ${i + 1} vacía`;
       }
       slotsContainer.appendChild(slotBox);
     }
+    bindStation2ImageFallbacks(slotsContainer);
   }
 
-  // 2. Renderizar bandeja de selección con fotografías reales de alta definición
+  // 2. Renderizar bandeja de selección con tarjetas grandes e identificables
   const choiceTray = document.getElementById('animalsChoiceTray');
   if (choiceTray) {
     choiceTray.innerHTML = '';
@@ -2208,57 +2844,111 @@ function renderRecallInterface(diagnosticSlots = null) {
       const spInfo = FAUNA_SPECIES[animalKey] || anim;
       const photoSrc = getRealisticSpeciesPhoto(animalKey);
 
-      const isAlreadyChosen = userSelection.includes(animalKey);
+      const selectedIdx = userSelection.indexOf(animalKey);
+      const isAlreadyChosen = selectedIdx !== -1;
+      const badgeLabel = isAlreadyChosen ? `✔ ${selectedIdx + 1}º` : '🌿 Elegir';
+
       const cardBtn = document.createElement('button');
       cardBtn.type = 'button';
       cardBtn.className = 'animal-choice-card-btn animal-world-choice' + (isAlreadyChosen ? ' selected' : '');
       cardBtn.setAttribute('data-animal', animalKey);
-      cardBtn.setAttribute('aria-label', `Elegir ${anim.name}`);
+      cardBtn.setAttribute('aria-pressed', String(isAlreadyChosen));
+      cardBtn.setAttribute(
+        'aria-label',
+        isAlreadyChosen ? `${anim.name} seleccionado en posición ${selectedIdx + 1}. Toca para retirar.` : `Elegir ${anim.name}`
+      );
       cardBtn.innerHTML = `
-        <img class="animal-real-photo-thumb" src="${photoSrc}" data-photo-asset="${spInfo.photo || ''}" alt="${anim.name}" />
+        <img class="animal-real-photo-thumb" src="${photoSrc}" data-photo-asset="${spInfo.photo || ''}" alt="Ilustración de ${anim.name}" />
         <span class="animal-card-label">${anim.name}</span>
-        <span class="botanical-stamp-badge" aria-hidden="true">🌿 Sello</span>
+        <div class="card-order-badge">${badgeLabel}</div>
       `;
 
       cardBtn.addEventListener('click', () => {
-        if (animalsGame && animalsGame.state === STATES.RECALL) {
-          cardBtn.classList.add('card-spring-tap');
-          spawnStellarSparkles(cardBtn, 4);
-          if (window.audioEngine) {
-            const notes = [523.25, 587.33, 659.25, 783.99];
-            const nextIdx = animalsGame.userSelection.length;
-            if (typeof window.audioEngine.playMarimbaTap === 'function') {
-              window.audioEngine.playMarimbaTap(notes[nextIdx % notes.length]);
-            } else if (typeof window.audioEngine.playSequenceStep === 'function') {
-              window.audioEngine.playSequenceStep();
-            }
+        if (!animalsGame || animalsGame.state !== STATES.RECALL) return;
+
+        cardBtn.classList.add('card-spring-tap');
+        const existingIdx = animalsGame.userSelection.indexOf(animalKey);
+        if (existingIdx !== -1) {
+          // Si ya estaba seleccionado, tocar la tarjeta permite retirarlo para elegir otro
+          if (window.audioEngine && typeof window.audioEngine.playButtonTap === 'function') {
+            window.audioEngine.playButtonTap();
           }
-          animalsGame.selectAnimal(animalKey);
+          lastDiagnosticEvaluations = null;
+          animalsGame.removeSlot(existingIdx);
+          return;
         }
+
+        // Si las casillas están llenas en modo de confirmación manual, sustituir la primera casilla con error (o la última)
+        if (animalsGame.userSelection.length >= span) {
+          let replaceIndex = span - 1;
+          if (Array.isArray(lastDiagnosticEvaluations)) {
+            const firstWrong = lastDiagnosticEvaluations.findIndex((s) => s && s.status !== SLOT_STATUS.CORRECT);
+            if (firstWrong !== -1) replaceIndex = firstWrong;
+          }
+          lastDiagnosticEvaluations = null;
+          spawnStellarSparkles(cardBtn, 3);
+          if (window.audioEngine && typeof window.audioEngine.playSequenceStep === 'function') {
+            window.audioEngine.playSequenceStep();
+          }
+          if (typeof animalsGame.replaceSlot === 'function') {
+            animalsGame.replaceSlot(replaceIndex, animalKey);
+          } else {
+            animalsGame.removeSlot(replaceIndex);
+            animalsGame.selectAnimal(animalKey);
+          }
+          return;
+        }
+
+        lastDiagnosticEvaluations = null;
+        spawnStellarSparkles(cardBtn, 4);
+        if (window.audioEngine) {
+          const notes = [523.25, 587.33, 659.25, 783.99];
+          const nextIdx = animalsGame.userSelection.length;
+          if (typeof window.audioEngine.playMarimbaTap === 'function') {
+            window.audioEngine.playMarimbaTap(notes[nextIdx % notes.length]);
+          } else if (typeof window.audioEngine.playSequenceStep === 'function') {
+            window.audioEngine.playSequenceStep();
+          }
+        }
+        animalsGame.selectAnimal(animalKey);
       });
 
       choiceTray.appendChild(cardBtn);
     });
+    bindStation2ImageFallbacks(choiceTray);
   }
 
   const btnConfirm = document.getElementById('btnAnimalsConfirmOrder');
   if (btnConfirm) {
     btnConfirm.style.display = 'inline-flex';
     btnConfirm.disabled = userSelection.length < span;
-    btnConfirm.textContent = userSelection.length >= span ? '✅ Confirmar Orden ➔' : `Selecciona (${userSelection.length}/${span})`;
+    if (userSelection.length >= span) {
+      btnConfirm.textContent = hasCorrectionState ? '🔄 Revisar o Confirmar ➔' : '✅ Confirmar Orden ➔';
+    } else {
+      btnConfirm.textContent = `Selecciona (${userSelection.length}/${span})`;
+    }
   }
 }
 
 function handleSelectionChange(userSelection) {
+  lastDiagnosticEvaluations = null;
   if (jungleCanvasEngine) {
     jungleCanvasEngine.updateDiscoveredSequence(userSelection);
   }
-  renderRecallInterface();
+  renderRecallInterface(null);
 }
 
 function handleTrialFeedback(trialResult) {
+  clearCoordinatorTimers();
+
   if (jungleCanvasEngine) {
     jungleCanvasEngine.showTrialFeedback(trialResult);
+  }
+
+  if (trialResult && !trialResult.isSuccess && Array.isArray(trialResult.slotEvaluations)) {
+    lastDiagnosticEvaluations = trialResult.slotEvaluations;
+  } else {
+    lastDiagnosticEvaluations = null;
   }
 
   if (trialResult && Array.isArray(trialResult.slotEvaluations)) {
@@ -2273,14 +2963,14 @@ function handleTrialFeedback(trialResult) {
     toast.classList.remove('success', 'gentle-error', 'show');
 
     if (isSuccess) {
-      if (recallStageEl) spawnStellarSparkles(recallStageEl, 10);
+      if (recallStageEl) spawnStellarSparkles(recallStageEl, 8);
       toast.classList.add('success');
       const bonusText = trialResult.streak >= 2 ? ` · ¡Racha x${trialResult.streak} (+2 Bonus)!` : '';
       toast.innerHTML = `
-        <span style="font-size: 26px;">🎉</span>
+        <span style="font-size: 24px;">🎉</span>
         <div>
           <b>${coaching ? coaching.headline : '¡Sintonía Bioacústica Perfecta!'}</b>
-          <div style="font-size: 12.5px;">${coaching ? coaching.message : '¡Recordaste el orden exacto de los cantos!'} (+10 Pts${bonusText})</div>
+          <div style="font-size: 12px;">${coaching ? coaching.message : '¡Recordaste el orden exacto de los cantos!'} (+10 Pts${bonusText})</div>
         </div>
       `;
       if (window.audioEngine && typeof window.audioEngine.playSequenceCorrect === 'function') {
@@ -2289,20 +2979,20 @@ function handleTrialFeedback(trialResult) {
     } else {
       if (recallStageEl) triggerGentleBreezeEffect(recallStageEl);
       toast.classList.add('gentle-error');
-      let message = coaching ? coaching.message : '¡Buen intento! Revisa tu cuaderno o pulsa Repetir.';
+      let message = coaching ? coaching.message : '¡Buen intento! Revisa tus casillas o pulsa Repetir.';
       if (!coaching) {
         if (outcome === OUTCOMES.INTRUSION) {
-          message = 'Ese animalito estaba cerca, pero no cantó en esta secuencia.';
+          message = 'Ese animal estaba cerca en el sendero, pero no cantó en esta secuencia.';
         } else if (outcome === OUTCOMES.INVERSION) {
           message = '¡Escuchaste a los animales correctos! Solo cambiaron de lugar.';
         }
       }
 
       toast.innerHTML = `
-        <span style="font-size: 26px;">💡</span>
+        <span style="font-size: 24px;">💡</span>
         <div>
           <b>${coaching ? coaching.headline : 'Respira y observa tu cuaderno:'}</b>
-          <div style="font-size: 12.5px;">${message}</div>
+          <div style="font-size: 12px;">${message}</div>
         </div>
       `;
       if (window.audioEngine && typeof window.audioEngine.playSequenceGentleError === 'function') {
@@ -2311,22 +3001,28 @@ function handleTrialFeedback(trialResult) {
     }
 
     toast.classList.add('show');
-    setTimeout(() => {
+    scheduleCoordinatorTimer(() => {
       if (toast) toast.classList.remove('show');
-    }, 1500);
+    }, 1800);
   }
 
-  // En modo interactivo: evitar que el modelo lance automáticamente otra ronda con temporizador rígido.
-  // Si acertó y aún quedan rondas en el nivel, retornamos suavemente al sendero 2.5D;
-  // si tuvo un error, mantenemos el cuaderno abierto sin prisa para que pueda pulsar Repetir o corregir.
-  if (!isAutomatedTest() && animalsGame) {
+  // Gestión de flujo tras evaluación:
+  // - Ante un ERROR: permanecer en fase de corrección (STATES.RECALL) sin vaciar las casillas ni cerrar el cuaderno,
+  //   incluso después de 1.5s, para que el niño pueda corregir casillas individuales o pulsar Repetir.
+  // - Ante un ACIERTO parcial de nivel: confirmar brevemente y regresar al sendero 2.5D.
+  if (animalsGame) {
     if (trialResult.isSuccess) {
-      if (animalsGame.roundsWon < animalsGame.roundsGoal) {
+      if (activeChallengeEncounter) {
+        activeChallengeEncounter.completed = true;
+        activeChallengeEncounter = null;
+      }
+      if (!isAutomatedTest() && animalsGame.roundsWon < animalsGame.roundsGoal) {
         animalsGame._cancelAllTimers();
-        setTimeout(() => {
+        scheduleCoordinatorTimer(() => {
+          if (!animalsGame || animalsGame.isDestroyed || animalsGame.isPaused) return;
           returnToTrailFromRecall();
           updateRadioTransceiver(
-            `🎖️ ¡Desafío superado (${animalsGame.roundsWon}/${animalsGame.roundsGoal})! Camina hacia el siguiente hábitat en el sendero.`,
+            `🎖️ ¡Desafío superado (${animalsGame.roundsWon}/${animalsGame.roundsGoal})! Camina hacia otro hábitat para el siguiente registro.`,
             'celebrate'
           );
         }, 1250);
@@ -2334,12 +3030,10 @@ function handleTrialFeedback(trialResult) {
     } else {
       animalsGame._cancelAllTimers();
       animalsGame.state = STATES.RECALL;
-      animalsGame.userSelection = [];
-      setTimeout(() => {
-        if (animalsGame && animalsGame.state === STATES.RECALL) {
-          renderRecallInterface();
-        }
-      }, 1300);
+      const instructionEl = typeof document !== 'undefined' ? document.getElementById('hudAnimalsInstruction') : null;
+      if (instructionEl) {
+        instructionEl.innerHTML = '💡 <b>Corrección amable:</b> Ajusta las casillas marcadas o pulsa «Repetir» para volver a escuchar.';
+      }
     }
   }
 
@@ -2372,6 +3066,8 @@ function handleTrialFeedback(trialResult) {
 
 function handleLevelComplete({ level, score, span }) {
   stopAllAnimalSounds();
+  clearCoordinatorTimers();
+  updateListeningSequenceBanner('hidden');
   isChallengeActive = false;
 
   if (window.audioEngine && typeof window.audioEngine.playVictoryFanfare === 'function') {
@@ -2411,6 +3107,8 @@ function handleLevelComplete({ level, score, span }) {
 
 function handleVictory({ totalScore, maxSpan }) {
   stopAllAnimalSounds();
+  clearCoordinatorTimers();
+  updateListeningSequenceBanner('hidden');
   isChallengeActive = false;
 
   if (window.audioEngine && typeof window.audioEngine.playVictoryFanfare === 'function') {
@@ -2707,7 +3405,11 @@ export function initAnimalsGameControls(options = {}) {
       if (currentEncounter) {
         evaluateEncounterOrder();
       } else if (animalsGame && animalsGame.state === STATES.RECALL && animalsGame.userSelection.length === animalsGame.levelConfig.span) {
-        animalsGame.submitSequence(animalsGame.userSelection);
+        if (typeof animalsGame.confirmSelection === 'function') {
+          animalsGame.confirmSelection();
+        } else {
+          animalsGame.submitSequence(animalsGame.userSelection);
+        }
       }
     });
   }

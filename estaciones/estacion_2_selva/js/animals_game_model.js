@@ -44,7 +44,7 @@ export const ANIMALS = Object.freeze({
     accentColor: '#fef3c7',
     frequencyBand: 'Low-Mid (380–760 Hz)',
     onoma: '¡Uuu-juu, auh-auh!',
-    habitat: 'Dosel de Lianas yhiguerones',
+    habitat: 'Dosel de Lianas y Higuerones',
     conservationNote: 'Guardián acústico del bosque; su canto marca los corredores biológicos al amanecer.'
   }),
   macaw: Object.freeze({
@@ -205,10 +205,17 @@ export class AnimalsGameModel extends GameModule {
    * @param {SystemClock} [options.clock]
    * @param {SystemRNG} [options.rng]
    * @param {SystemScheduler} [options.scheduler]
+   * @param {boolean} [options.manualConfirm=false] Si es true, selectAnimal() no evalúa automáticamente al completar el span; espera confirmSelection()/submitSequence().
+   * @param {boolean} [options.autoSubmitOnFull=true] Alias inverso retrocompatible para controlar la evaluación automática.
    */
   constructor(callbacks = {}, options = {}) {
     super(options);
     this.callbacks = callbacks || {};
+    this.manualConfirm = Boolean(
+      options.manualConfirm ||
+      options.requireManualConfirm ||
+      options.autoSubmitOnFull === false
+    );
     this.customLevels = new Map();
     this.loadCustomLevels();
 
@@ -266,8 +273,11 @@ export class AnimalsGameModel extends GameModule {
       getRoundsGoal: () => this.roundsGoal,
       getReplaysRemaining: () => this.replaysRemaining,
       getSpeciesAffinity: () => JSON.parse(JSON.stringify(this.speciesAffinity)),
+      isManualConfirm: () => this.manualConfirm,
+      setManualConfirm: (enabled) => { this.setManualConfirmMode(enabled); },
       setRoundsGoal: (n) => { this.roundsGoal = Number(n); },
       submitTestSequence: (seq) => this.submitSequence(seq),
+      confirmCurrentSelection: () => this.confirmSelection(),
       replayCurrentSequence: () => this.replaySequence(),
       forceRecallPhase: () => {
         this._cancelAllTimers();
@@ -288,6 +298,14 @@ export class AnimalsGameModel extends GameModule {
       getLastTrialOutcome: () => this.lastTrialOutcome ? { ...this.lastTrialOutcome } : null,
       getTrialHistory: () => [...this.trialHistory]
     });
+  }
+
+  /**
+   * Activa o desactiva el modo de confirmación manual para el Cuaderno de Campo.
+   * @param {boolean} enabled
+   */
+  setManualConfirmMode(enabled) {
+    this.manualConfirm = Boolean(enabled);
   }
 
   getLevelConfig(levelNumber) {
@@ -421,44 +439,121 @@ export class AnimalsGameModel extends GameModule {
 
   /**
    * Genera de forma determinista la secuencia target y los distractores usando this.random().
-   * Mantiene exactamente el orden de llamadas a this.random() para preservar el contrato determinista.
+   * Mantiene exactamente el orden de llamadas a this.random() cuando se invoca sin restricciones,
+   * y admite un conjunto opcional de especies anunciadas (preferredAnimals / primaryAnimalId)
+   * para garantizar correspondencia exacta con el desafío voluntario en el sendero.
+   *
+   * @param {Object} [options]
+   * @param {string[]} [options.preferredAnimals] Conjunto de animales anunciados para el encuentro.
+   * @param {string} [options.primaryAnimalId] Especie principal del hábitat que debe incluirse en la secuencia.
    */
-  generateTrialData() {
+  generateTrialData(options = {}) {
     const span = this.levelConfig.span;
     const poolSize = this.levelConfig.poolSize;
-
-    // 1. Elegir secuencia de animales sin repetición dentro del mismo ensayo (para span <= total de especies)
-    const seq = [];
     const allKeys = [...ANIMAL_KEYS];
 
+    const hasPreferred = Array.isArray(options?.preferredAnimals) && options.preferredAnimals.length > 0;
+    const primaryId = (options?.primaryAnimalId && allKeys.includes(options.primaryAnimalId))
+      ? options.primaryAnimalId
+      : null;
+
+    // Ruta rápida 100% original cuando no se especifican restricciones de encuentro
+    if (!hasPreferred && !primaryId) {
+      // 1. Elegir secuencia de animales sin repetición dentro del mismo ensayo (para span <= total de especies)
+      const seq = [];
+      while (seq.length < span) {
+        const remainingCandidates = allKeys.filter(
+          (key) => !seq.includes(key)
+        );
+        const candidates = remainingCandidates.length > 0
+          ? remainingCandidates
+          : allKeys.filter((key) => key !== seq[seq.length - 1]);
+        const randIdx = Math.floor(this.random() * candidates.length);
+        seq.push(candidates[randIdx]);
+      }
+
+      // 2. Extraer los elementos únicos requeridos para la bandeja de opciones
+      const uniqueTargets = Array.from(new Set(seq));
+      const distractorCandidates = allKeys.filter((key) => !uniqueTargets.includes(key));
+
+      // Desordenar candidatos a distractor
+      for (let i = distractorCandidates.length - 1; i > 0; i--) {
+        const j = Math.floor(this.random() * (i + 1));
+        [distractorCandidates[i], distractorCandidates[j]] = [distractorCandidates[j], distractorCandidates[i]];
+      }
+
+      // Completar el pool hasta poolSize con distractores
+      const pool = [...uniqueTargets];
+      while (pool.length < poolSize && distractorCandidates.length > 0) {
+        pool.push(distractorCandidates.pop());
+      }
+
+      // 3. Mezclar la bandeja de selección
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(this.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+
+      return {
+        sequence: seq,
+        choices: pool
+      };
+    }
+
+    // Ruta con correspondencia de encuentro/hábitat anunciado
+    const preferredSet = [];
+    if (primaryId) preferredSet.push(primaryId);
+    if (hasPreferred) {
+      for (const k of options.preferredAnimals) {
+        if (allKeys.includes(k) && !preferredSet.includes(k)) {
+          preferredSet.push(k);
+        }
+      }
+    }
+
+    const seq = [];
+    if (primaryId) {
+      seq.push(primaryId);
+    }
+
     while (seq.length < span) {
-      const remainingCandidates = allKeys.filter(
-        (key) => !seq.includes(key)
-      );
-      const candidates = remainingCandidates.length > 0
-        ? remainingCandidates
-        : allKeys.filter((key) => key !== seq[seq.length - 1]);
+      const preferredRemaining = preferredSet.filter((k) => !seq.includes(k));
+      const globalRemaining = allKeys.filter((k) => !seq.includes(k));
+      const candidates = preferredRemaining.length > 0
+        ? preferredRemaining
+        : (globalRemaining.length > 0 ? globalRemaining : allKeys.filter((k) => k !== seq[seq.length - 1]));
       const randIdx = Math.floor(this.random() * candidates.length);
       seq.push(candidates[randIdx]);
     }
 
-    // 2. Extraer los elementos únicos requeridos para la bandeja de opciones
-    const uniqueTargets = Array.from(new Set(seq));
-    const distractorCandidates = allKeys.filter((key) => !uniqueTargets.includes(key));
+    // Mezclar el orden de aparición dentro de la secuencia para que el animal primario
+    // pueda cantar en cualquier posición (1º, 2º, etc.) de forma determinista con this.random()
+    for (let i = seq.length - 1; i > 0; i--) {
+      const j = Math.floor(this.random() * (i + 1));
+      [seq[i], seq[j]] = [seq[j], seq[i]];
+    }
 
-    // Desordenar candidatos a distractor
+    const uniqueTargets = Array.from(new Set(seq));
+    const pool = [...uniqueTargets];
+
+    // Incorporar primero el resto de especies anunciadas en el encuentro
+    for (const k of preferredSet) {
+      if (pool.length >= poolSize) break;
+      if (!pool.includes(k)) {
+        pool.push(k);
+      }
+    }
+
+    // Completar hasta poolSize con distractores restantes
+    const distractorCandidates = allKeys.filter((key) => !pool.includes(key));
     for (let i = distractorCandidates.length - 1; i > 0; i--) {
       const j = Math.floor(this.random() * (i + 1));
       [distractorCandidates[i], distractorCandidates[j]] = [distractorCandidates[j], distractorCandidates[i]];
     }
-
-    // Completar el pool hasta poolSize con distractores
-    const pool = [...uniqueTargets];
     while (pool.length < poolSize && distractorCandidates.length > 0) {
       pool.push(distractorCandidates.pop());
     }
 
-    // 3. Mezclar la bandeja de selección
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(this.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -474,6 +569,8 @@ export class AnimalsGameModel extends GameModule {
    * Inicia una ronda de presentación auditiva nueva.
    * @param {Object} [options]
    * @param {boolean} [options.preserveSequence=false] Si es true, reutiliza la secuencia actual (para scaffolding tras error o re-escucha).
+   * @param {string[]} [options.preferredAnimals] Animales anunciados en el encuentro voluntario.
+   * @param {string} [options.primaryAnimalId] Animal principal del hábitat donde se inició el desafío.
    */
   startRound(options = {}) {
     if (this.isDestroyed || this.isPaused) return;
@@ -482,7 +579,10 @@ export class AnimalsGameModel extends GameModule {
 
     const preserve = Boolean(options && options.preserveSequence && this.presentedSequence.length === this.levelConfig.span);
     if (!preserve) {
-      const trial = this.generateTrialData();
+      const trial = this.generateTrialData({
+        preferredAnimals: options?.preferredAnimals,
+        primaryAnimalId: options?.primaryAnimalId
+      });
       this.presentedSequence = trial.sequence;
       this.availableChoices = trial.choices;
       this.replaysRemaining = this.levelConfig.maxReplaysPerRound;
@@ -624,12 +724,48 @@ export class AnimalsGameModel extends GameModule {
       });
     }
 
-    // Auto-evaluar si se completaron todos los espacios del span
-    if (this.userSelection.length === this.levelConfig.span) {
+    // Auto-evaluar solo si no está activo el modo de confirmación manual
+    if (!this.manualConfirm && this.userSelection.length === this.levelConfig.span) {
       this.submitSequence(this.userSelection);
     }
 
     return true;
+  }
+
+  /**
+   * Sustituye directamente el animal en una casilla existente antes de confirmar.
+   * @param {number} index Índice de la casilla (0..span-1)
+   * @param {string} animalId Identificador del nuevo animal
+   * @returns {boolean}
+   */
+  replaceSlot(index, animalId) {
+    if (this.state !== STATES.RECALL || this.isPaused || this.isDestroyed) return false;
+    if (index < 0 || index >= this.userSelection.length) return false;
+    if (!ANIMALS[animalId]) return false;
+
+    const previous = this.userSelection[index];
+    this.userSelection[index] = animalId;
+    this.stepSelectionTimestamps[index] = this.now();
+
+    if (typeof this.callbacks.onSelectionChange === 'function') {
+      this.callbacks.onSelectionChange([...this.userSelection], {
+        replacedIndex: index,
+        previousAnimalId: previous,
+        addedAnimalId: animalId,
+        span: this.levelConfig.span
+      });
+    }
+    return true;
+  }
+
+  /**
+   * Confirma manualmente la secuencia seleccionada en el Cuaderno de Campo.
+   * @returns {Object|null} Resultado del ensayo o null si aún está incompleta.
+   */
+  confirmSelection() {
+    if (this.state !== STATES.RECALL || this.isPaused || this.isDestroyed) return null;
+    if (this.userSelection.length < this.levelConfig.span) return null;
+    return this.submitSequence(this.userSelection);
   }
 
   removeSlot(index) {
@@ -830,6 +966,8 @@ export class AnimalsGameModel extends GameModule {
   submitSequence(selection = null) {
     if (this.state !== STATES.RECALL && this.state !== STATES.IDLE) return null;
 
+    this._cancelAllTimers();
+
     const chosen = selection ? [...selection] : [...this.userSelection];
     const submitTimestamp = this.now();
     const rawTR = this.onsetTimestamp != null ? Math.max(0, Math.round(submitTimestamp - this.onsetTimestamp)) : 0;
@@ -894,6 +1032,24 @@ export class AnimalsGameModel extends GameModule {
     this.lastTrialOutcome = trialResult;
     this.trialHistory.push(trialResult);
 
+    if (this.manualConfirm && !isSuccess) {
+      // En modo de confirmación manual, un error mantiene al niño en RECALL (fase de corrección)
+      // sin programar auto-avance que cierre el cuaderno tras 1.4 s.
+      this.state = STATES.RECALL;
+      this._emitRadioBroadcast(
+        'Guardaparque Mateo',
+        `${coaching.headline} ${coaching.message}`,
+        'support'
+      );
+      if (typeof this.callbacks.onTrialFeedback === 'function') {
+        this.callbacks.onTrialFeedback(trialResult);
+      }
+      if (typeof this.callbacks.onScoreChange === 'function') {
+        this.callbacks.onScoreChange(this.score);
+      }
+      return trialResult;
+    }
+
     this._setState(STATES.FEEDBACK);
     this._emitRadioBroadcast(
       'Guardaparque Mateo',
@@ -901,17 +1057,19 @@ export class AnimalsGameModel extends GameModule {
       isSuccess ? 'celebrate' : 'support'
     );
 
+    // Programar temporizador post-feedback ANTES de invocar onTrialFeedback,
+    // para que el coordinador pueda cancelarlo limpiamente si gestiona su propia transición al sendero.
+    this.feedbackTimer = this.scheduler.setTimeout(() => {
+      this.feedbackTimer = null;
+      this._handlePostFeedback(isSuccess);
+    }, 1400);
+
     if (typeof this.callbacks.onTrialFeedback === 'function') {
       this.callbacks.onTrialFeedback(trialResult);
     }
     if (typeof this.callbacks.onScoreChange === 'function') {
       this.callbacks.onScoreChange(this.score);
     }
-
-    // Comprobar fin de nivel o victoria
-    this.feedbackTimer = this.scheduler.setTimeout(() => {
-      this._handlePostFeedback(isSuccess);
-    }, 1400);
 
     return trialResult;
   }
@@ -957,7 +1115,7 @@ export class AnimalsGameModel extends GameModule {
         }
       }
     } else {
-      // Siguiente ronda dentro del mismo nivel (o reintento tras error sin frustración)
+      // Siguiente ronda dentro del mismo nivel (en modo automático/tests)
       this.startRound();
     }
   }

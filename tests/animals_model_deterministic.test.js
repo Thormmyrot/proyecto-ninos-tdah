@@ -386,3 +386,49 @@ test('ESTACIÓN 2: Desbloqueo de Estación 3 en SessionState al completar nivel 
   assert.ok(state.circuit.unlocked.includes(3), 'Estación 3 debe desbloquearse al completar Estación 2');
   assert.equal(state.canAccessGame(3), true, 'canAccessGame(3) debe retornar true');
 });
+
+test('ESTACIÓN 2: Modo de confirmación manual permite selección completa, retiro y sustitución sin evaluación prematura', () => {
+  const clock = new DeterministicClock(2000);
+  const rng = new DeterministicRNG([0.1, 0.4, 0.7, 0.2]);
+  const model = new AnimalsGameModel({}, { clock, rng, manualConfirm: true });
+
+  model.setLevel(1); // span 2
+  model.qa.forceRecallPhase();
+  model.presentedSequence = ['toucan', 'monkey'];
+  model.availableChoices = ['toucan', 'monkey', 'frog'];
+
+  assert.equal(model.qa.isManualConfirm(), true, 'Modo de confirmación manual debe estar activo');
+
+  // 1. Seleccionar hasta completar el span (2 animales)
+  assert.equal(model.selectAnimal('toucan'), true);
+  clock.advance(350);
+  assert.equal(model.selectAnimal('frog'), true);
+
+  // No debe evaluarse automáticamente al llenar las casillas
+  assert.equal(model.state, STATES.RECALL, 'Debe permanecer en RECALL al completar selección en modo manual');
+  assert.deepEqual(model.userSelection, ['toucan', 'frog']);
+  assert.equal(model.totalAttempts, 0, 'No debe registrar intento antes de confirmar');
+  assert.equal(model.lastTrialOutcome, null, 'No debe existir resultado antes de confirmar');
+
+  // 2. Retirar y sustituir selección antes de confirmar
+  model.removeSlot(1);
+  assert.deepEqual(model.userSelection, ['toucan'], 'Permite retirar casilla con selección completa previa');
+  assert.equal(model.selectAnimal('jaguar'), true);
+  assert.deepEqual(model.userSelection, ['toucan', 'jaguar']);
+
+  // Sustitución directa mediante replaceSlot
+  assert.equal(model.replaceSlot(1, 'monkey'), true, 'replaceSlot sustituye el animal antes de confirmar');
+  assert.deepEqual(model.userSelection, ['toucan', 'monkey']);
+  assert.equal(model.state, STATES.RECALL, 'Sigue en RECALL tras sustituir');
+
+  // 3. Evaluar únicamente al confirmar explícitamente
+  clock.advance(400);
+  const result = model.confirmSelection();
+  assert.ok(result, 'confirmSelection() devuelve el resultado del ensayo');
+  assert.equal(result.isSuccess, true);
+  assert.equal(result.outcome, OUTCOMES.HIT);
+  assert.equal(model.totalAttempts, 1);
+  assert.equal(model.state, STATES.FEEDBACK);
+
+  model.destroy();
+});
