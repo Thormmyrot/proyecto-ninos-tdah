@@ -59,11 +59,19 @@ Thumbs.db
 *.apk
 *.aab
 
-# Paquetes de intercambio temporal para IAs en navegador
-PAQUETE_GEMINI_*.zip
+# Paquetes compactos de distribución para IAs (se regeneran con scripts/empaquetar_todas_las_estaciones.js)
+PAQUETE_*.zip
+paquetes_distribucion/
 paquete_gemini_*/
 reemplazar_estacion_*/*
 !reemplazar_estacion_*/LEEME.txt
 respuesta de argon/
+supervisor/
+
+# Transcripciones y volcados ajenos al desarrollo activo
+/recursos/transcripcion_reunion.*
+/recursos/transcribe.py
+/recursos/IDEAS DE OTRAS IA/
+/archivo_historico/
 
 

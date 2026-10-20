@@ -1629,6 +1629,31 @@ body {
   position: relative;
 }
 
+#modalLocked .locked-modal-card {
+  max-width: 680px;
+  padding: 28px 30px;
+}
+
+#modalLocked .locked-modal-actions {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+}
+
+#modalLocked .locked-modal-actions button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+@media (max-width: 600px) {
+  #modalLocked .locked-modal-actions {
+    flex-direction: column;
+  }
+}
+
 @keyframes modalPop {
   0% { transform: scale(0.85); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
@@ -3854,7 +3879,7 @@ body,
   margin: 0;
 }
 
-/* Fase 2: Recuerdo y Selección Táctil Ordenada (Desafío de 3 Animales / Registro de Campo) */
+/* Fase 2: Recuerdo y Selección Táctil Ordenada (Cuaderno de Campo Botánico — Regla Crítica: máx 336dp, compacto y centrado en Android Landscape) */
 .recall-stage,
 #animalsRecallStage {
   position: absolute !important;
@@ -3863,26 +3888,33 @@ body,
   transform: translate(-50%, -50%) !important;
   width: min(94vw, 720px) !important;
   max-width: calc(100vw - 24px) !important;
-  max-height: calc(100vh - 12px) !important;
-  max-height: calc(100dvh - 12px) !important;
+  max-height: min(336px, calc(100vh - 12px)) !important;
+  max-height: min(336px, calc(100dvh - 12px)) !important;
   display: none !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
   pointer-events: auto !important;
   z-index: 50 !important;
-  background: radial-gradient(circle at 50% 25%, rgba(6, 78, 59, 0.96), rgba(2, 44, 34, 0.99)) !important;
+  /* Fondo verde esmeralda profundo con viñeta cálida y marco de madera tallada + lianas doradas */
+  background:
+    radial-gradient(circle at 50% 18%, rgba(16, 185, 129, 0.22), transparent 62%),
+    radial-gradient(circle at 50% 50%, rgba(6, 78, 59, 0.97) 0%, rgba(4, 47, 36, 0.99) 74%, rgba(2, 28, 22, 0.99) 100%) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
-  border: 2px solid #34d399 !important;
-  border-radius: 18px !important;
-  padding: clamp(6px, 1.6vh, 12px) clamp(10px, 2.5vw, 20px) !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(110, 231, 183, 0.25) !important;
+  border: 3px solid #b45309 !important;
+  border-radius: 20px !important;
+  padding: clamp(6px, 1.5vh, 11px) clamp(10px, 2.4vw, 20px) !important;
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.72),
+    0 0 0 1.5px #fde047,
+    inset 0 0 0 2px rgba(245, 158, 11, 0.35),
+    inset 0 0 24px rgba(2, 20, 14, 0.8) !important;
   animation: fadeIn 0.25s ease !important;
   box-sizing: border-box !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
-  gap: clamp(3px, 1vh, 8px) !important;
+  gap: clamp(3px, 0.9vh, 7px) !important;
 }
 
 .recall-stage.show,
@@ -3895,18 +3927,19 @@ body,
   align-items: center !important;
   justify-content: center !important;
   gap: 6px !important;
-  font-size: clamp(10.5px, 1.8vh, 12px) !important;
+  font-size: clamp(10px, 1.7vh, 11.5px) !important;
   font-weight: 800 !important;
-  color: #a7f3d0 !important;
-  letter-spacing: 0.3px !important;
+  color: #fef3c7 !important;
+  letter-spacing: 0.4px !important;
   text-transform: uppercase !important;
-  background: rgba(6, 95, 70, 0.45) !important;
-  border: 1px solid rgba(110, 231, 183, 0.25) !important;
-  border-radius: 16px !important;
-  padding: 1px 10px !important;
+  background: linear-gradient(90deg, rgba(120, 53, 15, 0.75), rgba(6, 95, 70, 0.85), rgba(120, 53, 15, 0.75)) !important;
+  border: 1px solid rgba(251, 191, 36, 0.55) !important;
+  border-radius: 999px !important;
+  padding: 1px 12px !important;
   margin: 0 !important;
   line-height: 1.2 !important;
   white-space: nowrap !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3) !important;
 }
 
 #animalsRecallStage .recall-header-bar {
@@ -5244,6 +5277,7 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
   height: 100%;
   z-index: 2;
   display: block;
+  touch-action: none;
 }
 
 #screen-game-aquarium .aquarium-tools-tray,
@@ -5358,4 +5392,479 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4) !important;
 }
 
+/* Estación 4: HUD de una línea y controles que dejan visible el oceanario. */
+#screen-game-aquarium .aquarium-species-grid,
+#screen-game-aquarium .aquarium-tools-tray,
+#screen-game-aquarium .aquarium-world-header,
+#screen-game-aquarium .aquarium-reef-silhouette {
+  display: none !important;
+}
+#screen-game-aquarium .hud-cluster-center {
+  display: flex !important;
+  position: static;
+  transform: none;
+  width: min(38vw, 420px);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#screen-game-aquarium .hud-instruction {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 5px 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  border-radius: 12px;
+  background: rgba(5, 40, 56, .88);
+  color: #f0fcff;
+  border: 1px solid rgba(171, 242, 251, .6);
+}
+#screen-game-aquarium .game-top-hud .hud-cluster-mission { max-width: 54vw !important; }
+#screen-game-aquarium .game-top-hud #hudAquariumPhaseBadge { display: flex !important; }
+#screen-game-aquarium .game-top-hud .hud-pill-goal,
+#screen-game-aquarium .game-top-hud .hud-pill-step { display: none !important; }
+#screen-game-aquarium .aquarium-game-viewport::before,
+#screen-game-aquarium .aquarium-game-viewport::after { display: none; }
+#screen-game-aquarium .aquarium-orders-board { display: none !important; }
+#screen-game-aquarium .aquarium-game-viewport.orders-visible .aquarium-orders-board {
+  display: flex !important;
+  position: absolute;
+  z-index: 12;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(82vw, 620px);
+  padding: 5px 10px;
+  margin: 0;
+  gap: 5px;
+  background: rgba(5, 34, 52, .9);
+}
+#screen-game-aquarium .aquarium-orders-board .orders-board-label { font-size: 11px; }
+#screen-game-aquarium .aquarium-orders-board .order-pill { padding: 2px 6px; font-size: 11px; }
+#screen-game-aquarium .aquarium-care-menu {
+  position: absolute;
+  z-index: 16;
+  left: 50%;
+  bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(94vw, 520px);
+  padding: 8px;
+  border-radius: 16px;
+  background: rgba(4, 38, 57, .94);
+  border: 1px solid #94dfe8;
+  box-shadow: 0 6px 24px rgba(0, 20, 37, .4);
+  color: white;
+  text-align: center;
+}
+#screen-game-aquarium .aquarium-care-menu[hidden] { display: none !important; }
+#screen-game-aquarium .care-menu-title { display: block; font-size: 12px; margin-bottom: 5px; }
+#screen-game-aquarium .care-menu-timers { display: block; font-size: 10px; color: #beeef2; margin-bottom: 5px; }
+#screen-game-aquarium .care-menu-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+#screen-game-aquarium .care-menu-actions button {
+  min-height: 42px;
+  padding: 4px 9px;
+  border: 1px solid #7dd3df;
+  border-radius: 10px;
+  background: #e6f9fc;
+  color: #123d51;
+  font: 700 12px sans-serif;
+  cursor: pointer;
+}
+#screen-game-aquarium .care-menu-actions button[hidden] { display: none; }
+#screen-game-aquarium .care-menu-actions button:focus-visible { outline: 3px solid #f9d374; }
+@media (max-width: 850px) {
+  #screen-game-aquarium .hud-cluster-center { width: 30vw; }
+  #screen-game-aquarium .game-top-hud #hudAquariumPhaseBadge { max-width: 100px; overflow: hidden; white-space: nowrap; }
+  #screen-game-aquarium .game-top-hud .hud-pill-welfare { max-width: 85px !important; }
+}
 
+/* ==========================================================================
+   REFACTORIZACIÓN UX/UI TDAH ESTACIÓN 2: CABAÑA PASO A PASO (1 A 1),
+   DESAFÍO VOLUNTARIO, FOTOS REALISTAS Y LÍMITE ESTRICTO LANDSCAPE 336PX
+   ========================================================================== */
+#modalAnimalsCabin .modal-card,
+#modalAnimalsCabinIntro .modal-card,
+#modalAnimalsChallengePrompt .modal-card,
+#modalAnimalsRealFauna .modal-card,
+#modalAnimalsLevelComplete .modal-card,
+#modalAnimalsVictory .modal-card,
+#modalAnimalsPause .modal-card,
+#animalsRecallStage {
+  max-height: min(336px, calc(100vh - 12px)) !important;
+  max-height: min(336px, calc(100dvh - 12px)) !important;
+  box-sizing: border-box !important;
+}
+
+.cabin-wizard-modal-card {
+  width: min(760px, 94vw) !important;
+  max-width: 760px !important;
+  max-height: min(336px, calc(100vh - 12px)) !important;
+  background: linear-gradient(160deg, #271306 0%, #1c0d04 55%, #06392c 100%) !important;
+  border: 3px solid #d97706 !important;
+  border-radius: 20px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  display: grid !important;
+  grid-template-columns: 235px 1fr !important;
+  color: #f8fafc !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), 0 0 0 1.5px rgba(253, 224, 71, 0.45) !important;
+  text-align: left !important;
+}
+
+.cabin-wizard-media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  max-height: min(336px, calc(100vh - 12px));
+  background: #042f24;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 2px solid rgba(217, 119, 6, 0.45);
+}
+
+.cabin-wizard-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cabin-step-pill {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1.5px solid #fbbf24;
+  color: #fef08a;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  z-index: 3;
+}
+
+.cabin-wizard-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 16px;
+  height: 100%;
+  max-height: min(336px, calc(100vh - 12px));
+  box-sizing: border-box;
+  overflow: hidden;
+  gap: 6px;
+}
+
+.cabin-wizard-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.cabin-ranger-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cabin-ranger-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #f59e0b;
+  border: 2px solid #fef3c7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.cabin-ranger-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #fef08a;
+  margin: 0;
+  line-height: 1.15;
+}
+
+.cabin-ranger-sub {
+  font-size: 10.5px;
+  color: #6ee7b7;
+  font-weight: 700;
+  display: block;
+}
+
+.cabin-animal-single-card {
+  background: rgba(4, 47, 36, 0.84);
+  border: 1.5px solid rgba(52, 211, 153, 0.55);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+}
+
+.cabin-animal-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cabin-animal-name {
+  font-size: 17px;
+  font-weight: 800;
+  color: #fef08a;
+  margin: 0;
+}
+
+.cabin-animal-sci {
+  font-size: 11px;
+  color: #a7f3d0;
+  font-style: italic;
+}
+
+.cabin-animal-fact {
+  font-size: 12.5px;
+  color: #ecfdf5;
+  line-height: 1.32;
+  margin: 0;
+}
+
+.btn-cabin-hold-listen {
+  min-height: 42px;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  border: 2px solid #6ee7b7;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 3px 0 #022c22;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-cabin-hold-listen.playing,
+.btn-cabin-hold-listen.listening-pulse {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+  border-color: #fef08a !important;
+  color: #1c0d04 !important;
+  transform: scale(0.98);
+}
+
+.cabin-summary-compact-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  align-items: stretch;
+  margin: 2px 0;
+  flex: 1;
+  min-height: 0;
+}
+
+.cabin-summary-mini-card {
+  background: rgba(4, 47, 36, 0.88);
+  border: 1.5px solid rgba(52, 211, 153, 0.5);
+  border-radius: 11px;
+  padding: 5px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  gap: 3px;
+}
+
+.cabin-summary-mini-photo {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fbbf24;
+  background: #064e3b;
+  flex-shrink: 0;
+}
+
+.cabin-summary-mini-name {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fef08a;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.btn-cabin-mini-hold {
+  width: 100%;
+  min-height: 30px;
+  padding: 3px 4px;
+  border-radius: 8px;
+  background: #059669;
+  border: 1.5px solid #6ee7b7;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+
+.btn-cabin-mini-hold.playing {
+  background: #f59e0b !important;
+  color: #1c0d04 !important;
+  border-color: #fef08a !important;
+}
+
+.station2-modal-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.btn-nav-secondary {
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 11px;
+  background: rgba(30, 41, 59, 0.9);
+  border: 1.5px solid #94a3b8;
+  color: #f1f5f9;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-nav-primary {
+  min-height: 40px;
+  padding: 7px 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border: 2px solid #fde047;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 3px 0 #064e3b;
+}
+
+.challenge-prompt-modal-card {
+  width: min(540px, 92vw) !important;
+  max-height: min(336px, calc(100vh - 12px)) !important;
+  background: linear-gradient(165deg, #064e3b 0%, #042f24 100%) !important;
+  border: 3px solid #fbbf24 !important;
+  border-radius: 20px !important;
+  padding: 14px 20px !important;
+  color: #f8fafc !important;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.72) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  text-align: center !important;
+  gap: 8px !important;
+}
+
+.challenge-prompt-photos {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  margin: 2px 0;
+}
+
+.challenge-prompt-photo-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.challenge-prompt-photo-item img {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2.5px solid #34d399;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  background: #022c22;
+}
+
+.challenge-prompt-photo-item span {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fef08a;
+}
+
+#animalsRecallStage .recall-confirm-bar {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  width: 100% !important;
+  max-width: 650px !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 0 4px !important;
+}
+
+#animalsRecallStage .animal-choice-card-btn img.animal-real-photo-thumb {
+  width: clamp(32px, 5.6vh, 40px) !important;
+  height: clamp(32px, 5.6vh, 40px) !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  border: 2px solid #fbbf24 !important;
+  background: #064e3b !important;
+  margin: 0 auto 2px auto !important;
+}
+
+#animalsRecallStage .animals-slot-box img.slot-real-photo-thumb {
+  width: clamp(26px, 4.8vh, 34px) !important;
+  height: clamp(26px, 4.8vh, 34px) !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  border: 2px solid #059669 !important;
+  background: #064e3b !important;
+  margin: 1px auto !important;
+}
+
+#animalsRecallStage .animal-choice-card-btn .botanical-stamp-badge {
+  display: none !important;
+}
+#animalsRecallStage .animal-choice-card-btn.selected .botanical-stamp-badge {
+  display: inline-block !important;
+  position: absolute !important;
+  top: 3px !important;
+  right: 4px !important;
+  font-size: 8px !important;
+  line-height: 1.1 !important;
+  margin: 0 !important;
+}

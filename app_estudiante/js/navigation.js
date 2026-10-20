@@ -117,6 +117,27 @@ export function initScreenNavigation() {
       showScreen('screen-login');
     });
   }
+
+  const btnUnlockForTesting = document.getElementById('btnUnlockForTesting');
+  if (btnUnlockForTesting && !btnUnlockForTesting.__boundNav) {
+    btnUnlockForTesting.__boundNav = true;
+    btnUnlockForTesting.addEventListener('click', () => {
+      if (window.sessionState && typeof window.sessionState.unlockAllStations === 'function') {
+        window.sessionState.unlockAllStations();
+      }
+      refreshMapCircuit();
+      closeLockedModal();
+      showScreen('screen-game-aquarium');
+    });
+  }
+
+  const btnBackToCurrentStation = document.getElementById('btnBackToCurrentStation');
+  if (btnBackToCurrentStation && !btnBackToCurrentStation.__boundNav) {
+    btnBackToCurrentStation.__boundNav = true;
+    btnBackToCurrentStation.addEventListener('click', () => {
+      closeLockedModal();
+    });
+  }
 }
 
 /**
@@ -259,13 +280,16 @@ export function showLockedStationModal(gameNum) {
   const titles = {
     2: 'Los Animales de la Isla (Memoria Auditiva)',
     3: 'Misión de Rescate (Stop-Signal Ambulancia)',
-    4: 'El Acuario Marino (Flexibilidad Cognitiva)'
+    4: 'Acuario Marino (Flexibilidad y Memoria)'
   };
   const modal = document.getElementById('modalLocked');
   if (!modal) return;
 
   const titleEl = document.getElementById('lockedStationTitle');
   if (titleEl) titleEl.innerText = titles[gameNum] || 'Estación de la Isla';
+
+  const iconEl = document.getElementById('lockedStationIcon');
+  if (iconEl) iconEl.innerText = gameNum === 4 ? '🔒 🐬' : '🔒 🦆';
 
   const msgEl = document.getElementById('lockedStationMsg');
   if (msgEl) {
@@ -277,7 +301,7 @@ export function showLockedStationModal(gameNum) {
         '¡Poco a poco, Guardián! Completa primero la Selva de los Animales para desbloquear la Ruta de Rescate.';
     } else if (gameNum === 4) {
       msgEl.innerText =
-        '¡Poco a poco, Guardián! Completa primero la Ruta de Rescate para desbloquear el Acuario Marino.';
+        '¡Poco a poco, Guardián! Completa primero la Ruta de Rescate para desbloquear el Acuario Marino de la Isla.';
     } else {
       msgEl.innerText =
         '¡Poco a poco, Guardián! La regla del circuito requiere completar las estaciones en orden (1 ➔ 2 ➔ 3 ➔ 4).';

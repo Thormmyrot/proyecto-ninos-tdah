@@ -6,6 +6,14 @@
  * ciclo de caminata articulado, partículas atmosféricas y balizas de sonido espacial.
  */
 
+export const REALISTIC_FAUNA_SVG_DATA_URIS = Object.freeze({
+  toucan: 'assets/real_toucan_photo.svg',
+  monkey: 'assets/real_howler_photo.svg',
+  macaw: 'assets/real_macaw_photo.svg',
+  frog: 'assets/real_dart_frog_photo.svg',
+  jaguar: 'assets/real_jaguar_photo.svg'
+});
+
 export class JungleCanvasEngine {
   constructor(canvasElement, options = {}) {
     this.canvas = canvasElement;
@@ -126,18 +134,67 @@ export class JungleCanvasEngine {
       { x: 2080, y: 465, rx: 60, ry: 20, rot: -0.03, ripples: [] }
     ];
 
-    // Vegetación y rocas escénicas con profundidad 2.5D
+    // Árboles monumentales pre-alocados (cero GC en render loop)
+    this.worldTrees = [
+      { x: 120, y: 350, scale: 0.88, type: 'kapok', hasOrchid: true },
+      { x: 420, y: 370, scale: 1.12, type: 'palm', hasOrchid: false },
+      { x: 740, y: 410, scale: 1.06, type: 'bamboo', hasOrchid: false },
+      { x: 1040, y: 380, scale: 1.28, type: 'kapok', hasOrchid: true },
+      { x: 1360, y: 420, scale: 1.16, type: 'palm', hasOrchid: false },
+      { x: 1680, y: 375, scale: 1.32, type: 'bamboo', hasOrchid: false },
+      { x: 2020, y: 415, scale: 1.24, type: 'kapok', hasOrchid: true },
+      { x: 2340, y: 385, scale: 1.26, type: 'palm', hasOrchid: false },
+      { x: 2680, y: 420, scale: 1.15, type: 'bamboo', hasOrchid: false },
+      { x: 3000, y: 390, scale: 1.32, type: 'kapok', hasOrchid: true },
+      // Primer plano (Z mayor que el explorador en ciertos tramos)
+      { x: 620, y: 580, scale: 1.42, type: 'palm', hasOrchid: false },
+      { x: 1220, y: 590, scale: 1.46, type: 'kapok', hasOrchid: true },
+      { x: 1780, y: 585, scale: 1.36, type: 'palm', hasOrchid: false },
+      { x: 2420, y: 590, scale: 1.42, type: 'kapok', hasOrchid: true },
+      { x: 2950, y: 580, scale: 1.36, type: 'palm', hasOrchid: false },
+      // Sector Norte / Río y Dosel Alto
+      { x: 650, y: 190, scale: 0.92, type: 'kapok', hasOrchid: true },
+      { x: 1100, y: 180, scale: 1.02, type: 'palm', hasOrchid: false },
+      { x: 1650, y: 190, scale: 1.06, type: 'bamboo', hasOrchid: false },
+      { x: 2150, y: 185, scale: 1.18, type: 'kapok', hasOrchid: true },
+      { x: 2750, y: 195, scale: 1.02, type: 'palm', hasOrchid: false },
+      // Sector Sur / Humedal y Ruinas
+      { x: 850, y: 850, scale: 1.26, type: 'palm', hasOrchid: false },
+      { x: 1450, y: 920, scale: 1.38, type: 'kapok', hasOrchid: true },
+      { x: 2050, y: 880, scale: 1.32, type: 'bamboo', hasOrchid: false },
+      { x: 2650, y: 960, scale: 1.42, type: 'kapok', hasOrchid: true },
+      { x: 3200, y: 890, scale: 1.32, type: 'palm', hasOrchid: false }
+    ];
+
+    // Pool reutilizable para ordenamiento Z (evita crear objetos cada frame)
+    this._zRenderPool = [];
+
+    // Vegetación tropical y rocas escénicas con profundidad 2.5D (helechos, bromelias, orquídeas, heliconias)
     this.scenicFlora = [
-      { x: 130, y: 435, type: 'fern', scale: 1.1 },
+      { x: 130, y: 435, type: 'fern', scale: 1.12 },
+      { x: 215, y: 392, type: 'orchid', scale: 0.96 },
       { x: 290, y: 535, type: 'rock', scale: 0.95 },
-      { x: 540, y: 430, type: 'bromeliad', scale: 1.0 },
+      { x: 445, y: 455, type: 'heliconia', scale: 1.05 },
+      { x: 540, y: 430, type: 'bromeliad', scale: 1.04 },
       { x: 670, y: 545, type: 'fern', scale: 1.25 },
+      { x: 790, y: 382, type: 'orchid', scale: 1.02 },
       { x: 890, y: 440, type: 'rock', scale: 1.1 },
+      { x: 1015, y: 468, type: 'bromeliad', scale: 1.08 },
       { x: 1110, y: 535, type: 'fern', scale: 1.15 },
+      { x: 1295, y: 385, type: 'heliconia', scale: 1.12 },
       { x: 1420, y: 445, type: 'bromeliad', scale: 1.05 },
       { x: 1560, y: 550, type: 'rock', scale: 1.2 },
-      { x: 1830, y: 430, type: 'fern', scale: 1.2 },
-      { x: 1980, y: 540, type: 'bromeliad', scale: 1.1 }
+      { x: 1690, y: 450, type: 'orchid', scale: 1.04 },
+      { x: 1830, y: 430, type: 'fern', scale: 1.22 },
+      { x: 1980, y: 540, type: 'bromeliad', scale: 1.1 },
+      { x: 2140, y: 448, type: 'heliconia', scale: 1.08 },
+      { x: 2310, y: 525, type: 'fern', scale: 1.18 },
+      { x: 2490, y: 388, type: 'orchid', scale: 1.05 },
+      { x: 2660, y: 455, type: 'bromeliad', scale: 1.12 },
+      { x: 2840, y: 530, type: 'fern', scale: 1.2 },
+      { x: 3040, y: 448, type: 'orchid', scale: 1.06 },
+      { x: 1910, y: 890, type: 'heliconia', scale: 1.15 },
+      { x: 2380, y: 920, type: 'bromeliad', scale: 1.15 }
     ];
 
     // Modo de juego, radar y seguimiento de secuencia del diario de campo
@@ -342,10 +399,14 @@ export class JungleCanvasEngine {
     this.musicalNotes = [];
     this.pollenSpores = [];
 
-    // Partículas (polvo de pasos, luciérnagas, polen dorado)
+    // Partículas (polvo de pasos, luciérnagas, polen dorado, polvo solar y detalles de sendero)
     this.particles = [];
     this.fireflies = [];
     this.leaves = [];
+    this.sunMotes = [];
+    this.trailPebbles = [];
+    this.fallenLeaves = [];
+    this.dappledLightPatches = [];
     this._initAmbientParticles();
 
     // Eventos y listeners
@@ -354,46 +415,103 @@ export class JungleCanvasEngine {
   }
 
   _initAmbientParticles() {
-    // Luciérnagas y polen flotante
-    for (let i = 0; i < 35; i++) {
+    // Luciérnagas y esporas bioluminiscentes en zonas de sombra bajo el dosel
+    for (let i = 0; i < 42; i++) {
+      const isEmerald = i % 3 === 0;
       this.fireflies.push({
-        x: Math.random() * this.worldWidth,
-        y: 120 + Math.random() * 450,
-        radius: 1.5 + Math.random() * 2.5,
-        alpha: 0.3 + Math.random() * 0.7,
-        phase: Math.random() * Math.PI * 2,
-        speedX: -10 + Math.random() * 20,
-        speedY: -8 + Math.random() * 16,
-        color: Math.random() > 0.4 ? 'rgba(254, 240, 138, ' : 'rgba(167, 243, 208, '
+        x: (i * 87 + 43) % this.worldWidth,
+        y: 130 + ((i * 139) % 860),
+        radius: 1.6 + (i % 4) * 0.65,
+        alpha: 0.35 + (i % 5) * 0.13,
+        phase: (i * 1.17) % (Math.PI * 2),
+        speedX: -9 + (i % 7) * 3,
+        speedY: -7 + (i % 5) * 3.5,
+        color: isEmerald ? 'rgba(110, 231, 183, ' : 'rgba(254, 240, 138, ',
+        coreColor: isEmerald ? '#ecfdf5' : '#fef9c3'
       });
     }
 
-    // Hojas y motas de algodón de ceibo cayendo con la brisa
-    for (let i = 0; i < 24; i++) {
+    // Hojas tropicales y motas de algodón de ceibo flotando y girando con el viento
+    const leafPalette = ['#15803d', '#65a30d', '#84cc16', '#eab308', '#d97706', '#16a34a'];
+    for (let i = 0; i < 28; i++) {
       this.leaves.push({
-        x: Math.random() * this.worldWidth,
-        y: Math.random() * 560,
-        vx: 15 + Math.random() * 25,
-        vy: 18 + Math.random() * 28,
-        angle: Math.random() * Math.PI * 2,
-        vAngle: -1.2 + Math.random() * 2.4,
-        size: 5 + Math.random() * 6,
-        color: i % 3 === 0 ? '#facc15' : (Math.random() > 0.5 ? '#15803d' : '#84cc16')
+        x: (i * 131) % this.worldWidth,
+        y: (i * 67) % 680,
+        vx: 16 + (i % 6) * 4.2,
+        vy: 15 + (i % 5) * 4.5,
+        angle: (i * 0.85) % (Math.PI * 2),
+        vAngle: -1.4 + (i % 7) * 0.45,
+        tumblePhase: (i * 0.9) % (Math.PI * 2),
+        tumbleSpeed: 2.2 + (i % 4) * 0.6,
+        size: 5.5 + (i % 5) * 1.3,
+        color: leafPalette[i % leafPalette.length],
+        veinColor: i % 2 === 0 ? '#dcfce7' : '#fef08a'
       });
     }
 
     // Polen dorado y esporas flotantes del bosque seco tropical con profundidad Parallax
-    for (let i = 0; i < 48; i++) {
+    for (let i = 0; i < 52; i++) {
       this.pollenSpores.push({
-        x: Math.random() * this.worldWidth,
-        y: 110 + Math.random() * 980,
-        radius: 1.2 + Math.random() * 2.8,
-        alpha: 0.25 + Math.random() * 0.55,
-        phase: Math.random() * Math.PI * 2,
-        parallax: 0.82 + Math.random() * 0.36,
-        driftSpeed: 8 + Math.random() * 16,
+        x: (i * 73) % this.worldWidth,
+        y: 110 + ((i * 113) % 980),
+        radius: 1.2 + (i % 4) * 0.65,
+        alpha: 0.25 + (i % 5) * 0.11,
+        phase: (i * 0.77) % (Math.PI * 2),
+        parallax: 0.82 + (i % 6) * 0.06,
+        driftSpeed: 8 + (i % 5) * 3.2,
         tint: i % 4 === 0 ? 'rgba(167, 243, 208, ' : 'rgba(254, 240, 138, '
       });
+    }
+
+    // Motas de polvo luminoso en suspensión dentro de los haces solares ("God Rays")
+    for (let i = 0; i < 36; i++) {
+      this.sunMotes.push({
+        beamIdx: i % 6,
+        offsetX: ((i * 29) % 110) - 20,
+        y: 20 + ((i * 61) % 660),
+        radius: 1.1 + (i % 3) * 0.7,
+        phase: i * 0.95,
+        speedY: -6 - (i % 4) * 2.5
+      });
+    }
+
+    // Claros de luz solar filtrada ("Dappled Light") sobre el suelo y el sendero
+    for (let i = 0; i < 18; i++) {
+      this.dappledLightPatches.push({
+        x: 190 + i * 175 + ((i % 3) - 1) * 24,
+        y: 395 + ((i * 37) % 65) - 25,
+        rx: 38 + (i % 4) * 11,
+        ry: 15 + (i % 3) * 5,
+        rot: ((i % 5) - 2) * 0.08,
+        phase: i * 0.7
+      });
+    }
+
+    // Guijarros de arcilla/río y hojas secas caídas a lo largo de los senderos (pre-alocados)
+    const dryLeafColors = ['#b45309', '#d97706', '#92400e', '#ca8a04', '#78350f'];
+    const pebbleColors = ['#78716c', '#57534e', '#a8a29e', '#6c320a', '#44403c'];
+    for (let i = 0; i < 68; i++) {
+      const tx = 135 + i * 46 + ((i * 17) % 24);
+      const side = (i % 2 === 0 ? 1 : -1) * (12 + ((i * 13) % 34));
+      const baseTrailY = 415 + Math.sin(tx * 0.005) * 12;
+      this.trailPebbles.push({
+        x: tx,
+        y: baseTrailY + side,
+        rx: 2.2 + (i % 4) * 1.1,
+        ry: 1.3 + (i % 3) * 0.7,
+        rot: (i * 0.6) % Math.PI,
+        color: pebbleColors[i % pebbleColors.length]
+      });
+      if (i % 2 === 0) {
+        this.fallenLeaves.push({
+          x: tx + 14,
+          y: baseTrailY - side * 0.85,
+          rx: 4.5 + (i % 3) * 1.4,
+          ry: 2.2 + (i % 2) * 0.8,
+          rot: (i * 1.1) % (Math.PI * 2),
+          color: dryLeafColors[i % dryLeafColors.length]
+        });
+      }
     }
   }
 
@@ -761,11 +879,20 @@ export class JungleCanvasEngine {
       }
 
       const currentSpeed = Math.hypot(this.player.vx, this.player.vy);
+      const prevStrideStep = Math.floor((this.player.walkPhase || 0) / Math.PI);
       this.player.walkPhase += dt * (8.5 + currentSpeed / 20);
+      const currStrideStep = Math.floor(this.player.walkPhase / Math.PI);
 
-      // Inclinación corporal dinámica según inercia de zancada
-      const targetLean = (this.player.vx / this.player.speed) * 0.12;
-      this.player.leanAngle += (targetLean - this.player.leanAngle) * Math.min(1, dt * 9);
+      // Squash & Stretch rítmico en cada apoyo de paso + balanceo elástico de mochila
+      if (currStrideStep !== prevStrideStep) {
+        this.player.springVelX += 0.95;
+        this.player.springVelY -= 0.95;
+      }
+
+      // Inclinación corporal dinámica hacia el avance según velocidad
+      const speedNorm = Math.min(1, currentSpeed / this.player.speed);
+      const targetLean = (Math.abs(this.player.vx) / this.player.speed) * 0.14 + speedNorm * 0.04;
+      this.player.leanAngle += (targetLean - (this.player.leanAngle || 0)) * Math.min(1, dt * 10);
 
       // Comprobar si el jugador pisa un charco reflectante
       let inPuddle = false;
@@ -1067,18 +1194,28 @@ export class JungleCanvasEngine {
       if (f.y > 580) f.y = 100;
     });
 
-    // Hojas reactivas al campo de viento orgánico
+    // Hojas reactivas al campo de viento orgánico con rotación y giro 3D (tumble)
     const windBoost = this.windField ? (0.8 + this.windField.gustIntensity * 1.4) : 1.0;
     this.leaves.forEach(l => {
-      l.x += (l.vx * windBoost + Math.sin(this.elapsedTime * 2 + l.y * 0.02) * 14) * dt;
-      l.y += l.vy * dt;
-      l.angle += l.vAngle * dt;
+      l.x += (l.vx * windBoost + Math.sin(this.elapsedTime * 2.2 + l.y * 0.022) * 18) * dt;
+      l.y += (l.vy + Math.cos(this.elapsedTime * 1.7 + l.x * 0.01) * 4) * dt;
+      l.angle += l.vAngle * windBoost * dt;
+      l.tumblePhase = (l.tumblePhase || 0) + (l.tumbleSpeed || 2.5) * dt;
       if (l.y > 720) {
         l.y = -20;
-        l.x = Math.random() * this.worldWidth;
+        l.x = (l.x + 370) % this.worldWidth;
       }
       if (l.x > this.worldWidth) l.x = 0;
     });
+
+    // Polvo luminoso en suspensión dentro de los rayos de sol
+    if (this.sunMotes) {
+      this.sunMotes.forEach(m => {
+        m.phase += dt * 1.8;
+        m.y += m.speedY * dt;
+        if (m.y < 10) m.y = 660;
+      });
+    }
 
     // Polen dorado y esporas flotantes con brisa
     if (this.pollenSpores) {
@@ -1643,6 +1780,17 @@ export class JungleCanvasEngine {
       ctx.arc(l.x, l.y - 2, 3, 0, Math.PI * 2);
       ctx.fill();
     });
+
+    // Delfín Rosado nadando plácidamente en la laguna tropical con reflejos perlados
+    ctx.save();
+    const dolphinSwimX = 2160 + Math.sin(time * 0.65) * 95;
+    const dolphinSwimY = 1045 + Math.cos(time * 0.9) * 18;
+    const dolphinDir = Math.cos(time * 0.65) >= 0 ? 1 : -1;
+    ctx.translate(dolphinSwimX, dolphinSwimY);
+    ctx.scale(dolphinDir * 1.05, 1.05);
+    this._renderJungleDolphin(ctx, time);
+    ctx.restore();
+
     ctx.restore();
 
     // 4. Red de Senderos No Lineales en 2.5D
@@ -1669,10 +1817,16 @@ export class JungleCanvasEngine {
       ctx.strokeStyle = 'rgba(56, 22, 4, 0.32)';
       ctx.stroke();
 
-      // Franja de polvo de arcilla tenue
+      // Franja cálida de arcilla rojiza-ocre soleada
       ctx.beginPath(); pathFn();
-      ctx.lineWidth = Math.max(1.8, widthInner * 0.14);
-      ctx.strokeStyle = 'rgba(254, 240, 138, 0.16)';
+      ctx.lineWidth = Math.max(2.2, widthInner * 0.22);
+      ctx.strokeStyle = 'rgba(217, 119, 6, 0.28)';
+      ctx.stroke();
+
+      // Brillo central de arena fina dorada
+      ctx.beginPath(); pathFn();
+      ctx.lineWidth = Math.max(1.5, widthInner * 0.11);
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.19)';
       ctx.stroke();
       ctx.restore();
     };
@@ -1843,6 +1997,49 @@ export class JungleCanvasEngine {
       ctx.lineTo(r.cp2x, r.cp2y);
       ctx.stroke();
     });
+
+    // Guijarros orgánicos y hojas secas caídas sobre los bordes de tierra rojiza/arcilla
+    if (this.trailPebbles) {
+      for (let i = 0; i < this.trailPebbles.length; i++) {
+        const pb = this.trailPebbles[i];
+        ctx.fillStyle = pb.color;
+        ctx.beginPath();
+        ctx.ellipse(pb.x, pb.y, pb.rx, pb.ry, pb.rot, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (this.fallenLeaves) {
+      for (let i = 0; i < this.fallenLeaves.length; i++) {
+        const fl = this.fallenLeaves[i];
+        ctx.save();
+        ctx.translate(fl.x, fl.y);
+        ctx.rotate(fl.rot);
+        ctx.fillStyle = fl.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, fl.rx, fl.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.35)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(-fl.rx * 0.7, 0);
+        ctx.lineTo(fl.rx * 0.7, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Manchas de luz solar filtrada ("Dappled Canopy Light") sobre el sendero
+    if (this.dappledLightPatches) {
+      for (let i = 0; i < this.dappledLightPatches.length; i++) {
+        const dp = this.dappledLightPatches[i];
+        const pulse = 0.8 + 0.2 * Math.sin(time * 1.6 + dp.phase);
+        const swayX = Math.sin(time * 1.2 + dp.phase) * 5;
+        ctx.fillStyle = `rgba(254, 240, 138, ${(0.11 * pulse).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(dp.x + swayX, dp.y, dp.rx * pulse, dp.ry * pulse, dp.rot, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.restore();
 
     // 5. Charcos de lluvia reflectantes sobre el sendero
@@ -2079,13 +2276,63 @@ export class JungleCanvasEngine {
       ctx.textAlign = 'center';
       ctx.fillText(String(idx + 1), 0, -38);
 
-      // 5. Ondas acústicas expansivas
-      beacon.soundRings.forEach(ring => {
-        ctx.strokeStyle = `rgba(52, 211, 153, ${ring.alpha})`;
-        ctx.lineWidth = 3.5;
+      // 5. Balizas Bioacústicas Artísticas: Ondas musicales armónicas con partículas doradas/esmeraldas y notas
+      beacon.soundRings.forEach((ring, rIdx) => {
+        const rx = ring.radius;
+        const ry = ring.radius * 0.66;
+        const alpha = Math.max(0, Math.min(1, ring.alpha));
+
+        ctx.save();
+        ctx.translate(0, -46);
+
+        // Halo exterior esmeralda luminoso
+        ctx.strokeStyle = `rgba(52, 211, 153, ${(alpha * 0.55).toFixed(3)})`;
+        ctx.lineWidth = 5.5;
         ctx.beginPath();
-        ctx.ellipse(0, -42, ring.radius, ring.radius * 0.65, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
         ctx.stroke();
+
+        // Onda bioacústica modulada dorada/esmeralda (forma de onda viva)
+        ctx.strokeStyle = rIdx % 2 === 0
+          ? `rgba(253, 224, 71, ${(alpha * 0.92).toFixed(3)})`
+          : `rgba(110, 231, 183, ${(alpha * 0.92).toFixed(3)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        const segments = 32;
+        for (let s = 0; s <= segments; s++) {
+          const theta = (s / segments) * Math.PI * 2;
+          const waveMod = 1 + Math.sin(theta * 6 + time * 10 + rIdx * 1.5) * 0.055;
+          const px = Math.cos(theta) * rx * waveMod;
+          const py = Math.sin(theta) * ry * waveMod;
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        // Partículas resonantes doradas y notas musicales orbitando la onda
+        const noteGlyphs = ['♪', '♫', '♬'];
+        for (let k = 0; k < 4; k++) {
+          const orbAngle = time * 2.2 + rIdx * 1.1 + k * (Math.PI / 2);
+          const ox = Math.cos(orbAngle) * rx;
+          const oy = Math.sin(orbAngle) * ry;
+
+          ctx.fillStyle = k % 2 === 0
+            ? `rgba(254, 240, 138, ${alpha.toFixed(3)})`
+            : `rgba(52, 211, 153, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(ox, oy, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (k % 2 === 0 && rx > 18) {
+            ctx.fillStyle = `rgba(254, 240, 138, ${(alpha * 0.95).toFixed(3)})`;
+            ctx.font = 'bold 11px "Fredoka", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(noteGlyphs[(k + rIdx) % noteGlyphs.length], ox, oy - 4);
+          }
+        }
+
+        ctx.restore();
       });
 
       // 6. Animal selvático visible en su hábitat con animación de inspección
@@ -2278,17 +2525,20 @@ export class JungleCanvasEngine {
       ctx.restore();
     }
 
-    // Despacho según especie (Fauna 100% amazónica)
+    // Despacho según especie nativa con estado de canto activo
+    const singingIntensity = isSinging ? 1.0 : (beacon.isPlayerNear ? 0.45 : 0.0);
     if (animalId === 'toucan') {
-      this._renderJungleToucan(ctx, time);
+      this._renderJungleToucan(ctx, time, singingIntensity);
     } else if (animalId === 'monkey' || animalId === 'howler') {
-      this._renderJungleMonkey(ctx, time);
+      this._renderJungleMonkey(ctx, time, singingIntensity);
     } else if (animalId === 'jaguar') {
-      this._renderJungleJaguar(ctx, time);
-    } else if (animalId === 'macaw' || animalId === 'dolphin') {
-      this._renderJungleMacaw(ctx, time);
+      this._renderJungleJaguar(ctx, time, singingIntensity);
+    } else if (animalId === 'dolphin') {
+      this._renderJungleDolphin(ctx, time, singingIntensity);
+    } else if (animalId === 'macaw') {
+      this._renderJungleMacaw(ctx, time, singingIntensity);
     } else if (animalId === 'frog' || animalId === 'dart_frog' || animalId === 'booby') {
-      this._renderJungleFrog(ctx, time);
+      this._renderJungleFrog(ctx, time, singingIntensity);
     }
 
     // Cartel pergamino con nombre y notas musicales
@@ -2335,239 +2585,398 @@ export class JungleCanvasEngine {
     ctx.restore();
   }
 
-  // 1. TUCÁN PICO IRIS (Ramphastos sulfuratus) - Ilustración Indie Dinámica
-  _renderJungleToucan(ctx, time) {
-    const bob = Math.sin(time * 5) * 3;
-    const beakOpen = Math.abs(Math.sin(time * 6)) * 0.16;
+  // 1. TUCÁN TOCO (Ramphastos toco) - Pico degradado naranja brillante con punta negra, babero blanco níveo, ojos vivaces, balanceo y parpadeo
+  _renderJungleToucan(ctx, time, singingIntensity = 0) {
+    const bob = Math.sin(time * 4.6) * 2.8;
+    const headTilt = Math.sin(time * 2.8) * 0.08 + (singingIntensity > 0 ? Math.sin(time * 12) * 0.1 : 0);
+    const beakOpen = (singingIntensity > 0 ? Math.abs(Math.sin(time * 11)) * 0.22 : Math.max(0, Math.sin(time * 4.5) - 0.6) * 0.14);
+    const isBlinking = Math.sin(time * 1.9 + 0.7) > 0.95;
 
-    // Rama tropical de soporte con flores
-    ctx.fillStyle = '#592c0c';
+    // Rama de ceibo con musgo y orquídea epífita
+    ctx.fillStyle = '#451a03';
     ctx.beginPath();
-    ctx.roundRect(-30, 10, 60, 8, 4);
+    ctx.roundRect(-34, 10, 68, 8.5, 4);
+    ctx.fill();
+    ctx.fillStyle = '#65a30d';
+    ctx.beginPath();
+    ctx.ellipse(-12, 11, 14, 2.8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Hojas y flor de orquídea
-    ctx.fillStyle = '#16a34a';
+    // Hojas y flor de orquídea rosada en el extremo de la rama
+    ctx.fillStyle = '#15803d';
     ctx.beginPath();
-    ctx.ellipse(-26, 14, 8, 4, -0.4, 0, Math.PI * 2);
+    ctx.ellipse(-28, 14, 9, 4, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(28, 14, 8, 3.5, 0.35, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#ec4899';
+    ctx.fillStyle = '#f472b6';
     ctx.beginPath();
-    ctx.arc(28, 12, 4, 0, Math.PI * 2);
+    ctx.arc(30, 10, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(30, 10, 1.8, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
     ctx.translate(0, bob);
 
-    // Cola negra con envés rojo vivo
-    ctx.fillStyle = '#0f172a';
+    // Cola negra azabache con coberteras infracaudales escarlata
+    ctx.fillStyle = '#09090b';
     ctx.beginPath();
-    ctx.moveTo(-12, 6);
-    ctx.lineTo(-28, 26);
-    ctx.lineTo(-18, 28);
-    ctx.lineTo(-6, 10);
+    ctx.moveTo(-12, 5);
+    ctx.lineTo(-30, 25);
+    ctx.lineTo(-19, 28);
+    ctx.lineTo(-5, 9);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#ef4444';
     ctx.beginPath();
-    ctx.arc(-14, 12, 4.5, 0, Math.PI * 2);
+    ctx.ellipse(-13, 11, 5, 3.2, -0.4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cuerpo compacto negro azabache
-    ctx.fillStyle = '#0f172a';
+    // Cuerpo compacto negro terciopelo con brillo azulado sutil en el ala
+    const bodyGrad = ctx.createLinearGradient(-20, -14, 12, 14);
+    bodyGrad.addColorStop(0, '#1e293b');
+    bodyGrad.addColorStop(0.45, '#0f172a');
+    bodyGrad.addColorStop(1, '#020617');
+    ctx.fillStyle = bodyGrad;
     ctx.beginPath();
-    ctx.ellipse(-4, 0, 18, 15, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(-4, 0, 19, 15.5, -0.22, 0, Math.PI * 2);
     ctx.fill();
 
-    // Pecho babero amarillo dorado brillante
-    const chestGrad = ctx.createLinearGradient(-4, -12, 12, 6);
-    chestGrad.addColorStop(0, '#fef08a');
-    chestGrad.addColorStop(0.7, '#facc15');
-    chestGrad.addColorStop(1, '#ea580c');
-    ctx.fillStyle = chestGrad;
+    // Ala plegada con reflejo sedoso
+    ctx.fillStyle = '#1e293b';
     ctx.beginPath();
-    ctx.moveTo(0, -12);
-    ctx.quadraticCurveTo(16, -6, 14, 6);
-    ctx.quadraticCurveTo(4, 10, -2, 4);
-    ctx.closePath();
+    ctx.ellipse(-7, 1, 12, 8.5, -0.18, 0, Math.PI * 2);
     ctx.fill();
-    // Borde rojo tenue en la base del babero
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 1.6;
+
+    // Patas gris-azuladas aferradas a la rama
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-5, 11); ctx.lineTo(-5, 14);
+    ctx.moveTo(2, 11); ctx.lineTo(2, 14);
     ctx.stroke();
 
-    // Cabeza y ojo con anillo turquesa
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(6, -14, 11, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Anillo ocular azul turquesa
-    ctx.fillStyle = '#06b6d4';
-    ctx.beginPath();
-    ctx.arc(7, -15, 4.8, 0, Math.PI * 2);
-    ctx.fill();
-    // Ojo y brillo
-    ctx.fillStyle = '#020617';
-    ctx.beginPath();
-    ctx.arc(7, -15, 2.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(8, -16, 1, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Pico arqueado icónico multicolor (Verde lima, amarillo, naranja, punta celeste)
+    // Cabeza articulada con balanceo natural
     ctx.save();
-    ctx.translate(14, -14);
+    ctx.translate(4, -10);
+    ctx.rotate(headTilt);
+
+    // Corona y nuca negra azabache
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath();
+    ctx.arc(2, -4, 11.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Babero blanco níveo icónico del Tucán Toco (con fino borde inferior dorado/carmesí)
+    const bibGrad = ctx.createLinearGradient(-4, -10, 10, 14);
+    bibGrad.addColorStop(0, '#ffffff');
+    bibGrad.addColorStop(0.75, '#f8fafc');
+    bibGrad.addColorStop(1, '#e2e8f0');
+    ctx.fillStyle = bibGrad;
+    ctx.beginPath();
+    ctx.moveTo(-2, -9);
+    ctx.quadraticCurveTo(13, -6, 11, 8);
+    ctx.quadraticCurveTo(3, 14, -4, 7);
+    ctx.quadraticCurveTo(-6, 0, -2, -9);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-4, 7);
+    ctx.quadraticCurveTo(3, 14, 11, 8);
+    ctx.stroke();
+
+    // Anillo periocular naranja cálido y piel orbital azul cobalto vivo
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.arc(3.5, -5.5, 5.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0ea5e9';
+    ctx.beginPath();
+    ctx.arc(3.5, -5.5, 4.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ojo vivaz con parpadeo natural
+    if (isBlinking) {
+      ctx.strokeStyle = '#09090b';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(1, -5.5);
+      ctx.quadraticCurveTo(3.5, -3.5, 6, -5.5);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#020617';
+      ctx.beginPath();
+      ctx.arc(3.5, -5.5, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(4.3, -6.4, 1.05, 0, Math.PI * 2);
+      ctx.arc(2.7, -4.7, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Gran pico del Tucán Toco: degradado naranja brillante con punta negra azabache
+    // Mandíbula superior
+    ctx.save();
+    ctx.translate(10, -7);
     ctx.rotate(-beakOpen);
 
-    const beakGrad = ctx.createLinearGradient(0, -8, 36, 10);
-    beakGrad.addColorStop(0, '#84cc16'); // Verde lima
-    beakGrad.addColorStop(0.35, '#fde047'); // Amarillo sol
-    beakGrad.addColorStop(0.7, '#f97316'); // Naranja
-    beakGrad.addColorStop(1, '#0284c7'); // Punta azul
+    const beakGrad = ctx.createLinearGradient(0, -9, 36, 4);
+    beakGrad.addColorStop(0, '#fde047');
+    beakGrad.addColorStop(0.22, '#fb923c');
+    beakGrad.addColorStop(0.68, '#f97316');
+    beakGrad.addColorStop(1, '#ea580c');
     ctx.fillStyle = beakGrad;
 
     ctx.beginPath();
-    ctx.moveTo(0, -8);
-    ctx.bezierCurveTo(18, -14, 34, -4, 38, 4);
-    ctx.bezierCurveTo(24, 6, 8, 4, 0, 2);
+    ctx.moveTo(0, -6);
+    ctx.bezierCurveTo(16, -12, 32, -5, 37, 3);
+    ctx.lineTo(0, 2);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#365314';
-    ctx.lineWidth = 1.2;
+
+    // Brillo dorsal del culmen
+    ctx.strokeStyle = 'rgba(254, 249, 195, 0.75)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(2, -5.5);
+    ctx.quadraticCurveTo(18, -9.5, 28, -3);
     ctx.stroke();
 
-    // Mancha roja característica en el culmen
-    ctx.fillStyle = '#dc2626';
+    // Punta negra brillante característica del Tucán Toco
+    ctx.fillStyle = '#09090b';
     ctx.beginPath();
-    ctx.ellipse(26, -2, 6, 2.5, 0.3, 0, Math.PI * 2);
+    ctx.moveTo(27, -3.5);
+    ctx.quadraticCurveTo(34, -0.5, 37, 3);
+    ctx.lineTo(29, 2.3);
+    ctx.quadraticCurveTo(26, -0.5, 27, -3.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Banda basal negra junto al rostro
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(-1, -6, 2.2, 8);
+    ctx.restore();
+
+    // Mandíbula inferior articulada
+    ctx.save();
+    ctx.translate(10, -5);
+    ctx.rotate(beakOpen * 0.85);
+    ctx.fillStyle = '#ea580c';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(33, 1);
+    ctx.quadraticCurveTo(22, 5.5, 0, 4.5);
+    ctx.closePath();
+    ctx.fill();
+    // Punta negra inferior
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath();
+    ctx.arc(31, 1.5, 2.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    ctx.restore();
+    ctx.restore(); // Cabeza
+    ctx.restore(); // Cuerpo
   }
 
-  // 2. MONO CAPUCHINO (Cebus capucinus) - Ilustración Indie Dinámica
-  _renderJungleMonkey(ctx, time) {
-    const swing = Math.sin(time * 3) * 0.18;
-    const armWave = Math.sin(time * 5) * 0.25;
+  // 2. MONO AULLADOR ROJO (Alouatta seniculus) - Pelaje cobrizo cálido, cola prensil, expresión curiosa e inflado de garganta al aullar
+  _renderJungleMonkey(ctx, time, singingIntensity = 0) {
+    const swing = Math.sin(time * 2.8) * 0.14;
+    const armWave = Math.sin(time * 4.5) * 0.22;
+    const howlCycle = singingIntensity > 0
+      ? (0.65 + Math.sin(time * 9) * 0.35)
+      : Math.max(0, Math.sin(time * 2.2) - 0.55) * 0.85;
+    const isBlinking = Math.sin(time * 2.1 + 1.4) > 0.95;
 
-    // Liana colgante
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = 4;
+    // Liana leñosa con hojas tropicales
+    ctx.strokeStyle = '#5c2d11';
+    ctx.lineWidth = 4.5;
     ctx.beginPath();
-    ctx.moveTo(0, -50);
-    ctx.quadraticCurveTo(Math.sin(time * 2) * 8, -20, 0, 0);
+    ctx.moveTo(0, -52);
+    ctx.quadraticCurveTo(Math.sin(time * 2) * 7, -22, 0, 2);
     ctx.stroke();
 
     ctx.save();
     ctx.rotate(swing);
 
-    // Cola prensil rizada animada
-    const tailCurl = Math.sin(time * 4) * 0.2;
-    ctx.strokeStyle = '#b45309';
-    ctx.lineWidth = 5.5;
+    // Larga cola prensil cobriza sujetándose en espiral a la rama/liana
+    const tailCurl = Math.sin(time * 3.4) * 0.18;
+    ctx.strokeStyle = '#9a3412';
+    ctx.lineWidth = 5.8;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-10, 10);
-    ctx.bezierCurveTo(-26, 16, -34, -4 + tailCurl * 10, -22, -14);
+    ctx.moveTo(-9, 11);
+    ctx.bezierCurveTo(-28, 18, -36, -6 + tailCurl * 12, -20, -20);
+    ctx.quadraticCurveTo(-12, -26, -15, -17);
     ctx.stroke();
 
-    // Cuerpo castaño cálido
-    ctx.fillStyle = '#b45309';
+    // Cuerpo robusto con pelaje cobrizo cálido degradado (Alouatta seniculus)
+    const furGrad = ctx.createLinearGradient(-16, -16, 16, 18);
+    furGrad.addColorStop(0, '#f97316'); // Reflejo dorado cobrizo en lomo
+    furGrad.addColorStop(0.5, '#c2410c'); // Terracota rojizo intenso
+    furGrad.addColorStop(1, '#7c2d12'); // Caoba profundo en sombra
+    ctx.fillStyle = furGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 4, 16, 20, 0.1, 0, Math.PI * 2);
+    ctx.ellipse(-1, 4, 17, 20, 0.12, 0, Math.PI * 2);
     ctx.fill();
 
-    // Pecho y hombros de crema marfil
-    ctx.fillStyle = '#fef3c7';
+    // Pecho y pelaje medio con brillo cobrizo anaranjado
+    ctx.fillStyle = '#ea580c';
     ctx.beginPath();
-    ctx.ellipse(3, -2, 11, 13, 0.1, 0, Math.PI * 2);
+    ctx.ellipse(3, 2, 11.5, 14, 0.1, 0, Math.PI * 2);
     ctx.fill();
 
-    // Brazo derecho agarrando la liana
-    ctx.strokeStyle = '#b45309';
-    ctx.lineWidth = 4.5;
+    // Brazo derecho aferrado a la liana superior
+    ctx.strokeStyle = '#9a3412';
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(6, -6);
-    ctx.quadraticCurveTo(12, -22, 2, -32);
+    ctx.quadraticCurveTo(13, -22, 2, -33);
     ctx.stroke();
 
-    // Brazo izquierdo saludando
+    // Brazo izquierdo expresivo
     ctx.save();
     ctx.translate(-8, -4);
     ctx.rotate(armWave);
+    ctx.strokeStyle = '#c2410c';
+    ctx.lineWidth = 4.8;
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(-14, -12, -22, -8);
+    ctx.quadraticCurveTo(-14, -12, -22, -7);
     ctx.stroke();
-    // Mano alegre
-    ctx.fillStyle = '#fef3c7';
+    ctx.fillStyle = '#431407';
     ctx.beginPath();
-    ctx.arc(-22, -8, 3.5, 0, Math.PI * 2);
+    ctx.arc(-22, -7, 3.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Cabeza con gorro capuchino oscuro y rostro sonriente
-    ctx.fillStyle = '#451a03'; // Casquete negro/café
+    // Cabeza con barba cobriza y postura de inflado de garganta (hueso hioides resonador)
+    ctx.save();
+    ctx.translate(2, -16);
+    ctx.rotate(-howlCycle * 0.18); // Levanta ligeramente el mentón al aullar
+
+    // Saco gular / garganta inflada al aullar (característica clave del Mono Aullador Rojo)
+    const throatRadius = 6.5 + howlCycle * 6.5;
+    const throatGrad = ctx.createRadialGradient(5, 6, 1, 4, 6, throatRadius);
+    throatGrad.addColorStop(0, '#fb923c');
+    throatGrad.addColorStop(0.65, '#9a3412');
+    throatGrad.addColorStop(1, '#431407');
+    ctx.fillStyle = throatGrad;
     ctx.beginPath();
-    ctx.arc(2, -18, 12, 0, Math.PI * 2);
+    ctx.ellipse(4.5, 6.5, throatRadius, throatRadius * 0.88, 0.15, 0, Math.PI * 2);
     ctx.fill();
 
-    // Máscara facial melocotón
-    ctx.fillStyle = '#fde68a';
+    // Cráneo y melena cobriza oscura
+    ctx.fillStyle = '#7c2d12';
     ctx.beginPath();
-    ctx.ellipse(4, -17, 8.5, 8.5, 0, 0, Math.PI * 2);
+    ctx.arc(0, -2, 12.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Orejas redondeadas
-    ctx.fillStyle = '#fde68a';
+    // Mechones de pelaje cobrizo en la coronilla
+    ctx.fillStyle = '#ea580c';
     ctx.beginPath();
-    ctx.arc(-6, -18, 3.8, 0, Math.PI * 2);
-    ctx.arc(11, -18, 3.8, 0, Math.PI * 2);
+    ctx.ellipse(-1, -12, 8, 4, -0.1, 0, Math.PI * 2);
     ctx.fill();
 
-    // Ojos curiosos y sonrisa
-    ctx.fillStyle = '#0f172a';
+    // Rostro expresivo en tono cacao cálido
+    ctx.fillStyle = '#5c2d11';
     ctx.beginPath();
-    ctx.arc(2, -19, 1.8, 0, Math.PI * 2);
-    ctx.arc(7, -19, 1.8, 0, Math.PI * 2);
+    ctx.ellipse(3.5, -1, 8.2, 8.2, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(5, -14, 3.2, 0.2, Math.PI - 0.2);
-    ctx.stroke();
 
-    ctx.restore();
+    // Orejas redondeadas atentas
+    ctx.fillStyle = '#7c2d12';
+    ctx.beginPath();
+    ctx.arc(-8, -2, 3.6, 0, Math.PI * 2);
+    ctx.arc(10, -2, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ojos vivaces y curiosos
+    if (isBlinking) {
+      ctx.strokeStyle = '#271206';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -3); ctx.lineTo(3, -3);
+      ctx.moveTo(5, -3); ctx.lineTo(8, -3);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.arc(1.5, -3, 2.3, 0, Math.PI * 2);
+      ctx.arc(6.8, -3, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(1.8, -3, 1.4, 0, Math.PI * 2);
+      ctx.arc(7.1, -3, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(2.2, -3.5, 0.6, 0, Math.PI * 2);
+      ctx.arc(7.5, -3.5, 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Boca en "O" resonante al aullar o sonrisa curiosa en reposo
+    if (howlCycle > 0.25) {
+      ctx.fillStyle = '#271206';
+      ctx.beginPath();
+      ctx.ellipse(5.5, 2.8, 2.2 + howlCycle * 1.6, 2.0 + howlCycle * 1.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = '#fed7aa';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(4.8, 2, 2.8, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+    }
+
+    ctx.restore(); // Cabeza
+    ctx.restore(); // Cuerpo
   }
 
-  // 3. DELFÍN COSTEIRO (Inia / Sotalia / Tursiops) - Ilustración Indie Dinámica
-  _renderJungleDolphin(ctx, time) {
-    const leap = Math.sin(time * 3.8);
-    const yOffset = -leap * 18;
-    const angle = leap * 0.35;
+  // 3. DELFÍN ROSADO (Inia geoffrensis) - Color rosado pastel perlado con reflejos en la laguna
+  _renderJungleDolphin(ctx, time, singingIntensity = 0) {
+    const leap = Math.sin(time * 3.4);
+    const yOffset = -leap * 14;
+    const angle = leap * 0.28;
 
-    // Estanque / remanso con ondas de agua
-    ctx.fillStyle = 'rgba(2, 132, 199, 0.35)';
+    // Espejo de agua de la laguna con reflejos rosados y turquesas
+    const waterGrad = ctx.createRadialGradient(0, 16, 4, 0, 16, 42);
+    waterGrad.addColorStop(0, 'rgba(244, 114, 182, 0.32)');
+    waterGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.35)');
+    waterGrad.addColorStop(1, 'rgba(14, 165, 233, 0)');
+    ctx.fillStyle = waterGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 16, 36, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 16, 42, 12, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 2;
+
+    // Anillos de ondas cristalinas en la laguna
+    ctx.strokeStyle = 'rgba(224, 242, 254, 0.7)';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.ellipse(0, 16, 26 + Math.abs(leap) * 6, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 16, 26 + Math.abs(leap) * 8, 7, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Gotas de agua y espuma
-    ctx.fillStyle = '#e0f2fe';
+    // Reflejo perlado invertido del delfín sobre el agua
+    ctx.fillStyle = 'rgba(251, 207, 232, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(0, 18, 20, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Gotas de rocío acuático y destellos perlados
+    ctx.fillStyle = '#fdf2f8';
     for (let i = 0; i < 4; i++) {
-      const dropX = -20 + i * 14 + Math.sin(time * 8 + i) * 6;
-      const dropY = 10 - Math.abs(Math.sin(time * 6 + i)) * 14;
+      const dropX = -20 + i * 14 + Math.sin(time * 7 + i) * 5;
+      const dropY = 9 - Math.abs(Math.sin(time * 5.5 + i)) * 13;
       ctx.beginPath();
-      ctx.arc(dropX, dropY, 2, 0, Math.PI * 2);
+      ctx.arc(dropX, dropY, 1.9, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -2575,460 +2984,536 @@ export class JungleCanvasEngine {
     ctx.translate(0, yOffset);
     ctx.rotate(-angle);
 
-    // Cuerpo torpedo estilizado en arco
+    // Cuerpo hidrodinámico color rosado pastel perlado (Inia geoffrensis)
     const dolphinGrad = ctx.createLinearGradient(0, -18, 0, 14);
-    dolphinGrad.addColorStop(0, '#0284c7');
-    dolphinGrad.addColorStop(0.5, '#38bdf8');
-    dolphinGrad.addColorStop(1, '#f8fafc');
+    dolphinGrad.addColorStop(0, '#ec4899'); // Rosa coral suave dorsal
+    dolphinGrad.addColorStop(0.38, '#f472b6'); // Rosado pastel medio
+    dolphinGrad.addColorStop(0.75, '#fbcfe8'); // Rosa perlado luminoso
+    dolphinGrad.addColorStop(1, '#fdf2f8'); // Vientre nacarado blanco-rosa
     ctx.fillStyle = dolphinGrad;
 
     ctx.beginPath();
-    ctx.moveTo(28, 2);
-    ctx.bezierCurveTo(20, -14, 2, -18, -14, -12);
-    ctx.bezierCurveTo(-26, -6, -34, 4, -38, 8);
-    ctx.lineTo(-38, 12);
-    ctx.bezierCurveTo(-24, 14, -6, 12, 10, 8);
+    // Rostro con melón prominente y hocico alargado típico del delfín amazónico
+    ctx.moveTo(31, 3);
+    ctx.quadraticCurveTo(24, 0, 20, -6);
+    ctx.bezierCurveTo(14, -16, -2, -18, -16, -11);
+    ctx.bezierCurveTo(-27, -5, -34, 4, -39, 8);
+    ctx.lineTo(-39, 12);
+    ctx.bezierCurveTo(-24, 14, -4, 12, 14, 8);
+    ctx.quadraticCurveTo(24, 6, 31, 3);
     ctx.closePath();
     ctx.fill();
 
-    // Aleta dorsal falciforme
-    ctx.fillStyle = '#0284c7';
+    // Brillo nacarado húmedo a lo largo del lomo
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(-4, -16);
-    ctx.quadraticCurveTo(0, -28, 8, -26);
-    ctx.quadraticCurveTo(4, -20, 6, -15);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(14, -9);
+    ctx.quadraticCurveTo(-2, -15, -20, -7);
+    ctx.stroke();
 
-    // Aleta pectoral
-    ctx.fillStyle = '#0369a1';
+    // Cresta dorsal baja y alargada característica del Delfín Rosado
+    ctx.fillStyle = '#f472b6';
     ctx.beginPath();
-    ctx.moveTo(8, 2);
-    ctx.quadraticCurveTo(6, 14, 0, 16);
-    ctx.quadraticCurveTo(3, 8, 8, 2);
+    ctx.moveTo(-12, -12);
+    ctx.quadraticCurveTo(-3, -21, 5, -14);
     ctx.closePath();
     ctx.fill();
 
-    // Aleta caudal doble
-    ctx.fillStyle = '#0284c7';
+    // Aleta pectoral amplia y flexible
+    ctx.fillStyle = '#db2777';
+    ctx.beginPath();
+    ctx.moveTo(7, 3);
+    ctx.quadraticCurveTo(4, 15, -3, 16);
+    ctx.quadraticCurveTo(0, 8, 7, 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Aleta caudal
+    ctx.fillStyle = '#ec4899';
     ctx.beginPath();
     ctx.moveTo(-38, 10);
-    ctx.lineTo(-46, 3);
+    ctx.lineTo(-47, 3);
     ctx.lineTo(-43, 10);
-    ctx.lineTo(-46, 17);
+    ctx.lineTo(-47, 17);
     ctx.closePath();
     ctx.fill();
 
-    // Rostro simpático y ojo vivaz
+    // Ojo amable con brillo y sonrisa serena
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
-    ctx.arc(16, -4, 2, 0, Math.PI * 2);
+    ctx.arc(16, -3.5, 2.0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(17, -5, 0.8, 0, Math.PI * 2);
+    ctx.arc(16.7, -4.2, 0.75, 0, Math.PI * 2);
     ctx.fill();
 
-    // Línea de sonrisa de delfín
-    ctx.strokeStyle = '#0369a1';
+    ctx.strokeStyle = '#be185d';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(28, 2);
-    ctx.quadraticCurveTo(22, 4, 16, 1);
+    ctx.moveTo(30, 3);
+    ctx.quadraticCurveTo(22, 5, 16, 1.5);
     ctx.stroke();
 
     ctx.restore();
   }
 
-  // 4. JAGUAR COSTERO (Panthera onca) - Ilustración Indie Dinámica
-  _renderJungleJaguar(ctx, time) {
-    const breath = Math.sin(time * 3.5) * 1.5;
-    const tailSwish = Math.sin(time * 3.8) * 8;
+  // 4. JAGUAR DEL DOSEL (Panthera onca) - Rosetas estilizadas, pelaje dorado con sombras suaves y porte noble
+  _renderJungleJaguar(ctx, time, singingIntensity = 0) {
+    const breath = Math.sin(time * 3.2) * 1.4;
+    const tailSwish = Math.sin(time * 3.5) * 7.5;
+    const earTwitch = Math.sin(time * 5.2) > 0.85 ? 0.15 : 0;
+    const isBlinking = Math.sin(time * 1.7 + 2.1) > 0.95;
 
-    // Roca de descanso con musgo
-    ctx.fillStyle = '#57534e';
+    // Roca de altar ancestral / rama gruesa del dosel con musgo esmeralda
+    const rockGrad = ctx.createLinearGradient(-36, 2, 36, 20);
+    rockGrad.addColorStop(0, '#78716c');
+    rockGrad.addColorStop(0.6, '#57534e');
+    rockGrad.addColorStop(1, '#292524');
+    ctx.fillStyle = rockGrad;
     ctx.beginPath();
-    ctx.roundRect(-34, 4, 68, 16, 8);
+    ctx.roundRect(-36, 4, 72, 16, 8);
     ctx.fill();
-    ctx.fillStyle = '#84cc16';
+    ctx.fillStyle = '#65a30d';
     ctx.beginPath();
-    ctx.ellipse(0, 6, 24, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(-4, 6, 26, 4.2, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
     ctx.translate(0, breath);
 
-    // Cola elegante con rosetas
+    // Cola larga con movimiento orgánico y anillos en la punta
     ctx.strokeStyle = '#d97706';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 5.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-20, 2);
-    ctx.bezierCurveTo(-34, 4, -42, -10 + tailSwish, -32, -18);
+    ctx.bezierCurveTo(-35, 5, -43, -9 + tailSwish, -33, -18);
     ctx.stroke();
-    // Punta de cola negra
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#1c1917';
+    ctx.lineWidth = 5.2;
     ctx.beginPath();
     ctx.moveTo(-36, -14);
-    ctx.lineTo(-32, -18);
+    ctx.lineTo(-33, -18);
     ctx.stroke();
 
-    // Cuerpo musculoso dorado tostado
-    const bodyGrad = ctx.createLinearGradient(-18, -14, 18, 10);
-    bodyGrad.addColorStop(0, '#f59e0b');
-    bodyGrad.addColorStop(0.6, '#d97706');
-    bodyGrad.addColorStop(1, '#b45309');
+    // Cuerpo musculoso con pelaje dorado cálido y sombra ventral suave
+    const bodyGrad = ctx.createLinearGradient(-18, -15, 18, 12);
+    bodyGrad.addColorStop(0, '#fde047'); // Luz dorada dorsal
+    bodyGrad.addColorStop(0.38, '#f59e0b'); // Oro intenso
+    bodyGrad.addColorStop(0.78, '#d97706'); // Ámbar cálido
+    bodyGrad.addColorStop(1, '#92400e'); // Sombra suave inferior
     ctx.fillStyle = bodyGrad;
     ctx.beginPath();
-    ctx.ellipse(-2, -1, 24, 14, -0.05, 0, Math.PI * 2);
+    ctx.ellipse(-2, -1, 24.5, 14.2, -0.05, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rosetas y motas características del jaguar
-    ctx.fillStyle = '#451a03';
-    [-14, -6, 2, 10].forEach(rx => {
+    // Pecho crema luminoso
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath();
+    ctx.ellipse(12, 3, 9, 8.5, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rosetas estilizadas auténticas (anillo oscuro abierto con centro leonado y punto central)
+    const rosettes = [
+      { x: -14, y: -4, r: 3.4 },
+      { x: -5, y: -6, r: 3.8 },
+      { x: 4, y: -4, r: 3.5 },
+      { x: -10, y: 3, r: 3.1 },
+      { x: -1, y: 2, r: 3.3 }
+    ];
+    rosettes.forEach(ros => {
+      ctx.fillStyle = '#b45309';
       ctx.beginPath();
-      ctx.arc(rx, -4, 2.4, 0, Math.PI * 2);
-      ctx.arc(rx - 2, 2, 1.8, 0, Math.PI * 2);
+      ctx.arc(ros.x, ros.y, ros.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#271206';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(ros.x, ros.y, ros.r, 0.3, Math.PI * 1.75);
+      ctx.stroke();
+
+      ctx.fillStyle = '#271206';
+      ctx.beginPath();
+      ctx.arc(ros.x, ros.y, 0.9, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // Patas delanteras firmes
+    // Patas delanteras nobles y firmes con almohadillas
     ctx.fillStyle = '#d97706';
     ctx.beginPath();
-    ctx.roundRect(8, -2, 8, 14, 4);
-    ctx.roundRect(17, -2, 8, 14, 4);
-    ctx.fill();
-
-    // Cabeza felina noble
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.arc(16, -14, 11, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Orejas redondeadas con reverso negro
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(10, -22, 3.8, 0, Math.PI * 2);
-    ctx.arc(20, -22, 3.8, 0, Math.PI * 2);
+    ctx.roundRect(7, -1, 7.5, 14, 3.5);
+    ctx.roundRect(16.5, -1, 7.5, 14, 3.5);
     ctx.fill();
     ctx.fillStyle = '#fef3c7';
     ctx.beginPath();
-    ctx.arc(10, -22, 2, 0, Math.PI * 2);
-    ctx.arc(20, -22, 2, 0, Math.PI * 2);
+    ctx.ellipse(11, 12, 4.2, 2.4, 0, 0, Math.PI * 2);
+    ctx.ellipse(20.5, 12, 4.2, 2.4, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Hocico crema y nariz rosada
+    // Cabeza felina de porte noble
+    const headGrad = ctx.createRadialGradient(15, -16, 2, 16, -14, 12);
+    headGrad.addColorStop(0, '#fde047');
+    headGrad.addColorStop(0.65, '#f59e0b');
+    headGrad.addColorStop(1, '#b45309');
+    ctx.fillStyle = headGrad;
+    ctx.beginPath();
+    ctx.arc(16, -14, 11.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Orejas redondeadas con reverso negro y mancha blanca central
+    ctx.save();
+    ctx.translate(10, -22);
+    ctx.rotate(-earTwitch);
+    ctx.fillStyle = '#1c1917';
+    ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath(); ctx.arc(0, 0, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = '#1c1917';
+    ctx.beginPath(); ctx.arc(20.5, -22, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fef3c7';
+    ctx.beginPath(); ctx.arc(20.5, -22, 2, 0, Math.PI * 2); ctx.fill();
+
+    // Hocico marfil, nariz rosada-terracota y expresión serena
     ctx.fillStyle = '#fef3c7';
     ctx.beginPath();
-    ctx.ellipse(22, -12, 5, 4, 0, 0, Math.PI * 2);
+    ctx.ellipse(22, -11.5, 5.5, 4.2, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#f43f5e';
+    ctx.fillStyle = '#e11d48';
     ctx.beginPath();
-    ctx.arc(24, -14, 2, 0, Math.PI * 2);
+    ctx.moveTo(22.5, -14.5);
+    ctx.lineTo(26, -14.5);
+    ctx.lineTo(24.2, -12);
+    ctx.closePath();
     ctx.fill();
 
-    // Ojos dorados penetrantes
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath();
-    ctx.arc(16, -16, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.ellipse(16, -16, 1, 2, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Ojos ámbar-esmeralda luminosos
+    if (isBlinking) {
+      ctx.strokeStyle = '#271206';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(13.5, -16);
+      ctx.lineTo(18, -16);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#bef264';
+      ctx.beginPath();
+      ctx.arc(16, -16, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(16.2, -16, 1.1, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(16.8, -16.8, 0.75, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-    // Bigotes finos
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+    // Bigotes blancos finos
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(24, -12);
-    ctx.lineTo(34, -14);
-    ctx.moveTo(24, -11);
-    ctx.lineTo(33, -10);
+    ctx.moveTo(24, -12); ctx.lineTo(34, -13.5);
+    ctx.moveTo(24, -10.5); ctx.lineTo(33, -9.5);
     ctx.stroke();
 
     ctx.restore();
   }
 
-  // 5. PIQUERO DE PATAS AZULES (Sula nebouxii) - Ilustración Indie Dinámica
+  // 5. PIQUERO DE PATAS AZULES (Sula nebouxii) - Reserva / Compatibilidad
   _renderJungleBooby(ctx, time) {
-    // Famosa danza de cortejo de Galápagos: levanta un pie azul, luego el otro
-    const dance = Math.sin(time * 5);
-    const leftFootLift = Math.max(0, dance) * 8;
-    const rightFootLift = Math.max(0, -dance) * 8;
-    const headTilt = Math.sin(time * 4) * 0.22;
-    const wingFlap = Math.abs(Math.sin(time * 6)) * 4;
-
-    // Rama o suelo del sendero
-    ctx.fillStyle = '#78350f';
-    ctx.beginPath();
-    ctx.roundRect(-26, 12, 52, 7, 3);
-    ctx.fill();
-
-    // 1. Patas turquesas palmeadas icónicas animadas
-    ctx.fillStyle = '#06b6d4'; // Azul turquesa brillante
-    ctx.strokeStyle = '#0284c7';
-    ctx.lineWidth = 1.5;
-
-    // Pata izquierda
-    ctx.save();
-    ctx.translate(-10, 12 - leftFootLift);
-    ctx.beginPath();
-    ctx.moveTo(0, -8);
-    ctx.lineTo(-8, 2);
-    ctx.lineTo(0, 4);
-    ctx.lineTo(8, 2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    // Pata derecha
-    ctx.save();
-    ctx.translate(10, 12 - rightFootLift);
-    ctx.beginPath();
-    ctx.moveTo(0, -8);
-    ctx.lineTo(-8, 2);
-    ctx.lineTo(0, 4);
-    ctx.lineTo(8, 2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-
-    // 2. Cuerpo blanco perlado con alas café chocolate
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.ellipse(0, -2, 15, 17, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Alas plegadas aleteando
-    ctx.fillStyle = '#592c0c';
-    ctx.beginPath();
-    ctx.ellipse(-12, -2, 5 + wingFlap * 0.4, 14, 0.2, 0, Math.PI * 2);
-    ctx.ellipse(12, -2, 5 + wingFlap * 0.4, 14, -0.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 3. Cabeza y cuello estriado con inclinación cómica
-    ctx.save();
-    ctx.translate(0, -16);
-    ctx.rotate(headTilt);
-
-    // Cuello jaspeado
-    ctx.fillStyle = '#d7ba89';
-    ctx.beginPath();
-    ctx.ellipse(0, 2, 7, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Cabeza blanca con plumas estriadas
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.arc(0, -8, 10, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Ojos amarillos con mirada frontal curiosa
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath();
-    ctx.arc(-4, -9, 3.2, 0, Math.PI * 2);
-    ctx.arc(4, -9, 3.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(-4, -9, 1.5, 0, Math.PI * 2);
-    ctx.arc(4, -9, 1.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Pico cónico azul grisáceo característico
-    const beakGrad = ctx.createLinearGradient(0, -8, 0, 16);
-    beakGrad.addColorStop(0, '#38bdf8');
-    beakGrad.addColorStop(1, '#0284c7');
-    ctx.fillStyle = beakGrad;
-    ctx.beginPath();
-    ctx.moveTo(-3, -5);
-    ctx.lineTo(0, 14);
-    ctx.lineTo(3, -5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#0369a1';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.restore();
+    this._renderJungleFrog(ctx, time);
   }
 
-  // 6. GUACAMAYO ROJO (Ara macao) - Ilustración Indie Dinámica
-  _renderJungleMacaw(ctx, time) {
-    const bob = Math.sin(time * 5) * 2.5;
-    const wingFlutter = Math.sin(time * 7) * 0.12;
+  // 6. GUACAMAYO ROJO (Ara macao) - Plumaje escarlata con plumas azules y amarillas intensas que ondean suavemente
+  _renderJungleMacaw(ctx, time, singingIntensity = 0) {
+    const bob = Math.sin(time * 4.8) * 2.5;
+    const wingWave = Math.sin(time * 5.6) * 0.14 + (singingIntensity > 0 ? Math.sin(time * 12) * 0.12 : 0);
+    const tailSway = Math.sin(time * 3.4) * 5.5;
+    const isBlinking = Math.sin(time * 2.0 + 0.4) > 0.95;
 
-    // Liana gruesa colgante
+    // Rama florida del dosel alto
     ctx.strokeStyle = '#5c381e';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 5.5;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-35, 12);
-    ctx.quadraticCurveTo(0, 18, 35, 12);
+    ctx.moveTo(-36, 12);
+    ctx.quadraticCurveTo(0, 18, 36, 12);
     ctx.stroke();
 
     ctx.save();
     ctx.translate(0, bob);
 
-    // Larga cola escarlata y azul
-    ctx.fillStyle = '#1e40af';
+    // Largas plumas caudales escarlata y azul zafiro que ondean suavemente con el viento
+    ctx.fillStyle = '#1d4ed8';
     ctx.beginPath();
-    ctx.moveTo(-6, 8);
-    ctx.lineTo(-14, 38);
-    ctx.lineTo(-6, 40);
-    ctx.lineTo(2, 10);
+    ctx.moveTo(-5, 8);
+    ctx.quadraticCurveTo(-12 + tailSway * 0.5, 26, -16 + tailSway, 43);
+    ctx.lineTo(-7 + tailSway, 45);
+    ctx.quadraticCurveTo(-2 + tailSway * 0.4, 26, 2, 10);
+    ctx.closePath();
     ctx.fill();
+
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
     ctx.moveTo(-8, 6);
-    ctx.lineTo(-18, 44);
-    ctx.lineTo(-10, 46);
-    ctx.lineTo(0, 8);
+    ctx.quadraticCurveTo(-16 + tailSway * 0.6, 28, -21 + tailSway * 1.15, 49);
+    ctx.lineTo(-12 + tailSway * 1.15, 50);
+    ctx.quadraticCurveTo(-6 + tailSway * 0.5, 28, 0, 8);
+    ctx.closePath();
     ctx.fill();
 
-    // Cuerpo rojo escarlata brillante
+    // Cuerpo escarlata intenso con gradiente luminoso
+    const bodyGrad = ctx.createLinearGradient(-16, -18, 14, 16);
+    bodyGrad.addColorStop(0, '#ff4d4d');
+    bodyGrad.addColorStop(0.45, '#ef4444');
+    bodyGrad.addColorStop(1, '#b91c1c');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.ellipse(-2, 0, 16.5, 18.5, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ala tricolor icónica (Rojo escarlata, Amarillo sol intenso, Azul cobalto/cerúleo) con plumas que ondean
+    ctx.save();
+    ctx.translate(-4, -5);
+    ctx.rotate(wingWave);
+
+    // Coberteras superiores escarlata
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
-    ctx.ellipse(-2, 0, 16, 18, -0.15, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, 12, 8.2, 0.38, 0, Math.PI * 2);
     ctx.fill();
 
-    // Ala tricolor (Rojo, Amarillo, Azul Cobalto)
-    ctx.save();
-    ctx.translate(-4, -4);
-    ctx.rotate(wingFlutter);
-    ctx.fillStyle = '#b91c1c';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 11, 8, 0.4, 0, Math.PI * 2);
-    ctx.fill();
+    // Franja media de plumas amarillas oro intenso
     ctx.fillStyle = '#facc15';
     ctx.beginPath();
-    ctx.ellipse(2, 6, 9, 6, 0.4, 0, Math.PI * 2);
+    ctx.ellipse(2, 6.5, 10.5, 6.2, 0.38, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#1d4ed8';
+    ctx.strokeStyle = '#eab308';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Plumas de vuelo azul cobalto y turquesa brillante
+    const blueWingGrad = ctx.createLinearGradient(-4, 8, 12, 18);
+    blueWingGrad.addColorStop(0, '#38bdf8');
+    blueWingGrad.addColorStop(0.45, '#2563eb');
+    blueWingGrad.addColorStop(1, '#1e3a8a');
+    ctx.fillStyle = blueWingGrad;
     ctx.beginPath();
-    ctx.ellipse(4, 12, 8, 5, 0.4, 0, Math.PI * 2);
+    ctx.ellipse(4.5, 13, 9.5, 5.5, 0.38, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Cabeza roja escarlata
+    // Cabeza escarlata con penacho sutil
     ctx.fillStyle = '#ef4444';
     ctx.beginPath();
-    ctx.arc(6, -14, 11, 0, Math.PI * 2);
+    ctx.arc(6, -14, 11.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Parche facial blanco
-    ctx.fillStyle = '#f8fafc';
+    // Parche facial blanco marfil con finas líneas de plumas rojas
+    ctx.fillStyle = '#fffbeb';
     ctx.beginPath();
-    ctx.ellipse(8, -14, 6.5, 6, 0.1, 0, Math.PI * 2);
+    ctx.ellipse(8.2, -14, 6.8, 6.2, 0.1, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.55)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.arc(8, -14, 4.6, 0.4, Math.PI * 0.9);
+    ctx.stroke();
 
-    // Ojo vivaz y pupila
-    ctx.fillStyle = '#ca8a04';
-    ctx.beginPath();
-    ctx.arc(8, -15, 2.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.arc(8, -15, 1.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(8.5, -15.5, 0.7, 0, Math.PI * 2);
-    ctx.fill();
+    // Ojo amarillo ámbar vivaz con parpadeo
+    if (isBlinking) {
+      ctx.strokeStyle = '#09090b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(6, -15); ctx.lineTo(10, -15);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(8.2, -15, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(8.4, -15, 1.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(8.9, -15.6, 0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
-    // Pico curvado potente (Mandíbula superior marfil, inferior negra)
+    // Pico curvado potente (mandíbula superior hueso marfil, inferior negra)
     ctx.fillStyle = '#fef3c7';
     ctx.beginPath();
-    ctx.moveTo(12, -18);
-    ctx.quadraticCurveTo(24, -14, 20, -4);
-    ctx.quadraticCurveTo(15, -9, 12, -10);
+    ctx.moveTo(12, -18.5);
+    ctx.quadraticCurveTo(25, -14.5, 20.5, -3.5);
+    ctx.quadraticCurveTo(15.5, -9, 12, -10);
     ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
     ctx.fillStyle = '#09090b';
     ctx.beginPath();
-    ctx.arc(14, -8, 3, 0, Math.PI * 2);
+    ctx.arc(14.2, -8.2, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
   }
 
-  // 7. RANA DARDO VENENOSA (Ranitomeya / Dendrobates) - Ilustración Indie Dinámica
-  _renderJungleFrog(ctx, time) {
-    const throatPulse = Math.sin(time * 8) * 2;
-    const eyeBlink = Math.abs(Math.sin(time * 2)) > 0.96 ? 0.2 : 1;
+  // 7. RANA CALZONUDA DE OJOS ROJOS (Agalychnis callidryas) - Ojos rojos saltones con pupilas verticales, cuerpo esmeralda, costados azules/naranjas y hoja con gotas de rocío
+  _renderJungleFrog(ctx, time, singingIntensity = 0) {
+    const throatPulse = (singingIntensity > 0 ? Math.abs(Math.sin(time * 10)) * 4.2 : Math.sin(time * 6.5) * 1.8);
+    const bodyBreath = Math.sin(time * 4) * 1.1;
+    const eyeBlink = Math.sin(time * 1.8 + 1.1) > 0.96 ? 0.15 : 1.0;
 
-    // Gran hoja tropical verde húmeda de soporte
-    ctx.fillStyle = '#15803d';
+    // Gran hoja brillante de platanillo / Heliconia con nervaduras y gotas de rocío cristalinas
+    const leafGrad = ctx.createLinearGradient(-34, 0, 34, 20);
+    leafGrad.addColorStop(0, '#15803d');
+    leafGrad.addColorStop(0.5, '#16a34a');
+    leafGrad.addColorStop(1, '#14532d');
+    ctx.fillStyle = leafGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 10, 32, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 10, 35, 13.5, -0.04, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#4ade80';
-    ctx.lineWidth = 1.5;
+
+    // Brillo húmedo especular en la hoja
+    ctx.fillStyle = 'rgba(134, 239, 172, 0.25)';
     ctx.beginPath();
-    ctx.moveTo(-28, 10);
-    ctx.lineTo(28, 10);
+    ctx.ellipse(-6, 6, 22, 5.5, -0.06, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Nervadura central y secundarias de la hoja
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-31, 11);
+    ctx.quadraticCurveTo(0, 9, 31, 10);
     ctx.stroke();
 
+    // Gotas de rocío cristalinas sobre la hoja ("gotas de rocío")
+    const dewdrops = [
+      { x: -23, y: 12, r: 2.6 },
+      { x: 22, y: 8, r: 3.1 },
+      { x: 27, y: 13, r: 2.0 }
+    ];
+    dewdrops.forEach(d => {
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.78)';
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(d.x - d.r * 0.3, d.y - d.r * 0.35, d.r * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
     ctx.save();
-    ctx.translate(0, -2);
+    ctx.translate(0, -2 + bodyBreath * 0.5);
 
-    // Patas traseras azul eléctrico con motas
-    ctx.fillStyle = '#0284c7';
+    // Patas traseras con "calzones" azules y pies anaranjados brillantes
+    ctx.fillStyle = '#0284c7'; // Azul cobalto intenso en muslos/costados
     ctx.beginPath();
-    ctx.ellipse(-16, 6, 10, 5, -0.4, 0, Math.PI * 2);
-    ctx.ellipse(16, 6, 10, 5, 0.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.arc(-24, 8, 2.5, 0, Math.PI * 2);
-    ctx.arc(24, 8, 2.5, 0, Math.PI * 2);
+    ctx.ellipse(-15, 5, 9.5, 5, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(15, 5, 9.5, 5, 0.35, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cuerpo negro con rayas dorsales amarillo neón
-    ctx.fillStyle = '#09090b';
+    // Ventosas esféricas anaranjadas ("calzonuda" / manos y pies naranjas)
+    ctx.fillStyle = '#f97316';
+    [-22, -18, -10, 10, 18, 22].forEach((tx, idx) => {
+      const ty = (idx === 2 || idx === 3) ? 10 : 8.5;
+      ctx.beginPath();
+      ctx.arc(tx, ty, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Cuerpo verde esmeralda brillante (Agalychnis callidryas)
+    const frogGrad = ctx.createRadialGradient(-2, -2, 2, 0, 2, 16);
+    frogGrad.addColorStop(0, '#86efac');
+    frogGrad.addColorStop(0.45, '#22c55e');
+    frogGrad.addColorStop(1, '#15803d');
+    ctx.fillStyle = frogGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 2, 13, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 1.5, 14.5, 11.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Franjas amarillas brillantes (aposematismo)
-    ctx.fillStyle = '#fde047';
+    // Costados azules eléctricos con barras verticales crema/naranja
+    ctx.fillStyle = '#0ea5e9';
     ctx.beginPath();
-    ctx.ellipse(-5, 1, 2.5, 9, -0.15, 0, Math.PI * 2);
-    ctx.ellipse(5, 1, 2.5, 9, 0.15, 0, Math.PI * 2);
-    ctx.ellipse(0, 2, 1.8, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(-10.5, 3.5, 4.5, 6.5, 0.2, 0, Math.PI * 2);
+    ctx.ellipse(10.5, 3.5, 4.5, 6.5, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(-11, 0); ctx.lineTo(-9, 6);
+    ctx.moveTo(11, 0); ctx.lineTo(9, 6);
+    ctx.stroke();
+
+    // Saco vocal blanco-crema/turquesa que se infla al croar
+    const sacGrad = ctx.createRadialGradient(0, -3, 1, 0, -3, 6.5 + throatPulse);
+    sacGrad.addColorStop(0, '#ffffff');
+    sacGrad.addColorStop(0.7, '#bae6fd');
+    sacGrad.addColorStop(1, '#38bdf8');
+    ctx.fillStyle = sacGrad;
+    ctx.beginPath();
+    ctx.arc(0, -3.5, 5.5 + throatPulse * 0.75, 0, Math.PI * 2);
     ctx.fill();
 
-    // Saco bucal / garganta que pulsa al croar
-    ctx.fillStyle = '#eab308';
+    // Cabeza ancha verde esmeralda
+    ctx.fillStyle = '#22c55e';
     ctx.beginPath();
-    ctx.arc(0, -5, 5 + throatPulse * 0.8, 0, Math.PI * 2);
+    ctx.ellipse(0, -7.5, 10.5, 7.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cabeza de rana
-    ctx.fillStyle = '#09090b';
+    // Sonrisa anfibia amable
+    ctx.strokeStyle = '#065f46';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(0, -7, 8, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(0, -6.5, 6.5, 0.15, Math.PI - 0.15);
+    ctx.stroke();
 
-    // Ojos saltones negros y ámbar
-    ctx.fillStyle = '#ca8a04';
-    ctx.beginPath();
-    ctx.arc(-6, -11, 3.5, 0, Math.PI * 2);
-    ctx.arc(6, -11, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#09090b';
-    ctx.beginPath();
-    ctx.ellipse(-6, -11, 2, 2 * eyeBlink, 0, 0, Math.PI * 2);
-    ctx.ellipse(6, -11, 2, 2 * eyeBlink, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(-6.5, -11.5, 0.8, 0, Math.PI * 2);
-    ctx.arc(5.5, -11.5, 0.8, 0, Math.PI * 2);
-    ctx.fill();
+    // Ojos rojos saltones hipnóticos con pupilas verticales negras
+    const eyePositions = [-7.2, 7.2];
+    eyePositions.forEach(ex => {
+      // Base del párpado esmeralda/dorado
+      ctx.fillStyle = '#16a34a';
+      ctx.beginPath();
+      ctx.arc(ex, -12.5, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Globo ocular rojo carmesí hipnótico
+      const eyeGrad = ctx.createRadialGradient(ex - 1, -13.5, 0.5, ex, -12.5, 4.5);
+      eyeGrad.addColorStop(0, '#ff6b6b');
+      eyeGrad.addColorStop(0.55, '#ef4444');
+      eyeGrad.addColorStop(1, '#991b1b');
+      ctx.fillStyle = eyeGrad;
+      ctx.beginPath();
+      ctx.ellipse(ex, -12.5, 4.4, 4.4 * eyeBlink, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pupila vertical negra característica
+      if (eyeBlink > 0.3) {
+        ctx.fillStyle = '#09090b';
+        ctx.beginPath();
+        ctx.ellipse(ex, -12.5, 1.15, 3.3 * eyeBlink, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Doble destello especular húmedo
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex - 1.3, -14, 1.1, 0, Math.PI * 2);
+        ctx.arc(ex + 1.1, -11.2, 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
 
     ctx.restore();
   }
@@ -3318,43 +3803,19 @@ export class JungleCanvasEngine {
   }
 
   _renderZOrderedWorld(ctx) {
-    const renderItems = [];
+    const renderItems = this._zRenderPool || (this._zRenderPool = []);
+    renderItems.length = 0;
 
     // Cabaña del Guía Guardaparque en el arranque del sendero
     renderItems.push({ z: 410, kind: 'cabin', data: { x: 140, y: 410 } });
 
-    // Árboles escénicos a lo largo del sendero
-    const trees = [
-      { x: 120, y: 350, scale: 0.85, type: 'kapok' },
-      { x: 420, y: 370, scale: 1.1, type: 'palm' },
-      { x: 740, y: 410, scale: 1.05, type: 'bamboo' },
-      { x: 1040, y: 380, scale: 1.25, type: 'kapok' },
-      { x: 1360, y: 420, scale: 1.15, type: 'palm' },
-      { x: 1680, y: 375, scale: 1.3, type: 'bamboo' },
-      { x: 2020, y: 415, scale: 1.2, type: 'kapok' },
-      { x: 2340, y: 385, scale: 1.25, type: 'palm' },
-      { x: 2680, y: 420, scale: 1.15, type: 'bamboo' },
-      { x: 3000, y: 390, scale: 1.3, type: 'kapok' },
-      // Árboles en primer plano (Z mayor que el jugador en ciertos tramos)
-      { x: 620, y: 580, scale: 1.4, type: 'palm' },
-      { x: 1220, y: 590, scale: 1.45, type: 'kapok' },
-      { x: 1780, y: 585, scale: 1.35, type: 'palm' },
-      { x: 2420, y: 590, scale: 1.4, type: 'kapok' },
-      { x: 2950, y: 580, scale: 1.35, type: 'palm' },
-      // Sector Norte / Río y Dosel Alto
-      { x: 650, y: 190, scale: 0.9, type: 'kapok' },
-      { x: 1100, y: 180, scale: 1.0, type: 'palm' },
-      { x: 1650, y: 190, scale: 1.05, type: 'bamboo' },
-      { x: 2150, y: 185, scale: 1.15, type: 'kapok' },
-      { x: 2750, y: 195, scale: 1.0, type: 'palm' },
-      // Sector Sur / Humedal y Ruinas
-      { x: 850, y: 850, scale: 1.25, type: 'palm' },
-      { x: 1450, y: 920, scale: 1.35, type: 'kapok' },
-      { x: 2050, y: 880, scale: 1.3, type: 'bamboo' },
-      { x: 2650, y: 960, scale: 1.4, type: 'kapok' },
-      { x: 3200, y: 890, scale: 1.3, type: 'palm' }
-    ];
-    trees.forEach(t => renderItems.push({ z: t.y, kind: 'tree', data: t }));
+    // Árboles escénicos pre-alocados a lo largo del sendero
+    if (this.worldTrees) {
+      for (let i = 0; i < this.worldTrees.length; i++) {
+        const t = this.worldTrees[i];
+        renderItems.push({ z: t.y, kind: 'tree', data: t });
+      }
+    }
 
     // Flora escénica (helechos, rocas musgosas, bromelias)
     if (this.scenicFlora) {
@@ -3402,9 +3863,11 @@ export class JungleCanvasEngine {
       this._renderJungleMonkey(ctx, time);
     } else if (animalId === 'jaguar') {
       this._renderJungleJaguar(ctx, time);
+    } else if (animalId === 'dolphin') {
+      this._renderJungleDolphin(ctx, time);
     } else if (animalId === 'macaw' || animalId === 'booby') {
       this._renderJungleMacaw(ctx, time);
-    } else if (animalId === 'frog' || animalId === 'dolphin' || animalId === 'dart_frog') {
+    } else if (animalId === 'frog' || animalId === 'dart_frog') {
       this._renderJungleFrog(ctx, time);
     }
   }
@@ -3471,89 +3934,200 @@ export class JungleCanvasEngine {
     ctx.translate(item.x, item.y);
     ctx.scale(item.scale, item.scale);
 
+    const sway = this._getWindSwayAt(item.x, item.y, 0.095);
+
     if (item.type === 'fern') {
-      // Helecho gigante con frondas oscilantes
-      const sway = this._getWindSwayAt(item.x, item.y, 0.095);
-      ctx.fillStyle = 'rgba(12, 38, 22, 0.28)';
+      // Helecho tropical multicapa con frondas oscilantes y brotes en espiral (fiddleheads)
+      ctx.fillStyle = 'rgba(12, 38, 22, 0.30)';
       ctx.beginPath();
-      ctx.ellipse(0, 4, 30, 9, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, 32, 9.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      const fronds = [-0.9, -0.5, -0.2, 0.2, 0.5, 0.9];
+      const fronds = [-1.05, -0.68, -0.32, 0.0, 0.32, 0.68, 1.05];
       fronds.forEach((ang, i) => {
         ctx.save();
-        ctx.rotate(ang + sway * (i % 2 === 0 ? 1 : -1));
-        const fernGrad = ctx.createLinearGradient(0, 0, 0, -38);
-        fernGrad.addColorStop(0, '#14532d');
-        fernGrad.addColorStop(0.5, '#16a34a');
-        fernGrad.addColorStop(1, '#4ade80');
+        ctx.rotate(ang + sway * (i % 2 === 0 ? 1.1 : -0.85));
+        const fernGrad = ctx.createLinearGradient(0, 0, 0, -42);
+        fernGrad.addColorStop(0, '#064e3b');
+        fernGrad.addColorStop(0.45, '#15803d');
+        fernGrad.addColorStop(1, '#84cc16');
         ctx.fillStyle = fernGrad;
 
-        // Fronda en punta con foliolos
         ctx.beginPath();
-        ctx.moveTo(-2, 0);
-        ctx.lineTo(-7, -18);
-        ctx.lineTo(-4, -22);
-        ctx.lineTo(-6, -32);
-        ctx.lineTo(0, -42);
-        ctx.lineTo(6, -32);
-        ctx.lineTo(4, -22);
-        ctx.lineTo(7, -18);
-        ctx.lineTo(2, 0);
+        ctx.moveTo(-2.2, 0);
+        ctx.lineTo(-8, -16);
+        ctx.lineTo(-4.5, -20);
+        ctx.lineTo(-7, -31);
+        ctx.lineTo(0, -44);
+        ctx.lineTo(7, -31);
+        ctx.lineTo(4.5, -20);
+        ctx.lineTo(8, -16);
+        ctx.lineTo(2.2, 0);
         ctx.closePath();
         ctx.fill();
+
+        // Raquis central luminoso
+        ctx.strokeStyle = 'rgba(190, 242, 100, 0.65)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, -2);
+        ctx.lineTo(0, -39);
+        ctx.stroke();
         ctx.restore();
       });
     } else if (item.type === 'rock') {
-      // Roca fluvial redondeada con musgo y sombras
+      // Roca volcánica redondeada con musgo esmeralda y pequeñas flores silvestres
       ctx.fillStyle = 'rgba(12, 38, 22, 0.35)';
       ctx.beginPath();
-      ctx.ellipse(0, 5, 26, 11, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 5, 27, 11.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Cuerpo rocoso
-      const rockGrad = ctx.createLinearGradient(-18, -14, 18, 8);
+      const rockGrad = ctx.createLinearGradient(-18, -15, 18, 8);
       rockGrad.addColorStop(0, '#78716c');
       rockGrad.addColorStop(0.6, '#57534e');
       rockGrad.addColorStop(1, '#292524');
       ctx.fillStyle = rockGrad;
       ctx.beginPath();
-      ctx.ellipse(0, -4, 22, 13, -0.05, 0, Math.PI * 2);
+      ctx.ellipse(0, -4, 22, 13.5, -0.05, 0, Math.PI * 2);
       ctx.fill();
 
-      // Parche de musgo esmeralda en el lomo superior
       ctx.fillStyle = '#15803d';
       ctx.beginPath();
-      ctx.ellipse(-3, -11, 14, 6, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(-3, -11, 15, 6.2, -0.1, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#84cc16';
       ctx.beginPath();
-      ctx.ellipse(-4, -13, 8, 3, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(-4, -13, 8.5, 3.2, -0.1, 0, Math.PI * 2);
       ctx.fill();
     } else if (item.type === 'bromeliad') {
-      // Bromelia tropical de suelo con flor carmesí
-      ctx.fillStyle = 'rgba(12, 38, 22, 0.25)';
+      // Bromelia roseta con reserva de agua brillante e inflorescencia escarlata/dorada
+      ctx.fillStyle = 'rgba(12, 38, 22, 0.28)';
       ctx.beginPath();
-      ctx.ellipse(0, 3, 22, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 3, 24, 7.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#166534';
-      for (let a = -1.1; a <= 1.1; a += 0.44) {
+      for (let a = -1.2; a <= 1.2; a += 0.3) {
         ctx.save();
-        ctx.rotate(a);
+        ctx.rotate(a + sway * 0.45);
+        const leafGrad = ctx.createLinearGradient(0, 0, 0, -26);
+        leafGrad.addColorStop(0, '#14532d');
+        leafGrad.addColorStop(0.65, '#16a34a');
+        leafGrad.addColorStop(1, '#a3e635');
+        ctx.fillStyle = leafGrad;
         ctx.beginPath();
-        ctx.ellipse(0, -14, 3.5, 14, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -13, 3.8, 14, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
+      // Bráctea floral carmesí y pétalos amarillos
       ctx.fillStyle = '#dc2626';
       ctx.beginPath();
-      ctx.ellipse(0, -12, 4, 10, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -13, 4.8, 11, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#facc15';
+      ctx.fillStyle = '#fde047';
       ctx.beginPath();
-      ctx.arc(0, -18, 2, 0, Math.PI * 2);
+      ctx.arc(0, -20, 2.5, 0, Math.PI * 2);
+      ctx.arc(-2.5, -15, 1.8, 0, Math.PI * 2);
+      ctx.arc(2.5, -15, 1.8, 0, Math.PI * 2);
       ctx.fill();
+    } else if (item.type === 'orchid') {
+      // Orquídea tropical ecuatoriana (Cattleya / Oncidium) con labelo dorado y pétalos magenta
+      ctx.fillStyle = 'rgba(12, 38, 22, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(0, 3, 20, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hojas arqueadas carnosas
+      ctx.fillStyle = '#15803d';
+      [-0.7, -0.25, 0.25, 0.7].forEach(a => {
+        ctx.save();
+        ctx.rotate(a + sway * 0.5);
+        ctx.beginPath();
+        ctx.ellipse(0, -11, 3.5, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Vara floral arqueada con 3 flores de orquídea
+      ctx.save();
+      ctx.rotate(sway * 0.9);
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(0, -4);
+      ctx.quadraticCurveTo(6, -20, 2, -32);
+      ctx.stroke();
+
+      const blooms = [
+        { x: 3, y: -18, s: 0.95 },
+        { x: 5, y: -25, s: 1.05 },
+        { x: 2, y: -32, s: 0.9 }
+      ];
+      blooms.forEach(b => {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.scale(b.s, b.s);
+        ctx.fillStyle = '#ec4899';
+        for (let p = 0; p < 5; p++) {
+          ctx.save();
+          ctx.rotate((p * Math.PI * 2) / 5);
+          ctx.beginPath();
+          ctx.ellipse(0, -3.5, 2.2, 3.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        // Labelo central amarillo oro y carmesí
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#be185d';
+        ctx.beginPath();
+        ctx.arc(0, 0.5, 1.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+      ctx.restore();
+    } else if (item.type === 'heliconia') {
+      // Platanillo / Heliconia tropical con brácteas escarlata y puntas amarillo oro
+      ctx.fillStyle = 'rgba(12, 38, 22, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 24, 7.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Grandes hojas de platanillo
+      [-0.55, 0.55].forEach(a => {
+        ctx.save();
+        ctx.rotate(a + sway * 0.7);
+        const hGrad = ctx.createLinearGradient(0, 0, 0, -34);
+        hGrad.addColorStop(0, '#166534');
+        hGrad.addColorStop(1, '#4ade80');
+        ctx.fillStyle = hGrad;
+        ctx.beginPath();
+        ctx.ellipse(0, -18, 6.5, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Inflorescencia escalonada roja y amarilla
+      ctx.save();
+      ctx.rotate(sway * 0.8);
+      for (let k = 0; k < 4; k++) {
+        const dir = k % 2 === 0 ? 1 : -1;
+        const hy = -12 - k * 6;
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(0, hy);
+        ctx.lineTo(dir * 9, hy - 3);
+        ctx.lineTo(0, hy - 5.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(dir * 7.5, hy - 3, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     ctx.restore();
@@ -3566,95 +4140,133 @@ export class JungleCanvasEngine {
     ctx.scale(tree.scale, tree.scale);
 
     // 1. Sombra amplia y difusa en el suelo
-    ctx.fillStyle = 'rgba(12, 38, 22, 0.32)';
+    ctx.fillStyle = 'rgba(12, 38, 22, 0.34)';
     ctx.beginPath();
-    ctx.ellipse(0, 6, 68, 22, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 6, 72, 23, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Raíces tabulares del ceibo (buttress roots) que se anclan al suelo
-    const rootGrad = ctx.createLinearGradient(-40, -30, 40, 10);
-    rootGrad.addColorStop(0, '#542a0c');
-    rootGrad.addColorStop(0.5, '#3b1c06');
+    // 2. Raíces tabulares monumentales del Ceibo (buttress roots) con volumen 3D y luces laterales
+    const rootGrad = ctx.createLinearGradient(-48, -45, 48, 12);
+    rootGrad.addColorStop(0, '#78350f');
+    rootGrad.addColorStop(0.45, '#542a0c');
     rootGrad.addColorStop(1, '#291404');
     ctx.fillStyle = rootGrad;
 
+    // Raíz tabular izquierda
     ctx.beginPath();
-    ctx.moveTo(-16, -40);
-    ctx.quadraticCurveTo(-38, -10, -52, 10);
-    ctx.lineTo(-24, 10);
-    ctx.quadraticCurveTo(-14, -10, -6, -40);
+    ctx.moveTo(-16, -48);
+    ctx.quadraticCurveTo(-40, -14, -56, 11);
+    ctx.lineTo(-24, 11);
+    ctx.quadraticCurveTo(-14, -10, -6, -46);
     ctx.closePath();
     ctx.fill();
 
+    // Raíz tabular derecha
     ctx.beginPath();
-    ctx.moveTo(16, -40);
-    ctx.quadraticCurveTo(38, -10, 54, 10);
-    ctx.lineTo(26, 10);
-    ctx.quadraticCurveTo(14, -10, 6, -40);
+    ctx.moveTo(16, -48);
+    ctx.quadraticCurveTo(40, -14, 58, 11);
+    ctx.lineTo(26, 11);
+    ctx.quadraticCurveTo(14, -10, 6, -46);
     ctx.closePath();
     ctx.fill();
 
-    // Musgo en la base de las raíces
+    // Raíz tabular central frontal
+    ctx.fillStyle = '#3b1c06';
+    ctx.beginPath();
+    ctx.moveTo(-6, -34);
+    ctx.quadraticCurveTo(-10, -4, -14, 13);
+    ctx.lineTo(12, 13);
+    ctx.quadraticCurveTo(8, -4, 5, -34);
+    ctx.closePath();
+    ctx.fill();
+
+    // Aristas iluminadas de las raíces tabulares
+    ctx.strokeStyle = 'rgba(217, 119, 6, 0.38)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-15, -44);
+    ctx.quadraticCurveTo(-36, -12, -52, 9);
+    ctx.moveTo(15, -44);
+    ctx.quadraticCurveTo(36, -12, 52, 9);
+    ctx.stroke();
+
+    // Musgo aterciopelado en la base de las raíces
     ctx.fillStyle = '#16a34a';
     ctx.beginPath();
-    ctx.ellipse(-32, 6, 12, 5, -0.2, 0, Math.PI * 2);
-    ctx.ellipse(34, 6, 14, 5, 0.2, 0, Math.PI * 2);
+    ctx.ellipse(-34, 7, 13, 5, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(36, 7, 15, 5, 0.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3. Tronco principal con corteza rugosa y gradiente
-    const trunkGrad = ctx.createLinearGradient(-22, -190, 22, 0);
-    trunkGrad.addColorStop(0, '#78350f');
-    trunkGrad.addColorStop(0.35, '#542a0c');
-    trunkGrad.addColorStop(0.75, '#3b1c06');
+    // 3. Tronco principal con corteza detallada, vetas fotosintéticas de Ceibo y sombreado cilíndrico
+    const trunkGrad = ctx.createLinearGradient(-24, -195, 24, 0);
+    trunkGrad.addColorStop(0, '#854d0e');
+    trunkGrad.addColorStop(0.32, '#5c2d11');
+    trunkGrad.addColorStop(0.72, '#3b1c06');
     trunkGrad.addColorStop(1, '#261203');
     ctx.fillStyle = trunkGrad;
 
     ctx.beginPath();
-    ctx.moveTo(-18, 0);
-    ctx.quadraticCurveTo(-12, -95, -15, -195);
-    ctx.lineTo(15, -195);
-    ctx.quadraticCurveTo(12, -95, 18, 0);
+    ctx.moveTo(-19, 0);
+    // Silueta abombada característica del Ceibo del Bosque Seco Tropical
+    ctx.bezierCurveTo(-24, -55, -14, -135, -16, -195);
+    ctx.lineTo(16, -195);
+    ctx.bezierCurveTo(14, -135, 24, -55, 19, 0);
     ctx.closePath();
     ctx.fill();
 
-    // Fisuras y textura de corteza
-    ctx.strokeStyle = '#291404';
-    ctx.lineWidth = 2;
+    // Vetas fotosintéticas verdosas y surcos verticales de la corteza del Ceibo
+    ctx.strokeStyle = 'rgba(101, 163, 13, 0.32)';
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(-4, -180);
-    ctx.quadraticCurveTo(-7, -100, -5, -20);
-    ctx.moveTo(6, -170);
-    ctx.quadraticCurveTo(4, -90, 7, -25);
+    ctx.moveTo(-8, -182);
+    ctx.quadraticCurveTo(-13, -95, -9, -18);
+    ctx.moveTo(4, -175);
+    ctx.quadraticCurveTo(8, -90, 5, -24);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#291404';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-3, -185);
+    ctx.quadraticCurveTo(-6, -100, -4, -16);
+    ctx.moveTo(9, -168);
+    ctx.quadraticCurveTo(6, -88, 8, -22);
     ctx.stroke();
 
     // Manchas de líquenes y musgo en el tronco
     ctx.fillStyle = '#65a30d';
     ctx.beginPath();
-    ctx.ellipse(-8, -120, 6, 14, 0.1, 0, Math.PI * 2);
-    ctx.ellipse(7, -65, 5, 10, -0.15, 0, Math.PI * 2);
+    ctx.ellipse(-9, -122, 6, 14, 0.1, 0, Math.PI * 2);
+    ctx.ellipse(8, -68, 5, 11, -0.15, 0, Math.PI * 2);
     ctx.fill();
 
-    // Lianas colgantes oscilantes con la brisa
+    // Lianas colgantes oscilantes con la brisa y flores de liana
     const lianaSway = this._getWindSwayAt(tree.x, tree.y, 9.5);
     ctx.strokeStyle = '#3f6212';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(-14, -180);
-    ctx.quadraticCurveTo(-22 + lianaSway, -90, -18 + lianaSway * 1.3, -20);
+    ctx.moveTo(-14, -182);
+    ctx.quadraticCurveTo(-23 + lianaSway, -92, -19 + lianaSway * 1.3, -18);
     ctx.stroke();
 
-    // Hojitas en la liana
-    ctx.fillStyle = '#4ade80';
-    for (let ly = -140; ly <= -40; ly += 35) {
+    // Hojitas y flores en la liana
+    for (let ly = -145; ly <= -40; ly += 34) {
       const lx = -18 + lianaSway * ((ly + 180) / 160);
+      ctx.fillStyle = '#4ade80';
       ctx.beginPath();
-      ctx.ellipse(lx - 4, ly, 5, 3, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(lx - 4, ly, 5.5, 3, -0.4, 0, Math.PI * 2);
       ctx.fill();
+      if (ly === -111) {
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.arc(lx + 3, ly + 2, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
-    // Epífita / Bromelia silvestre en la horqueta
+    // Epífita / Bromelia y Orquídea silvestre en la horqueta del tronco
     ctx.save();
-    ctx.translate(10, -150);
+    ctx.translate(11, -150);
     ctx.fillStyle = '#15803d';
     for (let bAngle = -0.8; bAngle <= 0.8; bAngle += 0.4) {
       ctx.save();
@@ -3664,69 +4276,82 @@ export class JungleCanvasEngine {
       ctx.fill();
       ctx.restore();
     }
-    // Flor central roja/naranja
-    ctx.fillStyle = '#ea580c';
+    ctx.fillStyle = tree.hasOrchid ? '#ec4899' : '#ea580c';
     ctx.beginPath();
-    ctx.ellipse(0, -12, 2.5, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -12, 3, 6.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(0, -15, 1.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // 4. Copa de hojas en capas reactivas al viento
-    const windSway = this._getWindSwayAt(tree.x, tree.y - 180, 7.5);
+    // 4. Copa de hojas en capas volumétricas reactivas al campo de viento (windField)
+    const windSway = this._getWindSwayAt(tree.x, tree.y - 180, 8.2);
 
     if (tree.type === 'palm') {
       ctx.save();
-      ctx.translate(windSway * 0.4, -195);
-      // Frondas de palmera tropical en arco
+      ctx.translate(windSway * 0.45, -195);
+      // Frondas de palmera tropical con nervadura central y volumen
       const palmLeaves = [
-        { angle: -2.3, length: 75, w: 20 },
-        { angle: -1.7, length: 82, w: 22 },
-        { angle: -1.0, length: 85, w: 23 },
-        { angle: -0.4, length: 78, w: 20 },
-        { angle: 0.3, length: 76, w: 21 },
-        { angle: 0.9, length: 84, w: 22 },
-        { angle: 1.6, length: 80, w: 20 }
+        { angle: -2.35, length: 78, w: 21 },
+        { angle: -1.72, length: 85, w: 23 },
+        { angle: -1.05, length: 88, w: 24 },
+        { angle: -0.38, length: 80, w: 21 },
+        { angle: 0.32, length: 79, w: 22 },
+        { angle: 0.95, length: 86, w: 23 },
+        { angle: 1.62, length: 82, w: 21 }
       ];
       palmLeaves.forEach((pl, i) => {
         ctx.save();
-        ctx.rotate(pl.angle + (windSway * 0.02 * (i % 2 === 0 ? 1 : -1)));
+        ctx.rotate(pl.angle + (windSway * 0.024 * (i % 2 === 0 ? 1 : -0.8)));
         const grad = ctx.createLinearGradient(0, 0, pl.length, 0);
-        grad.addColorStop(0, '#166534');
-        grad.addColorStop(0.6, '#15803d');
-        grad.addColorStop(1, '#84cc16');
+        grad.addColorStop(0, '#064e3b');
+        grad.addColorStop(0.45, '#15803d');
+        grad.addColorStop(0.82, '#22c55e');
+        grad.addColorStop(1, '#a3e635');
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(pl.length * 0.5, -pl.w * 0.6, pl.length, 0);
-        ctx.quadraticCurveTo(pl.length * 0.5, pl.w * 0.6, 0, 0);
+        ctx.quadraticCurveTo(pl.length * 0.5, -pl.w * 0.65, pl.length, 0);
+        ctx.quadraticCurveTo(pl.length * 0.5, pl.w * 0.55, 0, 0);
         ctx.fill();
+
+        // Raquis iluminado de la fronda
+        ctx.strokeStyle = 'rgba(217, 249, 157, 0.5)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(pl.length * 0.5, -pl.w * 0.1, pl.length * 0.92, 0);
+        ctx.stroke();
         ctx.restore();
       });
-      // Centro de cocos/dátiles
+      // Racimo de cocos tropicales
       ctx.fillStyle = '#78350f';
       ctx.beginPath();
-      ctx.arc(-4, 2, 6, 0, Math.PI * 2);
-      ctx.arc(4, 2, 6, 0, Math.PI * 2);
+      ctx.arc(-4.5, 2, 6, 0, Math.PI * 2);
+      ctx.arc(4.5, 2, 6, 0, Math.PI * 2);
       ctx.arc(0, 8, 5.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     } else {
-      // Copa del ceibo / árbol de dosel en capas volumétricas
+      // Copa monumental del Ceibo en capas con luz cenital dorada y sombra profunda
       ctx.save();
-      ctx.translate(windSway * 0.5, -195);
+      ctx.translate(windSway * 0.55, -195);
       const layers = [
-        { y: -30, r: 66, c: '#0f3922' },
-        { y: -20, r: 60, c: '#14532d' },
-        { y: -10, r: 54, c: '#166534' },
-        { y: 5, r: 48, c: '#15803d' },
-        { y: 18, r: 40, c: '#22c55e' }
+        { y: -32, r: 68, c: '#064e3b' },
+        { y: -22, r: 62, c: '#14532d' },
+        { y: -11, r: 56, c: '#166534' },
+        { y: 3, r: 49, c: '#15803d' },
+        { y: 15, r: 42, c: '#22c55e' },
+        { y: -26, r: 34, c: '#84cc16' } // Corona superior bañada por el sol
       ];
       layers.forEach((l, idx) => {
         ctx.fillStyle = l.c;
-        const subOffset = Math.sin(time * 2.2 + idx) * 3;
+        const subOffset = Math.sin(time * 2.3 + idx * 0.9) * 3.5;
         ctx.beginPath();
-        ctx.arc(-22 + subOffset, l.y, l.r * 0.82, 0, Math.PI * 2);
-        ctx.arc(22 - subOffset, l.y - 4, l.r * 0.85, 0, Math.PI * 2);
+        ctx.arc(-24 + subOffset, l.y, l.r * 0.84, 0, Math.PI * 2);
+        ctx.arc(24 - subOffset, l.y - 4, l.r * 0.86, 0, Math.PI * 2);
         ctx.arc(0, l.y - 14, l.r, 0, Math.PI * 2);
         ctx.fill();
       });
@@ -3791,22 +4416,16 @@ export class JungleCanvasEngine {
     // 3. Renderizado del Niño Explorador con Ilustración Indie Estilizada y Articulación Completa
     this._renderIndieExplorer(ctx, p, walkCycle, cosCycle, walkBob, armSwing, isMoving, time);
 
-    // Icono de estado acústico si está escuchando
+    // Icono de estado acústico si está escuchando (pulso sutil sin emoji de oreja)
     if (p.state === 'listening') {
       ctx.save();
       ctx.translate(0, -100);
-      // Pulso de ondas acústicas alrededor de la cabeza
       const pulse = (time * 3) % 1;
       ctx.strokeStyle = `rgba(52, 211, 153, ${1 - pulse})`;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(0, 0, 16 + pulse * 14, 0, Math.PI * 2);
       ctx.stroke();
-
-      ctx.fillStyle = '#f59e0b';
-      ctx.font = 'bold 16px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('👂', 0, 6);
       ctx.restore();
     }
 
@@ -3903,10 +4522,13 @@ export class JungleCanvasEngine {
     ctx.restore();
 
     // =========================================================================
-    // 3. MOCHILA TÉCNICA DE EXPEDICIÓN (Espalda / 2.5D)
+    // 3. MOCHILA TÉCNICA DE EXPEDICIÓN CON BALANCEO ELÁSTICO, ANTENA Y CANTIMPLORA
     // =========================================================================
+    const backpackLag = isMoving ? Math.sin((p.walkPhase || 0) * 2 - 0.55) * 2.2 : Math.sin(time * 2.4) * 0.5;
+    const backpackTilt = isMoving ? Math.cos(p.walkPhase || 0) * 0.05 : 0;
     ctx.save();
-    ctx.translate(-13, -56);
+    ctx.translate(-13, -56 + backpackLag);
+    ctx.rotate(backpackTilt);
 
     // Cuerpo principal de la mochila (lona caqui/ocre reforzada)
     ctx.fillStyle = '#92400e';
@@ -4031,18 +4653,27 @@ export class JungleCanvasEngine {
     ctx.fillStyle = '#f59e0b';
     ctx.strokeRect(-1, 25.5, 5, 4);
 
-    // Pañuelo / Badana de expedición terracota al cuello
+    // Pañuelo de Guardaparque con puntas ondeando al caminar / brisa
+    const scarfFlutter = isMoving ? Math.sin(time * 11) * 2.4 : Math.sin(time * 3.2) * 0.9;
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
-    ctx.moveTo(-3, 1);
-    ctx.lineTo(5, 1);
-    ctx.lineTo(2, 6);
+    ctx.moveTo(-5, 0.5);
+    ctx.lineTo(6, 0.5);
+    ctx.lineTo(3, 6.5);
+    ctx.lineTo(-2, 5.5);
     ctx.closePath();
     ctx.fill();
-    // Nudo del pañuelo
-    ctx.fillStyle = '#b91c1c';
+    // Puntas del pañuelo flotando hacia atrás
     ctx.beginPath();
-    ctx.arc(1, 2, 2, 0, Math.PI * 2);
+    ctx.moveTo(-3, 2);
+    ctx.quadraticCurveTo(-9, 3 + scarfFlutter * 0.5, -12, 5.5 + scarfFlutter);
+    ctx.lineTo(-9, 7.5 + scarfFlutter);
+    ctx.closePath();
+    ctx.fill();
+    // Nudo y ribete dorado del pañuelo
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(1.5, 2.2, 1.8, 0, Math.PI * 2);
     ctx.fill();
 
     // Correas de la mochila sobre los hombros
@@ -4225,12 +4856,40 @@ export class JungleCanvasEngine {
     ctx.quadraticCurveTo(5.5, -18, 8, -16);
     ctx.stroke();
 
-    // Sonrisa amistosa
-    ctx.strokeStyle = '#9a3412';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(4.5, -7.5, 3.2, 0.1, Math.PI * 0.75);
-    ctx.stroke();
+    // Micro-expresión: Sonrisa de asombro ('wow') al escuchar/celebrar o sonrisa cálida de expedición
+    const isAweOrListening = (p.celebrationTimer > 0) || (p.earCupBlend > 0.35);
+    if (isAweOrListening) {
+      // Sonrisa de asombro encantada
+      ctx.fillStyle = '#9a3412';
+      ctx.beginPath();
+      ctx.arc(5.2, -6.8, 2.5, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fda4af';
+      ctx.beginPath();
+      ctx.arc(5.2, -5.8, 1.3, 0, Math.PI);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(4.5, -7.5, 3.2, 0.1, Math.PI * 0.75);
+      ctx.stroke();
+    }
+
+    // Gesto de atención auditiva: ondas suaves junto al oído cuando lleva la mano a la oreja
+    if ((p.earCupBlend || 0) > 0.25) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(253, 224, 71, ${(p.earCupBlend * 0.85).toFixed(2)})`;
+      ctx.lineWidth = 1.4;
+      for (let w = 0; w < 2; w++) {
+        const rWave = 6 + w * 4 + ((time * 8) % 3);
+        ctx.beginPath();
+        ctx.arc(9, -11, rWave, -0.6, 0.6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // Mechones de cabello castaño ondeando bajo el sombrero
     const hairSway = isMoving ? Math.sin(time * 6) * 1.5 : 0;
@@ -4243,10 +4902,25 @@ export class JungleCanvasEngine {
     ctx.fill();
 
     // =========================================================================
-    // 8. SOMBRERO SAFARI DE EXPEDICIÓN (Ala ancha con cinta verde y hebilla)
+    // 8. SOMBRERO SAFARI DE EXPEDICIÓN (Ala ancha con cinta verde, hebilla y pluma)
     // =========================================================================
     ctx.save();
     ctx.translate(1, -19);
+    ctx.rotate((p.earCupBlend || 0) * -0.06);
+
+    // Pequeña pluma tropical naranja/amarilla sujeta en la cinta del sombrero
+    ctx.save();
+    ctx.translate(-5, -7);
+    ctx.rotate(-0.45);
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.ellipse(0, -4, 2.2, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.ellipse(0, -6, 1.5, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
     // Copa del sombrero safari (con hendidura superior)
     ctx.fillStyle = '#d97706';
@@ -4302,15 +4976,24 @@ export class JungleCanvasEngine {
   }
 
   _renderAmbientParticles(ctx) {
-    // Luciérnagas resplandecientes
+    const time = this.elapsedTime || 0;
+
+    // Luciérnagas y esporas bioluminiscentes con doble halo suave (60 FPS friendly)
     this.fireflies.forEach(f => {
-      ctx.fillStyle = `${f.color}${f.alpha})`;
+      const glowPulse = 0.55 + 0.45 * Math.sin(time * 3.2 + f.phase);
+      const a = (f.alpha * glowPulse).toFixed(2);
+      ctx.fillStyle = `${f.color}${(f.alpha * glowPulse * 0.32).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.radius * 2.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = `${f.color}${a})`;
       ctx.beginPath();
       ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // Partículas de polvo de pasos
+    // Partículas de polvo de pasos y salpicaduras
     this.particles.forEach(p => {
       ctx.fillStyle = `${p.color}${p.alpha})`;
       ctx.beginPath();
@@ -4318,9 +5001,8 @@ export class JungleCanvasEngine {
       ctx.fill();
     });
 
-    // Polen dorado y esporas flotantes con bokeh suave
+    // Polen dorado y esporas flotantes con bokeh suave y parallax
     if (this.pollenSpores) {
-      const time = this.elapsedTime || 0;
       this.pollenSpores.forEach(sp => {
         const pulseAlpha = sp.alpha * (0.7 + 0.3 * Math.sin(time * 2.5 + sp.phase));
         const px = sp.x + (this.camera.x * (1 - sp.parallax));
@@ -4331,15 +5013,27 @@ export class JungleCanvasEngine {
       });
     }
 
-    // Hojas meciéndose
+    // Hojas flotando y girando en 3D al compás de las ráfagas de viento
     this.leaves.forEach(l => {
+      const tumbleScale = 0.35 + 0.65 * Math.abs(Math.cos(l.tumblePhase || 0));
       ctx.save();
       ctx.translate(l.x, l.y);
       ctx.rotate(l.angle);
+      ctx.scale(1, tumbleScale);
       ctx.fillStyle = l.color;
       ctx.beginPath();
-      ctx.ellipse(0, 0, l.size, l.size * 0.45, 0, 0, Math.PI * 2);
+      ctx.moveTo(-l.size, 0);
+      ctx.quadraticCurveTo(0, -l.size * 0.65, l.size, 0);
+      ctx.quadraticCurveTo(0, l.size * 0.65, -l.size, 0);
       ctx.fill();
+
+      // Nervadura central de la hoja
+      ctx.strokeStyle = l.veinColor || 'rgba(254, 240, 138, 0.5)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(-l.size * 0.75, 0);
+      ctx.lineTo(l.size * 0.75, 0);
+      ctx.stroke();
       ctx.restore();
     });
 
@@ -4367,37 +5061,75 @@ export class JungleCanvasEngine {
     const camX = this.camera.x;
     const time = this.elapsedTime || performance.now() / 1000;
 
-    // Rayos de sol crepusculares (God Rays) filtrándose por los claros del dosel del Bosque Seco Tropical
+    // Rayos de Sol Volumétricos ("God Rays") estilo Ori / Alba con polvo dorado en suspensión
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
 
     for (let i = 0; i < 6; i++) {
-      const beamOffset = Math.sin(time * 0.75 + i * 1.25) * 18;
-      const beamPulse = 0.85 + 0.15 * Math.sin(time * 1.6 + i * 0.9);
-      const rx = camX - 460 + i * 195 + beamOffset;
-      const rayGrad = ctx.createLinearGradient(rx, 0, rx + 175, 740);
-      rayGrad.addColorStop(0, `rgba(254, 240, 138, ${(0.26 * beamPulse).toFixed(3)})`);
-      rayGrad.addColorStop(0.38, `rgba(253, 224, 71, ${(0.13 * beamPulse).toFixed(3)})`);
-      rayGrad.addColorStop(0.75, `rgba(167, 243, 208, ${(0.05 * beamPulse).toFixed(3)})`);
+      const beamOffset = Math.sin(time * 0.72 + i * 1.25) * 20;
+      const beamPulse = 0.84 + 0.16 * Math.sin(time * 1.5 + i * 0.9);
+      const rx = camX - 470 + i * 195 + beamOffset;
+
+      // Haz volumétrico principal amplio
+      const rayGrad = ctx.createLinearGradient(rx, 0, rx + 185, 760);
+      rayGrad.addColorStop(0, `rgba(254, 249, 195, ${(0.30 * beamPulse).toFixed(3)})`);
+      rayGrad.addColorStop(0.32, `rgba(253, 224, 71, ${(0.16 * beamPulse).toFixed(3)})`);
+      rayGrad.addColorStop(0.68, `rgba(167, 243, 208, ${(0.06 * beamPulse).toFixed(3)})`);
       rayGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
 
       ctx.fillStyle = rayGrad;
       ctx.beginPath();
-      ctx.moveTo(rx, 0);
-      ctx.lineTo(rx + 72, 0);
-      ctx.lineTo(rx + 225, 740);
-      ctx.lineTo(rx + 82, 740);
+      ctx.moveTo(rx - 10, 0);
+      ctx.lineTo(rx + 84, 0);
+      ctx.lineTo(rx + 245, 760);
+      ctx.lineTo(rx + 70, 760);
+      ctx.closePath();
+      ctx.fill();
+
+      // Filamento interior dorado cálido de alta luminosidad
+      const coreGrad = ctx.createLinearGradient(rx + 18, 0, rx + 145, 680);
+      coreGrad.addColorStop(0, `rgba(255, 255, 255, ${(0.18 * beamPulse).toFixed(3)})`);
+      coreGrad.addColorStop(0.45, `rgba(254, 240, 138, ${(0.09 * beamPulse).toFixed(3)})`);
+      coreGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = coreGrad;
+      ctx.beginPath();
+      ctx.moveTo(rx + 16, 0);
+      ctx.lineTo(rx + 46, 0);
+      ctx.lineTo(rx + 178, 680);
+      ctx.lineTo(rx + 118, 680);
       ctx.closePath();
       ctx.fill();
     }
 
-    // Niebla matinal suave a ras de suelo en el horizonte
-    const fogGrad = ctx.createLinearGradient(0, 360, 0, 440);
+    // Polvo luminoso flotando dentro de los haces solares
+    if (this.sunMotes) {
+      for (let i = 0; i < this.sunMotes.length; i++) {
+        const m = this.sunMotes[i];
+        const beamRx = camX - 470 + m.beamIdx * 195 + Math.sin(time * 0.72 + m.beamIdx * 1.25) * 20;
+        const slantX = (m.y / 760) * 140;
+        const mx = beamRx + 28 + slantX + m.offsetX + Math.sin(m.phase) * 8;
+        const mAlpha = (0.35 + 0.45 * Math.sin(m.phase * 1.3)).toFixed(2);
+        ctx.fillStyle = `rgba(254, 249, 195, ${mAlpha})`;
+        ctx.beginPath();
+        ctx.arc(mx, m.y, m.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Resplandor solar cálido superior y bruma atmosférica a ras de suelo
+    const canopySunGrad = ctx.createRadialGradient(camX - 120, 0, 20, camX - 120, 0, 520);
+    canopySunGrad.addColorStop(0, 'rgba(254, 240, 138, 0.22)');
+    canopySunGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.08)');
+    canopySunGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = canopySunGrad;
+    ctx.fillRect(camX - this.width, 0, this.width * 2, 420);
+
+    const fogGrad = ctx.createLinearGradient(0, 350, 0, 445);
     fogGrad.addColorStop(0, 'rgba(209, 250, 229, 0.14)');
-    fogGrad.addColorStop(0.5, 'rgba(254, 243, 199, 0.07)');
+    fogGrad.addColorStop(0.5, 'rgba(254, 243, 199, 0.08)');
     fogGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = fogGrad;
-    ctx.fillRect(camX - this.width, 360, this.width * 2, 80);
+    ctx.fillRect(camX - this.width, 350, this.width * 2, 95);
 
     ctx.restore();
   }

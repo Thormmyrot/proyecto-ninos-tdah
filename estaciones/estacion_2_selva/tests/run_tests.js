@@ -7,3 +7,4 @@ console.log('🦜 [TEST RUNNER] Ejecutando pruebas unitarias de Estación 2 (Sel
 
 await import('./animals_model_deterministic.test.js');
 await import('./animals_e2e_flow.test.js');
+await import('./animals_calibration.test.js');

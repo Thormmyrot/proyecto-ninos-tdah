@@ -13,7 +13,7 @@
  *      la carga local del WebViewAssetLoader nativo.
  */
 
-const CACHE_VERSION = 'neuroaventura-shell-v1.0.7';
+const CACHE_VERSION = 'neuroaventura-shell-v1.0.8';
 
 // CORE SHELL OBLIGATORIO: Si alguno falla, la instalación falla para no declarar falso éxito
 const CORE_SHELL_ASSETS = [
@@ -30,6 +30,7 @@ const CORE_SHELL_ASSETS = [
   './js/game_module.js',
   './js/whale_game_coordinator.js',
   './js/animals_game_model.js',
+  './js/animals_calibration_controller.js',
   './js/animals_game_coordinator.js',
   './js/rescue_game_model.js',
   './js/rescue_game_coordinator.js',

@@ -138,6 +138,29 @@ export const ANIMAL_LEVELS = Object.freeze([
   })
 ]);
 
+export const ANIMALS_CALIBRATION_KEY = 'neuroaventura_animals_custom_levels';
+export const ANIMAL_LEVEL_LIMITS = Object.freeze({
+  span: [2, 5], poolSize: [3, 5], roundsGoal: [1, 5], maxReplaysPerRound: [0, 5],
+  stepDurationMs: [400, 1500], stepPauseMs: [150, 800], retentionMs: [500, 3000]
+});
+
+function normalizeLevel(base, changes) {
+  if (!changes || typeof changes !== 'object' || Array.isArray(changes)) throw new TypeError('Invalid configuration');
+  const next = { ...base };
+  for (const [key, value] of Object.entries(changes)) {
+    if (key === 'environmentalDistractor') {
+      if (typeof value !== 'boolean') throw new RangeError('Invalid distractor');
+    } else if (Object.hasOwn(ANIMAL_LEVEL_LIMITS, key)) {
+      const [min, max] = ANIMAL_LEVEL_LIMITS[key];
+      if (typeof value !== 'number' || !Number.isFinite(value)) throw new RangeError(`${key} must be numeric`);
+      next[key] = Math.max(min, Math.min(max, Math.round(value)));
+    } else throw new RangeError(`Unknown parameter: ${key}`);
+    if (key === 'environmentalDistractor') next[key] = value;
+  }
+  next.poolSize = Math.max(next.poolSize, next.span);
+  return next;
+}
+
 export const STATES = Object.freeze({
   IDLE: 'IDLE',
   LISTENING: 'LISTENING',
@@ -186,6 +209,8 @@ export class AnimalsGameModel extends GameModule {
   constructor(callbacks = {}, options = {}) {
     super(options);
     this.callbacks = callbacks || {};
+    this.customLevels = new Map();
+    this.loadCustomLevels();
 
     this.currentLevel = 1;
     this.levelConfig = this.getLevelConfig(1);
@@ -204,7 +229,7 @@ export class AnimalsGameModel extends GameModule {
     this.userSelection = [];
     this.stepSelectionTimestamps = [];
 
-    this.replaysRemaining = this.levelConfig.maxReplaysPerRound || 2;
+    this.replaysRemaining = this.levelConfig.maxReplaysPerRound;
     this.replaysUsedInRound = 0;
     this.totalReplaysUsed = 0;
 
@@ -267,7 +292,70 @@ export class AnimalsGameModel extends GameModule {
 
   getLevelConfig(levelNumber) {
     const found = ANIMAL_LEVELS.find((l) => l.level === Number(levelNumber));
-    return found || ANIMAL_LEVELS[0];
+    return { ...(this.customLevels.get(found?.level || 1) || found || ANIMAL_LEVELS[0]) };
+  }
+
+  updateLevelConfig(levelNumber, changes) {
+    const level = Number(levelNumber);
+    if (!Number.isInteger(level) || level < 1 || level > ANIMAL_LEVELS.length) throw new RangeError('Invalid level');
+    const next = normalizeLevel(this.getLevelConfig(level), changes);
+    this.customLevels.set(level, next);
+    if (this.currentLevel === level) {
+      this.levelConfig = { ...next };
+      this.roundsGoal = next.roundsGoal;
+      this.replaysRemaining = Math.max(0, next.maxReplaysPerRound - this.replaysUsedInRound);
+      if (this.isRunning) {
+        this._cancelAllTimers();
+        this.presentedSequence = [];
+        this.availableChoices = [];
+        this.userSelection = [];
+        this._setState(STATES.LISTENING);
+        if (!this.isPaused) this.startRound();
+      }
+    }
+    return { ...next };
+  }
+
+  resetLevelConfigs() {
+    this.customLevels.clear();
+    this.levelConfig = this.getLevelConfig(this.currentLevel);
+    this.roundsGoal = this.levelConfig.roundsGoal;
+    this.replaysRemaining = Math.max(0, this.levelConfig.maxReplaysPerRound - this.replaysUsedInRound);
+    if (this.isRunning) {
+      this._cancelAllTimers();
+      this.presentedSequence = [];
+      this.availableChoices = [];
+      this.userSelection = [];
+      this._setState(STATES.LISTENING);
+      if (!this.isPaused) this.startRound();
+    }
+  }
+
+  loadCustomLevels(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+    try {
+      const stored = JSON.parse(storage?.getItem(ANIMALS_CALIBRATION_KEY) || '{}');
+      if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return;
+      for (const base of ANIMAL_LEVELS) {
+        if (!stored[base.level]) continue;
+        try { this.customLevels.set(base.level, normalizeLevel(base, stored[base.level])); } catch (_) {}
+      }
+      if (this.levelConfig) {
+        this.levelConfig = this.getLevelConfig(this.currentLevel);
+        this.roundsGoal = this.levelConfig.roundsGoal;
+      }
+    } catch (_) {}
+  }
+
+  saveCustomLevels(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
+    if (!storage) return false;
+    try {
+      storage.setItem(ANIMALS_CALIBRATION_KEY, JSON.stringify(Object.fromEntries(
+        [...this.customLevels].map(([level, config]) => [level, Object.fromEntries(
+          [...Object.keys(ANIMAL_LEVEL_LIMITS), 'environmentalDistractor'].map(key => [key, config[key]])
+        )])
+      )));
+      return true;
+    } catch (_) { return false; }
   }
 
   setLevel(levelNumber) {
@@ -281,7 +369,7 @@ export class AnimalsGameModel extends GameModule {
     this.availableChoices = [];
     this.userSelection = [];
     this.stepSelectionTimestamps = [];
-    this.replaysRemaining = this.levelConfig.maxReplaysPerRound || 2;
+    this.replaysRemaining = this.levelConfig.maxReplaysPerRound;
     this.replaysUsedInRound = 0;
     this._setState(STATES.IDLE);
   }
@@ -397,7 +485,7 @@ export class AnimalsGameModel extends GameModule {
       const trial = this.generateTrialData();
       this.presentedSequence = trial.sequence;
       this.availableChoices = trial.choices;
-      this.replaysRemaining = this.levelConfig.maxReplaysPerRound || 2;
+      this.replaysRemaining = this.levelConfig.maxReplaysPerRound;
       this.replaysUsedInRound = 0;
     }
 

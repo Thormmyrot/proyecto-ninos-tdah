@@ -893,22 +893,36 @@ class AudioEngine {
     // Atenuación suave de ambiente durante vocalizaciones de fauna
     this.duckAmbientVolume(0.25, 2.5);
 
+    // Fuera de la cabaña (dentro de los desafíos), ningún sonido de animal debe durar más de 2 segundos:
+    const isCabin = Boolean(options.isCabin);
+    const maxDuration = isCabin ? null : Math.min(2.0,
+      typeof options.maxDuration === 'number' && Number.isFinite(options.maxDuration) && options.maxDuration > 0
+        ? options.maxDuration : 2.0);
+
     const canonicalId = (animalId === 'booby') ? 'macaw' : ((animalId === 'dolphin') ? 'frog' : (animalId === 'howler' ? 'monkey' : animalId));
     const cachedBuffer = this.faunaBuffers.get(canonicalId) || this.faunaBuffers.get(animalId);
 
     if (cachedBuffer && this.ctx) {
-      return new Promise((resolve) => {
+      let stopPlaybackFn = null;
+      let isResolved = false;
+      let isStopping = false;
+
+      const promise = new Promise((resolve) => {
         try {
           const source = this.ctx.createBufferSource();
           source.buffer = cachedBuffer;
+          if (options.loop && isCabin) {
+            source.loop = true;
+          }
           const gainNode = this.ctx.createGain();
           const vol = typeof options.volume === 'number' ? options.volume : 0.92;
-          gainNode.gain.setValueAtTime(vol, this.ctx.currentTime);
+          const now = this.ctx.currentTime;
+          gainNode.gain.setValueAtTime(vol, now);
 
           let lastNode = source;
           if (typeof options.pan === 'number' && typeof this.ctx.createStereoPanner === 'function') {
             const panner = this.ctx.createStereoPanner();
-            panner.pan.setValueAtTime(Math.max(-1, Math.min(1, options.pan)), this.ctx.currentTime);
+            panner.pan.setValueAtTime(Math.max(-1, Math.min(1, options.pan)), now);
             source.connect(panner);
             lastNode = panner;
           }
@@ -916,11 +930,51 @@ class AudioEngine {
           lastNode.connect(gainNode);
           gainNode.connect(this.ctx.destination);
 
-          this.activeFaunaSources.add(source);
-          source.onended = () => {
-            this.activeFaunaSources.delete(source);
+          const record = {
+            source,
+            gainNode,
+            stop: () => {
+              if (isResolved || isStopping) return;
+              isStopping = true;
+              try {
+                const cur = this.ctx.currentTime;
+                gainNode.gain.cancelScheduledValues(cur);
+                gainNode.gain.setValueAtTime(gainNode.gain.value, cur);
+                gainNode.gain.linearRampToValueAtTime(0.001, cur + 0.04);
+                setTimeout(() => {
+                  try { source.stop(); } catch (e) {}
+                  try { source.disconnect(); } catch (e) {}
+                  cleanup();
+                }, 50);
+              } catch (e) {
+                try { source.stop(); } catch (e) {}
+                cleanup();
+              }
+            }
+          };
+
+          this.activeFaunaSources.add(record);
+
+          const cleanup = () => {
+            if (isResolved) return;
+            isResolved = true;
+            this.activeFaunaSources.delete(record);
             resolve();
           };
+
+          source.onended = cleanup;
+
+          // Si hay límite de duración (fuera de la cabaña: máx 2.0s dentro de los desafíos):
+          if (typeof maxDuration === 'number' && maxDuration > 0) {
+            const stopTime = now + maxDuration;
+            const fadeStart = Math.max(now, stopTime - 0.08);
+            gainNode.gain.setValueAtTime(vol, fadeStart);
+            gainNode.gain.linearRampToValueAtTime(0.001, stopTime);
+            source.stop(stopTime);
+          }
+
+          stopPlaybackFn = record.stop;
+
           source.start();
           this.triggerHaptic(20);
         } catch (e) {
@@ -928,24 +982,61 @@ class AudioEngine {
           resolve();
         }
       });
+
+      promise.stop = () => {
+        if (typeof stopPlaybackFn === 'function') stopPlaybackFn();
+      };
+
+      return promise;
     }
 
     const audioUrl = FAUNA_AUDIO_MAP[animalId];
     if (audioUrl && typeof fetch !== 'undefined' && this.ctx && typeof this.ctx.decodeAudioData === 'function') {
-      return this.loadFaunaBuffer(canonicalId, audioUrl).then((buf) => {
+      let aborted = false;
+      let activeChildPromise = null;
+
+      const promise = this.loadFaunaBuffer(canonicalId, audioUrl).then((buf) => {
+        if (aborted) return Promise.resolve();
         if (buf) {
-          return this.playAnimalSound(animalId, options);
+          activeChildPromise = this.playAnimalSound(animalId, options);
+          return activeChildPromise;
         }
-        this.fallbackProceduralCall(animalId);
+        if (!aborted) this.fallbackProceduralCall(animalId);
         return Promise.resolve();
       }).catch(() => {
-        this.fallbackProceduralCall(animalId);
+        if (!aborted) this.fallbackProceduralCall(animalId);
         return Promise.resolve();
       });
+
+      promise.stop = () => {
+        aborted = true;
+        if (activeChildPromise && typeof activeChildPromise.stop === 'function') {
+          activeChildPromise.stop();
+        }
+        this.stopAllAnimalSounds();
+      };
+
+      return promise;
     }
 
     this.fallbackProceduralCall(animalId);
-    return Promise.resolve();
+    const resolvedPromise = Promise.resolve();
+    resolvedPromise.stop = () => {};
+    return resolvedPromise;
+  }
+
+  stopAllAnimalSounds() {
+    if (!this.activeFaunaSources) return;
+    for (const record of Array.from(this.activeFaunaSources)) {
+      try {
+        if (record && typeof record.stop === 'function') {
+          record.stop();
+        } else if (record && typeof record.source?.stop === 'function') {
+          record.source.stop();
+        }
+      } catch (e) {}
+    }
+    this.activeFaunaSources.clear();
   }
 
   startWindDistractor() {

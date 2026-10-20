@@ -114,6 +114,7 @@
       <button type="button" class="btn-lvl" data-lvl="3">Span 4</button>
       <span style="color: #34d399; margin: 0 4px;">|</span>
       <button type="button" id="btnDevRestart">🔄 Reiniciar</button>
+      <button type="button" id="btnOpenAnimalsCalibration">⚙️ Calibrar Dificultad</button>
     </div>
   </div>
 
@@ -230,7 +231,25 @@
     <div class="modal-backdrop" id="modalAnimalsPause">
       <div class="modal-card pause-modal-card">
         <h3 class="font-fun">Selva en Calma</h3>
+        <button type="button" class="btn-secondary" id="btnPauseAnimalsCalibration">⚙️ Zona Docente / Supervisor: Calibrar Dificultad</button>
         <button class="btn-primary" id="btnResumeAnimalsPause">▶️ Continuar</button>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalAnimalsCalibrationPanel" role="dialog" aria-modal="true" aria-labelledby="animalsCalibrationTitle">
+      <div class="modal-card animals-calibration-card">
+        <h3 id="animalsCalibrationTitle">⚙️ Calibración de la Selva</h3>
+        <p>Zona Docente / Supervisor · Memoria auditiva secuencial</p>
+        <div class="animals-calibration-tabs" data-calibration-tabs role="tablist" aria-label="Nivel a calibrar"></div>
+        <div class="animals-calibration-fields" data-calibration-fields></div>
+        <p data-calibration-status role="status" aria-live="polite"></p>
+        <div class="animals-calibration-actions">
+          <button type="button" data-calibration-apply>⚡ Aplicar en Vivo</button>
+          <button type="button" data-calibration-save>💾 Guardar Calibración</button>
+          <button type="button" data-calibration-test>▶️ Probar este nivel</button>
+          <button type="button" data-calibration-reset>🔄 Restaurar Predeterminados</button>
+          <button type="button" data-calibration-close>Cerrar</button>
+        </div>
       </div>
     </div>
 

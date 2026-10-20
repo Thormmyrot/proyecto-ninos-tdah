@@ -220,12 +220,12 @@
       <div class="station-node station-node-4" id="station-4">
         <div class="station-card locked" data-station="4">
           <div class="station-emblem emblem-aquarium" aria-hidden="true">
-            <span class="emblem-glyph">🐠</span>
+            <span class="emblem-glyph">🐬</span>
           </div>
           <div class="station-details">
             <span class="station-kicker kicker-aquarium">PARADA 4 • FLEXIBILIDAD COGNITIVA</span>
             <h4 class="font-fun station-title-aquarium">4. Acuario Marino</h4>
-            <span class="station-subtitle">Bahía y Santuario de Fauna</span>
+            <span class="station-subtitle">Parque Marino, Hábitats y Cuidados</span>
             <div id="station-4-status" class="station-status-text">
               🔒 Paso 4 • Completa la parada 3
             </div>
@@ -604,19 +604,18 @@
     <!-- Memoria de Trabajo y Flexibilidad Cognitiva                -->
     <!-- ========================================================== -->
     <div class="app-screen" id="screen-game-aquarium">
-      <!-- HUD Superior del Juego -->
-      <div class="game-top-hud" role="region" aria-label="Panel de expedición Acuario Marino">
-        <!-- Grupo Izquierdo: Carné, Fase y Progreso -->
+      <!-- HUD Superior del Juego: Acuario y Parque Marino estilo Simulación -->
+      <div class="game-top-hud" role="region" aria-label="Panel del Acuario Marino">
         <div class="hud-cluster hud-cluster-mission">
-          <div class="hud-pill hud-pill-player" title="Carné de explorador activo">
-            <span class="hud-icon" id="hudKidAvatarAquarium">🐠</span>
-            <span class="hud-player-name" id="hudKidNameAquarium">EXPLORADOR</span>
+          <div class="hud-pill hud-pill-player" title="Carné de acuarista activo">
+            <span class="hud-icon" id="hudKidAvatarAquarium">🐬</span>
+            <span class="hud-player-name" id="hudKidNameAquarium">ACUARISTA</span>
           </div>
           <div class="hud-pill hud-level-pill" id="hudAquariumPhaseBadge" title="Fase de acuario actual">
-            🐠 Fase 1: Primeros Cuidados
+            🐬 Fase 1: Primeros Cuidados
           </div>
-          <div class="hud-pill hud-pill-goal" id="hudAquariumGoalProgress" title="Ronda actual / Meta">
-            🐠 Ronda 1 / 3
+          <div class="hud-pill hud-pill-goal" id="hudAquariumGoalProgress" title="Cuidado actual / Meta">
+            📋 Cuidado 1 / 3
           </div>
           <div class="hud-pill hud-pill-step" id="hudAquariumStepProgress" title="Paso de cuidado actual">
             Paso 1 / 2
@@ -624,22 +623,20 @@
           <div class="hud-pill hud-pill-score" id="hudAquariumScore" title="Puntuación acumulada">
             ⭐ 0 Pts
           </div>
-          <div class="hud-pill hud-pill-welfare" title="Bienestar ecológico del acuario">
-            <span id="hudAquariumWelfare">💚 Bienestar: 100%</span>
+          <div class="hud-pill hud-pill-welfare" title="Salud y bienestar ecológico del acuario">
+            <span id="hudAquariumWelfare">💚 Acuario: 100%</span>
             <div class="hud-welfare-bar" aria-hidden="true">
               <div class="hud-welfare-bar-fill" id="hudAquariumWelfareBarFill" style="width: 100%;"></div>
             </div>
           </div>
         </div>
 
-        <!-- Grupo Central: Consigna Amable TDAH -->
         <div class="hud-cluster hud-cluster-center">
           <div class="hud-instruction" id="hudAquariumInstruction" role="status" aria-live="polite">
-            🐠 <b>Misión:</b> Toca la <b>herramienta</b> y luego la <b>especie</b> para cuidarla.
+            🐬 <b>Misión:</b> Toca la <b>herramienta</b> y luego el <b>hábitat marino</b> para cuidarlo.
           </div>
         </div>
 
-        <!-- Grupo Derecho: Botón Pausa -->
         <div class="hud-cluster hud-cluster-actions">
           <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseAquariumGame" title="Pausar Cuidados (P)" aria-label="Pausar cuidados de acuario">
             <span>⏸️</span>
@@ -648,41 +645,51 @@
         </div>
       </div>
 
-      <!-- Contenedor Principal del Acuario Marino -->
+      <!-- Contenedor Principal del Acuario y Parque Marino -->
       <div class="aquarium-game-viewport">
-        <!-- Canvas 2.5D del Acuario Marino -->
         <canvas id="aquarium-game-canvas" class="aquarium-3d-canvas" width="960" height="540"></canvas>
+
         <div class="aquarium-world-header" aria-hidden="true">
-          <span class="aquarium-world-kicker">SANTUARIO DE LA ISLA</span>
-          <strong id="aquariumWorldMessage">Cuida el arrecife antes de la visita del Capitán</strong>
+          <span class="aquarium-world-kicker">PARQUE ACUARIO MARINO • ISLA DE LA PLATA</span>
+          <strong id="aquariumWorldMessage">Cuida los hábitats marinos antes de la visita guiada</strong>
         </div>
-        <div class="aquarium-water-glow" aria-hidden="true"></div>
         <div class="aquarium-reef-silhouette" aria-hidden="true"></div>
-        <div class="aquarium-seaweed seaweed-left" aria-hidden="true">🌿</div>
-        <div class="aquarium-seaweed seaweed-right" aria-hidden="true">🌿</div>
-        <div class="aquarium-bubble-field" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-        <!-- Banner de Alarma Marina (Updating / Flexibilidad) -->
+
+        <!-- Banner de Megafonía del Acuario (Updating) -->
         <div class="aquarium-alarm-banner" id="aquariumAlarmBanner" role="alert" aria-live="assertive">
-          <span class="alarm-icon">🚨</span>
-          <span id="aquariumAlarmText" class="alarm-text">¡Alerta Marina!</span>
+          <span class="alarm-icon">📢</span>
+          <span id="aquariumAlarmText" class="alarm-text">¡Aviso por Megafonía del Acuario!</span>
         </div>
 
-        <!-- Tablero de Órdenes a Memorizar y Ejecutar -->
-        <div class="aquarium-orders-board" role="region" aria-label="Órdenes de cuidado">
+        <!-- Tablero de Cuidados a Memorizar y Ejecutar -->
+        <div class="aquarium-orders-board" role="region" aria-label="Cuidados del acuario">
           <div class="orders-board-label font-fun">
             <span>📋</span>
-            <span>Órdenes de Cuidado:</span>
+            <span>Cuidados del Acuario:</span>
           </div>
           <div class="aquarium-orders-container" id="aquariumOrdersContainer"></div>
         </div>
 
-        <!-- Rejilla de Tanques de Especies Marinas -->
-        <div class="aquarium-species-grid" id="aquariumSpeciesGrid" role="region" aria-label="Especies marinas del santuario"></div>
+        <!-- Rejilla de Hábitats Marinos -->
+        <div class="aquarium-species-grid" id="aquariumSpeciesGrid" role="region" aria-label="Hábitats y especies marinas del parque"></div>
 
-        <!-- Bandeja de Herramientas de Cuidado -->
-        <div class="aquarium-tools-tray" id="aquariumToolsTray" role="group" aria-label="Herramientas de cuidado del acuario"></div>
+        <div class="aquarium-care-menu" id="aquariumCareMenu" role="group" aria-label="Cuidados del hábitat" hidden>
+          <strong class="care-menu-title">Hábitat</strong>
+          <small class="care-menu-timers" aria-live="off"></small>
+          <div class="care-menu-actions">
+            <button type="button" data-care-tool="feed">🐟 Alimentar</button>
+            <button type="button" data-care-tool="brush">🧽 Limpiar</button>
+            <button type="button" data-care-tool="medicine">🩺 Chequeo</button>
+            <button type="button" data-care-tool="scan">📋 Revisar</button>
+            <button type="button" data-care-tool="filter">🔧 Filtros</button>
+            <button type="button" data-care-tool="net">🎯 Entrenar</button>
+          </div>
+        </div>
 
-        <!-- Toast de Retroalimentación Inmediata y Amable -->
+        <!-- Bandeja de Herramientas de Acuarista -->
+        <div class="aquarium-tools-tray" id="aquariumToolsTray" role="group" aria-label="Herramientas del acuarista"></div>
+
+        <!-- Toast de Retroalimentación Inmediata -->
         <div class="aquarium-feedback-toast" id="aquariumFeedbackToast" role="status" aria-live="polite"></div>
       </div>
     </div>
@@ -691,17 +698,22 @@
     <!-- MODAL: ESTACIÓN BLOQUEADA POR CIRCUITO                     -->
     <!-- ========================================================== -->
     <div class="modal-backdrop" id="modalLocked">
-      <div class="modal-card">
-        <div style="font-size: 52px; margin-bottom: 8px;">🔒 🦆</div>
+      <div class="modal-card locked-modal-card">
+        <div id="lockedStationIcon" style="font-size: 52px; margin-bottom: 8px;">🔒 🦆</div>
         <h3 class="font-fun" id="lockedStationTitle" style="font-size: 24px; color: #f59e0b; margin-bottom: 10px;">
           Estación Bloqueada
         </h3>
         <p id="lockedStationMsg" style="font-size: 15px; color: #cbd5e1; line-height: 1.5; margin-bottom: 24px;">
           ¡Poco a poco, Guardián! La regla del circuito requiere completar las estaciones en orden (1 ➔ 2 ➔ 3 ➔ 4).
         </p>
-        <button class="btn-primary" onclick="closeLockedModal()">
-          Entendido, ¡volveré a mi estación actual!
-        </button>
+        <div class="locked-modal-actions">
+          <button class="btn-primary" id="btnBackToCurrentStation" onclick="closeLockedModal()">
+            Entendido, ¡volveré a mi estación actual!
+          </button>
+          <button class="btn-secondary" id="btnUnlockForTesting" data-action="btnQuickTestAquarium" onclick="if(window.sessionState){window.sessionState.unlockAllStations();} if(window.refreshMapCircuit){window.refreshMapCircuit();} closeLockedModal(); if(window.showScreen){window.showScreen('screen-game-aquarium');}">
+            🐬 Probar Acuario Marino (Desbloquear Todo)
+          </button>
+        </div>
       </div>
     </div>
 
@@ -881,6 +893,7 @@
           <button class="btn-primary" id="btnResumeAnimalsPause" style="justify-content: center; font-size: 17px; padding: 14px;">
             ▶️ Continuar Aventura
           </button>
+          <button class="btn-secondary" id="btnPauseAnimalsCalibration" type="button">⚙️ Zona Docente / Supervisor: Calibrar Dificultad</button>
           <button class="btn-secondary" id="btnRestartAnimalsPause" style="justify-content: center; font-size: 15px; padding: 12px; background: #ecfdf5; color: #047857; border-color: #a7f3d0;">
             🔄 Reiniciar este Nivel
           </button>
@@ -894,6 +907,23 @@
     <!-- ========================================================== -->
     <!-- MODAL: CABAÑA DEL GUÍA EXPLORADOR (INICIO ESTACIÓN 2)      -->
     <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalAnimalsCalibrationPanel" role="dialog" aria-modal="true" aria-labelledby="animalsCalibrationTitle">
+      <div class="modal-card animals-calibration-card">
+        <h3 id="animalsCalibrationTitle">⚙️ Calibración de la Selva</h3>
+        <p>Zona Docente / Supervisor · Memoria auditiva secuencial</p>
+        <div class="animals-calibration-tabs" data-calibration-tabs role="tablist" aria-label="Nivel a calibrar"></div>
+        <div class="animals-calibration-fields" data-calibration-fields></div>
+        <p data-calibration-status role="status" aria-live="polite"></p>
+        <div class="animals-calibration-actions">
+          <button type="button" data-calibration-apply>⚡ Aplicar en Vivo</button>
+          <button type="button" data-calibration-save>💾 Guardar Calibración</button>
+          <button type="button" data-calibration-test>▶️ Probar este nivel</button>
+          <button type="button" data-calibration-reset>🔄 Restaurar Predeterminados</button>
+          <button type="button" data-calibration-close>Cerrar</button>
+        </div>
+      </div>
+    </div>
+
     <div class="modal-backdrop" id="modalAnimalsCabinIntro">
       <div class="modal-card cabin-intro-modal-card">
         <!-- Portada visual de la cabaña rústica del explorador -->
@@ -1112,7 +1142,7 @@
         </p>
         <div style="display: flex; flex-direction: column; gap: 12px;">
           <button class="btn-primary" id="btnResumeAquariumPause" style="justify-content: center; font-size: 17px; padding: 14px;">
-            ▶️ Continuar Cuidados
+            ▶️ Continuar Tareas del Acuario
           </button>
           <button class="btn-secondary" id="btnRestartAquariumPause" style="justify-content: center; font-size: 15px; padding: 12px; background: #e0f2fe; color: #0369a1; border-color: #bae6fd;">
             🔄 Reiniciar esta Fase
@@ -1134,7 +1164,7 @@
           ¡Fase 1 Superada!
         </h3>
         <p id="aquariumPhaseCompleteSubtitle" style="font-size: 15.5px; color: #475569; line-height: 1.5; margin-bottom: 22px;">
-          ¡Has demostrado una memoria de trabajo y flexibilidad marina excelentes!
+          ¡Has demostrado una memoria de trabajo y flexibilidad de acuarista excelentes!
         </p>
 
         <div style="display: flex; justify-content: center; gap: 16px; margin-bottom: 24px;">
@@ -1166,7 +1196,7 @@
       <div class="modal-card result-modal-card">
         <div style="font-size: 56px; margin-bottom: 8px;">🏆 🐠 ⭐⭐⭐</div>
         <h3 class="font-fun" style="font-size: 28px; color: #0284c7; margin-bottom: 8px;">
-          ¡Gran Guardián del Santuario Marino!
+          ¡Gran Acuarista de la Isla de la Plata!
         </h3>
         <p style="font-size: 15.5px; color: #475569; line-height: 1.5; margin-bottom: 20px;">
           ¡Completaste todas las fases del Acuario Marino y finalizaste con éxito el circuito de las 4 estaciones de la Isla de la Plata!
@@ -1175,7 +1205,7 @@
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 14px; margin-bottom: 22px;">
           <div>
             <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">Insignia</div>
-            <div style="font-size: 18px; font-weight: 800; color: #0284c7;">🐠 Cuidador Maestro</div>
+            <div style="font-size: 18px; font-weight: 800; color: #0284c7;">🐬 Acuarista Maestro</div>
           </div>
           <div>
             <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">Eco-Bienestar</div>

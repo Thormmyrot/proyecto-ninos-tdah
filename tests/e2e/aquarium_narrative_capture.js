@@ -52,9 +52,15 @@ try {
   evidence.transition = { previewHash, executingHash, distinct: previewHash !== executingHash };
   const order = await page.evaluate(() => window.aquariumGame.targetOrders[window.aquariumGame.currentStepIndex]);
   assert.ok(order?.tool && order?.species, 'orden de acuario ausente');
-  await page.click(`[data-tool="${order.tool}"]`);
-  await page.click(`[data-species="${order.species}"]`);
-  await page.waitForFunction(() => window.aquariumGame?.state === 'FEEDBACK', { timeout: 2000 });
+  const habitatPoint = await page.evaluate((speciesId) => {
+    const ratios = { turtle: [.17, .38], clownfish: [.38, .52], dolphin: [.63, .34], octopus: [.83, .52], crab: [.25, .8], jellyfish: [.73, .8] };
+    const rect = document.getElementById('aquarium-game-canvas').getBoundingClientRect();
+    return { x: rect.left + rect.width * ratios[speciesId][0], y: rect.top + rect.height * ratios[speciesId][1] };
+  }, order.species);
+  await page.mouse.click(habitatPoint.x, habitatPoint.y);
+  await page.waitForSelector('#aquariumCareMenu:not([hidden])');
+  await page.click(`[data-care-tool="${order.tool}"]`);
+  await page.waitForFunction(() => window.aquariumGame?.state === 'FEEDBACK', { timeout: 5000 });
   await page.screenshot({ path: path.join(OUT_DIR, '03_care_feedback.png'), fullPage: false });
   evidence.feedback = await page.evaluate(() => ({ state: window.aquariumGame.state, carePulse: Boolean(document.querySelector('.aquarium-species-card.care-success, .aquarium-species-card.care-mistake')) }));
 

@@ -34,8 +34,14 @@ try {
   assert.notEqual(previewHash, executingHash, 'PREVIEW y EXECUTING deben producir evidencia visual distinta en el dispositivo');
   const order = await page.evaluate(() => window.aquariumGame.targetOrders[window.aquariumGame.currentStepIndex]);
   assert.ok(order?.tool && order?.species, 'orden físico ausente');
-  await page.click(`[data-tool="${order.tool}"]`);
-  await page.click(`[data-species="${order.species}"]`);
+  const point = await page.evaluate((speciesId) => {
+    const ratios = { turtle: [.17, .38], clownfish: [.38, .52], dolphin: [.63, .34], octopus: [.83, .52], crab: [.25, .8], jellyfish: [.73, .8] };
+    const rect = document.getElementById('aquarium-game-canvas').getBoundingClientRect();
+    return { x: rect.left + rect.width * ratios[speciesId][0], y: rect.top + rect.height * ratios[speciesId][1] };
+  }, order.species);
+  await page.mouse.click(point.x, point.y);
+  await page.waitForSelector('#aquariumCareMenu:not([hidden])');
+  await page.click(`[data-care-tool="${order.tool}"]`);
   await page.waitForFunction(() => window.aquariumGame?.state === 'FEEDBACK');
   await page.screenshot({ path: path.join(OUT_DIR, '02_care_feedback_device.png') });
 

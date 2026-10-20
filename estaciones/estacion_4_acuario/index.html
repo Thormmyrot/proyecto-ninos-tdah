@@ -3,11 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Estación 4: Acuario Marino - Neuroaventura (Subproyecto Aislado)</title>
-  
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <title>Estación 4: Parque Acuario Marino (Estilo FarmVille) - Neuroaventura</title>
   
   <link rel="stylesheet" href="../../app_estudiante/css/student_app.css">
   
@@ -19,7 +15,7 @@
       overflow: hidden;
       user-select: none;
       -webkit-user-select: none;
-      font-family: 'Outfit', sans-serif;
+      font-family: system-ui, sans-serif;
     }
 
     .modular-dev-bar {
@@ -37,12 +33,12 @@
       z-index: 99999;
       font-size: 13px;
       font-weight: 600;
-      border-bottom: 2px solid #8b5cf6;
+      border-bottom: 2px solid #ca8a04;
       backdrop-filter: blur(8px);
     }
 
     .modular-dev-bar .dev-tag {
-      background: #8b5cf6;
+      background: #ca8a04;
       color: #fff;
       padding: 2px 8px;
       border-radius: 6px;
@@ -71,12 +67,13 @@
     }
 
     .modular-dev-bar button:hover {
-      background: #8b5cf6;
+      background: #ca8a04;
     }
 
     .modular-dev-bar button.active-lvl {
-      background: #a855f7;
-      border-color: #c084fc;
+      background: #eab308;
+      border-color: #fde047;
+      color: #78350f;
     }
 
     #app-viewport {
@@ -102,8 +99,8 @@
   <!-- Barra de Desarrollo y Pruebas para la IA / Desarrollador -->
   <div class="modular-dev-bar">
     <div style="display: flex; align-items: center; gap: 10px;">
-      <span class="dev-tag">Estación 4 Modular</span>
-      <span>🐠 Acuario Marino (Updating / Flexibilidad Cognitiva)</span>
+      <span class="dev-tag">Estación 4 Acuario FarmVille-Style</span>
+      <span>🐬 Parque Acuario Marino de la Isla (Updating / Memoria de Trabajo)</span>
     </div>
     <div class="dev-controls">
       <span>Fase:</span>
@@ -119,17 +116,17 @@
   <div id="app-viewport">
     <div class="app-screen active" id="screen-game-aquarium">
       <!-- HUD Superior del Juego -->
-      <div class="game-top-hud" role="region" aria-label="Panel de expedición Acuario Marino">
+      <div class="game-top-hud" role="region" aria-label="Panel del Acuario Marino de la Isla">
         <div class="hud-cluster hud-cluster-mission">
-          <div class="hud-pill hud-pill-player" title="Carné de explorador activo">
-            <span class="hud-icon" id="hudKidAvatarAquarium">🐠</span>
-            <span class="hud-player-name" id="hudKidNameAquarium">EXPLORADOR</span>
+          <div class="hud-pill hud-pill-player" title="Carné de acuarista activo">
+            <span class="hud-icon" id="hudKidAvatarAquarium">🐬</span>
+            <span class="hud-player-name" id="hudKidNameAquarium">ACUARISTA</span>
           </div>
-          <div class="hud-pill hud-level-pill" id="hudAquariumPhaseBadge" title="Fase de acuario actual">
-            🐠 Fase 1: Primeros Cuidados
+          <div class="hud-pill hud-level-pill" id="hudAquariumPhaseBadge" title="Fase del acuario actual">
+            🐬 Fase 1: Primeros Cuidados
           </div>
-          <div class="hud-pill hud-pill-goal" id="hudAquariumGoalProgress" title="Ronda actual / Meta">
-            🐠 Ronda 1 / 3
+          <div class="hud-pill hud-pill-goal" id="hudAquariumGoalProgress" title="Cuidado actual / Meta">
+            📋 Cuidado 1 / 3
           </div>
           <div class="hud-pill hud-pill-step" id="hudAquariumStepProgress" title="Paso de cuidado actual">
             Paso 1 / 2
@@ -137,8 +134,8 @@
           <div class="hud-pill hud-pill-score" id="hudAquariumScore" title="Puntuación acumulada">
             ⭐ 0 Pts
           </div>
-          <div class="hud-pill hud-pill-welfare" title="Bienestar ecológico del acuario">
-            <span id="hudAquariumWelfare">💚 Bienestar: 100%</span>
+          <div class="hud-pill hud-pill-welfare" title="Salud y bienestar del acuario">
+            <span id="hudAquariumWelfare">💚 Acuario: 100%</span>
             <div class="hud-welfare-bar" aria-hidden="true">
               <div class="hud-welfare-bar-fill" id="hudAquariumWelfareBarFill" style="width: 100%;"></div>
             </div>
@@ -147,47 +144,59 @@
 
         <div class="hud-cluster hud-cluster-center">
           <div class="hud-instruction" id="hudAquariumInstruction" role="status" aria-live="polite">
-            🐠 <b>Misión:</b> Toca la <b>herramienta</b> y luego la <b>especie</b> para cuidarla.
+            🐬 <b>Misión:</b> Toca la <b>herramienta</b> y luego el <b>hábitat marino</b> para atenderlo.
           </div>
         </div>
 
         <div class="hud-cluster hud-cluster-actions">
-          <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseAquariumGame" title="Pausar Cuidados (P)" aria-label="Pausar cuidados de acuario">
+          <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseAquariumGame" title="Pausar Acuario (P)" aria-label="Pausar tareas del acuario">
             <span>⏸️</span>
             <span class="hud-btn-text">Pausa</span>
           </button>
         </div>
       </div>
 
-      <!-- Contenedor Principal del Acuario Marino -->
+      <!-- Contenedor Principal del Acuario -->
       <div class="aquarium-game-viewport">
         <canvas id="aquarium-game-canvas" class="aquarium-3d-canvas" width="960" height="540"></canvas>
         
         <div class="aquarium-world-header" aria-hidden="true">
-          <span class="aquarium-world-kicker">SANTUARIO DE LA ISLA</span>
-          <strong id="aquariumWorldMessage">Cuida el arrecife antes de la visita del Capitán</strong>
+          <span class="aquarium-world-kicker">PARQUE ACUARIO MARINO • ISLA DE LA PLATA</span>
+          <strong id="aquariumWorldMessage">Cuida los hábitats marinos antes de la visita del Capitán</strong>
         </div>
 
-        <!-- Banner de Alarma Marina -->
+        <!-- Banner de Alarma en el Acuario (Updating) -->
         <div class="aquarium-alarm-banner" id="aquariumAlarmBanner" role="alert" aria-live="assertive">
           <span class="alarm-icon">🚨</span>
-          <span id="aquariumAlarmText" class="alarm-text">¡Alerta Marina!</span>
+          <span id="aquariumAlarmText" class="alarm-text">¡Aviso por Megafonía del Acuario!</span>
         </div>
 
-        <!-- Tablero de Órdenes a Memorizar y Ejecutar -->
-        <div class="aquarium-orders-board" role="region" aria-label="Órdenes de cuidado">
+        <!-- Tablero de Cuidados a Memorizar y Ejecutar -->
+        <div class="aquarium-orders-board" role="region" aria-label="Cuidados del acuario">
           <div class="orders-board-label font-fun">
             <span>📋</span>
-            <span>Órdenes de Cuidado:</span>
+            <span>Cuidados del Acuario:</span>
           </div>
           <div class="aquarium-orders-container" id="aquariumOrdersContainer"></div>
         </div>
 
-        <!-- Rejilla de Tanques de Especies Marinas -->
-        <div class="aquarium-species-grid" id="aquariumSpeciesGrid" role="region" aria-label="Especies marinas del santuario"></div>
+        <!-- Rejilla de Hábitats Marinos -->
+        <div class="aquarium-species-grid" id="aquariumSpeciesGrid" role="region" aria-label="Hábitats de especies marinas del acuario"></div>
 
-        <!-- Bandeja de Herramientas de Cuidado -->
-        <div class="aquarium-tools-tray" id="aquariumToolsTray" role="group" aria-label="Herramientas de cuidado del acuario"></div>
+        <!-- Bandeja de Herramientas de Acuarista -->
+        <div class="aquarium-care-menu" id="aquariumCareMenu" role="group" aria-label="Cuidados del hábitat" hidden>
+          <strong class="care-menu-title">Hábitat</strong>
+          <small class="care-menu-timers" aria-live="off"></small>
+          <div class="care-menu-actions">
+            <button type="button" data-care-tool="feed">🐟 Alimentar</button>
+            <button type="button" data-care-tool="brush">🧽 Limpiar</button>
+            <button type="button" data-care-tool="medicine">🩺 Chequeo</button>
+            <button type="button" data-care-tool="scan">📋 Revisar</button>
+            <button type="button" data-care-tool="filter">🔧 Filtros</button>
+            <button type="button" data-care-tool="net">🎯 Entrenar</button>
+          </div>
+        </div>
+        <div class="aquarium-tools-tray" id="aquariumToolsTray" role="group" aria-label="Herramientas del acuarista"></div>
 
         <!-- Toast de Retroalimentación -->
         <div class="aquarium-feedback-toast" id="aquariumFeedbackToast" role="status" aria-live="polite"></div>
@@ -197,9 +206,9 @@
     <!-- Modales de Nivel y Pausa -->
     <div class="modal-backdrop" id="modalAquariumVictory">
       <div class="modal-card">
-        <h3 class="font-fun">🎉 ¡Santuario Marino Protegido!</h3>
-        <p>¡Has dominado el cuidado de todas las especies y completado el circuito de la Isla!</p>
-        <button class="btn-primary" id="btnAquariumVictoryReturn">¡Celebrar la Gran Expedición! 🗺️</button>
+        <h3 class="font-fun">🎉 ¡Acuario Marino Próspero y Feliz!</h3>
+        <p>¡Has dominado el cuidado de todos los hábitats marinos y completado el circuito de la Isla!</p>
+        <button class="btn-primary" id="btnAquariumVictoryReturn">¡Celebrar el Acuario Marino! 🗺️</button>
       </div>
     </div>
 

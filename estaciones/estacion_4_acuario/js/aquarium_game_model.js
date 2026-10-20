@@ -32,22 +32,22 @@ import {
 } from './game_module.js';
 
 export const AQUARIUM_TOOLS = Object.freeze({
-  feed: { id: 'feed', name: 'Alimento Bio', emoji: '🌿', actionName: 'Alimentar' },
-  brush: { id: 'brush', name: 'Cepillo Suave', emoji: '🧼', actionName: 'Limpiar' },
-  medicine: { id: 'medicine', name: 'Gotero Salud', emoji: '💊', actionName: 'Curar' },
-  scan: { id: 'scan', name: 'Escáner Eco', emoji: '🔍', actionName: 'Examinar' },
-  net: { id: 'net', name: 'Red Guía', emoji: '🕸️', actionName: 'Guiar' }
+  feed: { id: 'feed', name: 'Pescado Fresco 🐟', action: 'Alimentar', actionName: 'Alimentar', icon: '🐟', emoji: '🐟', description: 'Ración de pescado y krill fresco para las especies' },
+  brush: { id: 'brush', name: 'Cepillo de Estanque 🧽', action: 'Limpiar', actionName: 'Limpiar', icon: '🧽', emoji: '🧽', description: 'Limpia algas y purifica el cristal del estanque' },
+  medicine: { id: 'medicine', name: 'Kit de Vitaminas 🩺', action: 'Medicar', actionName: 'Medicar', icon: '🩺', emoji: '🩺', description: 'Vitaminas y atención veterinaria marina' },
+  scan: { id: 'scan', name: 'Libreta de Biólogo 📋', action: 'Revisar', actionName: 'Revisar', icon: '📋', emoji: '📋', description: 'Chequeo de salud y signos vitales' },
+  net: { id: 'net', name: 'Aro de Entrenamiento 🎯', action: 'Entrenar', actionName: 'Entrenar', icon: '🎯', emoji: '🎯', description: 'Aro de destreza y enriquecimiento lúdico' }
 });
 
 export const AQUARIUM_TOOL_KEYS = Object.freeze(Object.keys(AQUARIUM_TOOLS));
 
 export const AQUARIUM_SPECIES = Object.freeze({
-  turtle: { id: 'turtle', name: 'Tortuga Carey', emoji: '🐢', isDistractor: false },
-  clownfish: { id: 'clownfish', name: 'Pez Payaso', emoji: '🐠', isDistractor: false },
-  dolphin: { id: 'dolphin', name: 'Delfín Costero', emoji: '🐬', isDistractor: false },
-  octopus: { id: 'octopus', name: 'Pulpo de Roca', emoji: '🐙', isDistractor: false },
-  crab: { id: 'crab', name: 'Cangrejo Ermitaño', emoji: '🦀', isDistractor: true },
-  jellyfish: { id: 'jellyfish', name: 'Medusa de Cristal', emoji: '🪼', isDistractor: true }
+  turtle: { id: 'turtle', name: 'Laguna de Tortugas', species: 'Tortuga Verde', icon: '🐢', emoji: '🐢', enclosure: 'Estanque Costero', isDistractor: false },
+  clownfish: { id: 'clownfish', name: 'Arrecife Payaso', species: 'Peces Payaso', icon: '🐠', emoji: '🐠', enclosure: 'Tanque Coralino', isDistractor: false },
+  dolphin: { id: 'dolphin', name: 'Bahía de Delfines', species: 'Delfín Saltarín', icon: '🐬', emoji: '🐬', enclosure: 'Laguna Marina', isDistractor: false },
+  octopus: { id: 'octopus', name: 'Gruta del Pulpo', species: 'Pulpo de Arrecife', icon: '🐙', emoji: '🐙', enclosure: 'Cueva Rocosa', isDistractor: false },
+  crab: { id: 'crab', name: 'Roca de Cangrejos', species: 'Cangrejo Ermitaño', icon: '🦀', emoji: '🦀', isDistractor: true },
+  jellyfish: { id: 'jellyfish', name: 'Torre de Medusas', species: 'Medusas de Cristal', icon: '🪼', emoji: '🪼', isDistractor: true }
 });
 
 export const AQUARIUM_SPECIES_KEYS = Object.freeze(Object.keys(AQUARIUM_SPECIES));
@@ -56,9 +56,9 @@ export const AQUARIUM_PHASES = Object.freeze([
   {
     phase: 1,
     level: 1,
-    name: 'Primeros Cuidados',
+    name: 'Primeros Cuidados del Acuario',
     badge: '🐠 Fase 1',
-    description: 'Secuencia de 2 pasos. Selecciona la herramienta y cuida a la especie indicada.',
+    description: 'Secuencia de 2 pasos. Selecciona la herramienta y cuida el hábitat de la especie indicada.',
     stepsCount: 2,
     roundsGoal: 3,
     hasAlarm: false,
@@ -71,9 +71,9 @@ export const AQUARIUM_PHASES = Object.freeze([
   {
     phase: 2,
     level: 2,
-    name: 'Rutina del Arrecife',
+    name: 'Recorrido del Acuarista',
     badge: '🐠 Fase 2',
-    description: 'Secuencia de 3 pasos. Memoriza y ejecuta las tres órdenes de cuidado en orden.',
+    description: 'Secuencia de 3 pasos. Memoriza y ejecuta las órdenes de cuidado de los hábitats en orden.',
     stepsCount: 3,
     roundsGoal: 3,
     hasAlarm: false,
@@ -86,9 +86,9 @@ export const AQUARIUM_PHASES = Object.freeze([
   {
     phase: 3,
     level: 3,
-    name: 'Alarma de Emergencia Marina',
+    name: 'Llegada de Visitantes / Actualización',
     badge: '🐠 Fase 3',
-    description: '¡Atento a la sirena del acuario! Si suena la alarma, actualiza el orden de atención.',
+    description: 'Llegan visitantes al acuario. Memoriza 3 cuidados; si suena la alarma de megafonía, actualiza el orden de atención.',
     stepsCount: 3,
     roundsGoal: 3,
     hasAlarm: true,
@@ -101,10 +101,10 @@ export const AQUARIUM_PHASES = Object.freeze([
   {
     phase: 4,
     level: 4,
-    name: 'Santuario Marino Completo',
+    name: 'Parque Marino Completo',
     badge: '🐠 Fase 4',
-    description: 'Múltiples especies, fauna distractora y alarmas de prioridad. ¡Máxima concentración!',
-    stepsCount: 3,
+    description: 'Cuida 4 hábitats del parque marino entre especies distractoras y alarmas de megafonía para recibir a los visitantes.',
+    stepsCount: 4,
     roundsGoal: 4,
     hasAlarm: true,
     hasDistractors: true,
@@ -115,6 +115,7 @@ export const AQUARIUM_PHASES = Object.freeze([
   }
 ]);
 
+export const AQUARIUM_PHASES_CONFIG = AQUARIUM_PHASES;
 export const AQUARIUM_LEVELS = AQUARIUM_PHASES;
 
 export const STATES = Object.freeze({
@@ -200,6 +201,15 @@ export class AquariumGameModel extends GameModule {
     this.stepTimer = null;
     this.feedbackTimer = null;
 
+    // Ciclos ambientales independientes de los ensayos clínicos. Nunca alteran
+    // score, welfare, historial ni el orden vigente de Updating.
+    this.habitatCare = Object.fromEntries(Object.keys(AQUARIUM_SPECIES).map((id, index) => [id, {
+      feedingTimer: 24 + index * 4,
+      cleaningTimer: 38 + index * 5,
+      healthTimer: 55 + index * 6,
+      maintenanceTimer: 68 + index * 7
+    }]));
+
     // QA Seam para pruebas 100% deterministas
     this.qa = Object.freeze({
       getState: () => this.state,
@@ -237,6 +247,27 @@ export class AquariumGameModel extends GameModule {
       },
       flushTimers: () => this._cancelAllTimers()
     });
+  }
+
+  tickHabitatCare(dt) {
+    if (!this.isRunning || this.isPaused || this.isDestroyed) return;
+    const elapsed = Math.max(0, Number(dt) || 0);
+    Object.values(this.habitatCare).forEach((care) => {
+      Object.keys(care).forEach((key) => { care[key] = Math.max(0, care[key] - elapsed); });
+    });
+  }
+
+  getHabitatCare() {
+    return Object.fromEntries(Object.entries(this.habitatCare).map(([id, care]) => [id, { ...care }]));
+  }
+
+  completeHabitatCare(speciesId, toolId) {
+    const timerByTool = { feed: 'feedingTimer', brush: 'cleaningTimer', medicine: 'healthTimer', scan: 'healthTimer', filter: 'maintenanceTimer' };
+    const key = timerByTool[toolId];
+    const care = this.habitatCare[speciesId];
+    if (!key || !care || this.isPaused || !this.isRunning) return false;
+    care[key] = { feedingTimer: 35, cleaningTimer: 50, healthTimer: 70, maintenanceTimer: 85 }[key];
+    return true;
   }
 
   get currentLevel() {
@@ -427,14 +458,14 @@ export class AquariumGameModel extends GameModule {
     this._transitionState(STATES.ALARM_UPDATE, {
       oldOrders: this.preAlarmOrders,
       newOrders: this.targetOrders,
-      message: '🚨 ¡ALERTA MARINA! Cambio de prioridad médica en el acuario.'
+      message: '🚨 ¡MEGAFONÍA! Cambió el orden de atención en el parque marino.'
     });
 
     if (typeof this.callbacks.onAlarm === 'function') {
       this.callbacks.onAlarm({
         oldOrders: this.preAlarmOrders,
         newOrders: this.targetOrders,
-        message: '🚨 ¡ALERTA! El orden de atención ha cambiado. Revisa las nuevas órdenes.'
+        message: '🚨 ¡MEGAFONÍA! El orden de atención ha cambiado. Revisa las nuevas órdenes.'
       });
     }
 
