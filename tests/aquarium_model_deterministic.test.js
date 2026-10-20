@@ -4,21 +4,15 @@
  * Memoria de Trabajo y Flexibilidad Cognitiva / Actualización (Updating).
  *
  * Cubre de forma 100% determinista:
- * 1. Inyección de dependencias (Clock, RNG, Scheduler) y herencia GameModule.
- * 2. Las 4 configuraciones de fases (2 pasos, 3 pasos, alarma reordenadora, múltiples especies y distractores).
- * 3. Ciclo de estados (IDLE, PREPARING, PREVIEW_ORDERS, ALARM_UPDATE, EXECUTING_ORDERS, FEEDBACK, PHASE_COMPLETE, VICTORY).
- * 4. Selección de herramientas y aplicación sobre especies marinas.
- * 5. Clasificación clínica de respuestas:
- *    - CORRECT (herramienta y especie coincidentes con el paso activo)
- *    - INCORRECT (herramienta equivocada o especie errónea)
- *    - OMISSION (tiempo de paso expirado sin respuesta)
- *    - REPETITION (aplicación sobre especie ya atendida en paso previo de la ronda)
- *    - UPDATING_ERROR (ejecución del plan previo a la alarma en vez del actualizado)
- * 6. Manejo de distractores en Fase 4 (cangrejo ermitaño, medusa de cristal).
- * 7. Dinámica de bienestar marino (eco-salud 60-100%) y scoring (+15 acierto, +20 bonus ronda limpia).
- * 8. Progresión de fases y condición de victoria final de la estación.
- * 9. Ciclo de vida completo: pause, resume, stop y destroy.
- * 10. QA Seams completos para observabilidad e integración.
+ * - Tests 1 a 15: Suite determinista original preservada íntegramente.
+ * - Tests 16 a 23: Nuevas pruebas deterministas exigidas para la primera entrega supervisada:
+ *   1. Correspondencia entre necesidad, notificación y herramienta (fuente de verdad única).
+ *   2. Progresión y bloqueo correcto de micropasos por prerrequisitos lógicos.
+ *   3. Finalización completa de la misión piloto del Nivel 1 y actualización de estado del recinto.
+ *   4. Rechazo de acciones incompatibles y orientación formativa.
+ *   5. Separación estricta entre cuidados ambientales y métricas cognitivas.
+ *   6. Pausa, reanudación (incluyendo ALARM_UPDATE y FEEDBACK) y reinicio sin fugas de timers.
+ *   7. Configuraciones inválidas y manejo seguro de errores + ciclo de vida de AquariumCanvasEngine.
  */
 
 import test from 'node:test';
@@ -32,10 +26,18 @@ const {
   AQUARIUM_PHASES,
   AQUARIUM_LEVELS,
   AQUARIUM_TOOLS,
+  AQUARIUM_NEED_TYPES,
   AQUARIUM_SPECIES,
+  AQUARIUM_MISSIONS_CATALOG,
+  AQUARIUM_HABITAT_LEVELS_BLUEPRINT,
+  validateMissionConfig,
   STATES,
   OUTCOMES
 } = await import('../app_estudiante/js/aquarium_game_model.js');
+const {
+  AquariumCanvasEngine,
+  AQUARIUM_HABITATS
+} = await import('../app_estudiante/js/aquarium_canvas_engine.js');
 
 class DeterministicClock {
   constructor(initialMs = 1000) {
@@ -77,6 +79,7 @@ class DeterministicScheduler {
   constructor() {
     this.timerIdCounter = 0;
     this.timers = new Map();
+    this.frames = new Map();
   }
 
   setTimeout(callback, ms) {
@@ -100,10 +103,14 @@ class DeterministicScheduler {
   }
 
   requestFrame(callback) {
-    return ++this.timerIdCounter;
+    const id = ++this.timerIdCounter;
+    this.frames.set(id, callback);
+    return id;
   }
 
-  cancelFrame(id) {}
+  cancelFrame(id) {
+    this.frames.delete(id);
+  }
 
   triggerTimer(id) {
     const entry = this.timers.get(id);
@@ -116,7 +123,7 @@ class DeterministicScheduler {
   flushAll() {
     const entries = Array.from(this.timers.entries());
     this.timers.clear();
-    for (const [id, entry] of entries) {
+    for (const [, entry] of entries) {
       entry.callback();
     }
   }
@@ -128,7 +135,15 @@ class DeterministicScheduler {
   count() {
     return this.timers.size;
   }
+
+  frameCount() {
+    return this.frames.size;
+  }
 }
+
+// ============================================================================
+// PRUEBAS ORIGINALES (1 A 15) — INTACTAS
+// ============================================================================
 
 test('ESTACIÓN 4: Instanciación e inyección determinista de Clock, RNG y Scheduler', () => {
   const clock = new DeterministicClock(3000);
@@ -189,7 +204,7 @@ test('ESTACIÓN 4: Las 4 fases cumplen los requisitos clínicos de memoria y upd
 test('ESTACIÓN 4: setPhase() y setLevel() cambian de fase con clamping y resetean estado', () => {
   const scheduler = new DeterministicScheduler();
   const model = new AquariumGameModel({}, { scheduler });
-  
+
   model.setPhase(2);
   assert.equal(model.currentPhase, 2);
   assert.equal(model.phaseConfig.phase, 2);
@@ -567,4 +582,439 @@ test('ESTACIÓN 4: Ciclo de vida pause, resume, stop y destroy', () => {
 
   model.destroy();
   assert.equal(model.isDestroyed, true);
+});
+
+// ============================================================================
+// NUEVAS PRUEBAS EXIGIDAS (16 A 23) — PRIMERA IMPLEMENTACIÓN SUPERVISADA
+// ============================================================================
+
+test('ESTACIÓN 4 [NUEVA 1]: Correspondencia biunívoca entre necesidad, notificación y herramienta', () => {
+  const clock = new DeterministicClock(1000);
+  const scheduler = new DeterministicScheduler();
+  const model = new AquariumGameModel({}, { clock, scheduler });
+
+  model.start();
+  scheduler.flushAll(); // PREPARING -> PREVIEW
+  scheduler.flushAll(); // PREVIEW -> EXECUTING
+
+  const allToolKeys = ['feed', 'brush', 'scan', 'medicine', 'net'];
+  for (const toolKey of allToolKeys) {
+    const needDef = AQUARIUM_NEED_TYPES[toolKey];
+    assert.ok(needDef, `Debe existir definición de necesidad para ${toolKey}`);
+
+    model.qa.setCustomOrders([
+      { step: 1, tool: toolKey, species: 'clownfish', text: `${needDef.actionName} Arrecife Payaso` }
+    ]);
+
+    const clownfishState = model.getEnclosureState('clownfish');
+    const turtleState = model.getEnclosureState('turtle');
+
+    assert.equal(clownfishState.status, 'NEEDS_CARE');
+    assert.ok(clownfishState.activeNeed, 'El recinto objetivo debe exponer activeNeed');
+    assert.ok(clownfishState.notification, 'El recinto objetivo debe exponer notification visible');
+    assert.equal(clownfishState.activeNeed.toolId, toolKey, 'activeNeed.toolId debe coincidir con la herramienta requerida');
+    assert.equal(clownfishState.notification.toolId, toolKey, 'notification.toolId debe coincidir con la herramienta requerida');
+    assert.equal(clownfishState.notification.needId, needDef.needId, 'notification.needId debe coincidir con needDef.needId');
+    assert.equal(clownfishState.notification.text, needDef.badgeText, 'El texto de notificación debe indicar la acción exacta');
+    assert.notEqual(clownfishState.notification.text, '✨ Atender', 'Nunca debe mostrar etiquetas ambiguas como "✨ Atender"');
+
+    assert.equal(turtleState.status, 'SATISFIED', 'El recinto sin orden activa debe estar SATISFIED');
+    assert.equal(turtleState.notification, null, 'El recinto sin necesidad activa no debe mostrar notificación falsa');
+  }
+
+  model.destroy();
+});
+
+test('ESTACIÓN 4 [NUEVA 2]: Misión Piloto Nivel 1 — Progresión jerárquica y bloqueo por prerrequisitos', () => {
+  const clock = new DeterministicClock(2000);
+  const scheduler = new DeterministicScheduler();
+  const model = new AquariumGameModel({}, { clock, scheduler });
+
+  const res = model.startMission('mission_lvl1_clownfish_reef');
+  assert.equal(res.ok, true, 'La misión piloto debe iniciar correctamente');
+
+  scheduler.flushAll(); // PREPARING -> PREVIEW_ORDERS
+  scheduler.flushAll(); // PREVIEW_ORDERS -> EXECUTING_ORDERS
+  assert.equal(model.state, STATES.EXECUTING_ORDERS);
+
+  const initialMission = model.getMissionState();
+  assert.equal(initialMission.id, 'mission_lvl1_clownfish_reef');
+  assert.equal(initialMission.tasks.length, 3, 'Debe tener 3 tareas jerárquicas');
+  assert.equal(initialMission.totalMicroSteps, 4, 'Debe tener 4 micropasos verificables');
+  assert.equal(initialMission.activeMicroStep.id, 'ms_1_inspect_reef');
+  assert.equal(initialMission.activeMicroStep.tool, 'scan');
+  assert.equal(initialMission.tasks[0].microSteps[0].status, 'ACTIVE');
+  assert.equal(initialMission.tasks[1].microSteps[0].status, 'LOCKED', 'El micropaso 2 debe iniciar bloqueado por prerrequisito');
+  assert.equal(initialMission.tasks[2].microSteps[0].status, 'LOCKED', 'El micropaso 3 debe iniciar bloqueado por prerrequisito');
+
+  // Intento prematuro: tratar de alimentar (micropaso 3) antes de revisar (micropaso 1) y limpiar (micropaso 2)
+  model.selectTool('feed');
+  const blockedAttempt = model.applyToolToSpecies('clownfish');
+
+  assert.equal(blockedAttempt.outcome, OUTCOMES.INCORRECT);
+  assert.equal(blockedAttempt.rejectionReason, 'PREREQUISITE_LOCKED', 'Debe detectar bloqueo por prerrequisito lógico');
+  assert.equal(blockedAttempt.blockedMicroStepId, 'ms_3_feed_clownfish');
+  assert.equal(blockedAttempt.requiredMicroStepId, 'ms_1_inspect_reef');
+  assert.ok(blockedAttempt.formativeGuidance.includes('Revisar el Arrecife Payaso'), 'Debe orientar formativamente qué paso toca primero');
+
+  scheduler.flushAll(); // sale de FEEDBACK -> sigue en micropaso 0
+  assert.equal(model.currentStepIndex, 0, 'No debe avanzar de micropaso cuando falla el prerrequisito');
+  assert.equal(model.getEnclosureState('clownfish').visualCondition.hungerLevel, 1, 'El estado de hambre no debe cambiar si la acción fue bloqueada');
+
+  model.destroy();
+});
+
+test('ESTACIÓN 4 [NUEVA 3]: Finalización completa de la Misión Piloto Nivel 1 y actualización de estado del recinto', () => {
+  const clock = new DeterministicClock(5000);
+  const scheduler = new DeterministicScheduler();
+  let completedMissionPayload = null;
+  let phaseCompletePayload = null;
+
+  const model = new AquariumGameModel({
+    onMissionComplete: (payload) => { completedMissionPayload = payload; },
+    onPhaseComplete: (payload) => { phaseCompletePayload = payload; }
+  }, { clock, scheduler });
+
+  model.startMission('mission_lvl1_clownfish_reef');
+  scheduler.flushAll(); // PREPARING -> PREVIEW
+  scheduler.flushAll(); // PREVIEW -> EXECUTING
+
+  // Estado inicial del Arrecife Payaso: algas=1, hambre=1, inspected=false, verified=false
+  let reef = model.getEnclosureState('clownfish');
+  assert.equal(reef.visualCondition.algaeLevel, 1);
+  assert.equal(reef.visualCondition.hungerLevel, 1);
+  assert.equal(reef.visualCondition.inspected, false);
+  assert.equal(reef.notification.text, '📋 Revisar');
+
+  // Micropaso 1: Revisar estado del recinto (scan)
+  model.selectTool('scan');
+  clock.advance(400);
+  model.applyToolToSpecies('clownfish');
+  assert.equal(model.qa.getLastOutcome().outcome, OUTCOMES.CORRECT);
+  scheduler.flushAll();
+
+  reef = model.getEnclosureState('clownfish');
+  assert.equal(reef.visualCondition.inspected, true, 'Micropaso 1 actualiza inspected=true');
+  assert.equal(reef.notification.text, '🧽 Limpiar', 'La notificación cambia inmediatamente al micropaso 2 (Limpiar)');
+  assert.equal(model.getMissionState().tasks[0].status, 'COMPLETED', 'Tarea 1 queda completada');
+
+  // Micropaso 2: Limpiar el cristal del arrecife (brush)
+  model.selectTool('brush');
+  clock.advance(450);
+  model.applyToolToSpecies('clownfish');
+  assert.equal(model.qa.getLastOutcome().outcome, OUTCOMES.CORRECT);
+  scheduler.flushAll();
+
+  reef = model.getEnclosureState('clownfish');
+  assert.equal(reef.visualCondition.algaeLevel, 0, 'Micropaso 2 limpia las algas del recinto (algaeLevel=0)');
+  assert.equal(reef.notification.text, '🐟 Alimentar', 'La notificación cambia al micropaso 3 (Alimentar)');
+  assert.equal(model.getMissionState().tasks[1].status, 'COMPLETED', 'Tarea 2 queda completada');
+
+  // Micropaso 3: Alimentar a los peces payaso (feed)
+  model.selectTool('feed');
+  clock.advance(500);
+  model.applyToolToSpecies('clownfish');
+  assert.equal(model.qa.getLastOutcome().outcome, OUTCOMES.CORRECT);
+  scheduler.flushAll();
+
+  reef = model.getEnclosureState('clownfish');
+  assert.equal(reef.visualCondition.hungerLevel, 0, 'Micropaso 3 sacia el hambre de los peces payaso (hungerLevel=0)');
+  assert.equal(reef.notification.text, '📋 Revisar', 'La notificación cambia al micropaso 4 (Verificar resultado)');
+
+  // Micropaso 4: Verificar el resultado en la libreta (scan)
+  model.selectTool('scan');
+  clock.advance(400);
+  model.applyToolToSpecies('clownfish');
+  assert.equal(model.qa.getLastOutcome().outcome, OUTCOMES.CORRECT);
+  scheduler.flushAll();
+
+  reef = model.getEnclosureState('clownfish');
+  assert.equal(reef.visualCondition.verified, true, 'Micropaso 4 marca el recinto como verificado');
+  assert.equal(reef.status, 'SATISFIED', 'Al terminar la misión el recinto queda SATISFIED');
+  assert.equal(reef.notification, null, 'Al satisfacerse todas las necesidades desaparece la notificación');
+
+  const finalMissionState = model.getMissionState();
+  assert.equal(finalMissionState.isCompleted, true, 'La misión queda marcada como completada');
+  assert.equal(finalMissionState.completedCount, 4);
+  assert.ok(completedMissionPayload, 'Debe haberse emitido el callback onMissionComplete');
+  assert.equal(completedMissionPayload.missionId, 'mission_lvl1_clownfish_reef');
+  assert.equal(model.qa.getCompletedMissions().length, 1, 'La misión se registra en completedMissions');
+  assert.equal(model.state, STATES.PHASE_COMPLETE);
+  assert.equal(phaseCompletePayload.missionCompleted, true);
+
+  model.destroy();
+});
+
+test('ESTACIÓN 4 [NUEVA 4]: Rechazo de acciones incompatibles y orientación formativa', () => {
+  const clock = new DeterministicClock(1000);
+  const scheduler = new DeterministicScheduler();
+  const model = new AquariumGameModel({}, { clock, scheduler });
+
+  model.startMission('mission_lvl1_clownfish_reef');
+  scheduler.flushAll();
+  scheduler.flushAll();
+
+  // El micropaso 1 requiere 'scan' en 'clownfish'
+  // Caso A: Herramienta incompatible ('medicine' no corresponde a INSPECTION)
+  model.selectTool('medicine');
+  const resIncompatibleTool = model.applyToolToSpecies('clownfish');
+  assert.equal(resIncompatibleTool.outcome, OUTCOMES.INCORRECT);
+  assert.equal(resIncompatibleTool.rejectionReason, 'INCOMPATIBLE_TOOL');
+  assert.ok(resIncompatibleTool.formativeGuidance.includes('Libreta de Biólogo'));
+  scheduler.flushAll();
+
+  // Caso B: Recinto equivocado ('turtle' en lugar de 'clownfish')
+  model.selectTool('scan');
+  const resWrongSpecies = model.applyToolToSpecies('turtle');
+  assert.equal(resWrongSpecies.outcome, OUTCOMES.INCORRECT);
+  assert.equal(resWrongSpecies.rejectionReason, 'WRONG_SPECIES');
+  assert.ok(resWrongSpecies.formativeGuidance.includes('Arrecife Payaso'));
+  scheduler.flushAll();
+
+  // Caso C: Especie distractora ('crab')
+  model.selectTool('scan');
+  const resDistractor = model.applyToolToSpecies('crab');
+  assert.equal(resDistractor.outcome, OUTCOMES.INCORRECT);
+  assert.equal(resDistractor.rejectionReason, 'DISTRACTOR_SPECIES');
+  scheduler.flushAll();
+
+  // Caso D: Cuidado ambiental con herramienta incompatible respecto a la necesidad activa del recinto
+  const envResult = model.completeHabitatCare('clownfish', 'feed');
+  assert.equal(envResult, false, 'completeHabitatCare debe rechazar herramientas incompatibles con la necesidad activa del recinto');
+
+  model.destroy();
+});
+
+test('ESTACIÓN 4 [NUEVA 5]: Separación estricta entre cuidados ambientales y métricas cognitivas', () => {
+  const clock = new DeterministicClock(1000);
+  const scheduler = new DeterministicScheduler();
+  const model = new AquariumGameModel({}, { clock, scheduler });
+
+  model.start();
+  // Dejar en estado PREPARING/IDLE o fuera de resolución cognitiva para probar ciclos ambientales
+  const initialScore = model.score;
+  const initialWelfare = model.welfare;
+  const initialAttempts = model.totalAttempts;
+
+  // Avanzar tiempo ambiental para que venza feedingTimer de turtle (24s)
+  model.tickHabitatCare(25);
+  assert.equal(model.getHabitatCare().turtle.feedingTimer, 0);
+
+  // Intentar completar cuidado ambiental de turtle con herramienta incompatible ('brush' cuando venció 'feed')
+  assert.equal(model.completeHabitatCare('turtle', 'brush'), false, 'No permite completar necesidad ambiental de alimentación con cepillo');
+
+  // Completar cuidado ambiental con la herramienta correcta ('feed')
+  const careApplied = model.completeHabitatCare('turtle', 'feed');
+  assert.equal(careApplied, true, 'El cuidado ambiental compatible se aplica correctamente');
+  assert.equal(model.getHabitatCare().turtle.feedingTimer, 35, 'Reinicia el temporizador ambiental de alimentación');
+
+  // Verificar que NINGUNA métrica cognitiva fue alterada por el cuidado ambiental
+  assert.equal(model.score, initialScore, 'El cuidado ambiental no debe alterar score');
+  assert.equal(model.welfare, initialWelfare, 'El cuidado ambiental no debe alterar welfare');
+  assert.equal(model.totalAttempts, initialAttempts, 'El cuidado ambiental no debe incrementar totalAttempts');
+  assert.equal(model.correctCount, 0, 'El cuidado ambiental no debe incrementar correctCount');
+  assert.equal(model.incorrectCount, 0, 'El cuidado ambiental no debe incrementar incorrectCount');
+  assert.equal(model.qa.getTrialHistory().length, 0, 'El cuidado ambiental no debe generar registros en trialHistory cognitivo');
+  assert.equal(model.qa.getEnvironmentalCareHistory().length, 1, 'Se registra únicamente en el historial ambiental separado');
+
+  model.destroy();
+});
+
+test('ESTACIÓN 4 [NUEVA 6]: Pausa, reanudación (EXECUTING, ALARM_UPDATE, FEEDBACK) y reinicio sin duplicar timers', () => {
+  const clock = new DeterministicClock(1000);
+  const scheduler = new DeterministicScheduler();
+  const model = new AquariumGameModel({}, { clock, scheduler });
+
+  // 1. Pausa y reanudación en ALARM_UPDATE (Fase 3) sin invertir dos veces las órdenes
+  model.setPhase(3);
+  model.start();
+  scheduler.flushAll(); // PREPARING -> PREVIEW_ORDERS
+
+  model.qa.setCustomOrders([
+    { step: 1, tool: 'feed', species: 'turtle', text: 'Alimentar Tortuga' },
+    { step: 2, tool: 'brush', species: 'clownfish', text: 'Limpiar Pez' },
+    { step: 3, tool: 'medicine', species: 'dolphin', text: 'Medicar Delfín' }
+  ]);
+
+  scheduler.flushAll(); // PREVIEW_ORDERS -> ALARM_UPDATE (invierte a dolphin, clownfish, turtle)
+  assert.equal(model.state, STATES.ALARM_UPDATE);
+  assert.equal(model.qa.getTargetOrders()[0].species, 'dolphin');
+
+  model.pause();
+  assert.equal(model.isPaused, true);
+  assert.equal(scheduler.count(), 0, 'Al pausar se cancelan todos los temporizadores activos');
+
+  model.resume();
+  assert.equal(model.isPaused, false);
+  assert.equal(scheduler.count(), 1, 'Al reanudar se programa exactamente 1 temporizador');
+  assert.equal(model.qa.getTargetOrders()[0].species, 'dolphin', 'Reanudar en ALARM_UPDATE no debe volver a invertir las órdenes');
+
+  scheduler.flushAll(); // ALARM_UPDATE -> EXECUTING_ORDERS
+  assert.equal(model.state, STATES.EXECUTING_ORDERS);
+
+  // 2. Pausa y reanudación durante FEEDBACK sin bloquear el flujo
+  model.selectTool('medicine');
+  model.applyToolToSpecies('dolphin');
+  assert.equal(model.state, STATES.FEEDBACK);
+
+  model.pause();
+  assert.equal(scheduler.count(), 0);
+  model.resume();
+  assert.equal(scheduler.count(), 1, 'Reanudar en FEEDBACK reprograma el temporizador de post-feedback');
+  scheduler.flushAll(); // FEEDBACK -> EXECUTING_ORDERS (paso 2)
+  assert.equal(model.state, STATES.EXECUTING_ORDERS);
+  assert.equal(model.currentStepIndex, 1);
+
+  // 3. Reinicio limpio (restart) durante una misión sin duplicar temporizadores
+  model.startMission('mission_lvl1_clownfish_reef');
+  scheduler.flushAll();
+  scheduler.flushAll();
+  model.selectTool('scan');
+  model.applyToolToSpecies('clownfish');
+  scheduler.flushAll();
+  assert.equal(model.currentStepIndex, 1);
+
+  model.restart();
+  assert.equal(model.state, STATES.PREPARING);
+  assert.equal(model.currentStepIndex, 0, 'restart() reinicia el índice de micropaso a 0');
+  assert.equal(model.score, 0, 'restart() reinicia la puntuación a 0');
+  assert.equal(scheduler.count(), 1, 'restart() mantiene un único temporizador activo sin duplicados');
+
+  model.destroy();
+  assert.equal(scheduler.count(), 0);
+});
+
+test('ESTACIÓN 4 [NUEVA 7]: Configuraciones inválidas de misión y manejo seguro de errores', () => {
+  const scheduler = new DeterministicScheduler();
+  const errorsReceived = [];
+  const model = new AquariumGameModel({
+    onError: (err) => errorsReceived.push(err)
+  }, { scheduler });
+
+  // 1. Configuración nula o vacía
+  const vNull = validateMissionConfig(null);
+  assert.equal(vNull.valid, false);
+
+  // 2. Configuración con especie inexistente, distractora, herramienta inválida y prerrequisito cíclico
+  const invalidConfig = {
+    id: 'bad_mission',
+    title: 'Misión Inválida',
+    tasks: [
+      {
+        id: 't1',
+        title: 'Tarea con defectos',
+        microSteps: [
+          {
+            id: 'ms_a',
+            species: 'crab', // Distractor no permitido como target
+            tool: 'feed',
+            prerequisites: ['ms_b'] // Prerrequisito posterior / cíclico
+          },
+          {
+            id: 'ms_b',
+            species: 'unknown_fish', // Especie inexistente
+            tool: 'laser_beam', // Herramienta inexistente
+            prerequisites: ['non_existent_step']
+          }
+        ]
+      }
+    ]
+  };
+
+  const validation = validateMissionConfig(invalidConfig);
+  assert.equal(validation.valid, false);
+  assert.ok(validation.errors.length >= 4, 'Debe reportar todos los defectos estructurales detectados');
+
+  const startBad = model.startMission(invalidConfig);
+  assert.equal(startBad.ok, false, 'startMission debe rechazar configuraciones inválidas de forma segura');
+  assert.ok(model.qa.getLastError(), 'Debe registrar el último error en el modelo');
+  assert.equal(errorsReceived.length, 1, 'Debe notificar al callback onError');
+
+  // 3. Misión inexistente por ID
+  const startMissing = model.startMission('mision_que_no_existe');
+  assert.equal(startMissing.ok, false);
+  assert.equal(model.qa.getLastError().code, 'MISSION_NOT_FOUND');
+
+  // 4. Selección de herramienta inválida y especie inválida durante ejecución
+  model.startMission('mission_lvl1_clownfish_reef');
+  scheduler.flushAll();
+  scheduler.flushAll();
+  assert.equal(model.selectTool('invalid_tool'), false);
+  assert.equal(model.applyToolToSpecies('invalid_species'), null);
+
+  // Verificar que el blueprint de 3 niveles existe y está congelado
+  assert.equal(AQUARIUM_HABITAT_LEVELS_BLUEPRINT.length, 3);
+  assert.equal(AQUARIUM_HABITAT_LEVELS_BLUEPRINT[0].defaultMissionId, 'mission_lvl1_clownfish_reef');
+
+  model.destroy();
+});
+
+test('ESTACIÓN 4 [NUEVA 8]: AquariumCanvasEngine ejecuta animaciones por herramienta y limpia frames/listeners en pause/stop/destroy', () => {
+  const clock = new DeterministicClock(1000);
+  const scheduler = new DeterministicScheduler();
+  const rng = new DeterministicRNG([0.3, 0.6]);
+
+  const addedListeners = [];
+  const removedListeners = [];
+  const mockCtx = {
+    clearRect: () => {},
+    fillRect: () => {},
+    strokeRect: () => {},
+    beginPath: () => {},
+    closePath: () => {},
+    moveTo: () => {},
+    lineTo: () => {},
+    quadraticCurveTo: () => {},
+    arc: () => {},
+    ellipse: () => {},
+    roundRect: () => {},
+    fill: () => {},
+    stroke: () => {},
+    clip: () => {},
+    save: () => {},
+    restore: () => {},
+    translate: () => {},
+    scale: () => {},
+    fillText: () => {},
+    strokeText: () => {},
+    measureText: (txt) => ({ width: String(txt).length * 7 }),
+    createLinearGradient: () => ({ addColorStop: () => {} }),
+    createRadialGradient: () => ({ addColorStop: () => {} }),
+    drawImage: () => {}
+  };
+
+  const mockCanvas = {
+    width: 960,
+    height: 540,
+    getContext: () => mockCtx,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 960, height: 540 }),
+    addEventListener: (type, fn) => addedListeners.push({ type, fn }),
+    removeEventListener: (type, fn) => removedListeners.push({ type, fn })
+  };
+
+  const engine = new AquariumCanvasEngine(mockCanvas, {}, { clock, rng, scheduler });
+  assert.equal(addedListeners.length, 1, 'Registra pointerdown en el canvas');
+
+  engine.start();
+  assert.equal(scheduler.frameCount(), 1, 'Programa un único requestAnimationFrame al iniciar');
+
+  // Disparar animación de herramienta 'brush' sobre 'clownfish'
+  engine.triggerCareEffect('clownfish', true, 15, 'brush');
+  const anim = engine.habitatAnim.get('clownfish');
+  assert.equal(anim.toolEffect.toolId, 'brush');
+  assert.equal(engine.trainer.currentAction, 'brushing');
+
+  engine.update(0.5);
+  engine.render();
+  assert.ok(anim.toolEffect.timer < 1.25, 'El temporizador de la animación de herramienta progresa con update(dt)');
+
+  engine.pause();
+  assert.equal(scheduler.frameCount(), 0, 'pause() cancela el frame programado');
+
+  engine.resume();
+  assert.equal(scheduler.frameCount(), 1, 'resume() vuelve a programar un único frame');
+
+  engine.destroy();
+  assert.equal(scheduler.frameCount(), 0, 'destroy() cancela cualquier frame pendiente');
+  assert.equal(removedListeners.length, 1, 'destroy() desregistra el listener pointerdown del canvas');
 });
