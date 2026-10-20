@@ -19,11 +19,13 @@ export class RescueCanvasEngine extends GameModule {
     super(seams);
 
     this.canvas = canvasElement;
-    this.ctx = canvasElement.getContext('2d');
-    this.options = options;
+    this.ctx = (canvasElement && typeof canvasElement.getContext === 'function')
+      ? canvasElement.getContext('2d')
+      : null;
+    this.options = options || {};
 
-    this.width = canvasElement.width || 960;
-    this.height = canvasElement.height || 540;
+    this.width = (canvasElement && canvasElement.width) || 960;
+    this.height = (canvasElement && canvasElement.height) || 540;
 
     // Estado de conducción y cinemática
     this.isDriving = false;
@@ -62,10 +64,20 @@ export class RescueCanvasEngine extends GameModule {
     this.sirenPhase = 0;
     this.headlightPulse = 0;
 
-    // Timers de efectos
+    // Timers de efectos visuales (desacoplados del cálculo psicométrico)
     this.brakeSmokeTimer = 0;
+    this.decelerationTimer = 0;
     this.magneticShieldTimer = 0;
     this.rescueSuccessTimer = 0;
+
+    // Seguimiento de puntero si se habilita explícitamente el modo táctil directo sobre Canvas
+    this._activeCanvasPointerId = null;
+    this._activeCanvasPointerRole = null;
+    this._canvasPointerLock = false;
+    this._handlePointerDown = null;
+    this._handlePointerUp = null;
+    this._handlePointerCancel = null;
+    this._handleLostPointerCapture = null;
 
     // Sistema de partículas
     this.particles = [];
@@ -79,19 +91,22 @@ export class RescueCanvasEngine extends GameModule {
     // Fondos de paralaje
     this.parallaxX = 0;
 
-    // Eventos táctiles directos sobre el Canvas
-    this._bindDirectTouchControls();
+    // Por defecto NO se duplica el canal táctil del pedal HTML (#btnRescueGas).
+    // Solo se enlaza si options.enableDirectCanvasTouch === true explícitamente.
+    if (this.options.enableDirectCanvasTouch === true) {
+      this._bindDirectTouchControls();
+    }
   }
 
   _initSpeedLines() {
     this.speedLines = [];
     for (let i = 0; i < 24; i++) {
       this.speedLines.push({
-        x: (Math.random() - 0.5) * this.width * 1.2,
-        y: Math.random() * this.height,
-        len: 20 + Math.random() * 40,
-        speed: 1.5 + Math.random() * 2.5,
-        alpha: 0.1 + Math.random() * 0.35
+        x: (this.random() - 0.5) * this.width * 1.2,
+        y: this.random() * this.height,
+        len: 20 + this.random() * 40,
+        speed: 1.5 + this.random() * 2.5,
+        alpha: 0.1 + this.random() * 0.35
       });
     }
   }
@@ -109,71 +124,177 @@ export class RescueCanvasEngine extends GameModule {
     }
   }
 
+  /**
+   * Canal táctil secundario opcional (desactivado por defecto para evitar doble captura con #btnRescueGas).
+   * Si se activa explícitamente, rastrea pointerId y rol de entrada (no posición de salida) y distingue
+   * pointerup de pointercancel/lostpointercapture.
+   */
   _bindDirectTouchControls() {
-    if (!this.canvas) return;
+    if (!this.canvas || typeof this.canvas.addEventListener !== 'function') return;
+    this._unbindDirectTouchControls();
 
     this._handlePointerDown = (e) => {
-      if (!this.isRunning || this.isPaused) return;
-      const rect = this.canvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width;
+      if (!this.isRunning || this.isPaused || this.isDestroyed) return;
+      if (this._activeCanvasPointerId !== null) return;
 
-      if (x > 0.48) {
+      const rect = typeof this.canvas.getBoundingClientRect === 'function'
+        ? this.canvas.getBoundingClientRect()
+        : { left: 0, width: this.width || 960 };
+      const width = rect.width > 0 ? rect.width : (this.width || 960);
+      const x = (e.clientX - rect.left) / width;
+
+      this._activeCanvasPointerId = e.pointerId ?? 1;
+      this._activeCanvasPointerRole = x > 0.48 ? 'GAS' : 'BRAKE';
+      this._canvasPointerLock = false;
+
+      if (typeof this.canvas.setPointerCapture === 'function' && e.pointerId != null) {
+        try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+
+      if (this._activeCanvasPointerRole === 'GAS') {
         if (typeof this.options.onGasPress === 'function') {
           this.options.onGasPress();
         }
-      } else {
-        if (typeof this.options.onBrakePress === 'function') {
-          this.options.onBrakePress();
-        }
+      } else if (typeof this.options.onBrakePress === 'function') {
+        this.options.onBrakePress();
       }
     };
 
     this._handlePointerUp = (e) => {
-      if (!this.isRunning || this.isPaused) return;
-      const rect = this.canvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width;
+      const pid = e.pointerId ?? 1;
+      if (this._activeCanvasPointerId === null || pid !== this._activeCanvasPointerId) return;
+      if (this._canvasPointerLock) return;
+      this._canvasPointerLock = true;
 
-      if (x > 0.48) {
+      const role = this._activeCanvasPointerRole;
+      this._activeCanvasPointerId = null;
+      this._activeCanvasPointerRole = null;
+
+      if (typeof this.canvas.releasePointerCapture === 'function' && e.pointerId != null) {
+        try { this.canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+
+      if (role === 'GAS' && !this.isPaused && this.isRunning && !this.isDestroyed) {
         if (typeof this.options.onGasRelease === 'function') {
           this.options.onGasRelease();
         }
       }
+      this._canvasPointerLock = false;
+    };
+
+    this._handlePointerCancel = (e) => {
+      const pid = e.pointerId ?? 1;
+      if (this._activeCanvasPointerId === null || pid !== this._activeCanvasPointerId) return;
+      if (this._canvasPointerLock) return;
+      this._canvasPointerLock = true;
+
+      const role = this._activeCanvasPointerRole;
+      this._activeCanvasPointerId = null;
+      this._activeCanvasPointerRole = null;
+
+      if (role === 'GAS' && typeof this.options.onGasCancel === 'function') {
+        this.options.onGasCancel('CANVAS_POINTER_CANCEL');
+      }
+      this._canvasPointerLock = false;
+    };
+
+    this._handleLostPointerCapture = (e) => {
+      const pid = e.pointerId ?? 1;
+      if (this._activeCanvasPointerId === null || pid !== this._activeCanvasPointerId) return;
+      if (this._canvasPointerLock) return;
+      this._canvasPointerLock = true;
+
+      const role = this._activeCanvasPointerRole;
+      this._activeCanvasPointerId = null;
+      this._activeCanvasPointerRole = null;
+
+      if (role === 'GAS' && typeof this.options.onGasCancel === 'function') {
+        this.options.onGasCancel('CANVAS_LOST_POINTER_CAPTURE');
+      }
+      this._canvasPointerLock = false;
     };
 
     this.canvas.addEventListener('pointerdown', this._handlePointerDown);
     this.canvas.addEventListener('pointerup', this._handlePointerUp);
-    this.canvas.addEventListener('pointercancel', this._handlePointerUp);
+    this.canvas.addEventListener('pointercancel', this._handlePointerCancel);
+    this.canvas.addEventListener('lostpointercapture', this._handleLostPointerCapture);
   }
 
+  _unbindDirectTouchControls() {
+    if (!this.canvas || typeof this.canvas.removeEventListener !== 'function') return;
+    if (this._handlePointerDown) {
+      this.canvas.removeEventListener('pointerdown', this._handlePointerDown);
+      this._handlePointerDown = null;
+    }
+    if (this._handlePointerUp) {
+      this.canvas.removeEventListener('pointerup', this._handlePointerUp);
+      this._handlePointerUp = null;
+    }
+    if (this._handlePointerCancel) {
+      this.canvas.removeEventListener('pointercancel', this._handlePointerCancel);
+      this._handlePointerCancel = null;
+    }
+    if (this._handleLostPointerCapture) {
+      this.canvas.removeEventListener('lostpointercapture', this._handleLostPointerCapture);
+      this._handleLostPointerCapture = null;
+    }
+    this._activeCanvasPointerId = null;
+    this._activeCanvasPointerRole = null;
+    this._canvasPointerLock = false;
+  }
+
+  /**
+   * Sincroniza el estado de marcha con la ambulancia 2.5D y activa desaceleración visual
+   * cada vez que se detiene el comando de aceleración.
+   */
   setDrivingState({ isDriving, speed }) {
+    const wasDriving = this.isDriving;
     this.isDriving = Boolean(isDriving);
     this.targetSpeed = this.isDriving ? (speed || 65) : 0;
+
+    if (!this.isDriving && (wasDriving || this.speed > 5)) {
+      this.decelerationTimer = Math.max(this.decelerationTimer, 0.45);
+    }
   }
 
+  /**
+   * Actualiza la señal vial y el obstáculo en el horizonte.
+   * Al entrar en PREPARING retira inmediatamente cualquier STOP u obstáculo previo.
+   */
   setSignalState({ signalType, obstacle, text }) {
     this.signalType = signalType || 'PREPARING';
     this.signalText = text || '';
-    this.obstacle = obstacle || null;
 
-    if (signalType === 'GO' || signalType === 'STOP') {
+    if (this.signalType === 'GO' || this.signalType === 'STOP') {
+      this.obstacle = obstacle || null;
       this.gantryZ = 0.04;
       if (this.obstacle) {
         this.obstacleZ = 0.08;
         this.obstacleCrossingX = 0.85; // Empieza desde la berma derecha
       } else {
         this.obstacleZ = -1;
+        this.obstacleCrossingX = 0;
       }
     } else {
+      // Estado PREPARING o limpieza de ronda: retirar STOP y obstáculo visual previo
+      this.obstacle = null;
       this.gantryZ = -1;
       this.obstacleZ = -1;
+      this.obstacleCrossingX = 0;
     }
   }
 
   triggerBrakeEffect() {
+    this.isDriving = false;
+    this.targetSpeed = 0;
     this.brakeSmokeTimer = 0.55;
+    this.decelerationTimer = 0.65;
   }
 
   triggerShieldEffect() {
+    this.isDriving = false;
+    this.targetSpeed = 0;
+    this.decelerationTimer = 0.55;
     this.magneticShieldTimer = 1.8;
   }
 
@@ -183,47 +304,45 @@ export class RescueCanvasEngine extends GameModule {
 
   start() {
     if (this.isDestroyed) return;
-    this.isRunning = true;
-    this.isPaused = false;
-    this.lastTime = (typeof performance !== 'undefined' && typeof performance.now === 'function')
-      ? performance.now()
-      : Date.now();
+    super.start();
+    this.lastTime = this.now();
     if (!this.animFrameId) {
       this._loop();
     }
   }
 
   pause() {
-    this.isPaused = true;
+    super.pause();
+    this._activeCanvasPointerId = null;
+    this._activeCanvasPointerRole = null;
   }
 
   resume() {
     if (!this.isRunning || this.isDestroyed) return;
-    this.isPaused = false;
-    this.lastTime = (typeof performance !== 'undefined' && typeof performance.now === 'function')
-      ? performance.now()
-      : Date.now();
+    super.resume();
+    this.lastTime = this.now();
     if (!this.animFrameId) {
       this._loop();
     }
   }
 
   stop() {
-    this.isRunning = false;
-    if (this.animFrameId) {
-      cancelAnimationFrame(this.animFrameId);
+    super.stop();
+    if (this.animFrameId != null) {
+      this.scheduler.cancelFrame(this.animFrameId);
       this.animFrameId = null;
     }
+    this.isDriving = false;
+    this.targetSpeed = 0;
+    this._activeCanvasPointerId = null;
+    this._activeCanvasPointerRole = null;
   }
 
   destroy() {
     this.stop();
-    this.isDestroyed = true;
-    if (this.canvas) {
-      this.canvas.removeEventListener('pointerdown', this._handlePointerDown);
-      this.canvas.removeEventListener('pointerup', this._handlePointerUp);
-      this.canvas.removeEventListener('pointercancel', this._handlePointerUp);
-    }
+    this._unbindDirectTouchControls();
+    this.particles = [];
+    super.destroy();
   }
 
   _loop() {
@@ -231,10 +350,8 @@ export class RescueCanvasEngine extends GameModule {
       this.animFrameId = null;
       return;
     }
-    const now = (typeof performance !== 'undefined' && typeof performance.now === 'function')
-      ? performance.now()
-      : Date.now();
-    const dt = Math.min((now - (this.lastTime || now)) / 1000, 0.08);
+    const now = this.now();
+    const dt = Math.min(Math.max(0, (now - (this.lastTime || now)) / 1000), 0.08);
     this.lastTime = now;
 
     if (!this.isPaused) {
@@ -242,7 +359,7 @@ export class RescueCanvasEngine extends GameModule {
       this.render();
     }
 
-    this.animFrameId = requestAnimationFrame(() => this._loop());
+    this.animFrameId = this.scheduler.requestFrame(() => this._loop());
   }
 
   resize(w, h) {
@@ -260,12 +377,13 @@ export class RescueCanvasEngine extends GameModule {
   update(dt) {
     if (!this.isRunning || this.isPaused) return;
 
-    // Aceleración / desaceleración suave
-    const accelRate = this.isDriving ? 3.8 : 6.5;
+    // Aceleración / desaceleración suave (desacoplada del resultado del ensayo)
+    const accelRate = this.isDriving ? 3.8 : 7.5;
     this.speed += (this.targetSpeed - this.speed) * Math.min(1, dt * accelRate);
-    if (this.speed < 0.2) this.speed = 0;
+    if (!this.isDriving && this.speed < 0.5) {
+      this.speed = 0;
+    }
 
-    const speedRatio = this.speed / this.maxSpeed;
     this.distanceTraveled += this.speed * dt * 4.8;
 
     // Paralaje horizontal basado en curvas de la carretera
@@ -273,8 +391,11 @@ export class RescueCanvasEngine extends GameModule {
     this.curve += (this.targetCurve - this.curve) * Math.min(1, dt * 2.0);
     this.parallaxX += this.curve * (this.speed / 60) * dt * 120;
 
-    // Dinámica de suspensión del vehículo
-    const targetPitch = this.brakeSmokeTimer > 0 ? 5.5 : (this.isDriving ? -2.0 : 0);
+    // Dinámica de suspensión del vehículo (cabeceo al frenar/desacelerar)
+    const isDecelerating = this.brakeSmokeTimer > 0 || (this.decelerationTimer > 0 && !this.isDriving);
+    const targetPitch = this.brakeSmokeTimer > 0
+      ? 5.5
+      : (isDecelerating ? 3.2 : (this.isDriving ? -2.0 : 0));
     this.suspensionPitch += (targetPitch - this.suspensionPitch) * Math.min(1, dt * 8.0);
     this.suspensionRoll = -this.curve * 6.0;
 
@@ -288,7 +409,7 @@ export class RescueCanvasEngine extends GameModule {
       item.z += scenerySpeed;
       if (item.z > 1.0) {
         item.z -= 1.0;
-        item.side = (Math.random() > 0.5) ? 1 : -1;
+        item.side = (this.random() > 0.5) ? 1 : -1;
       }
     }
 
@@ -311,18 +432,19 @@ export class RescueCanvasEngine extends GameModule {
     }
 
     // Timers de efectos
-    if (this.brakeSmokeTimer > 0) this.brakeSmokeTimer -= dt;
-    if (this.magneticShieldTimer > 0) this.magneticShieldTimer -= dt;
-    if (this.rescueSuccessTimer > 0) this.rescueSuccessTimer -= dt;
+    if (this.brakeSmokeTimer > 0) this.brakeSmokeTimer = Math.max(0, this.brakeSmokeTimer - dt);
+    if (this.decelerationTimer > 0) this.decelerationTimer = Math.max(0, this.decelerationTimer - dt);
+    if (this.magneticShieldTimer > 0) this.magneticShieldTimer = Math.max(0, this.magneticShieldTimer - dt);
+    if (this.rescueSuccessTimer > 0) this.rescueSuccessTimer = Math.max(0, this.rescueSuccessTimer - dt);
 
     // Partículas de humo/frenado
-    if (this.brakeSmokeTimer > 0 && Math.random() < 0.75) {
+    if ((this.brakeSmokeTimer > 0 || (this.decelerationTimer > 0 && this.speed > 8)) && this.random() < 0.75) {
       this.particles.push({
-        x: this.width * 0.5 + (Math.random() > 0.5 ? -72 : 72) + (Math.random() - 0.5) * 16,
+        x: this.width * 0.5 + (this.random() > 0.5 ? -72 : 72) + (this.random() - 0.5) * 16,
         y: this.height * 0.88,
-        vx: (Math.random() - 0.5) * 55,
-        vy: -Math.random() * 40 - 15,
-        r: 10 + Math.random() * 14,
+        vx: (this.random() - 0.5) * 55,
+        vy: -this.random() * 40 - 15,
+        r: 10 + this.random() * 14,
         life: 0.5,
         maxLife: 0.5,
         color: 'rgba(241, 245, 249, 0.75)'
@@ -330,13 +452,13 @@ export class RescueCanvasEngine extends GameModule {
     }
 
     // Chispas de eco-aceleración cuando conduce a alta velocidad
-    if (this.isDriving && this.speed > 40 && Math.random() < 0.35) {
+    if (this.isDriving && this.speed > 40 && this.random() < 0.35) {
       this.particles.push({
-        x: this.width * 0.5 + (Math.random() - 0.5) * 60,
+        x: this.width * 0.5 + (this.random() - 0.5) * 60,
         y: this.height * 0.89,
-        vx: (Math.random() - 0.5) * 30,
-        vy: Math.random() * 20 + 10,
-        r: 3 + Math.random() * 4,
+        vx: (this.random() - 0.5) * 30,
+        vy: this.random() * 20 + 10,
+        r: 3 + this.random() * 4,
         life: 0.3,
         maxLife: 0.3,
         color: 'rgba(56, 189, 248, 0.8)'
@@ -726,12 +848,12 @@ export class RescueCanvasEngine extends GameModule {
       ctx.fill();
     }
 
-    // Cartel textual didáctico en el pórtico
+    // Cartel textual didáctico en el pórtico coherente con el gesto Touch-and-Hold
     ctx.fillStyle = '#ffffff';
-    ctx.font = `bold ${Math.floor(14 * scale)}px 'Outfit', sans-serif`;
+    ctx.font = `bold ${Math.floor(14 * scale)}px 'Outfit', system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(isStop ? '🛑 ¡ALTO! FRENA YA' : '⚡ ECO-GAS LIBRE', 0, -gantryH - 10 * scale);
+    ctx.fillText(isStop ? '🛑 ¡ALTO! SUELTA ECO-GAS' : '⚡ MANTÉN ECO-GAS', 0, -gantryH - 10 * scale);
 
     ctx.restore();
   }
@@ -783,7 +905,7 @@ export class RescueCanvasEngine extends GameModule {
     ctx.stroke();
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = "bold 12px 'Plus Jakarta Sans', sans-serif";
+    ctx.font = "bold 12px 'Plus Jakarta Sans', system-ui, sans-serif";
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`🐾 ${obstacle.name || 'Fauna Protegida'}`, 0, -66);
@@ -868,8 +990,8 @@ export class RescueCanvasEngine extends GameModule {
     ctx.closePath();
     ctx.fill();
 
-    // 7. Luces traseras LED
-    const isBraking = this.brakeSmokeTimer > 0;
+    // 7. Luces traseras LED (se iluminan al frenar o desacelerar tras resolver ensayo)
+    const isBraking = this.brakeSmokeTimer > 0 || (this.decelerationTimer > 0 && !this.isDriving);
     ctx.fillStyle = isBraking ? '#ef4444' : '#b91c1c';
     if (isBraking) {
       ctx.shadowColor = '#ef4444';
@@ -948,7 +1070,7 @@ export class RescueCanvasEngine extends GameModule {
         line.y += line.speed * (this.speed * 0.15);
         if (line.y > this.height) {
           line.y = this.horizonY;
-          line.x = (Math.random() - 0.5) * this.width * 1.2;
+          line.x = (this.random() - 0.5) * this.width * 1.2;
         }
       }
     }
@@ -1003,7 +1125,7 @@ export class RescueCanvasEngine extends GameModule {
     ctx.stroke();
 
     ctx.fillStyle = '#34d399';
-    ctx.font = "bold 21px 'Outfit', sans-serif";
+    ctx.font = "bold 21px 'Outfit', system-ui, sans-serif";
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('🌟 ¡MISIÓN DE RESCATE CUMPLIDA! 🌟', cx, cy);
