@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Estación 4: Parque Acuario Marino (Estilo FarmVille) - Neuroaventura</title>
-  
-  <link rel="stylesheet" href="../../app_estudiante/css/student_app.css">
-  
+  <title>Estación 4: Parque Acuario Marino - Neuroaventura</title>
+
+  <link rel="stylesheet" href="estilos/student_app.css">
+  <link rel="stylesheet" href="estilos/aquarium_station4.css">
+
   <style>
     body {
       margin: 0;
@@ -15,7 +16,7 @@
       overflow: hidden;
       user-select: none;
       -webkit-user-select: none;
-      font-family: system-ui, sans-serif;
+      font-family: system-ui, -apple-system, sans-serif;
     }
 
     .modular-dev-bar {
@@ -24,17 +25,18 @@
       left: 0;
       right: 0;
       height: 38px;
-      background: rgba(15, 23, 42, 0.95);
+      background: rgba(15, 23, 42, 0.96);
       color: #f8fafc;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 16px;
+      padding: 0 12px;
       z-index: 99999;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       border-bottom: 2px solid #ca8a04;
       backdrop-filter: blur(8px);
+      gap: 8px;
     }
 
     .modular-dev-bar .dev-tag {
@@ -42,28 +44,38 @@
       color: #fff;
       padding: 2px 8px;
       border-radius: 6px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
     }
 
     .modular-dev-bar .dev-controls {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
+      flex-wrap: nowrap;
+      overflow-x: auto;
     }
 
     .modular-dev-bar button {
       background: #334155;
       color: #fff;
       border: 1px solid #475569;
-      padding: 4px 10px;
+      padding: 2px 8px !important;
+      min-height: 24px !important;
+      height: 24px !important;
+      line-height: 1 !important;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 12px;
-      font-weight: 600;
-      transition: all 0.2s;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.18s ease;
     }
 
     .modular-dev-bar button:hover {
@@ -73,7 +85,7 @@
     .modular-dev-bar button.active-lvl {
       background: #eab308;
       border-color: #fde047;
-      color: #78350f;
+      color: #451a03;
     }
 
     #app-viewport {
@@ -82,8 +94,8 @@
       position: relative;
     }
 
-    #screen-game-aquarium {
-      display: block !important;
+    .app-screen.active {
+      display: flex !important;
       opacity: 1 !important;
       visibility: visible !important;
       position: absolute;
@@ -92,28 +104,58 @@
       width: 100%;
       height: 100%;
     }
+
+    #screen-map {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #0c4a6e 0%, #0f172a 100%);
+      color: #f8fafc;
+      text-align: center;
+      padding: 20px;
+      gap: 14px;
+    }
   </style>
 </head>
 <body>
 
-  <!-- Barra de Desarrollo y Pruebas para la IA / Desarrollador -->
-  <div class="modular-dev-bar">
-    <div style="display: flex; align-items: center; gap: 10px;">
-      <span class="dev-tag">Estación 4 Acuario FarmVille-Style</span>
-      <span>🐬 Parque Acuario Marino de la Isla (Updating / Memoria de Trabajo)</span>
+  <!-- Barra de Desarrollo y Supervisión -->
+  <div class="modular-dev-bar" role="toolbar" aria-label="Selector de misión, fases y panel de ajustes de supervisor">
+    <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+      <span class="dev-tag">Estación 4</span>
+      <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">🐬 Parque Acuario Marino</span>
     </div>
     <div class="dev-controls">
-      <span>Fase:</span>
-      <button type="button" class="btn-lvl active-lvl" data-lvl="1">Fase 1 (2 pasos)</button>
-      <button type="button" class="btn-lvl" data-lvl="2">Fase 2 (3 pasos)</button>
-      <button type="button" class="btn-lvl" data-lvl="3">Fase 3 (Updating)</button>
-      <button type="button" class="btn-lvl" data-lvl="4">Fase 4 (Distractores)</button>
-      <span style="color: #64748b; margin: 0 4px;">|</span>
+      <button type="button" class="btn-lvl active-lvl" id="btnDevMission1" data-mode="mission" data-mission="mission_lvl1_clownfish_reef" data-lvl="1">🎯 Nivel 1: Guiado</button>
+      <button type="button" class="btn-lvl" id="btnDevMission2" data-mode="mission" data-mission="mission_lvl2_coastal_lagoon" data-lvl="2">🎯 Nivel 2: Autónomo</button>
+      <button type="button" class="btn-lvl" id="btnDevMission3" data-mode="mission" data-mission="mission_lvl3_pelagic_updating" data-lvl="3">🎯 Nivel 3: Flexible</button>
+      <span style="color: #64748b; margin: 0 2px;">|</span>
+      <button type="button" class="btn-lvl" data-mode="phase" data-lvl="1">Fase 1</button>
+      <button type="button" class="btn-lvl" data-mode="phase" data-lvl="2">Fase 2</button>
+      <button type="button" class="btn-lvl" data-mode="phase" data-lvl="3">Fase 3</button>
+      <button type="button" class="btn-lvl" data-mode="phase" data-lvl="4">Fase 4</button>
+      <span style="color: #64748b; margin: 0 2px;">|</span>
       <button type="button" id="btnDevRestart">🔄 Reiniciar</button>
+      <button type="button" id="btnOpenAquariumSettings" aria-label="Abrir Panel de ajustes de supervisor">⚙️ Ajustes</button>
     </div>
   </div>
 
   <div id="app-viewport">
+    <!-- Vista de Mapa del Circuito (para verificar retorno tras Salir o Restablecer Estación 4) -->
+    <div class="app-screen" id="screen-map" role="region" aria-label="Mapa de Estaciones Neuroaventura">
+      <div style="font-size: 42px;">🗺️🏝️</div>
+      <h2 style="margin: 0; font-size: 22px; color: #e0f2fe;">Mapa de la Isla — Circuito Neuroaventura</h2>
+      <p id="mapStation4StatusText" style="margin: 0; font-size: 14px; color: #bae6fd; max-width: 520px;">
+        Estación 4 (Parque Acuario Marino) desbloqueada y lista para iniciar.
+      </p>
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 8px;">
+        <button type="button" class="btn-nav-primary" id="btnEnterStation4FromMap" style="min-height: 48px; padding: 10px 20px;">
+          🐬 Entrar a Estación 4: Parque Acuario Marino
+        </button>
+      </div>
+    </div>
+
     <div class="app-screen active" id="screen-game-aquarium">
       <!-- HUD Superior del Juego -->
       <div class="game-top-hud" role="region" aria-label="Panel del Acuario Marino de la Isla">
@@ -134,7 +176,7 @@
           <div class="hud-pill hud-pill-score" id="hudAquariumScore" title="Puntuación acumulada">
             ⭐ 0 Pts
           </div>
-          <div class="hud-pill hud-pill-welfare" title="Salud y bienestar del acuario">
+          <div class="hud-pill hud-pill-welfare" title="Salud y bienestar ecológico del acuario">
             <span id="hudAquariumWelfare">💚 Acuario: 100%</span>
             <div class="hud-welfare-bar" aria-hidden="true">
               <div class="hud-welfare-bar-fill" id="hudAquariumWelfareBarFill" style="width: 100%;"></div>
@@ -149,6 +191,10 @@
         </div>
 
         <div class="hud-cluster hud-cluster-actions">
+          <button type="button" class="hud-pill hud-btn" id="btnAquariumHelp" title="Solicitar pista formativa" aria-label="Solicitar pista del biólogo marino">
+            <span>💡</span>
+            <span class="hud-btn-text">Ayuda</span>
+          </button>
           <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseAquariumGame" title="Pausar Acuario" aria-label="Pausar tareas del acuario">
             <span>⏸️</span>
             <span class="hud-btn-text">Pausa</span>
@@ -174,7 +220,7 @@
         <!-- Panel de Misión Jerárquica y Tablero de Órdenes -->
         <div class="aquarium-orders-board" id="aquariumMissionBoard" role="region" aria-label="Misión y tareas del acuario">
           <div class="orders-board-header">
-            <img src="../../app_estudiante/assets/captain-pelican.svg" alt="Capitán Pelícano" class="orders-captain-avatar" width="32" height="32">
+            <img src="assets_referencia/captain-pelican.svg" alt="Capitán Pelícano" class="orders-captain-avatar" width="32" height="32">
             <div class="orders-board-label font-fun">
               <span>🎯</span>
               <span>Misión Activa:</span>
@@ -186,7 +232,7 @@
         <!-- Rejilla de Hábitats Marinos (Sincronizada con Canvas) -->
         <div class="aquarium-species-grid" id="aquariumSpeciesGrid" role="region" aria-label="Hábitats de especies marinas del acuario"></div>
 
-        <!-- Menú Contextual Auxiliar de Cuidado -->
+        <!-- Menú Contextual Auxiliar de Cuidado (Solo herramientas canónicas) -->
         <div class="aquarium-care-menu" id="aquariumCareMenu" role="group" aria-label="Cuidados del hábitat" hidden>
           <strong class="care-menu-title">Hábitat</strong>
           <small class="care-menu-timers" aria-live="off"></small>
@@ -196,7 +242,6 @@
             <button type="button" data-care-tool="feed">🐟 Alimentar</button>
             <button type="button" data-care-tool="medicine">🩺 Medicar</button>
             <button type="button" data-care-tool="net">🎯 Entrenar</button>
-            <button type="button" data-care-tool="filter">🔧 Filtros</button>
           </div>
         </div>
 
@@ -220,7 +265,7 @@
         </div>
         <div style="display: flex; justify-content: center; gap: 10px; margin-top: 8px;">
           <button type="button" class="btn-nav-secondary" id="btnReplayAquariumMission">🔄 Repetir Misión</button>
-          <button type="button" class="btn-nav-primary" id="btnNextAquariumPhase">▶️ Continuar a Fases</button>
+          <button type="button" class="btn-nav-primary" id="btnNextAquariumPhase">▶️ Siguiente Nivel</button>
           <button type="button" class="btn-nav-secondary" id="btnAquariumPhaseExitToMap">🗺️ Mapa</button>
         </div>
       </div>
@@ -251,41 +296,222 @@
         <div class="pause-secondary-actions" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;">
           <button type="button" class="btn-nav-primary" id="btnResumeAquariumPause">▶️ Continuar</button>
           <button type="button" class="btn-nav-secondary" id="btnRestartAquariumPause">🔄 Reiniciar</button>
+          <button type="button" class="btn-nav-secondary" id="btnOpenAquariumSettingsFromPause">⚙️ Panel de ajustes</button>
           <button type="button" class="btn-nav-secondary" id="btnExitAquariumPauseToMap">🗺️ Salir al Mapa</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Panel de Ajustes (Supervisor / Evaluador) -->
+    <div class="modal-backdrop" id="modalAquariumSettings" role="dialog" aria-modal="true" aria-labelledby="aquariumSettingsTitle">
+      <div class="modal-card aquarium-settings-modal-card">
+        <div class="aquarium-settings-header">
+          <h3 id="aquariumSettingsTitle">⚙️ Panel de ajustes — Estación 4: Parque Acuario Marino</h3>
+          <button type="button" class="btn-nav-secondary" id="btnCloseAquariumSettings" style="min-height: 36px; padding: 4px 10px;">✖ Cerrar</button>
+        </div>
+
+        <div class="aquarium-settings-grid">
+          <div class="aquarium-setting-field">
+            <label for="settingPedagogicalLevel">1. Nivel pedagógico</label>
+            <select id="settingPedagogicalLevel">
+              <option value="1">Nivel 1 — Cuidado Guiado (Fase 1)</option>
+              <option value="2">Nivel 2 — Rutina Multi-Hábitat (Fase 2)</option>
+              <option value="3">Nivel 3 — Prioridad Flexible / Updating (Fases 3–4)</option>
+            </select>
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingTrainingEvalMode">2. Modo de sesión (Training / Evaluation)</label>
+            <select id="settingTrainingEvalMode">
+              <option value="training">Entrenamiento (Formativo con pistas)</option>
+              <option value="evaluation">Evaluación (Sin pistas reveladoras)</option>
+            </select>
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingInstructionVisibility">3. Visibilidad de instrucciones</label>
+            <select id="settingInstructionVisibility">
+              <option value="FULL">Completa (FULL: Icono + Acción + Especie)</option>
+              <option value="PARTIAL">Parcial (PARTIAL: Icono + Acción)</option>
+              <option value="MINIMAL">Mínima (MINIMAL: Solo insignia [🐟])</option>
+            </select>
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label>4. Recintos activos</label>
+            <div class="aquarium-species-checkboxes">
+              <label><input type="checkbox" class="setting-active-species" value="turtle" checked> 🐢 Tortugas</label>
+              <label><input type="checkbox" class="setting-active-species" value="clownfish" checked> 🐠 Payaso</label>
+              <label><input type="checkbox" class="setting-active-species" value="dolphin"> 🐬 Delfines</label>
+              <label><input type="checkbox" class="setting-active-species" value="octopus"> 🐙 Pulpo</label>
+            </div>
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingObjectivesCount">5. Número de objetivos (1–3)</label>
+            <input type="number" id="settingObjectivesCount" min="1" max="3" value="1">
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingStepsPerTask">6. Pasos por tarea (1–4)</label>
+            <input type="number" id="settingStepsPerTask" min="1" max="4" value="2">
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingMicrostepsPerStep">7. Micropasos por paso (1–4)</label>
+            <input type="number" id="settingMicrostepsPerStep" min="1" max="4" value="1">
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingSimultaneousNeeds">8. Simultaneidad de necesidades (1–3)</label>
+            <input type="number" id="settingSimultaneousNeeds" min="1" max="3" value="1">
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingStepDurationSec">9. Tiempo límite por paso (segundos)</label>
+            <input type="number" id="settingStepDurationSec" min="4" max="30" value="12">
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingPriorityChangeAfterStep">10. Posición del cambio (afterStep)</label>
+            <select id="settingPriorityChangeAfterStep">
+              <option value="1">Tras completar el Paso 1 (afterStep = 1)</option>
+              <option value="2">Tras completar el Paso 2 (afterStep = 2)</option>
+            </select>
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingPriorityChangeStrategy">11. Tipo de cambio de prioridad</label>
+            <select id="settingPriorityChangeStrategy">
+              <option value="MOVE_TO_FRONT">Urgencia pasa al primer lugar (MOVE_TO_FRONT)</option>
+              <option value="NEW_PRIORITY">Nueva tarea prioritaria (NEW_PRIORITY)</option>
+              <option value="REORDER">Reordenar pasos pendientes (REORDER)</option>
+              <option value="REPLACE_PENDING_TASK">Sustituir tarea no ejecutada (REPLACE_PENDING_TASK)</option>
+              <option value="REVERSE">Invertir orden (REVERSE)</option>
+            </select>
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label>12. Opciones cognitivas y apoyos</label>
+            <div class="aquarium-species-checkboxes">
+              <label><input type="checkbox" id="settingPriorityChangeEnabled"> 🚨 Cambio de prioridad</label>
+              <label><input type="checkbox" id="settingHasDistractors"> 🦀 Distractores</label>
+              <label><input type="checkbox" id="settingHelpEnabled" checked> 💡 Ayudas activas</label>
+            </div>
+          </div>
+
+          <div class="aquarium-setting-field" style="grid-column: 1 / -1;">
+            <label>13. Penalización por error sobre puntuación (descuento suave, nunca reduce bienestar ecológico)</label>
+            <div class="aquarium-penalties-row">
+              <div>
+                <span>Incorrecto</span>
+                <input type="number" id="settingPenaltyIncorrect" min="0" max="25" value="5">
+              </div>
+              <div>
+                <span>Repetición</span>
+                <input type="number" id="settingPenaltyRepetition" min="0" max="25" value="4">
+              </div>
+              <div>
+                <span>Updating Error</span>
+                <input type="number" id="settingPenaltyUpdating" min="0" max="25" value="5">
+              </div>
+              <div>
+                <span>Omisión</span>
+                <input type="number" id="settingPenaltyOmission" min="0" max="25" value="4">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sección de Gestión del Progreso y Restablecimiento Exclusivo de Estación 4 -->
+        <div class="aquarium-progress-reset-section" role="region" aria-label="Gestión del progreso de Estación 4">
+          <div class="aquarium-progress-reset-header">
+            <div>
+              <strong>Gestión del progreso</strong>
+              <p>Reinicia exclusivamente el progreso de la Estación 4 sin alterar las Estaciones 1, 2 ni 3.</p>
+            </div>
+            <button type="button" class="btn-reset-station4" id="btnResetChildProgress">
+              🗑️ Restablecer progreso del niño
+            </button>
+          </div>
+
+          <div class="aquarium-reset-confirm-box" id="aquariumResetConfirmBox" hidden>
+            <h4>¿Restablecer el progreso del niño en Parque Acuario Marino?</h4>
+            <p>
+              Esta acción reiniciará únicamente el progreso de la Estación 4 y devolverá al niño al mapa para comenzar esta estación desde el inicio. El progreso de las demás estaciones se conservará.
+            </p>
+            <div class="aquarium-reset-confirm-actions">
+              <button type="button" class="btn-nav-secondary" id="btnCancelResetAquarium">Cancelar</button>
+              <button type="button" class="btn-reset-station4" id="btnConfirmResetAquarium">Restablecer Estación 4</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="aquarium-settings-footer">
+          <button type="button" class="btn-nav-secondary" id="btnSaveAquariumSettings">Guardar ajustes</button>
+          <button type="button" class="btn-nav-primary" id="btnSaveAndRestartAquariumSettings">Aplicar y reiniciar misión</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Bootstrapper del Subproyecto Modular -->
+  <!-- Bootstrapper del Visor Independiente (Rutas locales verificadas) -->
   <script type="module">
-    import '../shared/js/storage_repository.js';
-    import '../shared/js/session_state.js';
-    import '../shared/js/telemetry_engine.js';
-    import '../shared/js/audio_engine.js';
+    import './referencias_motor/storage_repository.js';
+    import './referencias_motor/session_state.js';
+    import './referencias_motor/telemetry_engine.js';
+    import './referencias_motor/audio_engine.js';
     import {
       initAquariumGameControls,
       startAquariumGameSession,
       startAquariumMissionSession,
       restartAquariumGameSession,
       stopAquariumGameSession,
-      getAquariumGame
-    } from './js/aquarium_game_coordinator.js';
+      resetAquariumChildProgress,
+      getAquariumGame,
+      getAquariumStation4ProgressState
+    } from './codigo/aquarium_game_coordinator.js';
 
-    // Inicializar estado de sesión anónimo y dependencias locales
     if (window.SessionState && !window.sessionState) {
       window.sessionState = new window.SessionState();
     }
     if (window.sessionState) {
-      window.sessionState.currentStudent = { id: 'STUDENT_DEV', name: 'Explorador Dev', avatar: '🐬' };
+      window.sessionState.currentStudent = { id: 'NINO_01', name: 'Explorador Dev', avatar: '🐬' };
       window.sessionState.ensureSessionId();
     }
 
+    function showStandaloneScreen(screenId) {
+      const mapEl = document.getElementById('screen-map');
+      const gameEl = document.getElementById('screen-game-aquarium');
+      if (screenId === 'screen-map') {
+        if (gameEl) gameEl.classList.remove('active');
+        if (mapEl) mapEl.classList.add('active');
+        const statusText = document.getElementById('mapStation4StatusText');
+        const st4 = getAquariumStation4ProgressState();
+        if (statusText) {
+          statusText.textContent = st4.isFirstEntry
+            ? 'Estación 4 restablecida al estado inicial (Nivel 1). Las Estaciones 1, 2 y 3 conservan su progreso.'
+            : 'Estación 4 en pausa / disponible en el circuito.';
+        }
+      } else {
+        if (mapEl) mapEl.classList.remove('active');
+        if (gameEl) gameEl.classList.add('active');
+      }
+    }
+
     initAquariumGameControls({
-      showScreen: (screenId) => console.log('[Aquarium Standalone] Navegar a:', screenId)
+      showScreen: showStandaloneScreen
     });
 
-    // Arrancar por defecto con la Misión Piloto Jerárquica del Nivel 1
+    const btnEnterFromMap = document.getElementById('btnEnterStation4FromMap');
+    if (btnEnterFromMap) {
+      btnEnterFromMap.addEventListener('click', () => {
+        showStandaloneScreen('screen-game-aquarium');
+        startAquariumMissionSession('mission_lvl1_clownfish_reef');
+      });
+    }
+
+    // Arrancar por defecto con la Misión Jerárquica del Nivel 1
     startAquariumMissionSession('mission_lvl1_clownfish_reef');
 
     // Controles de misión y fases en la barra superior
@@ -293,6 +519,7 @@
       btn.addEventListener('click', () => {
         document.querySelectorAll('.btn-lvl').forEach((b) => b.classList.remove('active-lvl'));
         btn.classList.add('active-lvl');
+        showStandaloneScreen('screen-game-aquarium');
 
         const mode = btn.dataset.mode || 'phase';
         const lvl = parseInt(btn.dataset.lvl || '1', 10);
@@ -307,13 +534,15 @@
     const btnDevRestart = document.getElementById('btnDevRestart');
     if (btnDevRestart) {
       btnDevRestart.addEventListener('click', () => {
+        showStandaloneScreen('screen-game-aquarium');
         restartAquariumGameSession();
       });
     }
 
     window.getAquariumGame = getAquariumGame;
     window.stopAquariumGameSession = stopAquariumGameSession;
-    console.log('🐠 [Estación 4 Modular] Iniciada correctamente en modo interactivo aislado.');
+    window.resetAquariumChildProgress = resetAquariumChildProgress;
+    console.log('🐠 [Estación 4 Modular] Iniciada sin errores en modo interactivo aislado.');
   </script>
 </body>
 </html>

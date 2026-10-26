@@ -1,16 +1,22 @@
 /**
- * Neuroaventura: AquariumGameModel (Estación 4 - Acuario Marino)
- * Modelo neurocognitivo puro desacoplado del DOM para entrenamiento de
+ * Neuroaventura: AquariumGameModel (Estación 4 - Parque Acuario Marino)
+ * Modelo neurocognitivo puro desacoplado del DOM para entrenamiento y evaluación de
  * Seguimiento de Instrucciones, Memoria de Trabajo y Flexibilidad Cognitiva / Actualización (Updating).
  *
  * Incluye:
  * 1. Fuente de verdad única por recinto (`enclosureStates`) con invariante estricto
- *    Necesidad <-> Notificación <-> Herramienta requerida.
- * 2. Motor de Misiones Jerárquicas configurables (Nivel 1 Piloto: Arrecife de Peces Payaso)
- *    con tareas, micropasos, prerrequisitos lógicos y verificación de estado.
- * 3. Conservación íntegra de las 4 fases heredadas (Fases 1 a 4) y sus contratos públicos.
- * 4. Separación estricta entre cuidados ambientales y métricas cognitivas (`AQUARIUM_UPDATING`).
- * 5. Ciclo de vida seguro e idempotente (`start`, `stop`, `pause`, `resume`, `restart`, `destroy`).
+ *    Necesidad <-> Instrucción <-> Acción esperada <-> Clasificación <-> Feedback <-> Telemetría.
+ * 2. Clasificación explícita de interacciones: CORRECT, INCORRECT, IRRELEVANT, OMISSION,
+ *    REPETITION y UPDATING_ERROR (con subtipos granulares como WRONG_TOOL, WRONG_HABITAT,
+ *    UPDATING_PERSEVERATION, NO_TOOL_SELECTED, etc.).
+ * 3. Separación estricta entre puntuación cognitiva (`score` con `pointsBefore`, `penaltyPoints`,
+ *    `pointsAfter` nunca < 0) y bienestar ecológico (`welfare`).
+ * 4. Separación estricta entre `FREE_CARE` y `COGNITIVE_TASK` sin atajos que salten el modelo.
+ * 5. Motor de Misiones Jerárquicas (Mission -> Objective -> Task -> Microstep) para los 3 niveles
+ *    pedagógicos y conservación íntegra de las 4 fases heredadas.
+ * 6. Updating durante la ejecución (`afterStep: 1 | 2`) y pre-ejecución con cálculo de
+ *    `reorganizationLatencyMs` y estrategias configurables.
+ * 7. Separación entre modo `training` (formativo con ayudas) y `evaluation` (sin ayudas reveladoras).
  */
 
 import {
@@ -20,302 +26,70 @@ import {
   SystemScheduler
 } from './game_module.js';
 
-export const AQUARIUM_TOOLS = Object.freeze({
-  feed: { id: 'feed', name: 'Pescado Fresco 🐟', action: 'Alimentar', actionName: 'Alimentar', icon: '🐟', emoji: '🐟', description: 'Ración de pescado y krill fresco para las especies' },
-  brush: { id: 'brush', name: 'Cepillo de Estanque 🧽', action: 'Limpiar', actionName: 'Limpiar', icon: '🧽', emoji: '🧽', description: 'Limpia algas y purifica el cristal del estanque' },
-  medicine: { id: 'medicine', name: 'Kit de Vitaminas 🩺', action: 'Medicar', actionName: 'Medicar', icon: '🩺', emoji: '🩺', description: 'Vitaminas y atención veterinaria marina' },
-  scan: { id: 'scan', name: 'Libreta de Biólogo 📋', action: 'Revisar', actionName: 'Revisar', icon: '📋', emoji: '📋', description: 'Chequeo de salud y signos vitales' },
-  net: { id: 'net', name: 'Aro de Entrenamiento 🎯', action: 'Entrenar', actionName: 'Entrenar', icon: '🎯', emoji: '🎯', description: 'Aro de destreza y enriquecimiento lúdico' }
-});
+import {
+  INTERACTION_MODES,
+  TRAINING_EVALUATION_MODES,
+  INSTRUCTION_VISIBILITY_MODES,
+  PRIORITY_CHANGE_STRATEGIES,
+  ACTION_CLASSIFICATIONS,
+  ERROR_SUBTYPES,
+  AQUARIUM_ACTIONS_CATALOG,
+  AQUARIUM_TOOLS,
+  AQUARIUM_TOOL_KEYS,
+  AQUARIUM_NEED_TYPES,
+  AQUARIUM_HABITAT_PROFILES,
+  AQUARIUM_SPECIES,
+  AQUARIUM_SPECIES_KEYS,
+  DEFAULT_AQUARIUM_PENALTIES,
+  AQUARIUM_PEDAGOGICAL_LEVELS,
+  AQUARIUM_PHASES,
+  AQUARIUM_PHASES_CONFIG,
+  AQUARIUM_LEVELS,
+  DEFAULT_STATION4_CONFIG,
+  mapLegacyPhaseToPedagogicalLevel,
+  mapPedagogicalLevelToLegacyPhase,
+  isActionValidForHabitat,
+  selectCoherentToolForSpecies,
+  normalizeStation4Config
+} from './aquarium_station4_config.js';
 
-export const AQUARIUM_TOOL_KEYS = Object.freeze(Object.keys(AQUARIUM_TOOLS));
+import {
+  AQUARIUM_MISSIONS_CATALOG,
+  AQUARIUM_HABITAT_LEVELS_BLUEPRINT,
+  validateMissionConfig,
+  getDefaultMissionForPedagogicalLevel
+} from './aquarium_mission_catalog.js';
 
-/**
- * Fuente de verdad de tipos de necesidad por herramienta.
- * Garantiza correspondencia biunívoca (1:1) entre necesidad, notificación y herramienta.
- */
-export const AQUARIUM_NEED_TYPES = Object.freeze({
-  feed: Object.freeze({
-    needId: 'FEEDING',
-    toolId: 'feed',
-    action: 'Alimentar',
-    actionName: 'Alimentar',
-    badgeText: '🐟 Alimentar',
-    icon: '🐟',
-    timerKey: 'feedingTimer',
-    defaultCooldownSec: 35,
-    visualEffect: 'feeding',
-    description: 'Alimentar a la especie con ración marina fresca'
-  }),
-  brush: Object.freeze({
-    needId: 'CLEANING',
-    toolId: 'brush',
-    action: 'Limpiar',
-    actionName: 'Limpiar',
-    badgeText: '🧽 Limpiar',
-    icon: '🧽',
-    timerKey: 'cleaningTimer',
-    defaultCooldownSec: 50,
-    visualEffect: 'brushing',
-    description: 'Limpiar algas del cristal y oxigenar el agua del recinto'
-  }),
-  medicine: Object.freeze({
-    needId: 'MEDICAL',
-    toolId: 'medicine',
-    action: 'Medicar',
-    actionName: 'Medicar',
-    badgeText: '🩺 Medicar',
-    icon: '🩺',
-    timerKey: 'healthTimer',
-    defaultCooldownSec: 70,
-    visualEffect: 'medicating',
-    description: 'Aplicar vitaminas y cuidado veterinario marino'
-  }),
-  scan: Object.freeze({
-    needId: 'INSPECTION',
-    toolId: 'scan',
-    action: 'Revisar',
-    actionName: 'Revisar',
-    badgeText: '📋 Revisar',
-    icon: '📋',
-    timerKey: 'inspectionTimer',
-    defaultCooldownSec: 65,
-    visualEffect: 'scanning',
-    description: 'Inspeccionar el recinto y registrar signos vitales en la libreta'
-  }),
-  net: Object.freeze({
-    needId: 'ENRICHMENT',
-    toolId: 'net',
-    action: 'Entrenar',
-    actionName: 'Entrenar',
-    badgeText: '🎯 Entrenar',
-    icon: '🎯',
-    timerKey: 'enrichmentTimer',
-    defaultCooldownSec: 80,
-    visualEffect: 'training',
-    description: 'Realizar enriquecimiento ambiental con el aro de destreza'
-  })
-});
-
-export const AQUARIUM_SPECIES = Object.freeze({
-  turtle: { id: 'turtle', name: 'Laguna de Tortugas', species: 'Tortuga Verde', icon: '🐢', emoji: '🐢', enclosure: 'Estanque Costero', isDistractor: false },
-  clownfish: { id: 'clownfish', name: 'Arrecife Payaso', species: 'Peces Payaso', icon: '🐠', emoji: '🐠', enclosure: 'Tanque Coralino', isDistractor: false },
-  dolphin: { id: 'dolphin', name: 'Bahía de Delfines', species: 'Delfín Saltarín', icon: '🐬', emoji: '🐬', enclosure: 'Laguna Marina', isDistractor: false },
-  octopus: { id: 'octopus', name: 'Gruta del Pulpo', species: 'Pulpo de Arrecife', icon: '🐙', emoji: '🐙', enclosure: 'Cueva Rocosa', isDistractor: false },
-  crab: { id: 'crab', name: 'Roca de Cangrejos', species: 'Cangrejo Ermitaño', icon: '🦀', emoji: '🦀', isDistractor: true },
-  jellyfish: { id: 'jellyfish', name: 'Torre de Medusas', species: 'Medusas de Cristal', icon: '🪼', emoji: '🪼', isDistractor: true }
-});
-
-export const AQUARIUM_SPECIES_KEYS = Object.freeze(Object.keys(AQUARIUM_SPECIES));
-
-export const AQUARIUM_PHASES = Object.freeze([
-  {
-    phase: 1,
-    level: 1,
-    name: 'Primeros Cuidados del Acuario',
-    badge: '🐠 Fase 1',
-    description: 'Secuencia de 2 pasos. Selecciona la herramienta y cuida el hábitat de la especie indicada.',
-    stepsCount: 2,
-    roundsGoal: 3,
-    hasAlarm: false,
-    hasDistractors: false,
-    activeSpecies: ['turtle', 'clownfish'],
-    activeTools: ['feed', 'brush'],
-    previewDurationMs: 3000,
-    stepDurationMs: 9000
-  },
-  {
-    phase: 2,
-    level: 2,
-    name: 'Recorrido del Acuarista',
-    badge: '🐠 Fase 2',
-    description: 'Secuencia de 3 pasos. Memoriza y ejecuta las órdenes de cuidado de los hábitats en orden.',
-    stepsCount: 3,
-    roundsGoal: 3,
-    hasAlarm: false,
-    hasDistractors: false,
-    activeSpecies: ['turtle', 'clownfish', 'dolphin'],
-    activeTools: ['feed', 'brush', 'medicine'],
-    previewDurationMs: 3500,
-    stepDurationMs: 8500
-  },
-  {
-    phase: 3,
-    level: 3,
-    name: 'Llegada de Visitantes / Actualización',
-    badge: '🐠 Fase 3',
-    description: 'Llegan visitantes al acuario. Memoriza 3 cuidados; si suena la alarma de megafonía, actualiza el orden de atención.',
-    stepsCount: 3,
-    roundsGoal: 3,
-    hasAlarm: true,
-    hasDistractors: false,
-    activeSpecies: ['turtle', 'clownfish', 'dolphin'],
-    activeTools: ['feed', 'brush', 'medicine', 'scan'],
-    previewDurationMs: 3500,
-    stepDurationMs: 8500
-  },
-  {
-    phase: 4,
-    level: 4,
-    name: 'Parque Marino Completo',
-    badge: '🐠 Fase 4',
-    description: 'Cuida 4 hábitats del parque marino entre especies distractoras y alarmas de megafonía para recibir a los visitantes.',
-    stepsCount: 4,
-    roundsGoal: 4,
-    hasAlarm: true,
-    hasDistractors: true,
-    activeSpecies: ['turtle', 'clownfish', 'dolphin', 'octopus', 'crab', 'jellyfish'],
-    activeTools: ['feed', 'brush', 'medicine', 'scan', 'net'],
-    previewDurationMs: 4000,
-    stepDurationMs: 8000
-  }
-]);
-
-export const AQUARIUM_PHASES_CONFIG = AQUARIUM_PHASES;
-export const AQUARIUM_LEVELS = AQUARIUM_PHASES;
-
-/**
- * Catálogo declarativo de misiones jerárquicas (preparado para futura configuración
- * desde panel de administración sin valores fijos dispersos).
- */
-export const AQUARIUM_MISSIONS_CATALOG = Object.freeze({
-  mission_lvl1_clownfish_reef: Object.freeze({
-    id: 'mission_lvl1_clownfish_reef',
-    level: 1,
-    phase: 1,
-    title: 'Preparar y alimentar el Arrecife de Peces Payaso',
-    badge: '🎯 Misión Nivel 1',
-    objective: 'Inspecciona el Arrecife Payaso, limpia las algas del cristal coralino, alimenta a los peces payaso y verifica su bienestar.',
-    narrativeIntro: '¡Bienvenido al Parque Acuario Marino! Los peces payaso acaban de despertar en el Tanque Coralino. Atendamos su hábitat paso a paso.',
-    activeSpecies: Object.freeze(['turtle', 'clownfish']),
-    activeTools: Object.freeze(['scan', 'brush', 'feed']),
-    previewDurationMs: 2200,
-    stepDurationMs: 18000,
-    initialEnclosureConditions: Object.freeze({
-      clownfish: Object.freeze({
-        algaeLevel: 1,
-        hungerLevel: 1,
-        inspected: false,
-        verified: false
-      }),
-      turtle: Object.freeze({
-        algaeLevel: 0,
-        hungerLevel: 0,
-        inspected: true,
-        verified: true
-      })
-    }),
-    tasks: Object.freeze([
-      Object.freeze({
-        id: 'task_1_diagnose',
-        order: 1,
-        title: '1. Observar el estado del recinto',
-        description: 'Diagnostica qué necesita el Arrecife de Peces Payaso antes de intervenir.',
-        microSteps: Object.freeze([
-          Object.freeze({
-            id: 'ms_1_inspect_reef',
-            order: 1,
-            species: 'clownfish',
-            tool: 'scan',
-            needId: 'INSPECTION',
-            prerequisites: Object.freeze([]),
-            title: 'Revisar el Arrecife Payaso',
-            instruction: 'Elige la Libreta de Biólogo (📋) y toca el Arrecife Payaso (🐠) para observar su estado.',
-            successFeedback: '📋 ¡Observación lista! Detectaste algas en el cristal y a los peces payaso con apetito.',
-            expectedStateChange: Object.freeze({ inspected: true })
-          })
-        ])
-      }),
-      Object.freeze({
-        id: 'task_2_prepare_habitat',
-        order: 2,
-        title: '2. Acondicionar y preparar el hábitat',
-        description: 'Deja el cristal libre de algas para que el alimento se mantenga limpio en el agua.',
-        microSteps: Object.freeze([
-          Object.freeze({
-            id: 'ms_2_clean_reef',
-            order: 2,
-            species: 'clownfish',
-            tool: 'brush',
-            needId: 'CLEANING',
-            prerequisites: Object.freeze(['ms_1_inspect_reef']),
-            title: 'Limpiar el cristal del arrecife',
-            instruction: 'Selecciona el Cepillo de Estanque (🧽) y limpia las algas del Arrecife Payaso (🐠).',
-            successFeedback: '🧽 ¡Cristal impecable! El agua coralina quedó cristalina y lista para la comida.',
-            expectedStateChange: Object.freeze({ algaeLevel: 0 })
-          })
-        ])
-      }),
-      Object.freeze({
-        id: 'task_3_feed_and_verify',
-        order: 3,
-        title: '3. Alimentar y verificar el bienestar',
-        description: 'Entrega la ración fresca a los peces payaso y confirma que el arrecife quede en calma.',
-        microSteps: Object.freeze([
-          Object.freeze({
-            id: 'ms_3_feed_clownfish',
-            order: 3,
-            species: 'clownfish',
-            tool: 'feed',
-            needId: 'FEEDING',
-            prerequisites: Object.freeze(['ms_2_clean_reef']),
-            title: 'Alimentar a los peces payaso',
-            instruction: 'Selecciona el Pescado Fresco (🐟) y alimenta al Arrecife Payaso (🐠).',
-            successFeedback: '🐟 ¡Peces payaso alimentados! Mira cómo acuden a comer y nadan alegres entre las anémonas.',
-            expectedStateChange: Object.freeze({ hungerLevel: 0 })
-          }),
-          Object.freeze({
-            id: 'ms_4_verify_reef',
-            order: 4,
-            species: 'clownfish',
-            tool: 'scan',
-            needId: 'INSPECTION',
-            prerequisites: Object.freeze(['ms_3_feed_clownfish']),
-            title: 'Verificar el resultado en la libreta',
-            instruction: 'Usa la Libreta de Biólogo (📋) en el Arrecife Payaso (🐠) para confirmar que todo quedó en orden.',
-            successFeedback: '🌟 ¡Verificación completa! El Arrecife de Peces Payaso está limpio, nutrido y al 100% de bienestar.',
-            expectedStateChange: Object.freeze({ verified: true })
-          })
-        ])
-      })
-    ])
-  })
-});
-
-/**
- * Arquitectura base preparada para los 3 niveles de simulación de hábitats marinos.
- * Nivel 1: implementado con su misión piloto vertical completa.
- * Niveles 2 y 3: declarados estructuralmente para las siguientes iteraciones supervisadas.
- */
-export const AQUARIUM_HABITAT_LEVELS_BLUEPRINT = Object.freeze([
-  Object.freeze({
-    level: 1,
-    name: 'Nivel 1: Cuidado Guiado del Arrecife',
-    status: 'IMPLEMENTED_PILOT',
-    defaultMissionId: 'mission_lvl1_clownfish_reef',
-    legacyPhases: Object.freeze([1]),
-    hasAlarmUpdating: false,
-    hasDistractors: false
-  }),
-  Object.freeze({
-    level: 2,
-    name: 'Nivel 2: Rutina Multi-Hábitat y Coordinación',
-    status: 'PREPARED_BLUEPRINT',
-    defaultMissionId: null,
-    legacyPhases: Object.freeze([2, 3]),
-    hasAlarmUpdating: true,
-    hasDistractors: false
-  }),
-  Object.freeze({
-    level: 3,
-    name: 'Nivel 3: Emergencias de Megafonía y Control de Interferencia',
-    status: 'PREPARED_BLUEPRINT',
-    defaultMissionId: null,
-    legacyPhases: Object.freeze([4]),
-    hasAlarmUpdating: true,
-    hasDistractors: true
-  })
-]);
+export {
+  INTERACTION_MODES,
+  TRAINING_EVALUATION_MODES,
+  INSTRUCTION_VISIBILITY_MODES,
+  PRIORITY_CHANGE_STRATEGIES,
+  ACTION_CLASSIFICATIONS,
+  ERROR_SUBTYPES,
+  AQUARIUM_ACTIONS_CATALOG,
+  AQUARIUM_TOOLS,
+  AQUARIUM_TOOL_KEYS,
+  AQUARIUM_NEED_TYPES,
+  AQUARIUM_HABITAT_PROFILES,
+  AQUARIUM_SPECIES,
+  AQUARIUM_SPECIES_KEYS,
+  DEFAULT_AQUARIUM_PENALTIES,
+  AQUARIUM_PEDAGOGICAL_LEVELS,
+  AQUARIUM_PHASES,
+  AQUARIUM_PHASES_CONFIG,
+  AQUARIUM_LEVELS,
+  DEFAULT_STATION4_CONFIG,
+  AQUARIUM_MISSIONS_CATALOG,
+  AQUARIUM_HABITAT_LEVELS_BLUEPRINT,
+  validateMissionConfig,
+  getDefaultMissionForPedagogicalLevel,
+  mapLegacyPhaseToPedagogicalLevel,
+  mapPedagogicalLevelToLegacyPhase,
+  isActionValidForHabitat,
+  selectCoherentToolForSpecies,
+  normalizeStation4Config
+};
 
 export const STATES = Object.freeze({
   IDLE: 'IDLE',
@@ -332,169 +106,11 @@ export const STATES = Object.freeze({
 export const OUTCOMES = Object.freeze({
   CORRECT: 'CORRECT',
   INCORRECT: 'INCORRECT',
+  IRRELEVANT: 'IRRELEVANT',
   OMISSION: 'OMISSION',
   REPETITION: 'REPETITION',
   UPDATING_ERROR: 'UPDATING_ERROR'
 });
-
-/**
- * Valida de forma determinista y sin lanzar excepciones una configuración de misión.
- * @param {Object} missionConfig
- * @returns {{ valid: boolean, errors: string[], normalized: Object|null }}
- */
-export function validateMissionConfig(missionConfig) {
-  const errors = [];
-  if (!missionConfig || typeof missionConfig !== 'object') {
-    return { valid: false, errors: ['La configuración de misión debe ser un objeto válido.'], normalized: null };
-  }
-
-  if (typeof missionConfig.id !== 'string' || !missionConfig.id.trim()) {
-    errors.push('La misión requiere un identificador "id" no vacío.');
-  }
-  if (typeof missionConfig.title !== 'string' || !missionConfig.title.trim()) {
-    errors.push('La misión requiere un título "title" visible.');
-  }
-  if (!Array.isArray(missionConfig.tasks) || missionConfig.tasks.length === 0) {
-    errors.push('La misión debe incluir al menos una tarea en "tasks".');
-  }
-
-  const seenMicroStepIds = new Set();
-  const allMicroSteps = [];
-
-  if (Array.isArray(missionConfig.tasks)) {
-    missionConfig.tasks.forEach((task, tIdx) => {
-      if (!task || typeof task !== 'object') {
-        errors.push(`La tarea en índice ${tIdx} es inválida.`);
-        return;
-      }
-      if (!task.id || typeof task.title !== 'string' || !task.title.trim()) {
-        errors.push(`La tarea en índice ${tIdx} requiere "id" y "title".`);
-      }
-      if (!Array.isArray(task.microSteps) || task.microSteps.length === 0) {
-        errors.push(`La tarea "${task.id || tIdx}" debe contener al menos un micropaso.`);
-        return;
-      }
-
-      task.microSteps.forEach((ms, mIdx) => {
-        if (!ms || typeof ms !== 'object') {
-          errors.push(`Micropaso inválido en tarea "${task.id || tIdx}" (índice ${mIdx}).`);
-          return;
-        }
-        if (!ms.id || typeof ms.id !== 'string') {
-          errors.push(`El micropaso ${mIdx} de "${task.id || tIdx}" requiere un "id" válido.`);
-        } else if (seenMicroStepIds.has(ms.id)) {
-          errors.push(`Identificador de micropaso duplicado: "${ms.id}".`);
-        } else {
-          seenMicroStepIds.add(ms.id);
-        }
-
-        const sp = AQUARIUM_SPECIES[ms.species];
-        if (!sp) {
-          errors.push(`Especie inexistente "${ms.species}" en micropaso "${ms.id || mIdx}".`);
-        } else if (sp.isDistractor) {
-          errors.push(`La especie "${ms.species}" es un distractor y no puede ser objetivo de cuidado en "${ms.id || mIdx}".`);
-        }
-
-        const needDef = AQUARIUM_NEED_TYPES[ms.tool];
-        if (!AQUARIUM_TOOLS[ms.tool] || !needDef) {
-          errors.push(`Herramienta inexistente "${ms.tool}" en micropaso "${ms.id || mIdx}".`);
-        } else if (ms.needId && ms.needId !== needDef.needId) {
-          errors.push(`Inconsistencia necesidad-herramienta en "${ms.id}": needId "${ms.needId}" no corresponde con la herramienta "${ms.tool}" (${needDef.needId}).`);
-        }
-
-        allMicroSteps.push({
-          ...ms,
-          taskId: task.id,
-          taskTitle: task.title,
-          needId: needDef ? needDef.needId : ms.needId,
-          prerequisites: Array.isArray(ms.prerequisites) ? [...ms.prerequisites] : []
-        });
-      });
-    });
-  }
-
-  // Verificar que todos los prerrequisitos existan y apunten a micropasos previos (sin ciclos)
-  const priorIds = new Set();
-  for (const ms of allMicroSteps) {
-    for (const prereqId of ms.prerequisites) {
-      if (!seenMicroStepIds.has(prereqId)) {
-        errors.push(`El micropaso "${ms.id}" declara un prerrequisito inexistente: "${prereqId}".`);
-      } else if (!priorIds.has(prereqId)) {
-        errors.push(`El micropaso "${ms.id}" declara un prerrequisito posterior o cíclico: "${prereqId}".`);
-      }
-    }
-    if (ms.id) priorIds.add(ms.id);
-  }
-
-  if (errors.length > 0) {
-    return { valid: false, errors, normalized: null };
-  }
-
-  const activeSpecies = Array.isArray(missionConfig.activeSpecies) && missionConfig.activeSpecies.length > 0
-    ? missionConfig.activeSpecies.filter((s) => Boolean(AQUARIUM_SPECIES[s]))
-    : Array.from(new Set(allMicroSteps.map((m) => m.species)));
-
-  const activeTools = Array.isArray(missionConfig.activeTools) && missionConfig.activeTools.length > 0
-    ? missionConfig.activeTools.filter((t) => Boolean(AQUARIUM_TOOLS[t]))
-    : Array.from(new Set(allMicroSteps.map((m) => m.tool)));
-
-  return {
-    valid: true,
-    errors: [],
-    normalized: {
-      id: missionConfig.id.trim(),
-      level: Math.max(1, Math.min(4, Number(missionConfig.level) || 1)),
-      phase: Math.max(1, Math.min(4, Number(missionConfig.phase) || 1)),
-      title: missionConfig.title.trim(),
-      badge: missionConfig.badge || '🎯 Misión Nivel 1',
-      objective: missionConfig.objective || missionConfig.title.trim(),
-      narrativeIntro: missionConfig.narrativeIntro || '',
-      activeSpecies,
-      activeTools,
-      previewDurationMs: Math.max(200, Number(missionConfig.previewDurationMs) || 2200),
-      stepDurationMs: Math.max(1000, Number(missionConfig.stepDurationMs) || 18000),
-      initialEnclosureConditions: missionConfig.initialEnclosureConditions || {},
-      tasks: missionConfig.tasks.map((t, idx) => ({
-        id: t.id,
-        order: Number(t.order) || idx + 1,
-        title: t.title,
-        description: t.description || '',
-        microSteps: t.microSteps.map((ms, mIdx) => {
-          const needDef = AQUARIUM_NEED_TYPES[ms.tool];
-          return {
-            id: ms.id,
-            order: Number(ms.order) || mIdx + 1,
-            taskId: t.id,
-            taskTitle: t.title,
-            species: ms.species,
-            tool: ms.tool,
-            needId: needDef.needId,
-            actionName: needDef.actionName,
-            badgeText: needDef.badgeText,
-            icon: needDef.icon,
-            prerequisites: Array.isArray(ms.prerequisites) ? [...ms.prerequisites] : [],
-            title: ms.title || `${needDef.actionName} ${AQUARIUM_SPECIES[ms.species].name}`,
-            instruction: ms.instruction || `${needDef.actionName} en ${AQUARIUM_SPECIES[ms.species].name}`,
-            successFeedback: ms.successFeedback || `¡${AQUARIUM_SPECIES[ms.species].name} recibió ${AQUARIUM_TOOLS[ms.tool].name}!`,
-            expectedStateChange: ms.expectedStateChange ? { ...ms.expectedStateChange } : {}
-          };
-        })
-      })),
-      flatMicroSteps: allMicroSteps.map((ms, idx) => {
-        const needDef = AQUARIUM_NEED_TYPES[ms.tool];
-        return {
-          ...ms,
-          order: idx + 1,
-          needId: needDef.needId,
-          actionName: needDef.actionName,
-          badgeText: needDef.badgeText,
-          icon: needDef.icon,
-          expectedStateChange: ms.expectedStateChange ? { ...ms.expectedStateChange } : {}
-        };
-      })
-    }
-  };
-}
 
 export class AquariumGameModel extends GameModule {
   /**
@@ -505,6 +121,7 @@ export class AquariumGameModel extends GameModule {
    * @param {Function} [callbacks.onSelectedToolChange]
    * @param {Function} [callbacks.onStepFeedback]
    * @param {Function} [callbacks.onTrialFeedback]
+   * @param {Function} [callbacks.onIrrelevantInteraction]
    * @param {Function} [callbacks.onPhaseComplete]
    * @param {Function} [callbacks.onLevelComplete]
    * @param {Function} [callbacks.onVictory]
@@ -513,45 +130,66 @@ export class AquariumGameModel extends GameModule {
    * @param {Function} [callbacks.onMissionChange]
    * @param {Function} [callbacks.onMissionComplete]
    * @param {Function} [callbacks.onEnclosureStateChange]
+   * @param {Function} [callbacks.onConfigChange]
    * @param {Function} [callbacks.onError]
    * @param {Object} [options]
    * @param {SystemClock} [options.clock]
    * @param {SystemRNG} [options.rng]
    * @param {SystemScheduler} [options.scheduler]
+   * @param {Object} [options.config]
+   * @param {Object} [options.missionCatalog]
    */
   constructor(callbacks = {}, options = {}) {
     super(options);
     this.callbacks = callbacks && typeof callbacks === 'object' ? callbacks : {};
 
-    this.currentPhase = 1;
-    this.phaseConfig = this.getPhaseConfig(1);
+    // Configuración normalizada de Estación 4
+    this.config = normalizeStation4Config(options?.config || {});
+    this._hasExplicitMidExecutionTiming = Boolean(
+      options?.config && options.config.priorityChangeTiming === 'MID_EXECUTION'
+    );
+
+    this.currentPhase = this.config.legacyPhase || 1;
+    this.pedagogicalLevel = this.config.pedagogicalLevel || mapLegacyPhaseToPedagogicalLevel(this.currentPhase);
+    this.phaseConfig = this.getPhaseConfig(this.currentPhase);
     this.levelConfig = this.phaseConfig;
     this.state = STATES.IDLE;
+    this.interactionMode = INTERACTION_MODES.FREE_CARE;
+    this.trainingEvaluationMode = this.config.trainingEvaluationMode || TRAINING_EVALUATION_MODES.TRAINING;
 
-    // Métricas globales acumuladas (exclusivamente cognitivas)
+    // Métricas globales acumuladas (puntuación cognitiva separada del bienestar ecológico)
     this.score = 0;
-    this.welfare = 100; // Bienestar marino (rango clínico saludable 60 - 100%)
+    this.welfare = 100; // Bienestar ecológico marino (rango saludable 60 - 100%)
     this.roundsWon = 0;
     this.roundsGoal = this.phaseConfig.roundsGoal;
     this.totalAttempts = 0;
 
-    // Conteo de respuestas clínicas
+    // Conteo de respuestas cognitivas
     this.correctCount = 0;
     this.incorrectCount = 0;
     this.omissionCount = 0;
     this.repetitionCount = 0;
     this.updatingErrorCount = 0;
+    this.irrelevantCount = 0;
+    this.helpCount = 0;
 
     // Parámetros de la ronda o misión actual
     this.targetOrders = [];       // Órdenes vigentes a ejecutar: [{ step, tool, species, text, ... }]
-    this.preAlarmOrders = [];     // Órdenes iniciales previas a la alarma (para detección de UPDATING_ERROR)
-    this.alarmFired = false;      // Indica si la alarma modificó el plan en esta ronda
+    this.preAlarmOrders = [];     // Órdenes previas al cambio de prioridad (para detección de UPDATING_ERROR)
+    this.alarmFired = false;      // Indica si un evento de Updating modificó el plan en esta ronda/misión
+    this.priorityChangeId = null;
+    this.priorityChangeStrategy = null;
+    this.priorityChangeOnsetTimestamp = null;
+    this.reorganizationPending = false;
+    this.lastReorganizationLatencyMs = null;
+
     this.currentStepIndex = 0;    // Índice de orden/micropaso actual a ejecutar (0, 1, ...)
     this.completedSteps = [];     // Historial de pasos completados en la ronda
     this.selectedTool = null;     // Herramienta activa seleccionada por el usuario
     this.roundErrorCount = 0;     // Errores en la ronda actual (para bonus de ronda limpia)
+    this.helpUsedInCurrentStep = false;
 
-    // Estado de Misión Jerárquica (Nivel 1 Piloto y catálogo extensible)
+    // Catálogo de misiones jerárquicas (Niveles 1, 2, 3 y misiones personalizadas)
     this.missionCatalog = {
       ...AQUARIUM_MISSIONS_CATALOG,
       ...(options && options.missionCatalog && typeof options.missionCatalog === 'object' ? options.missionCatalog : {})
@@ -560,14 +198,16 @@ export class AquariumGameModel extends GameModule {
     this.completedMissions = [];
     this.lastError = null;
 
-    // Timestamps e historial de ensayos cognitivos
+    // Timestamps e historiales separados (cognitivo vs entrenamiento/evaluación vs irrelevante vs ambiental)
     this.stepOnsetTimestamp = null;
     this.remainingStepMs = null;
     this.trialHistory = [];
-    this.lastTrialOutcome = null;
-
-    // Historial separado de cuidados ambientales (nunca contamina trialHistory cognitivo)
+    this.trainingTrialHistory = [];
+    this.evaluationTrialHistory = [];
+    this.irrelevantInteractionsHistory = [];
     this.environmentalCareHistory = [];
+    this.lastTrialOutcome = null;
+    this.lastClassificationResult = null;
 
     // Temporizadores administrados por el scheduler inyectado
     this.prepareTimer = null;
@@ -576,8 +216,7 @@ export class AquariumGameModel extends GameModule {
     this.stepTimer = null;
     this.feedbackTimer = null;
 
-    // Ciclos ambientales independientes de los ensayos clínicos. Nunca alteran
-    // score, welfare, historial cognitivo ni el orden vigente de Updating.
+    // Ciclos ambientales independientes de los ensayos clínicos
     this.habitatCare = this._createInitialHabitatCare();
 
     // Fuente de verdad única para el estado de cada recinto
@@ -586,10 +225,15 @@ export class AquariumGameModel extends GameModule {
     // QA Seam para pruebas 100% deterministas
     this.qa = Object.freeze({
       getState: () => this.state,
+      getInteractionMode: () => this.interactionMode,
+      getTrainingEvaluationMode: () => this.trainingEvaluationMode,
       getCurrentPhase: () => this.currentPhase,
       getCurrentLevel: () => this.currentPhase,
+      getPedagogicalLevel: () => this.pedagogicalLevel,
       getPhaseConfig: () => ({ ...this.phaseConfig }),
       getLevelConfig: () => ({ ...this.phaseConfig }),
+      getConfig: () => this.getConfig(),
+      setConfig: (partial) => this.setConfig(partial),
       getScore: () => this.score,
       getWelfare: () => this.welfare,
       getRoundsWon: () => this.roundsWon,
@@ -605,10 +249,16 @@ export class AquariumGameModel extends GameModule {
       getCurrentStepIndex: () => this.currentStepIndex,
       getSelectedTool: () => this.selectedTool,
       isAlarmFired: () => this.alarmFired,
+      getPriorityChangeId: () => this.priorityChangeId,
+      getLastReorganizationLatencyMs: () => this.lastReorganizationLatencyMs,
       getTrialHistory: () => [...this.trialHistory],
+      getTrainingTrialHistory: () => [...this.trainingTrialHistory],
+      getEvaluationTrialHistory: () => [...this.evaluationTrialHistory],
+      getIrrelevantInteractionsHistory: () => [...this.irrelevantInteractionsHistory],
       getEnvironmentalCareHistory: () => [...this.environmentalCareHistory],
       getLastOutcome: () => (this.lastTrialOutcome ? { ...this.lastTrialOutcome } : null),
       getLastTrialOutcome: () => (this.lastTrialOutcome ? { ...this.lastTrialOutcome } : null),
+      getLastClassificationResult: () => (this.lastClassificationResult ? { ...this.lastClassificationResult } : null),
       getEnclosureState: (speciesId) => this.getEnclosureState(speciesId),
       getAllEnclosureStates: () => this.getAllEnclosureStates(),
       getMissionState: () => this.getMissionState(),
@@ -616,9 +266,12 @@ export class AquariumGameModel extends GameModule {
       getLastError: () => (this.lastError ? { ...this.lastError } : null),
       selectTool: (toolId) => this.selectTool(toolId),
       applyToolToSpecies: (speciesId) => this.applyToolToSpecies(speciesId),
+      recordIrrelevantInteraction: (subtype, details) => this.recordIrrelevantInteraction(subtype, details),
+      requestHelp: () => this.requestHelp(),
+      adjustEcologicalWelfare: (delta, reason) => this.adjustEcologicalWelfare(delta, reason),
       startMission: (missionIdOrConfig) => this.startMission(missionIdOrConfig),
-      triggerAlarm: () => this._executeAlarmUpdate(),
-      forceResolveStep: (outcome, reactionTimeMs = null) => this._resolveStep(outcome, this.now(), reactionTimeMs),
+      triggerAlarm: (opts) => this._executeAlarmUpdate(opts),
+      forceResolveStep: (outcome, reactionTimeMs = null, meta = {}) => this._resolveStep(outcome, this.now(), reactionTimeMs, meta),
       setCustomOrders: (orders, preAlarm = null) => {
         if (!Array.isArray(orders)) return;
         this.targetOrders = orders.map((o, idx) => this._normalizeOrder(o, idx));
@@ -638,12 +291,146 @@ export class AquariumGameModel extends GameModule {
     });
   }
 
+  /**
+   * Devuelve una copia de la configuración vigente de Estación 4.
+   * @returns {Object}
+   */
+  getConfig() {
+    return {
+      ...this.config,
+      activeSpecies: [...this.config.activeSpecies],
+      activeTools: [...this.config.activeTools],
+      penalties: { ...this.config.penalties }
+    };
+  }
+
+  /**
+   * Actualiza y valida los parámetros configurables del Panel de Ajustes.
+   * @param {Object} partialConfig
+   * @returns {Object} Configuración normalizada aplicada
+   */
+  setConfig(partialConfig = {}) {
+    if (!partialConfig || typeof partialConfig !== 'object') {
+      return this.getConfig();
+    }
+    if (partialConfig.priorityChangeTiming === 'MID_EXECUTION') {
+      this._hasExplicitMidExecutionTiming = true;
+    } else if (partialConfig.priorityChangeTiming === 'PRE_EXECUTION') {
+      this._hasExplicitMidExecutionTiming = false;
+    } else if (partialConfig.priorityChangeAfterStep !== undefined && Number(partialConfig.priorityChangeAfterStep) >= 1) {
+      this._hasExplicitMidExecutionTiming = true;
+    }
+
+    const merged = {
+      ...this.config,
+      ...partialConfig,
+      penalties: {
+        ...(this.config?.penalties || DEFAULT_AQUARIUM_PENALTIES),
+        ...(partialConfig.penalties || {})
+      }
+    };
+    this.config = normalizeStation4Config(merged);
+    this.trainingEvaluationMode = this.config.trainingEvaluationMode;
+    this.pedagogicalLevel = this.config.pedagogicalLevel;
+
+    // Actualizar configuración de fase vigente si se modificaron parámetros operativos
+    if (this.phaseConfig) {
+      if (partialConfig.stepDurationMs !== undefined) {
+        this.phaseConfig.stepDurationMs = this.config.stepDurationMs;
+      }
+      if (partialConfig.previewDurationMs !== undefined) {
+        this.phaseConfig.previewDurationMs = this.config.previewDurationMs;
+      }
+      if (Array.isArray(partialConfig.activeSpecies) && partialConfig.activeSpecies.length > 0) {
+        this.phaseConfig.activeSpecies = [...this.config.activeSpecies];
+      }
+      if (Array.isArray(partialConfig.activeTools) && partialConfig.activeTools.length > 0) {
+        this.phaseConfig.activeTools = [...this.config.activeTools];
+      }
+      if (partialConfig.stepsPerTask !== undefined) {
+        this.phaseConfig.stepsCount = this.config.stepsPerTask;
+      }
+      if (partialConfig.priorityChangeEnabled !== undefined) {
+        this.phaseConfig.hasAlarm = Boolean(this.config.priorityChangeEnabled);
+      }
+    }
+
+    this._syncEnclosureStates();
+    if (typeof this.callbacks.onConfigChange === 'function') {
+      this.callbacks.onConfigChange(this.getConfig());
+    }
+    return this.getConfig();
+  }
+
+  /**
+   * Configura directamente uno de los 3 niveles pedagógicos (1: Guiado, 2: Autónomo, 3: Flexible)
+   * manteniendo sincronizada la fase heredada correspondiente.
+   * @param {number} pedagogicalLevel
+   * @param {Object} [overrides]
+   */
+  setPedagogicalLevel(pedagogicalLevel, overrides = {}) {
+    const level = Math.max(1, Math.min(3, Math.round(Number(pedagogicalLevel) || 1)));
+    const mappedPhase = mapPedagogicalLevelToLegacyPhase(level);
+    this.setPhase(mappedPhase);
+    this.pedagogicalLevel = level;
+    this.setConfig({
+      pedagogicalLevel: level,
+      legacyPhase: mappedPhase,
+      ...overrides
+    });
+  }
+
+  /**
+   * Cambia explícitamente entre modo FREE_CARE y COGNITIVE_TASK (solo permitido en IDLE).
+   * @param {string} mode
+   * @returns {string}
+   */
+  setInteractionMode(mode) {
+    if (mode === INTERACTION_MODES.COGNITIVE_TASK) {
+      this.interactionMode = INTERACTION_MODES.COGNITIVE_TASK;
+    } else if (!this._isCognitiveStateActive()) {
+      this.interactionMode = INTERACTION_MODES.FREE_CARE;
+    }
+    return this.interactionMode;
+  }
+
+  getInteractionMode() {
+    return this.interactionMode;
+  }
+
+  /**
+   * Cambia entre modo 'training' y 'evaluation'.
+   * @param {string} mode
+   * @returns {string}
+   */
+  setTrainingEvaluationMode(mode) {
+    const normalizedMode = mode === TRAINING_EVALUATION_MODES.EVALUATION
+      ? TRAINING_EVALUATION_MODES.EVALUATION
+      : TRAINING_EVALUATION_MODES.TRAINING;
+    this.setConfig({
+      trainingEvaluationMode: normalizedMode,
+      helpEnabled: normalizedMode === TRAINING_EVALUATION_MODES.TRAINING
+    });
+    return this.trainingEvaluationMode;
+  }
+
+  _isCognitiveStateActive() {
+    return (
+      this.state === STATES.PREPARING ||
+      this.state === STATES.PREVIEW_ORDERS ||
+      this.state === STATES.ALARM_UPDATE ||
+      this.state === STATES.EXECUTING_ORDERS ||
+      this.state === STATES.FEEDBACK
+    );
+  }
+
   _createInitialHabitatCare() {
     return Object.fromEntries(Object.keys(AQUARIUM_SPECIES).map((id, index) => [id, {
       feedingTimer: 24 + index * 4,
       cleaningTimer: 38 + index * 5,
       healthTimer: 55 + index * 6,
       inspectionTimer: 62 + index * 6,
+      enrichmentTimer: 68 + index * 7,
       maintenanceTimer: 68 + index * 7
     }]));
   }
@@ -657,6 +444,7 @@ export class AquariumGameModel extends GameModule {
       enclosure: sp.enclosure || 'Hábitat Marino',
       emoji: sp.emoji,
       isDistractor: Boolean(sp.isDistractor),
+      validCares: Array.isArray(sp.validCares) ? [...sp.validCares] : [],
       activeInPhase: activeSet.has(id),
       status: sp.isDistractor ? 'DISTRACTOR' : 'SATISFIED',
       activeNeed: null,
@@ -690,16 +478,51 @@ export class AquariumGameModel extends GameModule {
     return {
       ...rawOrder,
       step: Number(rawOrder?.step) || idx + 1,
+      objectiveId: rawOrder?.objectiveId || `obj_${this.currentPhase}`,
+      taskId: rawOrder?.taskId || `task_${idx + 1}`,
+      microStepId: rawOrder?.microStepId || rawOrder?.microstepId || `ms_${idx + 1}`,
+      microstepId: rawOrder?.microstepId || rawOrder?.microStepId || `ms_${idx + 1}`,
       tool: toolKey,
       toolName: rawOrder?.toolName || toolObj.name,
       toolEmoji: rawOrder?.toolEmoji || toolObj.emoji,
       actionName: rawOrder?.actionName || needDef.actionName,
       needId: rawOrder?.needId || needDef.needId,
       badgeText: rawOrder?.badgeText || needDef.badgeText,
+      compactBadge: rawOrder?.compactBadge || needDef.compactBadge || `[${needDef.icon}]`,
+      pillText: rawOrder?.pillText || needDef.pillText || `${needDef.icon} / ${needDef.actionName}`,
       species: speciesKey,
       speciesName: rawOrder?.speciesName || speciesObj.name,
       speciesEmoji: rawOrder?.speciesEmoji || speciesObj.emoji,
-      text: rawOrder?.text || `${needDef.actionName} a ${speciesObj.name}`
+      text: rawOrder?.text || `${needDef.actionName} a ${speciesObj.name}`,
+      instruction: rawOrder?.instruction || `${needDef.icon} ${needDef.actionName} → ${speciesObj.emoji} ${speciesObj.name}`,
+      hint: rawOrder?.hint || `Selecciona ${toolObj.name} (${toolObj.emoji}) y toca ${speciesObj.name} (${speciesObj.emoji}).`
+    };
+  }
+
+  /**
+   * Formatea la instrucción visible según el modo de visibilidad configurado (`FULL`, `PARTIAL`, `MINIMAL`).
+   * @param {Object} order
+   * @returns {{ mode: string, label: string, compact: string, iconOnly: string }}
+   */
+  getVisibleInstructionForOrder(order) {
+    if (!order) {
+      return { mode: this.config.instructionVisibility, label: '', compact: '', iconOnly: '' };
+    }
+    const mode = this.config.instructionVisibility || INSTRUCTION_VISIBILITY_MODES.FULL;
+    const needDef = AQUARIUM_NEED_TYPES[order.tool] || AQUARIUM_NEED_TYPES.feed;
+    const speciesObj = AQUARIUM_SPECIES[order.species] || AQUARIUM_SPECIES.clownfish;
+
+    const fullLabel = order.text || `${needDef.actionName} a ${speciesObj.name}`;
+    const partialLabel = `${needDef.icon} ${needDef.actionName} → ${speciesObj.emoji}`;
+    const minimalLabel = `${needDef.icon} → ${speciesObj.emoji}`;
+
+    return {
+      mode,
+      label: mode === INSTRUCTION_VISIBILITY_MODES.MINIMAL
+        ? minimalLabel
+        : (mode === INSTRUCTION_VISIBILITY_MODES.PARTIAL ? partialLabel : fullLabel),
+      compact: needDef.pillText || `${needDef.icon} / ${needDef.actionName}`,
+      iconOnly: needDef.compactBadge || `[${needDef.icon}]`
     };
   }
 
@@ -715,12 +538,7 @@ export class AquariumGameModel extends GameModule {
       : (this.phaseConfig?.activeSpecies || []);
     const activeSet = new Set(activeSpeciesList);
 
-    const isCognitiveOrderPhase = (
-      this.state === STATES.EXECUTING_ORDERS ||
-      this.state === STATES.PREVIEW_ORDERS ||
-      this.state === STATES.ALARM_UPDATE ||
-      this.state === STATES.FEEDBACK
-    );
+    const isCognitiveOrderPhase = this._isCognitiveStateActive();
 
     const currentOrder = isCognitiveOrderPhase
       ? this.targetOrders[this.currentStepIndex]
@@ -747,6 +565,7 @@ export class AquariumGameModel extends GameModule {
           enclosure: sp.enclosure || 'Hábitat Marino',
           emoji: sp.emoji,
           isDistractor: true,
+          validCares: [],
           activeInPhase: activeSet.has(speciesId),
           status: 'DISTRACTOR',
           activeNeed: null,
@@ -768,19 +587,23 @@ export class AquariumGameModel extends GameModule {
             action: needDef.action,
             actionName: needDef.actionName,
             badgeText: needDef.badgeText,
+            compactBadge: needDef.compactBadge,
+            pillText: needDef.pillText,
             icon: needDef.icon,
             visualEffect: needDef.visualEffect,
             origin: this.activeMission ? 'mission' : 'clinical_order',
             stepIndex: this.currentStepIndex,
+            objectiveId: currentOrder.objectiveId || null,
             microStepId: currentOrder.microStepId || null,
+            microstepId: currentOrder.microstepId || currentOrder.microStepId || null,
             taskId: currentOrder.taskId || null,
             taskTitle: currentOrder.taskTitle || null,
             title: currentOrder.title || currentOrder.text,
             instruction: currentOrder.instruction || currentOrder.text
           };
         }
-      } else if (!isCognitiveOrderPhase) {
-        // 2. Fuera de ejecución de órdenes cognitivas, reflejar necesidad ambiental vencida si existe
+      } else if (!isCognitiveOrderPhase && this.interactionMode === INTERACTION_MODES.FREE_CARE) {
+        // 2. Solo en FREE_CARE (fuera de tareas cognitivas), reflejar necesidad ambiental vencida si existe
         const envNeedTool = this._getDueEnvironmentalTool(speciesId);
         if (envNeedTool && AQUARIUM_NEED_TYPES[envNeedTool]) {
           const needDef = AQUARIUM_NEED_TYPES[envNeedTool];
@@ -790,11 +613,15 @@ export class AquariumGameModel extends GameModule {
             action: needDef.action,
             actionName: needDef.actionName,
             badgeText: needDef.badgeText,
+            compactBadge: needDef.compactBadge,
+            pillText: needDef.pillText,
             icon: needDef.icon,
             visualEffect: needDef.visualEffect,
             origin: 'environmental',
             stepIndex: null,
+            objectiveId: null,
             microStepId: null,
+            microstepId: null,
             taskId: null,
             taskTitle: null,
             title: `${needDef.actionName} ${sp.name}`,
@@ -810,8 +637,11 @@ export class AquariumGameModel extends GameModule {
           toolId: activeNeed.toolId,
           action: activeNeed.action,
           text: activeNeed.badgeText,
+          compactBadge: activeNeed.compactBadge,
+          pillText: activeNeed.pillText,
           icon: activeNeed.icon,
           origin: activeNeed.origin,
+          anchor: sp.notificationAnchor || 'top-right',
           isUrgent: Boolean(this.alarmFired && activeNeed.origin !== 'environmental')
         }
         : null;
@@ -823,6 +653,7 @@ export class AquariumGameModel extends GameModule {
         enclosure: sp.enclosure || 'Hábitat Marino',
         emoji: sp.emoji,
         isDistractor: false,
+        validCares: Array.isArray(sp.validCares) ? [...sp.validCares] : [],
         activeInPhase: activeSet.has(speciesId),
         status: activeNeed ? 'NEEDS_CARE' : 'SATISFIED',
         activeNeed,
@@ -842,6 +673,7 @@ export class AquariumGameModel extends GameModule {
         id,
         {
           ...st,
+          validCares: Array.isArray(st.validCares) ? [...st.validCares] : [],
           activeNeed: st.activeNeed ? { ...st.activeNeed } : null,
           notification: st.notification ? { ...st.notification } : null,
           visualCondition: { ...st.visualCondition }
@@ -852,11 +684,21 @@ export class AquariumGameModel extends GameModule {
 
   _getDueEnvironmentalTool(speciesId) {
     const care = this.habitatCare?.[speciesId];
-    if (!care) return null;
-    if (care.feedingTimer <= 0) return 'feed';
-    if (care.cleaningTimer <= 0) return 'brush';
-    if (care.healthTimer <= 0) return 'medicine';
-    if (care.inspectionTimer !== undefined && care.inspectionTimer <= 0) return 'scan';
+    const profile = AQUARIUM_SPECIES[speciesId];
+    if (!care || !profile || profile.isDistractor) return null;
+
+    const candidates = [
+      { tool: 'feed', timer: care.feedingTimer },
+      { tool: 'brush', timer: care.cleaningTimer },
+      { tool: 'medicine', timer: care.healthTimer },
+      { tool: 'scan', timer: care.inspectionTimer },
+      { tool: 'net', timer: care.enrichmentTimer }
+    ];
+    for (const c of candidates) {
+      if (c.timer !== undefined && c.timer <= 0 && isActionValidForHabitat(speciesId, c.tool)) {
+        return c.tool;
+      }
+    }
     return null;
   }
 
@@ -871,6 +713,7 @@ export class AquariumGameModel extends GameModule {
     if (!state) return null;
     return {
       ...state,
+      validCares: Array.isArray(state.validCares) ? [...state.validCares] : [],
       activeNeed: state.activeNeed ? { ...state.activeNeed } : null,
       notification: state.notification ? { ...state.notification } : null,
       visualCondition: { ...state.visualCondition }
@@ -900,7 +743,7 @@ export class AquariumGameModel extends GameModule {
         care[key] = Math.max(0, care[key] - elapsed);
       });
     });
-    if (this.state === STATES.IDLE) {
+    if (this.state === STATES.IDLE && this.interactionMode === INTERACTION_MODES.FREE_CARE) {
       this._syncEnclosureStates();
     }
   }
@@ -922,6 +765,7 @@ export class AquariumGameModel extends GameModule {
       brush: 'cleaningTimer',
       medicine: 'healthTimer',
       scan: 'inspectionTimer',
+      net: 'enrichmentTimer',
       filter: 'maintenanceTimer'
     };
     const resetValues = {
@@ -929,6 +773,7 @@ export class AquariumGameModel extends GameModule {
       cleaningTimer: 50,
       healthTimer: 70,
       inspectionTimer: 65,
+      enrichmentTimer: 80,
       maintenanceTimer: 85
     };
     const key = timerByTool[toolId];
@@ -938,36 +783,47 @@ export class AquariumGameModel extends GameModule {
   }
 
   /**
-   * Aplica un cuidado ambiental sobre un recinto sin alterar métricas cognitivas (`score`, `welfare`,
-   * `trialHistory`, `totalAttempts` ni conteos de errores).
-   * Valida que la herramienta corresponda a una necesidad ambiental real o compatible.
+   * Aplica un cuidado ambiental libre (`FREE_CARE`) sobre un recinto sin alterar métricas cognitivas
+   * (`score`, `welfare`, `trialHistory`, `totalAttempts` ni conteos de errores).
+   * BLOQUEADO estrictamente durante cualquier `COGNITIVE_TASK` activa para impedir que un clic
+   * o herramienta ambiental puentee el modelo cognitivo.
+   *
    * @param {string} speciesId
    * @param {string} toolId
    * @returns {boolean}
    */
   completeHabitatCare(speciesId, toolId) {
     if (this.isPaused || !this.isRunning || this.isDestroyed) return false;
+    // Regla crítica: durante COGNITIVE_TASK ninguna acción puede ejecutarse fuera del flujo cognitivo
+    if (this.interactionMode === INTERACTION_MODES.COGNITIVE_TASK || this._isCognitiveStateActive()) {
+      return false;
+    }
+
     const species = AQUARIUM_SPECIES[speciesId];
     if (!species || species.isDistractor) return false;
+
+    // Validar coherencia biológica de la herramienta con el hábitat
+    if (toolId !== 'filter' && !isActionValidForHabitat(speciesId, toolId)) {
+      return false;
+    }
 
     const timerByTool = {
       feed: 'feedingTimer',
       brush: 'cleaningTimer',
       medicine: 'healthTimer',
       scan: 'inspectionTimer',
+      net: 'enrichmentTimer',
       filter: 'maintenanceTimer'
     };
     const key = timerByTool[toolId];
     const care = this.habitatCare[speciesId];
     if (!key || !care) return false;
 
-    // Si existe una necesidad activa en el recinto (cognitiva o ambiental), rechazar herramientas incompatibles
     const enclosure = this.enclosureStates[speciesId];
     if (enclosure && enclosure.activeNeed && enclosure.activeNeed.toolId !== toolId) {
       return false;
     }
 
-    // Si hay otra necesidad ambiental vencida distinta a la herramienta usada y el timer de la herramienta usada no ha vencido, rechazar
     const dueTool = this._getDueEnvironmentalTool(speciesId);
     if (dueTool && dueTool !== toolId && care[key] > 0) {
       return false;
@@ -979,12 +835,29 @@ export class AquariumGameModel extends GameModule {
     this.environmentalCareHistory.push({
       speciesId,
       toolId,
+      mode: INTERACTION_MODES.FREE_CARE,
       timestamp: this.now(),
       type: 'ENVIRONMENTAL_CARE'
     });
 
     this._syncEnclosureStates();
     return true;
+  }
+
+  /**
+   * Ajusta explícitamente el bienestar ecológico del acuario (simulación ambiental),
+   * manteniéndolo separado de la penalización por errores cognitivos y acotado a [60, 100].
+   * @param {number} delta
+   * @param {string} [reason='ECOLOGICAL_SIMULATION']
+   * @returns {number}
+   */
+  adjustEcologicalWelfare(delta, reason = 'ECOLOGICAL_SIMULATION') {
+    const numDelta = Number(delta) || 0;
+    this.welfare = Math.max(60, Math.min(100, Math.round(this.welfare + numDelta)));
+    if (typeof this.callbacks.onWelfareChange === 'function') {
+      this.callbacks.onWelfareChange(this.welfare, { reason, delta: numDelta });
+    }
+    return this.welfare;
   }
 
   /**
@@ -1025,7 +898,12 @@ export class AquariumGameModel extends GameModule {
   getPhaseConfig(phaseNumber) {
     const validPhase = Math.max(1, Math.min(4, Number(phaseNumber) || 1));
     const found = AQUARIUM_PHASES.find((p) => p.phase === validPhase);
-    return found ? { ...found } : { ...AQUARIUM_PHASES[0] };
+    const base = found ? { ...found } : { ...AQUARIUM_PHASES[0] };
+    return {
+      ...base,
+      activeSpecies: [...base.activeSpecies],
+      activeTools: [...base.activeTools]
+    };
   }
 
   getLevelConfig(levelNumber) {
@@ -1038,6 +916,7 @@ export class AquariumGameModel extends GameModule {
    */
   setPhase(phaseNumber) {
     this.currentPhase = Math.max(1, Math.min(4, Number(phaseNumber) || 1));
+    this.pedagogicalLevel = mapLegacyPhaseToPedagogicalLevel(this.currentPhase);
     this.phaseConfig = this.getPhaseConfig(this.currentPhase);
     this.levelConfig = this.phaseConfig;
     this.roundsGoal = this.phaseConfig.roundsGoal;
@@ -1045,6 +924,7 @@ export class AquariumGameModel extends GameModule {
     this.activeMission = null;
     this._cancelAllTimers();
     this.state = STATES.IDLE;
+    this.interactionMode = INTERACTION_MODES.FREE_CARE;
     this.selectedTool = null;
     this.enclosureStates = this._createInitialEnclosureStates();
     this._syncEnclosureStates();
@@ -1106,6 +986,7 @@ export class AquariumGameModel extends GameModule {
     this._cancelAllTimers();
 
     this.currentPhase = normalized.phase;
+    this.pedagogicalLevel = normalized.pedagogicalLevel || mapLegacyPhaseToPedagogicalLevel(normalized.phase);
     this.phaseConfig = {
       ...this.getPhaseConfig(normalized.phase),
       name: normalized.title,
@@ -1113,8 +994,8 @@ export class AquariumGameModel extends GameModule {
       description: normalized.objective,
       stepsCount: normalized.flatMicroSteps.length,
       roundsGoal: 1,
-      hasAlarm: false,
-      hasDistractors: false,
+      hasAlarm: Boolean(normalized.priorityChangeConfig?.enabled),
+      hasDistractors: normalized.activeSpecies.some((sp) => AQUARIUM_SPECIES[sp]?.isDistractor),
       activeSpecies: [...normalized.activeSpecies],
       activeTools: [...normalized.activeTools],
       previewDurationMs: normalized.previewDurationMs,
@@ -1123,6 +1004,7 @@ export class AquariumGameModel extends GameModule {
     this.levelConfig = this.phaseConfig;
 
     super.start();
+    this.interactionMode = INTERACTION_MODES.COGNITIVE_TASK;
     this.roundsWon = 0;
     this.roundsGoal = 1;
     this.totalAttempts = 0;
@@ -1137,6 +1019,12 @@ export class AquariumGameModel extends GameModule {
     this.completedSteps = [];
     this.roundErrorCount = 0;
     this.alarmFired = false;
+    this.priorityChangeId = null;
+    this.priorityChangeStrategy = null;
+    this.priorityChangeOnsetTimestamp = null;
+    this.reorganizationPending = false;
+    this.lastReorganizationLatencyMs = null;
+    this.helpUsedInCurrentStep = false;
     this.lastTrialOutcome = null;
 
     this.activeMission = {
@@ -1159,25 +1047,37 @@ export class AquariumGameModel extends GameModule {
     // Construir órdenes ejecutables a partir de los micropasos jerárquicos
     this.targetOrders = normalized.flatMicroSteps.map((ms, idx) => {
       const toolObj = AQUARIUM_TOOLS[ms.tool];
+      const needDef = AQUARIUM_NEED_TYPES[ms.tool];
       const speciesObj = AQUARIUM_SPECIES[ms.species];
       return {
         step: idx + 1,
+        objectiveId: ms.objectiveId,
+        objectiveTitle: ms.objectiveTitle,
         microStepId: ms.id,
+        microstepId: ms.id,
         taskId: ms.taskId,
         taskTitle: ms.taskTitle,
+        type: ms.type,
+        target: ms.target,
+        requiredAction: ms.requiredAction,
         prerequisites: [...ms.prerequisites],
+        completionCondition: { ...ms.completionCondition },
         tool: ms.tool,
         toolName: toolObj.name,
         toolEmoji: toolObj.emoji,
         actionName: ms.actionName,
         needId: ms.needId,
         badgeText: ms.badgeText,
+        compactBadge: ms.compactBadge || needDef.compactBadge,
+        pillText: ms.pillText || needDef.pillText,
         species: ms.species,
         speciesName: speciesObj.name,
         speciesEmoji: speciesObj.emoji,
         title: ms.title,
         instruction: ms.instruction,
+        hint: ms.hint,
         successFeedback: ms.successFeedback,
+        failureFeedback: ms.failureFeedback,
         expectedStateChange: { ...ms.expectedStateChange },
         text: ms.title || `${ms.actionName} a ${speciesObj.name}`
       };
@@ -1190,6 +1090,7 @@ export class AquariumGameModel extends GameModule {
     this._transitionState(STATES.PREPARING, {
       phase: this.currentPhase,
       level: this.currentPhase,
+      pedagogicalLevel: this.pedagogicalLevel,
       roundsWon: this.roundsWon,
       orders: this.targetOrders,
       mission: this.getMissionState()
@@ -1204,24 +1105,32 @@ export class AquariumGameModel extends GameModule {
   }
 
   /**
-   * Devuelve una instantánea estructurada del estado de la misión jerárquica activa.
+   * Devuelve una instantánea estructurada del estado de la misión jerárquica activa
+   * incluyendo la jerarquía completa Mission -> Objective -> Task -> Microstep.
    * @returns {Object|null}
    */
   getMissionState() {
     if (!this.activeMission) return null;
     const { config, completedMicroStepIds, isCompleted } = this.activeMission;
-    const activeMicroStep = config.flatMicroSteps[this.currentStepIndex] || null;
+    const currentOrder = this.targetOrders[this.currentStepIndex] || null;
+    const activeMicroStepId = currentOrder ? currentOrder.microStepId : null;
 
-    const tasks = config.tasks.map((task) => {
+    const mapTask = (task) => {
       const microSteps = task.microSteps.map((ms) => {
         const isDone = completedMicroStepIds.has(ms.id);
-        const isCurrent = Boolean(!isCompleted && activeMicroStep && activeMicroStep.id === ms.id);
+        const isCurrent = Boolean(!isCompleted && activeMicroStepId === ms.id);
         const prerequisitesMet = ms.prerequisites.every((pId) => completedMicroStepIds.has(pId));
         return {
           id: ms.id,
           order: ms.order,
+          objectiveId: ms.objectiveId,
+          taskId: task.id,
+          type: ms.type,
+          target: ms.target,
+          requiredAction: ms.requiredAction,
           title: ms.title,
           instruction: ms.instruction,
+          hint: ms.hint,
           species: ms.species,
           speciesName: AQUARIUM_SPECIES[ms.species]?.name || ms.species,
           speciesEmoji: AQUARIUM_SPECIES[ms.species]?.emoji || '🐠',
@@ -1230,8 +1139,13 @@ export class AquariumGameModel extends GameModule {
           toolEmoji: AQUARIUM_TOOLS[ms.tool]?.emoji || '🔧',
           needId: ms.needId,
           badgeText: ms.badgeText,
+          compactBadge: ms.compactBadge,
+          pillText: ms.pillText,
           prerequisites: [...ms.prerequisites],
           prerequisitesMet,
+          completionCondition: { ...ms.completionCondition },
+          successFeedback: ms.successFeedback,
+          failureFeedback: ms.failureFeedback,
           status: isDone ? 'COMPLETED' : (isCurrent ? 'ACTIVE' : (prerequisitesMet ? 'AVAILABLE' : 'LOCKED'))
         };
       });
@@ -1240,17 +1154,55 @@ export class AquariumGameModel extends GameModule {
       const hasActive = microSteps.some((m) => m.status === 'ACTIVE');
       return {
         id: task.id,
+        objectiveId: task.objectiveId,
         order: task.order,
         title: task.title,
         description: task.description,
         status: allDone ? 'COMPLETED' : (hasActive ? 'IN_PROGRESS' : 'PENDING'),
-        microSteps
+        microSteps,
+        microsteps: microSteps
       };
-    });
+    };
+
+    const tasks = config.tasks.map(mapTask);
+    const objectives = Array.isArray(config.objectives)
+      ? config.objectives.map((obj) => {
+        const objTasks = tasks.filter((t) => t.objectiveId === obj.id);
+        const allObjDone = objTasks.length > 0 && objTasks.every((t) => t.status === 'COMPLETED');
+        const hasObjActive = objTasks.some((t) => t.status === 'IN_PROGRESS');
+        return {
+          id: obj.id,
+          order: obj.order,
+          title: obj.title,
+          description: obj.description,
+          status: allObjDone ? 'COMPLETED' : (hasObjActive ? 'IN_PROGRESS' : 'PENDING'),
+          tasks: objTasks
+        };
+      })
+      : [];
+
+    const activeMicroStep = currentOrder
+      ? {
+        id: currentOrder.microStepId,
+        objectiveId: currentOrder.objectiveId,
+        taskId: currentOrder.taskId,
+        taskTitle: currentOrder.taskTitle,
+        title: currentOrder.title,
+        instruction: currentOrder.instruction,
+        hint: currentOrder.hint,
+        species: currentOrder.species,
+        tool: currentOrder.tool,
+        needId: currentOrder.needId,
+        badgeText: currentOrder.badgeText,
+        compactBadge: currentOrder.compactBadge,
+        pillText: currentOrder.pillText
+      }
+      : null;
 
     return {
       id: config.id,
       level: config.level,
+      pedagogicalLevel: config.pedagogicalLevel || config.level,
       phase: config.phase,
       title: config.title,
       badge: config.badge,
@@ -1260,19 +1212,8 @@ export class AquariumGameModel extends GameModule {
       currentMicroStepIndex: this.currentStepIndex,
       totalMicroSteps: config.flatMicroSteps.length,
       completedCount: completedMicroStepIds.size,
-      activeMicroStep: activeMicroStep
-        ? {
-          id: activeMicroStep.id,
-          taskId: activeMicroStep.taskId,
-          taskTitle: activeMicroStep.taskTitle,
-          title: activeMicroStep.title,
-          instruction: activeMicroStep.instruction,
-          species: activeMicroStep.species,
-          tool: activeMicroStep.tool,
-          needId: activeMicroStep.needId,
-          badgeText: activeMicroStep.badgeText
-        }
-        : null,
+      activeMicroStep,
+      objectives,
       tasks
     };
   }
@@ -1301,6 +1242,7 @@ export class AquariumGameModel extends GameModule {
   start() {
     super.start();
     this.activeMission = null;
+    this.interactionMode = INTERACTION_MODES.COGNITIVE_TASK;
     this.roundsWon = 0;
     this.totalAttempts = 0;
     this.correctCount = 0;
@@ -1339,25 +1281,32 @@ export class AquariumGameModel extends GameModule {
     if (this.isDestroyed || !this.isRunning) return;
     this._cancelAllTimers();
 
+    this.interactionMode = INTERACTION_MODES.COGNITIVE_TASK;
     this.selectedTool = null;
     this.currentStepIndex = 0;
     this.completedSteps = [];
     this.roundErrorCount = 0;
     this.alarmFired = false;
+    this.priorityChangeId = null;
+    this.priorityChangeStrategy = null;
+    this.priorityChangeOnsetTimestamp = null;
+    this.reorganizationPending = false;
+    this.lastReorganizationLatencyMs = null;
+    this.helpUsedInCurrentStep = false;
     this.lastTrialOutcome = null;
 
-    // Generar secuencia de órdenes determinista según RNG
+    // Generar secuencia de órdenes coherente según perfiles de hábitat y RNG
     this._generateOrders();
     this._syncEnclosureStates();
 
     this._transitionState(STATES.PREPARING, {
       phase: this.currentPhase,
       level: this.currentPhase,
+      pedagogicalLevel: this.pedagogicalLevel,
       roundsWon: this.roundsWon,
       orders: this.targetOrders
     });
 
-    // Breve pausa inicial antes de mostrar el panel de órdenes (300 ms)
     this.prepareTimer = this.scheduler.setTimeout(() => {
       this.prepareTimer = null;
       this._enterPreviewOrders();
@@ -1365,7 +1314,8 @@ export class AquariumGameModel extends GameModule {
   }
 
   /**
-   * Genera las órdenes de cuidado según la configuración de la fase y el RNG inyectado.
+   * Genera las órdenes de cuidado garantizando coherencia biológica y visual entre
+   * cada especie y la herramienta asignada según `AQUARIUM_HABITAT_PROFILES`.
    */
   _generateOrders() {
     const { stepsCount, activeSpecies, activeTools } = this.phaseConfig;
@@ -1379,11 +1329,14 @@ export class AquariumGameModel extends GameModule {
       if (available.length === 0) available = targetCandidateSpecies;
 
       const speciesIndex = Math.floor(this.random() * available.length);
-      const chosenSpeciesKey = available[speciesIndex] || targetCandidateSpecies[0];
+      const chosenSpeciesKey = available[speciesIndex] || targetCandidateSpecies[0] || 'clownfish';
       usedSpecies.add(chosenSpeciesKey);
 
-      const toolIndex = Math.floor(this.random() * activeTools.length);
-      const chosenToolKey = activeTools[toolIndex] || activeTools[0];
+      const chosenToolKey = selectCoherentToolForSpecies(
+        chosenSpeciesKey,
+        activeTools,
+        () => this.random()
+      );
 
       const toolObj = AQUARIUM_TOOLS[chosenToolKey];
       const needDef = AQUARIUM_NEED_TYPES[chosenToolKey];
@@ -1391,16 +1344,24 @@ export class AquariumGameModel extends GameModule {
 
       orders.push({
         step: i + 1,
+        objectiveId: `obj_phase_${this.currentPhase}_round_${this.roundsWon + 1}`,
+        taskId: `task_phase_${this.currentPhase}_step_${i + 1}`,
+        microStepId: `ms_phase_${this.currentPhase}_r${this.roundsWon + 1}_s${i + 1}`,
+        microstepId: `ms_phase_${this.currentPhase}_r${this.roundsWon + 1}_s${i + 1}`,
         tool: chosenToolKey,
         toolName: toolObj.name,
         toolEmoji: toolObj.emoji,
         actionName: needDef.actionName,
         needId: needDef.needId,
         badgeText: needDef.badgeText,
+        compactBadge: needDef.compactBadge,
+        pillText: needDef.pillText,
         species: chosenSpeciesKey,
         speciesName: speciesObj.name,
         speciesEmoji: speciesObj.emoji,
-        text: `${toolObj.actionName} a ${speciesObj.name}`
+        text: `${toolObj.actionName} a ${speciesObj.name}`,
+        instruction: `${needDef.icon} ${needDef.actionName} → ${speciesObj.emoji} ${speciesObj.name}`,
+        hint: `Usa ${toolObj.name} (${toolObj.emoji}) en ${speciesObj.name} (${speciesObj.emoji}).`
       });
     }
 
@@ -1418,6 +1379,7 @@ export class AquariumGameModel extends GameModule {
     this._transitionState(STATES.PREVIEW_ORDERS, {
       orders: this.targetOrders,
       previewDurationMs: this.phaseConfig.previewDurationMs,
+      instructionVisibility: this.config.instructionVisibility,
       mission: this.getMissionState()
     });
 
@@ -1426,18 +1388,42 @@ export class AquariumGameModel extends GameModule {
         orders: this.targetOrders,
         isAlarm: false,
         activeStepIndex: 0,
+        instructionVisibility: this.config.instructionVisibility,
         mission: this.getMissionState()
       });
     }
 
     this.previewTimer = this.scheduler.setTimeout(() => {
       this.previewTimer = null;
-      if (this.phaseConfig.hasAlarm && !this.activeMission) {
+      if (this._shouldTriggerPreExecutionAlarm()) {
         this._scheduleOrTriggerAlarm();
       } else {
         this._enterExecutingOrders();
       }
     }, this.phaseConfig.previewDurationMs);
+  }
+
+  _shouldTriggerPreExecutionAlarm() {
+    if (this.activeMission) return false;
+    if (!this.phaseConfig.hasAlarm) return false;
+    // En fases 3 y 4 clásicas, el cambio por defecto es tras preview a menos que se configure explícitamente MID_EXECUTION
+    return !this._hasExplicitMidExecutionTiming;
+  }
+
+  _shouldTriggerMidExecutionAlarm() {
+    if (this.alarmFired) return false;
+    if (this.activeMission) {
+      const pc = this.activeMission.config.priorityChangeConfig;
+      if (pc && pc.enabled) {
+        const afterStep = Number(pc.afterStep) || 1;
+        return this.currentStepIndex === afterStep && this.currentStepIndex < this.targetOrders.length;
+      }
+    }
+    if (this._hasExplicitMidExecutionTiming && (this.config.priorityChangeEnabled || this.phaseConfig.hasAlarm)) {
+      const afterStep = Number(this.config.priorityChangeAfterStep) || 1;
+      return this.currentStepIndex === afterStep && this.currentStepIndex < this.targetOrders.length;
+    }
+    return false;
   }
 
   /**
@@ -1450,32 +1436,94 @@ export class AquariumGameModel extends GameModule {
 
   /**
    * Ejecuta la lógica de actualización clínica (reordenamiento / cambio de prioridad en memoria).
+   * Soporta tanto cambio pre-ejecución (`currentStepIndex === 0`) como cambio a mitad de
+   * ejecución (`afterStep: 1 | 2`) con múltiples estrategias (`MOVE_TO_FRONT`, `REORDER`,
+   * `NEW_PRIORITY`, `REPLACE_PENDING_TASK`, `REVERSE`).
+   * @param {Object} [options]
    */
-  _executeAlarmUpdate() {
+  _executeAlarmUpdate(options = {}) {
     this.alarmFired = true;
 
-    const newOrders = this.targetOrders.map((o) => ({ ...o }));
-    if (newOrders.length >= 2) {
-      newOrders.reverse();
-      newOrders.forEach((ord, idx) => {
-        ord.step = idx + 1;
-      });
+    const missionPc = this.activeMission?.config?.priorityChangeConfig || null;
+    const strategy = options.strategy
+      || (missionPc && missionPc.strategy)
+      || (this._hasExplicitMidExecutionTiming ? this.config.priorityChangeStrategy : PRIORITY_CHANGE_STRATEGIES.REVERSE);
+
+    this.priorityChangeStrategy = strategy;
+    this.priorityChangeId = options.id
+      || (missionPc && missionPc.id)
+      || `pc_p${this.currentPhase}_r${this.roundsWon + 1}_s${this.currentStepIndex}`;
+    this.priorityChangeOnsetTimestamp = this.now();
+    this.reorganizationPending = true;
+
+    // Guardar instantánea exacta del plan previo antes del cambio para detectar perseveración (UPDATING_ERROR)
+    this.preAlarmOrders = this.targetOrders.map((o) => ({ ...o }));
+
+    const completedPrefix = this.targetOrders.slice(0, this.currentStepIndex).map((o) => ({ ...o }));
+    const pendingSlice = this.targetOrders.slice(this.currentStepIndex).map((o) => ({ ...o }));
+
+    let newPending = pendingSlice;
+
+    if (strategy === PRIORITY_CHANGE_STRATEGIES.REPLACE_PENDING_TASK || strategy === PRIORITY_CHANGE_STRATEGIES.NEW_PRIORITY) {
+      if (options.replacementOrder && typeof options.replacementOrder === 'object') {
+        const normalizedReplacement = this._normalizeOrder(options.replacementOrder, this.currentStepIndex);
+        if (strategy === PRIORITY_CHANGE_STRATEGIES.REPLACE_PENDING_TASK && newPending.length > 0) {
+          newPending[0] = normalizedReplacement;
+        } else {
+          newPending = [normalizedReplacement, ...newPending];
+        }
+      } else if (newPending.length >= 2) {
+        // Promover la última tarea urgente al frente del tramo pendiente
+        const urgentItem = newPending.pop();
+        newPending.unshift(urgentItem);
+      }
+    } else if (strategy === PRIORITY_CHANGE_STRATEGIES.MOVE_TO_FRONT) {
+      if (newPending.length >= 2) {
+        const targetSpecies = options.targetSpecies || missionPc?.targetSpecies || null;
+        let idxToPromote = newPending.length - 1;
+        if (targetSpecies) {
+          const foundIdx = newPending.findIndex((o, idx) => idx > 0 && o.species === targetSpecies);
+          if (foundIdx > 0) idxToPromote = foundIdx;
+        }
+        const [promoted] = newPending.splice(idxToPromote, 1);
+        newPending.unshift(promoted);
+      }
+    } else {
+      // REVERSE / REORDER
+      if (newPending.length >= 2) {
+        newPending.reverse();
+      }
     }
 
-    this.targetOrders = newOrders;
+    const combinedOrders = [...completedPrefix, ...newPending].map((ord, idx) => ({
+      ...ord,
+      step: idx + 1
+    }));
+
+    this.targetOrders = combinedOrders;
     this._syncEnclosureStates();
 
+    const message = options.message
+      || (missionPc && missionPc.message)
+      || '🚨 ¡MEGAFONÍA! Cambió la prioridad de atención en el parque marino.';
+
     this._transitionState(STATES.ALARM_UPDATE, {
+      priorityChangeId: this.priorityChangeId,
+      strategy: this.priorityChangeStrategy,
+      afterStep: this.currentStepIndex,
       oldOrders: this.preAlarmOrders,
       newOrders: this.targetOrders,
-      message: '🚨 ¡MEGAFONÍA! Cambió el orden de atención en el parque marino.'
+      message
     });
 
     if (typeof this.callbacks.onAlarm === 'function') {
       this.callbacks.onAlarm({
+        priorityChangeId: this.priorityChangeId,
+        strategy: this.priorityChangeStrategy,
+        afterStep: this.currentStepIndex,
         oldOrders: this.preAlarmOrders,
         newOrders: this.targetOrders,
-        message: '🚨 ¡MEGAFONÍA! El orden de atención ha cambiado. Revisa las nuevas órdenes.'
+        message
       });
     }
 
@@ -1483,7 +1531,10 @@ export class AquariumGameModel extends GameModule {
       this.callbacks.onOrdersChange({
         orders: this.targetOrders,
         isAlarm: true,
-        activeStepIndex: 0,
+        priorityChangeId: this.priorityChangeId,
+        strategy: this.priorityChangeStrategy,
+        activeStepIndex: this.currentStepIndex,
+        instructionVisibility: this.config.instructionVisibility,
         mission: this.getMissionState()
       });
     }
@@ -1510,12 +1561,14 @@ export class AquariumGameModel extends GameModule {
 
     this.stepOnsetTimestamp = this.now();
     this.remainingStepMs = this.phaseConfig.stepDurationMs;
+    this.helpUsedInCurrentStep = false;
     this._syncEnclosureStates();
     this._emitMissionChange();
 
     this._transitionState(STATES.EXECUTING_ORDERS, {
       activeStepIndex: this.currentStepIndex,
       targetOrder: this.targetOrders[this.currentStepIndex],
+      instructionVisibility: this.config.instructionVisibility,
       mission: this.getMissionState(),
       enclosures: this.getAllEnclosureStates()
     });
@@ -1525,6 +1578,7 @@ export class AquariumGameModel extends GameModule {
         orders: this.targetOrders,
         isAlarm: this.alarmFired,
         activeStepIndex: this.currentStepIndex,
+        instructionVisibility: this.config.instructionVisibility,
         mission: this.getMissionState()
       });
     }
@@ -1546,19 +1600,102 @@ export class AquariumGameModel extends GameModule {
     this.stepTimer = this.scheduler.setTimeout(() => {
       this.stepTimer = null;
       this._resolveStep(OUTCOMES.OMISSION, this.now(), this.phaseConfig.stepDurationMs, {
-        rejectionReason: 'STEP_TIMEOUT'
+        rejectionReason: 'STEP_TIMEOUT',
+        errorSubtype: ERROR_SUBTYPES.STEP_TIMEOUT
       });
     }, timeoutMs);
   }
 
   /**
+   * Solicita una pista o ayuda formativa sobre el micropaso actual.
+   * Permitido únicamente en modo 'training' con `helpEnabled = true`.
+   * En modo 'evaluation' rechaza ayudas no autorizadas.
+   * @returns {{ allowed: boolean, mode: string, hint: string|null, targetTool?: string, targetSpecies?: string, reason?: string }}
+   */
+  requestHelp() {
+    if (this.trainingEvaluationMode === TRAINING_EVALUATION_MODES.EVALUATION || !this.config.helpEnabled) {
+      return {
+        allowed: false,
+        mode: this.trainingEvaluationMode,
+        hint: null,
+        reason: 'HELP_DISABLED_IN_EVALUATION'
+      };
+    }
+
+    const currentTarget = this.targetOrders[this.currentStepIndex] || null;
+    if (!currentTarget) {
+      return {
+        allowed: false,
+        mode: this.trainingEvaluationMode,
+        hint: null,
+        reason: 'NO_ACTIVE_STEP'
+      };
+    }
+
+    this.helpUsedInCurrentStep = true;
+    this.helpCount++;
+
+    return {
+      allowed: true,
+      mode: this.trainingEvaluationMode,
+      hint: currentTarget.hint || currentTarget.instruction || currentTarget.text,
+      targetTool: currentTarget.tool,
+      targetSpecies: currentTarget.species
+    };
+  }
+
+  /**
+   * Registra una interacción irrelevante (tocar suelo, decoración, mover al acuarista
+   * o tocar un hábitat sin herramienta seleccionada).
+   * Nunca penaliza puntuación ni bienestar, ni genera un ensayo cognitivo.
+   *
+   * @param {string} [subtype=ERROR_SUBTYPES.GROUND_OR_DECORATION]
+   * @param {Object} [details={}]
+   * @returns {Object}
+   */
+  recordIrrelevantInteraction(subtype = ERROR_SUBTYPES.GROUND_OR_DECORATION, details = {}) {
+    this.irrelevantCount++;
+    const currentTarget = this.targetOrders[this.currentStepIndex] || null;
+    const record = {
+      outcome: OUTCOMES.IRRELEVANT,
+      actionClassification: ACTION_CLASSIFICATIONS.IRRELEVANT,
+      errorSubtype: subtype || ERROR_SUBTYPES.GROUND_OR_DECORATION,
+      isCognitiveTrial: false,
+      isSuccess: false,
+      points: 0,
+      pointsBefore: this.score,
+      penaltyPoints: 0,
+      pointsAfter: this.score,
+      score: this.score,
+      welfare: this.welfare,
+      speciesId: details.speciesId || null,
+      usedTool: this.selectedTool || null,
+      targetTool: currentTarget ? currentTarget.tool : null,
+      targetSpecies: currentTarget ? currentTarget.species : null,
+      formativeGuidance: details.formativeGuidance || 'Selecciona primero una herramienta en la barra inferior y luego toca el hábitat indicado.',
+      timestamp: this.now(),
+      ...details
+    };
+
+    this.lastClassificationResult = record;
+    this.irrelevantInteractionsHistory.push(record);
+
+    if (typeof this.callbacks.onIrrelevantInteraction === 'function') {
+      this.callbacks.onIrrelevantInteraction(record);
+    }
+
+    return record;
+  }
+
+  /**
    * Selecciona una herramienta de cuidado del acuario.
+   * Seleccionar una herramienta, por sí solo, nunca cuenta como error ni ensayo cognitivo.
    * @param {string} toolId
    * @returns {boolean}
    */
   selectTool(toolId) {
     if (this.isDestroyed || !this.isRunning || this.isPaused) return false;
-    if (this.state !== STATES.EXECUTING_ORDERS) return false;
+    if (this.state !== STATES.EXECUTING_ORDERS && this.interactionMode !== INTERACTION_MODES.FREE_CARE) return false;
 
     if (!toolId || !AQUARIUM_TOOLS[toolId]) {
       this._recordError('INVALID_TOOL_SELECTION', `Herramienta desconocida: "${String(toolId)}"`, { toolId });
@@ -1574,6 +1711,7 @@ export class AquariumGameModel extends GameModule {
 
   /**
    * Aplica la herramienta seleccionada a una especie del acuario.
+   * Evalúa la respuesta cognitiva del jugador contra la fuente única de verdad.
    * @param {string} speciesId
    * @returns {Object|null}
    */
@@ -1589,15 +1727,27 @@ export class AquariumGameModel extends GameModule {
     const currentTarget = this.targetOrders[this.currentStepIndex];
     if (!currentTarget) return null;
 
-    // Si el usuario aún no seleccionó herramienta, orientar con feedback formativo sin penalizar
+    // Si el usuario toca un hábitat sin herramienta seleccionada:
+    // Clasificar como IRRELEVANT (NO_TOOL_SELECTED), orientar, no penalizar y no generar ensayo cognitivo.
     if (!this.selectedTool) {
+      const expectedToolObj = AQUARIUM_TOOLS[currentTarget.tool];
+      const guidance = this.trainingEvaluationMode === TRAINING_EVALUATION_MODES.EVALUATION
+        ? 'Selecciona primero una herramienta de la barra inferior antes de tocar un recinto.'
+        : `Primero elige una herramienta en la barra inferior (por ejemplo, ${expectedToolObj ? expectedToolObj.name : 'la herramienta indicada'}) y luego toca el recinto.`;
+
       if (typeof this.callbacks.onSelectedToolChange === 'function') {
         this.callbacks.onSelectedToolChange(null, {
           promptSelect: true,
           expectedTool: currentTarget.tool,
-          expectedSpecies: currentTarget.species
+          expectedSpecies: currentTarget.species,
+          guidance
         });
       }
+
+      this.recordIrrelevantInteraction(ERROR_SUBTYPES.NO_TOOL_SELECTED, {
+        speciesId,
+        formativeGuidance: guidance
+      });
       return null;
     }
 
@@ -1616,6 +1766,7 @@ export class AquariumGameModel extends GameModule {
           usedTool,
           speciesId,
           rejectionReason: 'PREREQUISITE_NOT_MET',
+          errorSubtype: ERROR_SUBTYPES.PREREQUISITE_LOCKED,
           formativeGuidance: `Completa primero el paso previo antes de ${currentTarget.title || 'continuar'}.`
         });
       }
@@ -1631,6 +1782,7 @@ export class AquariumGameModel extends GameModule {
             usedTool,
             speciesId,
             rejectionReason: 'PREREQUISITE_LOCKED',
+            errorSubtype: ERROR_SUBTYPES.PREREQUISITE_LOCKED,
             blockedMicroStepId: futureStep.microStepId,
             requiredMicroStepId: currentTarget.microStepId,
             formativeGuidance: `¡Buena iniciativa! Pero antes de "${futureStep.title}", primero debemos "${currentTarget.title}" con ${reqToolObj ? reqToolObj.name : currentTarget.tool}.`
@@ -1639,19 +1791,9 @@ export class AquariumGameModel extends GameModule {
       }
     }
 
-    // 1. Detección de REPETITION: Intentó cuidar una especie ya atendida en un paso previo de esta ronda
-    const alreadyCared = this.completedSteps.some((step) => step.species === speciesId);
-    if (alreadyCared && speciesId !== currentTarget.species) {
-      return this._resolveStep(OUTCOMES.REPETITION, actionTime, rawTR, {
-        usedTool,
-        speciesId,
-        rejectionReason: 'SPECIES_ALREADY_CARED',
-        formativeGuidance: `¡${AQUARIUM_SPECIES[speciesId].name} ya fue atendido! Ahora toca ${AQUARIUM_TOOLS[currentTarget.tool]?.actionName || 'atender'} en ${AQUARIUM_SPECIES[currentTarget.species]?.name || currentTarget.species}.`
-      });
-    }
-
-    // 2. Detección de UPDATING_ERROR:
-    // En rondas con alarma, el usuario ejecuta el paso que correspondía al plan previo no actualizado
+    // 1. Detección de UPDATING_ERROR (UPDATING_PERSEVERATION):
+    // En rondas/misiones con cambio de prioridad activo, si el jugador ejecuta el paso que correspondía
+    // al plan previo no actualizado en el índice actual, se clasifica con prioridad como UPDATING_ERROR.
     if (this.alarmFired && this.preAlarmOrders[this.currentStepIndex]) {
       const oldPlanTarget = this.preAlarmOrders[this.currentStepIndex];
       const matchesOldPlan = (usedTool === oldPlanTarget.tool && speciesId === oldPlanTarget.species);
@@ -1662,37 +1804,72 @@ export class AquariumGameModel extends GameModule {
           usedTool,
           speciesId,
           rejectionReason: 'OLD_PLAN_PERSEVERATION',
-          formativeGuidance: `📢 ¡Recuerda el aviso por megafonía! Ahora primero debes ${AQUARIUM_TOOLS[currentTarget.tool]?.actionName || 'atender'} en ${AQUARIUM_SPECIES[currentTarget.species]?.name}.`
+          errorSubtype: ERROR_SUBTYPES.UPDATING_PERSEVERATION,
+          formativeGuidance: `📢 ¡Recuerda el aviso de prioridad! Ahora primero debes ${AQUARIUM_TOOLS[currentTarget.tool]?.actionName || 'atender'} en ${AQUARIUM_SPECIES[currentTarget.species]?.name}.`
         });
       }
     }
 
-    // 3. Detección de CORRECT vs INCORRECT (con diagnóstico formativo preciso)
+    // 2. Detección de REPETITION:
+    // Intentó repetir la misma acción o cuidar una especie ya atendida en un paso previo cuando no toca ahora
+    const alreadyCared = this.completedSteps.some((step) => step.species === speciesId);
+    if (alreadyCared && speciesId !== currentTarget.species) {
+      return this._resolveStep(OUTCOMES.REPETITION, actionTime, rawTR, {
+        usedTool,
+        speciesId,
+        rejectionReason: 'SPECIES_ALREADY_CARED',
+        errorSubtype: ERROR_SUBTYPES.REPETITION,
+        formativeGuidance: `¡${AQUARIUM_SPECIES[speciesId].name} ya fue atendido! Ahora toca ${AQUARIUM_TOOLS[currentTarget.tool]?.actionName || 'atender'} en ${AQUARIUM_SPECIES[currentTarget.species]?.name || currentTarget.species}.`
+      });
+    }
+
+    // Repetición del mismo micropaso ya completado en el mismo recinto con la misma herramienta ya usada
+    const exactSameStepAlreadyDone = this.completedSteps.some(
+      (step) => step.species === speciesId && step.tool === usedTool
+    );
+    if (exactSameStepAlreadyDone && (speciesId !== currentTarget.species || usedTool !== currentTarget.tool)) {
+      return this._resolveStep(OUTCOMES.REPETITION, actionTime, rawTR, {
+        usedTool,
+        speciesId,
+        rejectionReason: 'ACTION_ALREADY_COMPLETED',
+        errorSubtype: ERROR_SUBTYPES.REPETITION,
+        formativeGuidance: `Ya realizaste ${AQUARIUM_TOOLS[usedTool]?.actionName || usedTool} en ${AQUARIUM_SPECIES[speciesId].name}. Ahora toca ${AQUARIUM_TOOLS[currentTarget.tool]?.actionName || 'atender'} en ${AQUARIUM_SPECIES[currentTarget.species]?.name}.`
+      });
+    }
+
+    // 3. Detección de CORRECT vs INCORRECT (con subtipo granular WRONG_TOOL / WRONG_HABITAT)
     if (usedTool === currentTarget.tool && speciesId === currentTarget.species && !isSpeciesDistractor) {
       return this._resolveStep(OUTCOMES.CORRECT, actionTime, rawTR, {
         usedTool,
         speciesId,
         rejectionReason: null,
+        errorSubtype: null,
         formativeGuidance: currentTarget.successFeedback || null
       });
     }
 
     let rejectionReason = 'INCOMPATIBLE_ACTION';
-    let formativeGuidance = 'Revisa la herramienta y el hábitat indicados.';
+    let errorSubtype = ERROR_SUBTYPES.WRONG_TOOL_AND_HABITAT;
+    let formativeGuidance = currentTarget.failureFeedback || 'Revisa la herramienta y el hábitat indicados.';
     const expectedToolObj = AQUARIUM_TOOLS[currentTarget.tool];
     const expectedSpeciesObj = AQUARIUM_SPECIES[currentTarget.species];
 
     if (isSpeciesDistractor) {
       rejectionReason = 'DISTRACTOR_SPECIES';
+      errorSubtype = ERROR_SUBTYPES.DISTRACTOR_SPECIES;
       formativeGuidance = `${AQUARIUM_SPECIES[speciesId].name} está descansando en calma. Dirígete a ${expectedSpeciesObj?.name || 'el recinto indicado'}.`;
     } else if (speciesId === currentTarget.species && usedTool !== currentTarget.tool) {
       rejectionReason = 'INCOMPATIBLE_TOOL';
-      formativeGuidance = `En ${expectedSpeciesObj?.name}, la necesidad actual es "${AQUARIUM_NEED_TYPES[currentTarget.tool]?.badgeText || currentTarget.tool}". Usa ${expectedToolObj?.name || currentTarget.tool}.`;
+      errorSubtype = ERROR_SUBTYPES.WRONG_TOOL;
+      formativeGuidance = currentTarget.failureFeedback
+        || `En ${expectedSpeciesObj?.name}, la acción solicitada es "${AQUARIUM_NEED_TYPES[currentTarget.tool]?.badgeText || currentTarget.tool}". Usa ${expectedToolObj?.name || currentTarget.tool}.`;
     } else if (speciesId !== currentTarget.species && usedTool === currentTarget.tool) {
       rejectionReason = 'WRONG_SPECIES';
+      errorSubtype = ERROR_SUBTYPES.WRONG_HABITAT;
       formativeGuidance = `Tienes la herramienta correcta (${expectedToolObj?.name}), pero ahora la necesita ${expectedSpeciesObj?.name}.`;
     } else {
       rejectionReason = 'WRONG_TOOL_AND_SPECIES';
+      errorSubtype = ERROR_SUBTYPES.WRONG_TOOL_AND_HABITAT;
       formativeGuidance = `Ahora debemos ${expectedToolObj?.actionName?.toLowerCase() || 'atender'} en ${expectedSpeciesObj?.name} usando ${expectedToolObj?.name}.`;
     }
 
@@ -1700,12 +1877,16 @@ export class AquariumGameModel extends GameModule {
       usedTool,
       speciesId,
       rejectionReason,
+      errorSubtype,
       formativeGuidance
     });
   }
 
   /**
-   * Resuelve el paso actual, calcula bienestar, puntuación y retroalimentación.
+   * Resuelve el paso actual, calcula puntuación cognitiva (con descuento configurable nunca < 0),
+   * mantiene separado el bienestar ecológico (`welfare` no desciende por error cognitivo),
+   * y emite retroalimentación y telemetría enriquecida.
+   *
    * @param {string} outcome
    * @param {number} actionTimestamp
    * @param {number|null} reactionTimeMs
@@ -1718,21 +1899,43 @@ export class AquariumGameModel extends GameModule {
     const currentTarget = this.targetOrders[this.currentStepIndex] || {};
     const usedTool = meta.usedTool || this.selectedTool || null;
     const speciesId = meta.speciesId || null;
+    const nowTs = actionTimestamp != null ? actionTimestamp : this.now();
 
-    let isSuccess = false;
+    const pointsBefore = this.score;
+    let penaltyPoints = 0;
+    let pointsAfter = pointsBefore;
     let points = 0;
+    let isSuccess = false;
+    let errorSubtype = meta.errorSubtype || null;
+    let reorganizationLatencyMs = null;
+
+    const penaltiesCfg = this.config?.penalties || DEFAULT_AQUARIUM_PENALTIES;
 
     if (outcome === OUTCOMES.CORRECT) {
       isSuccess = true;
       points = 15;
+      penaltyPoints = 0;
+      pointsAfter = pointsBefore + points;
+      this.score = pointsAfter;
       this.correctCount++;
       this.welfare = Math.min(100, this.welfare + 5);
+
+      if (this.alarmFired && this.reorganizationPending) {
+        const onsetRef = this.priorityChangeOnsetTimestamp != null
+          ? this.priorityChangeOnsetTimestamp
+          : (this.stepOnsetTimestamp != null ? this.stepOnsetTimestamp : nowTs);
+        reorganizationLatencyMs = Math.max(0, Math.round(nowTs - onsetRef));
+        this.lastReorganizationLatencyMs = reorganizationLatencyMs;
+        this.reorganizationPending = false;
+      }
 
       const targetSpeciesId = speciesId || currentTarget.species;
       const targetToolId = usedTool || currentTarget.tool;
 
       this.completedSteps.push({
         step: this.currentStepIndex + 1,
+        objectiveId: currentTarget.objectiveId || null,
+        taskId: currentTarget.taskId || null,
         microStepId: currentTarget.microStepId || null,
         tool: targetToolId,
         species: targetSpeciesId,
@@ -1743,7 +1946,7 @@ export class AquariumGameModel extends GameModule {
         this.activeMission.completedMicroStepIds.add(currentTarget.microStepId);
         if (this.activeMission.completedMicroStepIds.size >= this.activeMission.config.flatMicroSteps.length) {
           this.activeMission.isCompleted = true;
-          this.activeMission.completedAt = actionTimestamp || this.now();
+          this.activeMission.completedAt = nowTs;
         }
       }
 
@@ -1757,46 +1960,77 @@ export class AquariumGameModel extends GameModule {
       }
     } else if (outcome === OUTCOMES.INCORRECT) {
       isSuccess = false;
-      points = 0;
       this.incorrectCount++;
       this.roundErrorCount++;
-      this.welfare = Math.max(60, this.welfare - 5);
+      errorSubtype = errorSubtype || ERROR_SUBTYPES.WRONG_TOOL;
+      penaltyPoints = Math.max(0, Number(penaltiesCfg.incorrect ?? DEFAULT_AQUARIUM_PENALTIES.incorrect));
+      pointsAfter = Math.max(0, pointsBefore - penaltyPoints);
+      points = pointsAfter - pointsBefore;
+      this.score = pointsAfter;
     } else if (outcome === OUTCOMES.OMISSION) {
       isSuccess = false;
-      points = 0;
       this.omissionCount++;
       this.roundErrorCount++;
-      this.welfare = Math.max(60, this.welfare - 4);
+      errorSubtype = errorSubtype || ERROR_SUBTYPES.STEP_TIMEOUT;
+      penaltyPoints = Math.max(0, Number(penaltiesCfg.omission ?? DEFAULT_AQUARIUM_PENALTIES.omission));
+      pointsAfter = Math.max(0, pointsBefore - penaltyPoints);
+      points = pointsAfter - pointsBefore;
+      this.score = pointsAfter;
     } else if (outcome === OUTCOMES.REPETITION) {
       isSuccess = false;
-      points = 0;
       this.repetitionCount++;
       this.roundErrorCount++;
-      this.welfare = Math.max(60, this.welfare - 3);
+      errorSubtype = errorSubtype || ERROR_SUBTYPES.REPETITION;
+      penaltyPoints = Math.max(0, Number(penaltiesCfg.repetition ?? DEFAULT_AQUARIUM_PENALTIES.repetition));
+      pointsAfter = Math.max(0, pointsBefore - penaltyPoints);
+      points = pointsAfter - pointsBefore;
+      this.score = pointsAfter;
     } else if (outcome === OUTCOMES.UPDATING_ERROR) {
       isSuccess = false;
-      points = 0;
       this.updatingErrorCount++;
       this.roundErrorCount++;
-      this.welfare = Math.max(60, this.welfare - 5);
+      errorSubtype = errorSubtype || ERROR_SUBTYPES.UPDATING_PERSEVERATION;
+      penaltyPoints = Math.max(0, Number(penaltiesCfg.updatingError ?? DEFAULT_AQUARIUM_PENALTIES.updatingError));
+      pointsAfter = Math.max(0, pointsBefore - penaltyPoints);
+      points = pointsAfter - pointsBefore;
+      this.score = pointsAfter;
     }
 
-    this.score += points;
+    // Opción explícita de ajuste ecológico solo si se invoca deliberadamente con meta.ecologicalWelfareDelta
+    if (Number.isFinite(meta.ecologicalWelfareDelta) && meta.ecologicalWelfareDelta !== 0) {
+      this.adjustEcologicalWelfare(meta.ecologicalWelfareDelta, 'EXPLICIT_ECOLOGICAL_EVENT');
+    }
 
     if (typeof this.callbacks.onScoreChange === 'function') {
-      this.callbacks.onScoreChange(this.score);
+      this.callbacks.onScoreChange(this.score, {
+        pointsBefore,
+        penaltyPoints,
+        pointsAfter,
+        outcome
+      });
     }
     if (typeof this.callbacks.onWelfareChange === 'function') {
       this.callbacks.onWelfareChange(this.welfare);
+    }
+
+    // En modo evaluation, el feedback tras error es neutro y no revela la respuesta exacta
+    let feedbackGuidance = meta.formativeGuidance || (isSuccess ? currentTarget.successFeedback || null : null);
+    if (!isSuccess && this.trainingEvaluationMode === TRAINING_EVALUATION_MODES.EVALUATION) {
+      feedbackGuidance = 'Intento registrado. Observa las instrucciones y vuelve a intentarlo.';
     }
 
     const trialResult = {
       trialIndex: this.totalAttempts,
       phase: this.currentPhase,
       level: this.currentPhase,
+      pedagogicalLevel: this.pedagogicalLevel,
+      legacyPhase: this.currentPhase,
       stepIndex: this.currentStepIndex,
-      microStepId: currentTarget.microStepId || null,
+      missionId: this.activeMission ? this.activeMission.id : null,
+      objectiveId: currentTarget.objectiveId || null,
       taskId: currentTarget.taskId || null,
+      microStepId: currentTarget.microStepId || null,
+      microstepId: currentTarget.microstepId || currentTarget.microStepId || null,
       targetTool: currentTarget.tool || null,
       targetSpecies: currentTarget.species || null,
       targetNeedId: currentTarget.needId || (AQUARIUM_NEED_TYPES[currentTarget.tool]?.needId || null),
@@ -1804,12 +2038,22 @@ export class AquariumGameModel extends GameModule {
       speciesId,
       speciesName: speciesId && AQUARIUM_SPECIES[speciesId] ? AQUARIUM_SPECIES[speciesId].name : null,
       outcome,
+      actionClassification: outcome,
+      errorSubtype,
+      isCognitiveTrial: true,
       isSuccess,
       points,
+      pointsBefore,
+      penaltyPoints,
+      pointsAfter,
       score: this.score,
       welfare: this.welfare,
+      helpUsed: Boolean(this.helpUsedInCurrentStep),
+      trainingEvaluationMode: this.trainingEvaluationMode,
+      priorityChangeId: this.priorityChangeId,
+      reorganizationLatencyMs,
       onsetTimestamp: this.stepOnsetTimestamp,
-      actionTimestamp: actionTimestamp || this.now(),
+      actionTimestamp: nowTs,
       reactionTimeMs,
       alarmFired: this.alarmFired,
       roundsWon: this.roundsWon,
@@ -1817,12 +2061,17 @@ export class AquariumGameModel extends GameModule {
       rejectionReason: meta.rejectionReason || null,
       blockedMicroStepId: meta.blockedMicroStepId || null,
       requiredMicroStepId: meta.requiredMicroStepId || null,
-      formativeGuidance: meta.formativeGuidance || (isSuccess ? currentTarget.successFeedback || null : null),
-      missionId: this.activeMission ? this.activeMission.id : null
+      formativeGuidance: feedbackGuidance
     };
 
     this.lastTrialOutcome = trialResult;
+    this.lastClassificationResult = trialResult;
     this.trialHistory.push(trialResult);
+    if (this.trainingEvaluationMode === TRAINING_EVALUATION_MODES.EVALUATION) {
+      this.evaluationTrialHistory.push(trialResult);
+    } else {
+      this.trainingTrialHistory.push(trialResult);
+    }
 
     this._syncEnclosureStates();
     this._emitMissionChange();
@@ -1858,7 +2107,8 @@ export class AquariumGameModel extends GameModule {
   }
 
   /**
-   * Decide la continuación del flujo post-feedback: siguiente paso o siguiente ronda/misión.
+   * Decide la continuación del flujo post-feedback: siguiente paso, evento de Updating
+   * a mitad de ejecución (`afterStep`), o siguiente ronda/misión.
    * @param {boolean} isSuccess
    */
   _handlePostFeedback(isSuccess) {
@@ -1870,9 +2120,15 @@ export class AquariumGameModel extends GameModule {
         // Ronda o misión completada con éxito
         this.roundsWon++;
         if (this.roundErrorCount === 0) {
+          const pointsBefore = this.score;
           this.score += 20;
           if (typeof this.callbacks.onScoreChange === 'function') {
-            this.callbacks.onScoreChange(this.score);
+            this.callbacks.onScoreChange(this.score, {
+              pointsBefore,
+              penaltyPoints: 0,
+              pointsAfter: this.score,
+              outcome: 'CLEAN_ROUND_BONUS'
+            });
           }
         }
 
@@ -1883,6 +2139,7 @@ export class AquariumGameModel extends GameModule {
             missionId: this.activeMission.id,
             title: this.activeMission.config.title,
             level: this.activeMission.config.level,
+            pedagogicalLevel: this.pedagogicalLevel,
             phase: this.currentPhase,
             score: this.score,
             welfare: this.welfare,
@@ -1903,11 +2160,14 @@ export class AquariumGameModel extends GameModule {
         } else {
           this.startRound();
         }
+      } else if (this._shouldTriggerMidExecutionAlarm()) {
+        // Cambio de prioridad durante la ejecución tras completar el paso configurado (ej. afterStep: 1 o 2)
+        this._executeAlarmUpdate({ afterStep: this.currentStepIndex });
       } else {
         this._enterExecutingOrders();
       }
     } else {
-      // En caso de error formativo (omisión, error, repetición), el niño reintenta el paso
+      // En caso de error formativo (omisión, error, repetición, updating_error), el niño reintenta el mismo micropaso
       this._enterExecutingOrders();
     }
   }
@@ -1917,6 +2177,7 @@ export class AquariumGameModel extends GameModule {
    */
   _handlePhaseComplete() {
     this._cancelAllTimers();
+    this.interactionMode = INTERACTION_MODES.FREE_CARE;
     this._syncEnclosureStates();
 
     const totalErrors = this.incorrectCount + this.omissionCount + this.repetitionCount + this.updatingErrorCount;
@@ -1944,6 +2205,7 @@ export class AquariumGameModel extends GameModule {
       const completeData = {
         phase: this.currentPhase,
         level: this.currentPhase,
+        pedagogicalLevel: this.pedagogicalLevel,
         score: this.score,
         starsWon,
         welfare: this.welfare,
@@ -1971,11 +2233,19 @@ export class AquariumGameModel extends GameModule {
    */
   _transitionState(newState, meta = {}) {
     this.state = newState;
+    if (this._isCognitiveStateActive()) {
+      this.interactionMode = INTERACTION_MODES.COGNITIVE_TASK;
+    } else if (newState === STATES.IDLE) {
+      this.interactionMode = INTERACTION_MODES.FREE_CARE;
+    }
     this._syncEnclosureStates();
     if (typeof this.callbacks.onStateChange === 'function') {
       this.callbacks.onStateChange(newState, {
         phase: this.currentPhase,
         level: this.currentPhase,
+        pedagogicalLevel: this.pedagogicalLevel,
+        interactionMode: this.interactionMode,
+        trainingEvaluationMode: this.trainingEvaluationMode,
         roundsWon: this.roundsWon,
         roundsGoal: this.roundsGoal,
         score: this.score,
@@ -2037,7 +2307,6 @@ export class AquariumGameModel extends GameModule {
     } else if (this.state === STATES.PREVIEW_ORDERS) {
       this._enterPreviewOrders();
     } else if (this.state === STATES.ALARM_UPDATE) {
-      // Reanudar la transición hacia EXECUTING_ORDERS sin volver a invertir las órdenes
       this._scheduleAlarmTransitionTimer(800);
     } else if (this.state === STATES.FEEDBACK) {
       this._scheduleFeedbackTimer(this.lastTrialOutcome ? this.lastTrialOutcome.isSuccess : false, 600);
@@ -2049,6 +2318,7 @@ export class AquariumGameModel extends GameModule {
     this._cancelAllTimers();
     this.selectedTool = null;
     this.state = STATES.IDLE;
+    this.interactionMode = INTERACTION_MODES.FREE_CARE;
     this._syncEnclosureStates();
   }
 
@@ -2064,6 +2334,7 @@ if (typeof globalThis !== 'undefined') {
   globalThis.AquariumGameModel = AquariumGameModel;
   globalThis.AQUARIUM_PHASES = AQUARIUM_PHASES;
   globalThis.AQUARIUM_LEVELS = AQUARIUM_LEVELS;
+  globalThis.AQUARIUM_PEDAGOGICAL_LEVELS = AQUARIUM_PEDAGOGICAL_LEVELS;
   globalThis.AQUARIUM_TOOLS = AQUARIUM_TOOLS;
   globalThis.AQUARIUM_TOOL_KEYS = AQUARIUM_TOOL_KEYS;
   globalThis.AQUARIUM_NEED_TYPES = AQUARIUM_NEED_TYPES;
@@ -2079,6 +2350,7 @@ if (typeof window !== 'undefined') {
   window.AquariumGameModel = AquariumGameModel;
   window.AQUARIUM_PHASES = AQUARIUM_PHASES;
   window.AQUARIUM_LEVELS = AQUARIUM_LEVELS;
+  window.AQUARIUM_PEDAGOGICAL_LEVELS = AQUARIUM_PEDAGOGICAL_LEVELS;
   window.AQUARIUM_TOOLS = AQUARIUM_TOOLS;
   window.AQUARIUM_TOOL_KEYS = AQUARIUM_TOOL_KEYS;
   window.AQUARIUM_NEED_TYPES = AQUARIUM_NEED_TYPES;
