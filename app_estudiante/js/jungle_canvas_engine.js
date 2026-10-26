@@ -12,8 +12,21 @@
  * @param {string} fileName
  * @returns {string}
  */
+import {
+  FAUNA_CATALOG,
+  FAUNA_SPECIES_IDS,
+  getFaunaCatalogEntry
+} from './animals_fauna_catalog.js';
+
+const SHARED_FAUNA_IMAGE_CACHE = new Map();
+const SHARED_FAUNA_IMAGE_PROMISES = new Map();
+
 export function resolveStation2AssetUrl(fileName) {
-  const cleanName = String(fileName || '').replace(/^(\.\/)?(assets_referencia|assets)\//, '');
+  const raw = String(fileName || '');
+  if (raw.startsWith('assets/fauna/') || raw.startsWith('assets/audio/')) {
+    return raw;
+  }
+  const cleanName = raw.replace(/^(\.\/)?(assets_referencia|assets)\//, '');
   const customDir = (typeof window !== 'undefined' && window.NEUROAVENTURA_ASSETS_DIR)
     ? String(window.NEUROAVENTURA_ASSETS_DIR).replace(/\/+$/, '')
     : 'assets_referencia';
@@ -21,22 +34,21 @@ export function resolveStation2AssetUrl(fileName) {
 }
 
 export const FAUNA_ILLUSTRATION_ASSET_PATHS = Object.freeze({
-  toucan: 'assets_referencia/real_toucan_photo.svg',
-  monkey: 'assets_referencia/real_howler_photo.svg',
-  macaw: 'assets_referencia/real_macaw_photo.svg',
-  frog: 'assets_referencia/real_dart_frog_photo.svg',
-  jaguar: 'assets_referencia/real_jaguar_photo.svg',
-  cabinInterior: 'assets_referencia/cabin_interior_explorer.svg',
-  spritesheet: 'assets_referencia/jungle-expedition-sprites.png'
+  toucan: FAUNA_CATALOG.toucan.imagePath,
+  monkey: FAUNA_CATALOG.monkey.imagePath,
+  macaw: FAUNA_CATALOG.macaw.imagePath,
+  frog: FAUNA_CATALOG.frog.imagePath,
+  jaguar: FAUNA_CATALOG.jaguar.imagePath,
+  cabinInterior: 'assets_referencia/cabin_interior_explorer.svg'
 });
 
 // Se preserva el identificador exportado por compatibilidad de contrato con consumidores existentes
 export const REALISTIC_FAUNA_SVG_DATA_URIS = Object.freeze({
-  toucan: FAUNA_ILLUSTRATION_ASSET_PATHS.toucan,
-  monkey: FAUNA_ILLUSTRATION_ASSET_PATHS.monkey,
-  macaw: FAUNA_ILLUSTRATION_ASSET_PATHS.macaw,
-  frog: FAUNA_ILLUSTRATION_ASSET_PATHS.frog,
-  jaguar: FAUNA_ILLUSTRATION_ASSET_PATHS.jaguar
+  toucan: FAUNA_CATALOG.toucan.imagePath,
+  monkey: FAUNA_CATALOG.monkey.imagePath,
+  macaw: FAUNA_CATALOG.macaw.imagePath,
+  frog: FAUNA_CATALOG.frog.imagePath,
+  jaguar: FAUNA_CATALOG.jaguar.imagePath
 });
 
 export class JungleCanvasEngine {
@@ -91,25 +103,14 @@ export class JungleCanvasEngine {
       targetZoom: 1.0
     };
 
-    // Atlas gráfico (spritesheet) del explorador y fauna para renderizado 2.5D
+    // Caché reutilizable de fotografías reales de fauna (una sola instancia Image por especie)
     this.spriteSheet = null;
     this.spriteLoaded = false;
-    if (typeof Image !== 'undefined') {
-      this.spriteSheet = new Image();
-      this.spriteSheet.onload = () => {
-        this.spriteLoaded = true;
-      };
-      this.spriteSheet.onerror = () => {
-        if (this.spriteSheet && !this.spriteSheet._triedFallback) {
-          this.spriteSheet._triedFallback = true;
-          const currentSrc = this.spriteSheet.getAttribute ? (this.spriteSheet.getAttribute('src') || '') : (this.spriteSheet.src || '');
-          this.spriteSheet.src = currentSrc.includes('assets_referencia/')
-            ? 'assets/jungle-expedition-sprites.png'
-            : 'assets_referencia/jungle-expedition-sprites.png';
-        }
-      };
-      this.spriteSheet.src = resolveStation2AssetUrl('jungle-expedition-sprites.png');
-    }
+    this.faunaImageCache = SHARED_FAUNA_IMAGE_CACHE;
+    this.faunaImagePromises = SHARED_FAUNA_IMAGE_PROMISES;
+    this.activeListeningAnimalId = null;
+    this.activeListeningEncounterId = null;
+    this.preloadFaunaImages();
 
     // Avatar del Niño Guardián Juvenil con soporte de profundidad 2.5D y físicas elásticas (Spring)
     this.player = {
@@ -171,8 +172,8 @@ export class JungleCanvasEngine {
     // Árboles monumentales pre-alocados (cero GC en render loop)
     this.worldTrees = [
       { x: 120, y: 350, scale: 0.88, type: 'kapok', hasOrchid: true },
-      { x: 420, y: 370, scale: 1.12, type: 'palm', hasOrchid: false },
-      { x: 740, y: 410, scale: 1.06, type: 'bamboo', hasOrchid: false },
+      { x: 420, y: 308, scale: 1.12, type: 'palm', hasOrchid: false },
+      { x: 740, y: 304, scale: 1.06, type: 'bamboo', hasOrchid: false },
       { x: 1040, y: 380, scale: 1.28, type: 'kapok', hasOrchid: true },
       { x: 1360, y: 420, scale: 1.16, type: 'palm', hasOrchid: false },
       { x: 1680, y: 375, scale: 1.32, type: 'bamboo', hasOrchid: false },
@@ -243,8 +244,8 @@ export class JungleCanvasEngine {
     // Obstáculos con colisiones físicas sólidas en coordenadas del mundo
     this.collisionTrees = [
       { x: 120, y: 350, r: 24 },
-      { x: 420, y: 370, r: 26 },
-      { x: 740, y: 410, r: 25 },
+      { x: 420, y: 308, r: 26 },
+      { x: 740, y: 304, r: 25 },
       { x: 1040, y: 380, r: 28 },
       { x: 1360, y: 420, r: 26 },
       { x: 1680, y: 375, r: 28 },
@@ -275,134 +276,65 @@ export class JungleCanvasEngine {
       { x: 1560, y: 550, r: 32 }
     ];
 
-    // Balizas acústicas de fauna nativa distribuidas por los senderos transitables
-    this.soundBeacons = [
-      {
-        id: 'beacon_1',
-        x: 680,
-        y: 340,
-        triggered: false,
-        soundRings: [],
-        animal: null,
-        defaultAnimal: {
-          id: 'toucan',
-          name: 'Tucán Toco',
-          emoji: '🦜',
-          scientific: 'Ramphastos toco',
-          realPhoto: 'assets_referencia/real_toucan_photo.svg',
-          fact: 'Su enorme pico colorido es liviano como una esponja y le sirve para alcanzar frutas exóticas y refrescar su cuerpo en la selva.'
-        },
-        label: 'Copa del Gran Ceibo',
-        proximityRadius: 185,
-        discoveryRadius: 135,
-        proximityCooldown: 4.0,
-        lastVocalizeTime: -10,
-        isPlayerNear: false,
-        discovered: false,
-        inspectAnimationTimer: 0,
-        trackType: 'bird'
-      },
-      {
-        id: 'beacon_2',
-        x: 1280,
-        y: 510,
-        triggered: false,
-        soundRings: [],
-        animal: null,
-        defaultAnimal: {
-          id: 'monkey',
-          name: 'Mono Aullador Rojo',
-          emoji: '🐒',
-          scientific: 'Alouatta seniculus',
-          realPhoto: 'assets_referencia/real_howler_photo.svg',
-          fact: 'Tiene un hueso hioides especial en su cuello que actúa como megáfono natural, haciendo que sus aullidos retumben a kilómetros.'
-        },
-        label: 'Bambuzal y Lianas',
-        proximityRadius: 185,
-        discoveryRadius: 135,
-        proximityCooldown: 4.0,
-        lastVocalizeTime: -10,
-        isPlayerNear: false,
-        discovered: false,
-        inspectAnimationTimer: 0,
-        trackType: 'paw'
-      },
-      {
-        id: 'beacon_3',
-        x: 1480,
-        y: 310,
-        triggered: false,
-        soundRings: [],
-        animal: null,
-        defaultAnimal: {
-          id: 'macaw',
-          name: 'Guacamayo Rojo',
-          emoji: '🦜',
-          scientific: 'Ara macao',
-          realPhoto: 'assets_referencia/real_macaw_photo.svg',
-          fact: 'Sus plumas brillantes rojas, amarillas y azules decoran las copas más altas y vuela en parejas fieles de por vida.'
-        },
-        label: 'Mirador del Dosel Selvático',
-        proximityRadius: 185,
-        discoveryRadius: 135,
-        proximityCooldown: 4.0,
-        lastVocalizeTime: -10,
-        isPlayerNear: false,
-        discovered: false,
-        inspectAnimationTimer: 0,
-        trackType: 'bird'
-      },
-      {
-        id: 'beacon_4',
-        x: 2150,
-        y: 780,
-        triggered: false,
-        soundRings: [],
-        animal: null,
-        defaultAnimal: {
-          id: 'frog',
-          name: 'Rana Calzonuda de Ojos Rojos',
-          emoji: '🐸',
-          scientific: 'Agalychnis callidryas',
-          realPhoto: 'assets_referencia/real_dart_frog_photo.svg',
-          fact: 'Duerme bajo grandes hojas húmedas y abre sus enormes ojos rojos para sorprender a los depredadores cuando llueve.'
-        },
-        label: 'Orilla del Humedal Tropical',
-        proximityRadius: 185,
-        discoveryRadius: 135,
-        proximityCooldown: 4.0,
-        lastVocalizeTime: -10,
-        isPlayerNear: false,
-        discovered: false,
-        inspectAnimationTimer: 0,
-        trackType: 'frog'
-      },
-      {
-        id: 'beacon_5',
-        x: 2980,
-        y: 680,
-        triggered: false,
-        soundRings: [],
-        animal: null,
-        defaultAnimal: {
-          id: 'jaguar',
-          name: 'Jaguar del Bosque Tropical',
-          emoji: '🐆',
-          scientific: 'Panthera onca',
-          realPhoto: 'assets_referencia/real_jaguar_photo.svg',
-          fact: 'El felino más fuerte y majestuoso de América. Es un nadador excelente que patrulla con pisadas silenciosas entre los templos antiguos.'
-        },
-        label: 'Altar de Ruinas Antiguas',
-        proximityRadius: 185,
-        discoveryRadius: 135,
-        proximityCooldown: 4.0,
-        lastVocalizeTime: -10,
-        isPlayerNear: false,
-        discovered: false,
-        inspectAnimationTimer: 0,
-        trackType: 'feline'
-      }
+    // Corredor de descubrimiento cercado (x: 185..820, y: 350..510) y Puerta Física de Salida
+    this.corridor = {
+      xMin: 185,
+      xMax: 820,
+      yMin: 352,
+      yMax: 508,
+      centerY: 430
+    };
+
+    this.gate = {
+      x: 820,
+      y: 430,
+      yMin: 352,
+      yMax: 508,
+      passageYMin: 386,
+      passageYMax: 474,
+      isOpen: false,
+      crossed: false,
+      openProgress: 0,
+      completedCount: 0,
+      totalRequired: 5
+    };
+
+    // Cinco letreros educativos de fauna real dentro del corredor cercado (entre x=240 y x=820)
+    const signCoords = [
+      { id: 'sign_1', animalId: 'toucan', x: 310, y: 382, trackType: 'bird' },
+      { id: 'sign_2', animalId: 'monkey', x: 415, y: 474, trackType: 'paw' },
+      { id: 'sign_3', animalId: 'macaw', x: 520, y: 382, trackType: 'bird' },
+      { id: 'sign_4', animalId: 'frog', x: 625, y: 474, trackType: 'frog' },
+      { id: 'sign_5', animalId: 'jaguar', x: 730, y: 382, trackType: 'feline' }
     ];
+
+    this.fieldSigns = signCoords.map((cfg) => {
+      const sp = getFaunaCatalogEntry(cfg.animalId);
+      return {
+        id: cfg.id,
+        animalId: cfg.animalId,
+        x: cfg.x,
+        y: cfg.y,
+        infoConsulted: false,
+        soundPlayed: false,
+        completed: false,
+        discovered: false,
+        triggered: false,
+        soundRings: [],
+        animal: sp,
+        label: sp ? sp.habitat : cfg.animalId,
+        proximityRadius: 110,
+        discoveryRadius: 110,
+        isPlayerNear: false,
+        inspectAnimationTimer: 0,
+        singingTimer: 0,
+        celebrationTimer: 0,
+        trackType: cfg.trackType
+      };
+    });
+
+    // Alias de compatibilidad para consumidores que consulten soundBeacons
+    this.soundBeacons = this.fieldSigns;
 
     // Grupos de encuentros activos de 3 animales en el Nivel 1
     this.activeEncounters = [];
@@ -550,6 +482,94 @@ export class JungleCanvasEngine {
   }
 
   /**
+   * Precarga una única instancia Image por cada especie del catálogo en el caché reutilizable.
+   */
+  preloadFaunaImages() {
+    if (typeof Image === 'undefined') return Promise.resolve();
+    const promises = FAUNA_SPECIES_IDS.map((id) => {
+      if (this.faunaImageCache.has(id)) {
+        const existing = this.faunaImageCache.get(id);
+        if (existing && existing.complete && existing.naturalWidth > 0) {
+          return Promise.resolve(existing);
+        }
+      }
+      if (this.faunaImagePromises.has(id)) {
+        return this.faunaImagePromises.get(id);
+      }
+      const sp = getFaunaCatalogEntry(id);
+      if (!sp || !sp.imagePath) return Promise.resolve(null);
+      const p = new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          img._ready = true;
+          this.faunaImageCache.set(id, img);
+          resolve(img);
+        };
+        img.onerror = () => {
+          img._failed = true;
+          resolve(null);
+        };
+        img.src = sp.imagePath;
+        this.faunaImageCache.set(id, img);
+      });
+      this.faunaImagePromises.set(id, p);
+      return p;
+    });
+    return Promise.all(promises);
+  }
+
+  /**
+   * Obtiene la instancia Image en caché para una especie sin recrear objetos durante el render loop.
+   */
+  getFaunaImage(animalId) {
+    const canonicalId = (animalId === 'howler') ? 'monkey' : ((animalId === 'dart_frog' || animalId === 'booby') ? 'frog' : animalId);
+    const img = this.faunaImageCache.get(canonicalId);
+    if (img && (img._ready || (img.complete && img.naturalWidth > 0))) {
+      return img;
+    }
+    if (!img && typeof Image !== 'undefined' && FAUNA_CATALOG[canonicalId]) {
+      this.preloadFaunaImages();
+    }
+    return null;
+  }
+
+  /**
+   * Actualiza el estado físico de la puerta del corredor de descubrimiento.
+   */
+  setGateOpen(isOpen, completedCount = null) {
+    if (!this.gate) return;
+    const prevOpen = this.gate.isOpen;
+    this.gate.isOpen = Boolean(isOpen);
+    if (typeof completedCount === 'number') {
+      this.gate.completedCount = completedCount;
+    }
+    if (!prevOpen && this.gate.isOpen) {
+      this.triggerRadioPulse('#10b981');
+    }
+  }
+
+  setGateCrossed(crossed = true) {
+    if (!this.gate) return;
+    this.gate.crossed = Boolean(crossed);
+  }
+
+  setActiveListeningAnimal(animalId, encounterId = null) {
+    this.activeListeningAnimalId = animalId || null;
+    if (encounterId !== undefined) {
+      this.activeListeningEncounterId = encounterId;
+    }
+  }
+
+  _isVisibleInCamera(x, y, marginX = 210, marginY = 190) {
+    const halfW = (this.width || 960) * 0.5 + marginX;
+    const halfH = (this.height || 540) * 0.5 + marginY;
+    return (
+      Math.abs(x - this.camera.x) <= halfW &&
+      Math.abs(y - this.camera.y) <= halfH
+    );
+  }
+
+  /**
    * Impulso elástico (Squash & Stretch) para el explorador o la fauna
    */
   triggerElasticImpulse(target, scaleX = 1.24, scaleY = 0.78) {
@@ -607,6 +627,14 @@ export class JungleCanvasEngine {
       if (key === 'arrowdown' || key === 's') { this.input.keys.down = true; if (typeof e.preventDefault === 'function') e.preventDefault(); }
       if (key === 'arrowleft' || key === 'a') { this.input.keys.left = true; if (typeof e.preventDefault === 'function') e.preventDefault(); }
       if (key === 'arrowright' || key === 'd') { this.input.keys.right = true; if (typeof e.preventDefault === 'function') e.preventDefault(); }
+      if (key === 'enter' || key === ' ') {
+        const nearSign = (this.fieldSigns || []).find((s) => s.isPlayerNear);
+        if (nearSign) {
+          if (typeof e.preventDefault === 'function') e.preventDefault();
+          this._inspectBeacon(nearSign);
+          return;
+        }
+      }
       this._updateKeyboardVector();
     };
 
@@ -625,46 +653,61 @@ export class JungleCanvasEngine {
       if (this.joystickActive && (Math.abs(this.input.moveX) > 0.05 || Math.abs(this.input.moveY) > 0.05)) return;
 
       const rect = this.canvas.getBoundingClientRect();
-      const clickScreenX = (e.clientX - rect.left) * (this.width / rect.width);
-      const clickScreenY = (e.clientY - rect.top) * (this.height / rect.height);
+      const clickScreenX = (e.clientX - rect.left) * (this.width / (rect.width || this.width));
+      const clickScreenY = (e.clientY - rect.top) * (this.height / (rect.height || this.height));
 
       // Convertir coordenada de pantalla a coordenada de mundo
       const worldX = clickScreenX + (this.camera.x - this.width / 2);
       const worldY = clickScreenY + (this.camera.y - this.height / 2);
 
-      // 1. Comprobar si tocó directamente sobre una baliza o su tótem de animal (radio de toque generoso para dedos infantiles)
-      let clickedBeacon = null;
-      for (const b of this.soundBeacons) {
-        const bdx = worldX - b.x;
-        const bdy = worldY - (b.y - 45); // Centrado en la fauna
-        if (Math.hypot(bdx, bdy) < 95) {
-          clickedBeacon = b;
-          break;
+      // 1. Comprobar si pulsó explícitamente sobre uno de los 5 letreros (fieldSigns)
+      let clickedSign = null;
+      let minSignDist = 78;
+      for (const s of (this.fieldSigns || [])) {
+        const sdx = worldX - s.x;
+        const sdy = worldY - (s.y - 34);
+        const d = Math.hypot(sdx, sdy);
+        if (d < minSignDist) {
+          minSignDist = d;
+          clickedSign = s;
         }
       }
 
-      if (clickedBeacon) {
-        const pDist = Math.hypot(this.player.x - clickedBeacon.x, this.player.y - clickedBeacon.y);
-        if (pDist <= (clickedBeacon.discoveryRadius || 135) + 35) {
-          // Ya está en el radio de observación: examinar directamente
-          this._inspectBeacon(clickedBeacon);
-          this.player.targetPoint = null;
-          this.targetBeaconToInspect = null;
-          return;
-        } else {
-          // Desplazar al explorador hacia el animal y examinar automáticamente al llegar
-          this.targetBeaconToInspect = clickedBeacon;
-          this.player.targetPoint = { x: clickedBeacon.x, y: clickedBeacon.y + 45 };
-          return;
-        }
+      if (clickedSign) {
+        this._inspectBeacon(clickedSign);
+        this.player.targetPoint = null;
+        this.targetBeaconToInspect = null;
+        return;
       }
 
       this.targetBeaconToInspect = null;
 
-      // 2. Movimiento libre en 360° en todo el mapa de la selva (X: 120..3480, Y: 190..1150)
-      const clampedX = Math.max(120, Math.min(this.worldWidth - 120, worldX));
-      const clampedY = Math.max(190, Math.min(1150, worldY));
+      // 2. Movimiento por toque en el sendero respetando el corredor cercado y la puerta cerrada
+      let maxAllowedX = this.worldWidth - 120;
+      let minAllowedY = 190;
+      let maxAllowedY = 1150;
+      if (this.gate && !this.gate.isOpen) {
+        maxAllowedX = this.gate.x - 18;
+      }
+      if (!this.gate || !this.gate.crossed) {
+        minAllowedY = this.corridor.yMin + 14;
+        maxAllowedY = this.corridor.yMax - 14;
+      }
+
+      const clampedX = Math.max(this.corridor.xMin + 12, Math.min(maxAllowedX, worldX));
+      const clampedY = Math.max(minAllowedY, Math.min(maxAllowedY, worldY));
       this.player.targetPoint = { x: clampedX, y: clampedY };
+    };
+
+    this.onCanvasTouchStart = (e) => {
+      if (e && e.touches && e.touches[0]) {
+        const t = e.touches[0];
+        this.onCanvasClick({
+          clientX: t.clientX,
+          clientY: t.clientY,
+          target: e.target
+        });
+      }
     };
 
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
@@ -673,16 +716,7 @@ export class JungleCanvasEngine {
     }
     if (this.canvas && typeof this.canvas.addEventListener === 'function') {
       this.canvas.addEventListener('pointerdown', this.onCanvasClick);
-      this.canvas.addEventListener('touchstart', (e) => {
-        if (e.touches && e.touches[0]) {
-          const t = e.touches[0];
-          this.onCanvasClick({
-            clientX: t.clientX,
-            clientY: t.clientY,
-            target: e.target
-          });
-        }
-      }, { passive: true });
+      this.canvas.addEventListener('touchstart', this.onCanvasTouchStart, { passive: true });
     }
   }
 
@@ -749,10 +783,15 @@ export class JungleCanvasEngine {
   destroy() {
     this.stop();
     this.isDestroyed = true;
-    window.removeEventListener('keydown', this.onKeyDown);
-    window.removeEventListener('keyup', this.onKeyUp);
-    if (this.canvas) {
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('keydown', this.onKeyDown);
+      window.removeEventListener('keyup', this.onKeyUp);
+    }
+    if (this.canvas && typeof this.canvas.removeEventListener === 'function') {
       this.canvas.removeEventListener('pointerdown', this.onCanvasClick);
+      if (this.onCanvasTouchStart) {
+        this.canvas.removeEventListener('touchstart', this.onCanvasTouchStart);
+      }
     }
   }
 
@@ -849,6 +888,30 @@ export class JungleCanvasEngine {
         const b = this.collisionBoulders[i];
         if (Math.hypot(x - b.x, y - b.y) < b.r + radius) {
           return true;
+        }
+      }
+    }
+
+    // 7. Corredor de descubrimiento cercado (x <= 828 o antes de cruzar la puerta)
+    if (this.corridor && (x <= this.corridor.xMax + 8 || (this.gate && !this.gate.crossed))) {
+      if (y - radius < this.corridor.yMin || y + radius > this.corridor.yMax) {
+        return true;
+      }
+    }
+
+    // 8. Puerta Física de Salida del Corredor (x = 820)
+    if (this.gate) {
+      if (!this.gate.isOpen) {
+        // Mientras la puerta esté cerrada, es imposible cruzar x = 820 o rodearla
+        if (x + radius > this.gate.x - 8) {
+          return true;
+        }
+      } else {
+        // Con la puerta abierta, los pilares laterales (fuera del vano central) siguen siendo sólidos
+        if (Math.abs(x - this.gate.x) < 12 + radius) {
+          if (y - radius < this.gate.passageYMin || y + radius > this.gate.passageYMax) {
+            return true;
+          }
         }
       }
     }
@@ -1088,22 +1151,31 @@ export class JungleCanvasEngine {
       }
     }
 
-    // Confinar al mundo transitable delimitado por densa vegetación perimetral
-    this.player.x = Math.max(80, Math.min(this.worldWidth - 80, this.player.x));
-    this.player.y = Math.max(140, Math.min(1350, this.player.y));
+    // Confinar al mundo transitable y respetar corredor cercado y puerta física
+    let maxWorldX = this.worldWidth - 80;
+    if (this.gate && !this.gate.isOpen) {
+      maxWorldX = this.gate.x - 18;
+    }
+    this.player.x = Math.max(80, Math.min(maxWorldX, this.player.x));
+    if (this.corridor && (!this.gate || !this.gate.crossed) && this.player.x <= this.corridor.xMax + 8) {
+      this.player.y = Math.max(this.corridor.yMin + 12, Math.min(this.corridor.yMax - 12, this.player.y));
+    } else {
+      this.player.y = Math.max(140, Math.min(1350, this.player.y));
+    }
 
-    // Si tiene un destino automático hacia un animal para examinar:
-    if (this.targetBeaconToInspect) {
-      const distToBeacon = Math.hypot(this.player.x - this.targetBeaconToInspect.x, this.player.y - this.targetBeaconToInspect.y);
-      if (distToBeacon <= 135) {
-        this._inspectBeacon(this.targetBeaconToInspect);
-        this.targetBeaconToInspect = null;
-        this.player.targetPoint = null;
+    // Animar apertura de la puerta física y detectar cruce real hacia el Nivel 1
+    if (this.gate) {
+      const targetProgress = this.gate.isOpen ? 1.0 : 0.0;
+      this.gate.openProgress = (this.gate.openProgress || 0) + (targetProgress - (this.gate.openProgress || 0)) * Math.min(1, dt * 6.5);
+      if (this.gate.isOpen && !this.gate.crossed && this.player.x > this.gate.x + 14) {
+        this.gate.crossed = true;
+        if (this.options && typeof this.options.onGateCrossed === 'function') {
+          this.options.onGateCrossed();
+        }
       }
     }
 
-    // Cálculo dinámico de escala según la profundidad en perspectiva 2.5D:
-    // 0.88 en el río/dosel norte lejano hasta 1.30 en el humedal/ruinas sur
+    // Cálculo dinámico de escala según la profundidad en perspectiva 2.5D
     const depthRatio = Math.max(0, Math.min(1, (this.player.y - 190) / (1150 - 190)));
     this.player.depthScale = 0.88 + depthRatio * 0.42;
 
@@ -1120,17 +1192,16 @@ export class JungleCanvasEngine {
     this.camera.x = Math.max(halfW, Math.min(this.worldWidth - halfW, this.camera.x));
     this.camera.y = Math.max(halfH, Math.min(this.worldHeight - halfH, this.camera.y));
 
-    // Giro continuo del radar táctico holográfico (estilo Bad2Bad)
+    // Giro continuo del radar táctico
     this.radarSweepAngle = (this.radarSweepAngle || 0) + dt * 2.8;
     if (this.feedbackEffectTimer > 0) this.feedbackEffectTimer -= dt;
 
-    // 3. Actualizar balizas, ondas de sonido y acústica espacial interactiva
+    // 3. Actualizar los 5 letreros (fieldSigns) sin abrir modales ni reproducir sonidos por proximidad
     const px = this.player.x;
     const py = this.player.y;
     const now = this.elapsedTime || 0;
 
-    this.soundBeacons.forEach((b, idx) => {
-      // Temporizador de animación de examen interactivo y canto
+    (this.fieldSigns || []).forEach((b) => {
       if (b.inspectAnimationTimer > 0) {
         b.inspectAnimationTimer -= dt;
       }
@@ -1141,18 +1212,6 @@ export class JungleCanvasEngine {
         b.celebrationTimer = Math.max(0, b.celebrationTimer - dt);
       }
 
-      // Respiración orgánica y resorte elástico (Squash & Stretch) de cada animal
-      b.breathPhase = (b.breathPhase || 0) + dt * 3.1;
-      const bTargetX = 1.0 + Math.sin(b.breathPhase) * 0.032;
-      const bTargetY = 1.0 - Math.sin(b.breathPhase) * 0.032;
-      b.springVelX = (b.springVelX || 0) + (bTargetX - (b.springScaleX || 1)) * 150 * dt;
-      b.springVelY = (b.springVelY || 0) + (bTargetY - (b.springScaleY || 1)) * 150 * dt;
-      b.springVelX *= Math.max(0, 1 - 11 * dt);
-      b.springVelY *= Math.max(0, 1 - 11 * dt);
-      b.springScaleX = (b.springScaleX || 1) + b.springVelX * dt;
-      b.springScaleY = (b.springScaleY || 1) + b.springVelY * dt;
-
-      // Ondas acústicas expansivas
       for (let i = b.soundRings.length - 1; i >= 0; i--) {
         const ring = b.soundRings[i];
         ring.radius += dt * 90;
@@ -1162,34 +1221,10 @@ export class JungleCanvasEngine {
         }
       }
 
-      // Proximidad acústica con el niño explorador
       const dx = b.x - px;
-      const dy = (b.y - py) * 1.25;
+      const dy = (b.y - py) * 1.15;
       const dist = Math.hypot(dx, dy);
-      const isNear = dist < (b.proximityRadius || 185);
-
-      // Vocalización interactiva solo cuando el niño entra en su radio o tras enfriamiento
-      if (isNear && (!b.isPlayerNear || (now - (b.lastVocalizeTime || 0) > (b.proximityCooldown || 4.0)))) {
-        if (this.player.state === 'exploring' || this.player.state === 'listening') {
-          this._triggerPositionalBeaconVocalization(b, dx, dy, dist);
-        }
-      }
-      b.isPlayerNear = isNear;
-
-      // Reactivar disponibilidad si el niño se aleja suficientemente tras posponer
-      if (b.declinedWaitLeave && dist > (b.discoveryRadius || 135) + 45) {
-        b.declinedWaitLeave = false;
-        b.discovered = false;
-      }
-
-      // Activación de aviso de desafío voluntario cuando el niño se acerca al hábitat
-      const cooldownReady = !b.promptCooldownUntil || now >= b.promptCooldownUntil;
-      if (!this.recallMode && dist < (b.discoveryRadius || 135) && !b.discovered && cooldownReady) {
-        if (this.options && typeof this.options.onBeaconDiscovery === 'function') {
-          b.discovered = true;
-          this.options.onBeaconDiscovery(b, idx);
-        }
-      }
+      b.isPlayerNear = dist < (b.proximityRadius || 110);
     });
 
     // Actualización periódica suave del paisaje sonoro espacial (río y dosel)
@@ -1199,8 +1234,8 @@ export class JungleCanvasEngine {
       this._updateEnvironmentalSpatialAudio(px, py);
     }
 
-    // 3.5. Comprobar encuentros activos en claros del sendero
-    if (this.options.onEncounterTrigger && this.activeEncounters && this.activeEncounters.length > 0) {
+    // 3.5. Comprobar encuentros activos en claros del sendero (SOLO después de haber cruzado la puerta física)
+    if (this.gate && this.gate.crossed && this.options.onEncounterTrigger && this.activeEncounters && this.activeEncounters.length > 0) {
       for (let i = 0; i < this.activeEncounters.length; i++) {
         const enc = this.activeEncounters[i];
         const dist = Math.hypot(px - enc.x, py - enc.y);
@@ -1380,41 +1415,15 @@ export class JungleCanvasEngine {
 
   _inspectBeacon(beacon) {
     if (!beacon) return;
-    const animal = beacon.animal || beacon.defaultAnimal;
-    if (!animal) return;
+    const animalId = beacon.animalId || beacon.animal?.id;
+    if (!animalId) return;
 
-    beacon.inspectAnimationTimer = 1.4;
-    beacon.lastVocalizeTime = this.elapsedTime || 0;
+    beacon.inspectAnimationTimer = 0.85;
 
-    // Disparar destellos de inspección y notas musicales
-    for (let i = 0; i < 14; i++) {
-      this.particles.push({
-        x: beacon.x + (Math.random() - 0.5) * 45,
-        y: beacon.y - 50 + (Math.random() - 0.5) * 35,
-        vx: (Math.random() - 0.5) * 70,
-        vy: -35 - Math.random() * 55,
-        radius: 3 + Math.random() * 2.5,
-        alpha: 1.0,
-        color: Math.random() > 0.5 ? 'rgba(254, 240, 138, ' : 'rgba(56, 189, 248, '
-      });
-    }
-
-    beacon.soundRings.push({ radius: 12, alpha: 1.0 });
-    beacon.soundRings.push({ radius: 34, alpha: 0.85 });
-
-    const AudioEngineInstance = (typeof window !== 'undefined' && window.audioEngine) ||
-      (typeof globalThis !== 'undefined' && globalThis.audioEngine);
-    if (AudioEngineInstance) {
-      if (typeof AudioEngineInstance.playSequenceStep === 'function') {
-        AudioEngineInstance.playSequenceStep();
-      }
-      if (typeof AudioEngineInstance.playAnimalSound === 'function') {
-        AudioEngineInstance.playAnimalSound(animal.id);
-      }
-    }
-
-    if (this.options && typeof this.options.onAnimalInspect === 'function') {
-      this.options.onAnimalInspect(animal.id, beacon);
+    if (this.options && typeof this.options.onSignSelect === 'function') {
+      this.options.onSignSelect(beacon);
+    } else if (this.options && typeof this.options.onAnimalInspect === 'function') {
+      this.options.onAnimalInspect(animalId, beacon);
     }
   }
 
@@ -1496,15 +1505,16 @@ export class JungleCanvasEngine {
     this.presentedSequence = [];
     this.userSelection = [];
     this.targetBeaconToInspect = null;
+    this.activeListeningAnimalId = null;
+    this.activeListeningEncounterId = null;
     this.camera.x = 240;
     this.camera.y = 430;
     this.camera.targetX = 240;
     this.camera.targetY = 430;
-    this.soundBeacons.forEach(b => {
+    (this.fieldSigns || []).forEach((b) => {
       b.triggered = false;
       b.soundRings = [];
-      b.animal = null;
-      b.lastVocalizeTime = -10;
+      b.animal = getFaunaCatalogEntry(b.animalId);
       b.isPlayerNear = false;
       b.inspectAnimationTimer = 0;
     });
@@ -1931,6 +1941,7 @@ export class JungleCanvasEngine {
     ];
 
     trailSteps.forEach(s => {
+      if (!this._isVisibleInCamera(s.x, s.y, 120, 120)) return;
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.rotate(s.rot);
@@ -2022,6 +2033,7 @@ export class JungleCanvasEngine {
       { sx: 2220, sy: 395, ex: 2280, ey: 455, cp1x: 2245, cp1y: 415, cp2x: 2260, cp2y: 440, w: 7 }
     ];
     roots.forEach(r => {
+      if (!this._isVisibleInCamera(r.sx, r.sy, 160, 140)) return;
       ctx.strokeStyle = 'rgba(28, 12, 4, 0.5)';
       ctx.lineWidth = r.w + 2;
       ctx.beginPath();
@@ -2048,6 +2060,7 @@ export class JungleCanvasEngine {
     if (this.trailPebbles) {
       for (let i = 0; i < this.trailPebbles.length; i++) {
         const pb = this.trailPebbles[i];
+        if (!this._isVisibleInCamera(pb.x, pb.y, 90, 90)) continue;
         ctx.fillStyle = pb.color;
         ctx.beginPath();
         ctx.ellipse(pb.x, pb.y, pb.rx, pb.ry, pb.rot, 0, Math.PI * 2);
@@ -2057,6 +2070,7 @@ export class JungleCanvasEngine {
     if (this.fallenLeaves) {
       for (let i = 0; i < this.fallenLeaves.length; i++) {
         const fl = this.fallenLeaves[i];
+        if (!this._isVisibleInCamera(fl.x, fl.y, 90, 90)) continue;
         ctx.save();
         ctx.translate(fl.x, fl.y);
         ctx.rotate(fl.rot);
@@ -2078,6 +2092,7 @@ export class JungleCanvasEngine {
     if (this.dappledLightPatches) {
       for (let i = 0; i < this.dappledLightPatches.length; i++) {
         const dp = this.dappledLightPatches[i];
+        if (!this._isVisibleInCamera(dp.x, dp.y, 150, 120)) continue;
         const pulse = 0.8 + 0.2 * Math.sin(time * 1.6 + dp.phase);
         const swayX = Math.sin(time * 1.2 + dp.phase) * 5;
         ctx.fillStyle = `rgba(254, 240, 138, ${(0.11 * pulse).toFixed(3)})`;
@@ -2186,6 +2201,7 @@ export class JungleCanvasEngine {
 
   _renderPuddles(ctx, time) {
     this.puddles.forEach(puddle => {
+      if (!this._isVisibleInCamera(puddle.x, puddle.y, 180, 140)) return;
       ctx.save();
       ctx.translate(puddle.x, puddle.y);
       ctx.rotate(puddle.rot);
@@ -2271,363 +2287,253 @@ export class JungleCanvasEngine {
 
   _renderSoundBeacons(ctx) {
     const time = this.elapsedTime || performance.now() / 1000;
-    this.soundBeacons.forEach((beacon, idx) => {
+
+    // 1. Renderizar cerca del Corredor de Descubrimiento y la Puerta Física de Salida
+    this._renderDiscoveryCorridorAndGate(ctx, time);
+
+    // 2. Renderizar los 5 Letreros de Fauna Real (fieldSigns) con fotografía real en caché
+    (this.fieldSigns || []).forEach((sign, idx) => {
+      if (!this._isVisibleInCamera(sign.x, sign.y, 180, 180)) return;
+      const sp = getFaunaCatalogEntry(sign.animalId) || sign.animal;
+      if (!sp) return;
+
       ctx.save();
-      ctx.translate(beacon.x, beacon.y);
+      ctx.translate(sign.x, sign.y);
 
-      // 1. Huellas y rastros en el suelo que conducen a cada hábitat
-      this._renderBeaconGroundTracks(ctx, beacon, time);
-
-      // 2. Sombra orgánica en el suelo de la selva
-      ctx.fillStyle = 'rgba(12, 38, 22, 0.35)';
+      // Sombra en el suelo
+      ctx.fillStyle = 'rgba(12, 38, 22, 0.36)';
       ctx.beginPath();
-      ctx.ellipse(0, 14, 34, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 8, 30, 10, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 3. Tótem de piedra tallada y madera envejecida con musgo
+      // Poste de madera del letrero
       ctx.fillStyle = '#451a03';
-      ctx.fillRect(-7, -38, 14, 48);
+      ctx.fillRect(-5, -24, 10, 32);
       ctx.fillStyle = '#78350f';
-      ctx.fillRect(-5, -36, 10, 44);
+      ctx.fillRect(-3.5, -22, 7, 28);
 
-      // Franja de musgo verde
-      ctx.fillStyle = '#65a30d';
-      ctx.beginPath();
-      ctx.ellipse(0, -10, 8, 4, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 4. Linterna solar marina / Baliza de expedición
-      const isLit = beacon.triggered;
-      const glowGrad = ctx.createRadialGradient(0, -42, 2, 0, -42, 30);
-      glowGrad.addColorStop(0, isLit ? 'rgba(52, 211, 153, 0.95)' : 'rgba(245, 158, 11, 0.85)');
-      glowGrad.addColorStop(0.5, isLit ? 'rgba(16, 185, 129, 0.35)' : 'rgba(217, 119, 6, 0.25)');
-      glowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = glowGrad;
-      ctx.beginPath();
-      ctx.arc(0, -42, 30, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Cristal de la linterna
-      ctx.fillStyle = isLit ? '#10b981' : '#f59e0b';
-      ctx.beginPath();
-      ctx.arc(0, -42, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Número de baliza
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 12px "Fredoka", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(String(idx + 1), 0, -38);
-
-      // 5. Balizas Bioacústicas Artísticas: Ondas musicales armónicas con partículas doradas/esmeraldas y notas
-      beacon.soundRings.forEach((ring, rIdx) => {
-        const rx = ring.radius;
-        const ry = ring.radius * 0.66;
-        const alpha = Math.max(0, Math.min(1, ring.alpha));
-
-        ctx.save();
-        ctx.translate(0, -46);
-
-        // Halo exterior esmeralda luminoso
-        ctx.strokeStyle = `rgba(52, 211, 153, ${(alpha * 0.55).toFixed(3)})`;
-        ctx.lineWidth = 5.5;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Onda bioacústica modulada dorada/esmeralda (forma de onda viva)
-        ctx.strokeStyle = rIdx % 2 === 0
-          ? `rgba(253, 224, 71, ${(alpha * 0.92).toFixed(3)})`
-          : `rgba(110, 231, 183, ${(alpha * 0.92).toFixed(3)})`;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        const segments = 32;
-        for (let s = 0; s <= segments; s++) {
-          const theta = (s / segments) * Math.PI * 2;
-          const waveMod = 1 + Math.sin(theta * 6 + time * 10 + rIdx * 1.5) * 0.055;
-          const px = Math.cos(theta) * rx * waveMod;
-          const py = Math.sin(theta) * ry * waveMod;
-          if (s === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.stroke();
-
-        // Partículas resonantes doradas y notas musicales orbitando la onda
-        const noteGlyphs = ['♪', '♫', '♬'];
-        for (let k = 0; k < 4; k++) {
-          const orbAngle = time * 2.2 + rIdx * 1.1 + k * (Math.PI / 2);
-          const ox = Math.cos(orbAngle) * rx;
-          const oy = Math.sin(orbAngle) * ry;
-
-          ctx.fillStyle = k % 2 === 0
-            ? `rgba(254, 240, 138, ${alpha.toFixed(3)})`
-            : `rgba(52, 211, 153, ${alpha.toFixed(3)})`;
+      // Ondas acústicas suaves cuando el sonido fue reproducido recientemente
+      if (sign.soundRings && sign.soundRings.length > 0) {
+        sign.soundRings.forEach((ring) => {
+          const alpha = Math.max(0, Math.min(1, ring.alpha));
+          ctx.strokeStyle = `rgba(52, 211, 153, ${(alpha * 0.7).toFixed(3)})`;
+          ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.arc(ox, oy, 2.8, 0, Math.PI * 2);
-          ctx.fill();
-
-          if (k % 2 === 0 && rx > 18) {
-            ctx.fillStyle = `rgba(254, 240, 138, ${(alpha * 0.95).toFixed(3)})`;
-            ctx.font = 'bold 11px "Fredoka", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(noteGlyphs[(k + rIdx) % noteGlyphs.length], ox, oy - 4);
-          }
-        }
-
-        ctx.restore();
-      });
-
-      // 6. Animal selvático visible en su hábitat con animación de inspección
-      const activeAnimal = beacon.animal || beacon.defaultAnimal;
-      if (activeAnimal) {
-        this._renderAnimalOnBeacon(ctx, { ...beacon, animal: activeAnimal }, time);
+          ctx.ellipse(0, -48, ring.radius * 0.85, ring.radius * 0.55, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        });
       }
 
-      // 7. Prompt interactivo flotante en el mundo cuando el explorador está cerca
-      const pDist = Math.hypot(this.player.x - beacon.x, this.player.y - beacon.y);
-      if (pDist < 165) {
-        this._renderInspectionPrompt(ctx, beacon, pDist, time);
+      // Tablero de madera del letrero educativo
+      const boardW = 78;
+      const boardH = 74;
+      const boardY = -88;
+      ctx.fillStyle = sign.completed ? '#064e3b' : '#451a03';
+      ctx.strokeStyle = sign.completed ? '#10b981' : (sign.isPlayerNear ? '#fde047' : '#b45309');
+      ctx.lineWidth = sign.completed || sign.isPlayerNear ? 2.6 : 2.0;
+      ctx.beginPath();
+      ctx.roundRect(-boardW / 2, boardY, boardW, boardH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Marco interior claro para la fotografía real
+      ctx.fillStyle = sign.completed ? '#ecfdf5' : '#fffbeb';
+      ctx.beginPath();
+      ctx.roundRect(-boardW / 2 + 5, boardY + 5, boardW - 10, 46, 7);
+      ctx.fill();
+
+      // Fotografía real desde el caché de imágenes (drawImage)
+      const img = this.getFaunaImage(sign.animalId);
+      if (img) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(-boardW / 2 + 6, boardY + 6, boardW - 12, 44, 6);
+        ctx.clip();
+        ctx.drawImage(img, -22, boardY + 6, 44, 44);
+        ctx.restore();
+      }
+
+      // Nombre corto de la especie en la franja inferior del letrero
+      ctx.fillStyle = sign.completed ? '#d1fae5' : '#fef3c7';
+      ctx.font = 'bold 9.5px "Fredoka", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(sp.shortName || sp.name, 0, boardY + 65);
+
+      // Número de letrero (esquina superior izquierda)
+      ctx.fillStyle = sign.completed ? '#10b981' : '#d97706';
+      ctx.beginPath();
+      ctx.arc(-boardW / 2 + 9, boardY + 9, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 9.5px "Fredoka", sans-serif';
+      ctx.fillText(String(idx + 1), -boardW / 2 + 9, boardY + 12.5);
+
+      // Icono grande de información (ℹ️) o check de completado (✔) en esquina superior derecha
+      ctx.fillStyle = sign.completed ? '#059669' : '#0284c7';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(boardW / 2 - 8, boardY + 8, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px "Fredoka", sans-serif';
+      ctx.fillText(sign.completed ? '✔' : 'i', boardW / 2 - 8, boardY + 12);
+
+      // Indicadores discretos de estado (infoConsulted / soundPlayed)
+      if (!sign.completed && (sign.infoConsulted || sign.soundPlayed)) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.beginPath();
+        ctx.roundRect(-24, boardY - 14, 48, 12, 5);
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 8px "Fredoka", sans-serif';
+        const statusTxt = `${sign.infoConsulted ? '📖✔' : '📖·'} ${sign.soundPlayed ? '🔊✔' : '🔊·'}`;
+        ctx.fillText(statusTxt, 0, boardY - 5);
+      }
+
+      // Aviso discreto al acercarse al letrero (sin abrir modal automáticamente)
+      if (sign.isPlayerNear) {
+        const pulse = Math.sin(time * 4.5) * 0.04 + 1.0;
+        ctx.save();
+        ctx.translate(0, boardY - 22);
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = sign.completed ? 'rgba(6, 78, 59, 0.94)' : 'rgba(15, 23, 42, 0.94)';
+        ctx.strokeStyle = sign.completed ? '#34d399' : '#fde047';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(-62, -11, 124, 20, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fef9c3';
+        ctx.font = 'bold 9.5px "Fredoka", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(sign.completed ? '✔ Completado · Pulsa ℹ️' : 'ℹ️ Pulsa para consultar', 0, 2.5);
+        ctx.restore();
       }
 
       ctx.restore();
     });
   }
 
-  /**
-   * Renderiza huellas naturales en el suelo según el tipo de fauna
-   */
-  _renderBeaconGroundTracks(ctx, beacon, time) {
-    const type = beacon.trackType || 'paw';
+  _renderDiscoveryCorridorAndGate(ctx, time) {
+    if (!this.corridor || !this.gate) return;
+    if (!this._isVisibleInCamera(510, 430, 420, 220)) return;
+
     ctx.save();
-    if (type === 'bird') {
-      // Huellas de garras de tres dedos de tucán/guacamayo
-      ctx.strokeStyle = 'rgba(69, 26, 3, 0.55)';
-      ctx.lineWidth = 1.6;
-      for (let i = 0; i < 3; i++) {
-        const tx = -28 + i * 26;
-        const ty = 20 + (i % 2 === 0 ? 4 : -4);
-        ctx.beginPath();
-        ctx.moveTo(tx, ty);
-        ctx.lineTo(tx, ty - 7);
-        ctx.moveTo(tx, ty);
-        ctx.lineTo(tx - 4, ty - 6);
-        ctx.moveTo(tx, ty);
-        ctx.lineTo(tx + 4, ty - 6);
-        ctx.stroke();
-      }
-    } else if (type === 'paw' || type === 'feline') {
-      // Huellas de almohadilla y dedos de felino/mono
-      const isFeline = type === 'feline';
-      ctx.fillStyle = isFeline ? 'rgba(69, 26, 3, 0.65)' : 'rgba(59, 28, 6, 0.5)';
-      const scale = isFeline ? 1.3 : 0.9;
-      for (let i = 0; i < 3; i++) {
-        const tx = -30 + i * 28;
-        const ty = 22 + (i % 2 === 0 ? 5 : -3);
-        ctx.beginPath();
-        ctx.ellipse(tx, ty, 5 * scale, 4 * scale, 0, 0, Math.PI * 2);
-        ctx.fill();
-        // 4 dedos
-        for (let t = -1.5; t <= 1.5; t += 1) {
-          ctx.beginPath();
-          ctx.arc(tx + t * 3.5 * scale, ty - 6 * scale, 1.8 * scale, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    } else if (type === 'frog') {
-      // Huellas palmeadas pequeñas de rana dardo
-      ctx.fillStyle = 'rgba(21, 128, 61, 0.55)';
-      for (let i = 0; i < 3; i++) {
-        const tx = -26 + i * 24;
-        const ty = 22 + (i % 2 === 0 ? 4 : -3);
-        ctx.beginPath();
-        ctx.ellipse(tx, ty, 3.5, 3, 0, 0, Math.PI * 2);
-        ctx.fill();
-        for (let t = -1; t <= 1; t += 1) {
-          ctx.beginPath();
-          ctx.arc(tx + t * 3.2, ty - 4.5, 1.3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    } else if (type === 'water') {
-      // Salpicaduras y ondas de arena húmeda
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-      ctx.lineWidth = 1.4;
-      for (let i = 0; i < 3; i++) {
-        const tx = -24 + i * 24;
-        const ty = 20;
-        ctx.beginPath();
-        ctx.ellipse(tx, ty, 7, 3, 0, 0, Math.PI * 2);
-        ctx.stroke();
+    const { xMin, xMax, yMin, yMax } = this.corridor;
+
+    // 1. Cercas laterales de madera y cuerda del corredor (Norte: yMin, Sur: yMax)
+    for (const fenceY of [yMin, yMax]) {
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(xMin + 20, fenceY - 12);
+      ctx.lineTo(xMax, fenceY - 12);
+      ctx.moveTo(xMin + 20, fenceY - 5);
+      ctx.lineTo(xMax, fenceY - 5);
+      ctx.stroke();
+
+      for (let px = xMin + 24; px <= xMax; px += 64) {
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(px - 4, fenceY - 20, 8, 22);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(px - 2.5, fenceY - 19, 5, 19);
       }
     }
-    ctx.restore();
-  }
 
-  /**
-   * Prompt interactivo estilo Bad2Bad Apocalypse cuando el explorador se aproxima
-   */
-  _renderInspectionPrompt(ctx, beacon, dist, time) {
-    const pulse = Math.sin(time * 5) * 0.08 + 1.0;
-    const isVeryNear = dist < 135;
-    ctx.save();
+    // 2. Puerta Física al final del corredor (x = 820)
+    const gx = this.gate.x;
+    const isOpen = this.gate.isOpen;
+    const openProg = Math.max(0, Math.min(1, this.gate.openProgress || (isOpen ? 1 : 0)));
+    const pTop = this.gate.passageYMin;
+    const pBot = this.gate.passageYMax;
 
-    // 1. Anillo giratorio en el suelo alrededor de la baliza
-    ctx.save();
-    ctx.strokeStyle = isVeryNear ? '#facc15' : 'rgba(56, 189, 248, 0.7)';
-    ctx.lineWidth = 2.2;
-    ctx.setLineDash([7, 6]);
-    ctx.lineDashOffset = -time * 24;
+    // Tramos de cerca que cierran entre las cercas laterales y los pilares de la puerta
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.ellipse(0, 8, 48, 20, 0, 0, Math.PI * 2);
+    ctx.moveTo(gx, yMin);
+    ctx.lineTo(gx, pTop);
+    ctx.moveTo(gx, pBot);
+    ctx.lineTo(gx, yMax);
     ctx.stroke();
-    ctx.restore();
 
-    // 2. Botón flotante de interacción sobre el animal
-    ctx.translate(0, -78);
-    ctx.scale(pulse, pulse);
-
-    // Fondo del botón flotante de interacción
-    const badgeGrad = ctx.createLinearGradient(-60, 0, 60, 0);
-    if (this.recallMode) {
-      badgeGrad.addColorStop(0, '#065f46');
-      badgeGrad.addColorStop(0.5, '#047857');
-      badgeGrad.addColorStop(1, '#059669');
-    } else {
-      badgeGrad.addColorStop(0, '#1e293b');
-      badgeGrad.addColorStop(0.5, '#0f172a');
-      badgeGrad.addColorStop(1, '#1e293b');
+    // Pilares maestros de la puerta
+    for (const py of [pTop, pBot]) {
+      ctx.fillStyle = '#3b1c06';
+      ctx.fillRect(gx - 8, py - 26, 16, 30);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(gx - 6, py - 24, 12, 26);
+      ctx.fillStyle = isOpen ? '#10b981' : '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(gx, py - 28, 6, 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.fillStyle = badgeGrad;
-    ctx.strokeStyle = isVeryNear ? '#fde047' : '#34d399';
-    ctx.lineWidth = 2.2;
+
+    // Hojas batientes de madera de la puerta
+    const halfSpan = (pBot - pTop) / 2;
+    const swingX = openProg * 36;
+    const swingY = openProg * 14;
+
+    ctx.strokeStyle = isOpen ? '#10b981' : '#b45309';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    // Hoja superior
     ctx.beginPath();
-    ctx.roundRect(-66, -14, 132, 28, 8);
+    ctx.moveTo(gx, pTop);
+    ctx.lineTo(gx + swingX, pTop + halfSpan - swingY);
+    ctx.stroke();
+    // Hoja inferior
+    ctx.beginPath();
+    ctx.moveTo(gx, pBot);
+    ctx.lineTo(gx + swingX, pBot - halfSpan + swingY);
+    ctx.stroke();
+
+    // Candado central o flecha luminosa de paso hacia el Nivel 1
+    const midY = (pTop + pBot) / 2;
+    if (!isOpen) {
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(gx, midY, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 12px "Fredoka", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🔒', gx, midY + 4);
+    } else if (!this.gate.crossed) {
+      const pulse = Math.sin(time * 5) * 4;
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(gx + 18, midY, 26, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 13px "Fredoka", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('➡️', gx + 14 + pulse, midY + 4);
+    }
+
+    // Cartel superior del arco de la puerta
+    ctx.fillStyle = isOpen ? 'rgba(6, 78, 59, 0.94)' : 'rgba(30, 41, 59, 0.94)';
+    ctx.strokeStyle = isOpen ? '#34d399' : '#f59e0b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(gx - 74, yMin - 46, 148, 24, 8);
     ctx.fill();
     ctx.stroke();
 
-    // Texto del prompt
-    ctx.font = 'bold 10.5px "Fredoka", sans-serif';
-    ctx.fillStyle = isVeryNear ? '#fef08a' : '#ecfdf5';
+    ctx.fillStyle = isOpen ? '#ecfdf5' : '#fef3c7';
+    ctx.font = 'bold 9.5px "Fredoka", sans-serif';
     ctx.textAlign = 'center';
-    const actionLabel = this.recallMode
-      ? `🔍 REGISTRAR (${beacon.animal?.name || 'ANIMAL'})`
-      : `🐾 EXAMINAR FAUNA`;
-    ctx.fillText(actionLabel, 0, 4);
+    const doneCount = (this.fieldSigns || []).filter((s) => s.completed).length;
+    const gateLabel = isOpen
+      ? '🔓 PUERTA ABIERTA · CRUZA AL NIVEL 1'
+      : `🔒 PUERTA CERRADA · GUÍA ${doneCount}/5`;
+    ctx.fillText(gateLabel, gx, yMin - 31);
 
-    // Flecha indicadora apuntando hacia abajo
-    ctx.fillStyle = isVeryNear ? '#fde047' : '#34d399';
-    ctx.beginPath();
-    ctx.moveTo(-6, 14);
-    ctx.lineTo(6, 14);
-    ctx.lineTo(0, 20);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  /**
-   * Renderizado artístico y dinámico de los animales de la selva en estilo indie
-   */
-  _renderAnimalOnBeacon(ctx, beacon, time) {
-    const animalId = beacon.animal.id || 'toucan';
-    const isInspecting = beacon.inspectAnimationTimer > 0;
-    const isSinging = (beacon.singingTimer || 0) > 0;
-    const isCelebrating = (beacon.celebrationTimer || 0) > 0;
-    const inspectBob = isInspecting
-      ? Math.sin(beacon.inspectAnimationTimer * Math.PI * 4) * 12
-      : (isCelebrating ? Math.abs(Math.sin(beacon.celebrationTimer * Math.PI * 4)) * 14 : 0);
-
-    ctx.save();
-    ctx.translate(0, -56 - inspectBob);
-    ctx.scale(beacon.springScaleX || 1.0, beacon.springScaleY || 1.0);
-
-    // Aura bioacústica dorada/esmeralda cuando el animal está cantando
-    if (isSinging) {
-      ctx.save();
-      const singPulse = Math.sin(time * 12) * 0.15 + 0.85;
-      const auraGrad = ctx.createRadialGradient(0, -8, 4, 0, -8, 42 * singPulse);
-      auraGrad.addColorStop(0, 'rgba(254, 240, 138, 0.65)');
-      auraGrad.addColorStop(0.55, 'rgba(52, 211, 153, 0.30)');
-      auraGrad.addColorStop(1, 'rgba(16, 185, 129, 0)');
-      ctx.fillStyle = auraGrad;
-      ctx.beginPath();
-      ctx.arc(0, -8, 42 * singPulse, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Halo dorado si está siendo examinado activamente
-    if (isInspecting) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
-      ctx.beginPath();
-      ctx.arc(0, -10, 32, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Despacho según especie nativa con estado de canto activo
-    const singingIntensity = isSinging ? 1.0 : (beacon.isPlayerNear ? 0.45 : 0.0);
-    if (animalId === 'toucan') {
-      this._renderJungleToucan(ctx, time, singingIntensity);
-    } else if (animalId === 'monkey' || animalId === 'howler') {
-      this._renderJungleMonkey(ctx, time, singingIntensity);
-    } else if (animalId === 'jaguar') {
-      this._renderJungleJaguar(ctx, time, singingIntensity);
-    } else if (animalId === 'dolphin') {
-      this._renderJungleDolphin(ctx, time, singingIntensity);
-    } else if (animalId === 'macaw') {
-      this._renderJungleMacaw(ctx, time, singingIntensity);
-    } else if (animalId === 'frog' || animalId === 'dart_frog' || animalId === 'booby') {
-      this._renderJungleFrog(ctx, time, singingIntensity);
-    }
-
-    // Cartel pergamino con nombre y notas musicales
-    ctx.save();
-    ctx.translate(0, -68);
-
-    // Placa de madera artesanal
-    ctx.fillStyle = beacon.discovered ? '#ecfdf5' : '#fffdf7';
-    ctx.strokeStyle = beacon.discovered ? '#059669' : '#78350f';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.roundRect(-58, -18, 116, 32, 10);
-    ctx.fill();
-    ctx.stroke();
-
-    // Remaches de latón
-    ctx.fillStyle = '#f59e0b';
-    ctx.beginPath();
-    ctx.arc(-50, -2, 2.5, 0, Math.PI * 2);
-    ctx.arc(50, -2, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Texto del animal con emoji
-    ctx.font = '14px serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(beacon.animal.emoji || '🎵', -44, 4);
-
-    ctx.font = 'bold 11px "Fredoka", sans-serif';
-    ctx.fillStyle = beacon.discovered ? '#047857' : '#065f46';
-    ctx.fillText(beacon.animal.name || 'Canto', -22, 3);
-
-    // Animación de notas musicales o check verde de descubierto
-    if (beacon.discovered) {
-      ctx.font = 'bold 12px sans-serif';
-      ctx.fillStyle = '#059669';
-      ctx.fillText('✔', 36, 4);
-    } else {
-      const noteY = Math.sin(time * 4) * 6;
-      ctx.font = '13px sans-serif';
-      ctx.fillStyle = '#eab308';
-      ctx.fillText('🎵', 36, 4 + noteY);
-    }
-    ctx.restore();
     ctx.restore();
   }
 
@@ -3848,42 +3754,79 @@ export class JungleCanvasEngine {
     ctx.restore();
   }
 
+  _pushZItem(z, kind, data) {
+    const pool = this._zRenderPool || (this._zRenderPool = []);
+    const idx = this._zRenderCount || 0;
+    if (idx < pool.length) {
+      const slot = pool[idx];
+      slot.z = z;
+      slot.kind = kind;
+      slot.data = data;
+    } else {
+      pool.push({ z, kind, data });
+    }
+    this._zRenderCount = idx + 1;
+  }
+
   _renderZOrderedWorld(ctx) {
-    const renderItems = this._zRenderPool || (this._zRenderPool = []);
-    renderItems.length = 0;
+    this._zRenderCount = 0;
+    if (!this._cabinRenderData) {
+      this._cabinRenderData = { x: 140, y: 410 };
+    }
 
-    // Cabaña del Guía Guardaparque en el arranque del sendero
-    renderItems.push({ z: 410, kind: 'cabin', data: { x: 140, y: 410 } });
+    // Cabaña del Guía Guardaparque (con culling por cámara)
+    if (this._isVisibleInCamera(140, 410, 260, 240)) {
+      this._pushZItem(410, 'cabin', this._cabinRenderData);
+    }
 
-    // Árboles escénicos pre-alocados a lo largo del sendero
+    // Árboles escénicos visibles en cámara
     if (this.worldTrees) {
       for (let i = 0; i < this.worldTrees.length; i++) {
         const t = this.worldTrees[i];
-        renderItems.push({ z: t.y, kind: 'tree', data: t });
+        if (this._isVisibleInCamera(t.x, t.y, 240, 260)) {
+          this._pushZItem(t.y, 'tree', t);
+        }
       }
     }
 
-    // Flora escénica (helechos, rocas musgosas, bromelias)
+    // Flora escénica visible en cámara
     if (this.scenicFlora) {
-      this.scenicFlora.forEach(f => renderItems.push({ z: f.y, kind: 'flora', data: f }));
+      for (let i = 0; i < this.scenicFlora.length; i++) {
+        const f = this.scenicFlora[i];
+        if (this._isVisibleInCamera(f.x, f.y, 140, 140)) {
+          this._pushZItem(f.y, 'flora', f);
+        }
+      }
     }
 
-    // Grupos de encuentros de 3 animales en Nivel 1
+    // Grupos de encuentros de 3 animales (visibles en Nivel 1 tras cruzar la puerta)
     if (this.activeEncounters && this.activeEncounters.length > 0) {
-      this.activeEncounters.forEach(enc => {
-        if (!enc.completed) {
-          renderItems.push({ z: enc.y, kind: 'encounter', data: enc });
+      for (let i = 0; i < this.activeEncounters.length; i++) {
+        const enc = this.activeEncounters[i];
+        if (!enc.completed && this._isVisibleInCamera(enc.x, enc.y, 220, 200)) {
+          this._pushZItem(enc.y, 'encounter', enc);
         }
-      });
+      }
     }
 
     // Avatar del explorador
-    renderItems.push({ z: this.player.y, kind: 'player', data: this.player });
+    this._pushZItem(this.player.y, 'player', this.player);
 
-    // Ordenar de menor Y a mayor Y (Z-sort)
-    renderItems.sort((a, b) => a.z - b.z);
+    // Ordenamiento por inserción in-place sobre el slice activo (0 allocations por frame)
+    const pool = this._zRenderPool;
+    const count = this._zRenderCount;
+    for (let i = 1; i < count; i++) {
+      const current = pool[i];
+      let j = i - 1;
+      while (j >= 0 && pool[j].z > current.z) {
+        pool[j + 1] = pool[j];
+        j--;
+      }
+      pool[j + 1] = current;
+    }
 
-    renderItems.forEach(item => {
+    for (let i = 0; i < count; i++) {
+      const item = pool[i];
       if (item.kind === 'cabin') {
         this._renderCabinExterior(ctx, item.data.x, item.data.y);
       } else if (item.kind === 'tree') {
@@ -3895,7 +3838,7 @@ export class JungleCanvasEngine {
       } else if (item.kind === 'player') {
         this._renderPlayerAvatar(ctx, item.data);
       }
-    });
+    }
   }
 
   setEncounters(encounters) {
@@ -3903,9 +3846,8 @@ export class JungleCanvasEngine {
   }
 
   resetChallengeTriggers(resetCompletedEncounters = false) {
-    if (Array.isArray(this.soundBeacons)) {
-      this.soundBeacons.forEach((b) => {
-        b.discovered = false;
+    if (Array.isArray(this.fieldSigns)) {
+      this.fieldSigns.forEach((b) => {
         b.declinedWaitLeave = false;
         b.promptCooldownUntil = 0;
       });
@@ -3925,18 +3867,10 @@ export class JungleCanvasEngine {
   }
 
   _renderAnimalSpecies(ctx, animalId, time) {
-    if (animalId === 'toucan') {
-      this._renderJungleToucan(ctx, time);
-    } else if (animalId === 'monkey' || animalId === 'howler') {
-      this._renderJungleMonkey(ctx, time);
-    } else if (animalId === 'jaguar') {
-      this._renderJungleJaguar(ctx, time);
-    } else if (animalId === 'dolphin') {
-      this._renderJungleDolphin(ctx, time);
-    } else if (animalId === 'macaw' || animalId === 'booby') {
-      this._renderJungleMacaw(ctx, time);
-    } else if (animalId === 'frog' || animalId === 'dart_frog') {
-      this._renderJungleFrog(ctx, time);
+    const img = this.getFaunaImage(animalId);
+    if (img) {
+      const bob = Math.sin(time * 3.2) * 2.0;
+      ctx.drawImage(img, -28, -46 + bob, 56, 56);
     }
   }
 
@@ -3948,50 +3882,96 @@ export class JungleCanvasEngine {
     // Sombra suave en el suelo del grupo
     ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
     ctx.beginPath();
-    ctx.ellipse(0, 10, 84, 22, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 12, 92, 24, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Resplandor cálido animado en zona de activación
+    // Resplandor cálido en zona de activación
     const dist = Math.hypot(this.player.x - enc.x, this.player.y - enc.y);
     if (dist < 180) {
-      const pulse = Math.sin(time * 4) * 0.08 + 0.95;
-      ctx.strokeStyle = 'rgba(254, 240, 138, 0.75)';
-      ctx.lineWidth = 2.5;
+      const pulse = Math.sin(time * 4) * 0.06 + 0.96;
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.78)';
+      ctx.lineWidth = 2.4;
       ctx.setLineDash([7, 5]);
       ctx.beginPath();
-      ctx.ellipse(0, 10, 88 * pulse, 26 * pulse, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 12, 94 * pulse, 27 * pulse, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
-    // Renderizar los 3 animales en armonía visual
+    // Renderizar los 3 animales reales del encuentro mediante drawImage() desde el caché
     const positions = [
-      { dx: -40, dy: 4, scale: 0.92 },
-      { dx: 0, dy: -12, scale: 1.0 },
-      { dx: 40, dy: 4, scale: 0.92 }
+      { dx: -54, dy: 4, scale: 0.94 },
+      { dx: 0, dy: -10, scale: 1.02 },
+      { dx: 54, dy: 4, scale: 0.94 }
     ];
 
-    enc.animals.forEach((animalId, i) => {
+    const isListeningHere = Boolean(
+      this.auditoryFocus &&
+      this.auditoryFocus.active &&
+      this.activeListeningAnimalId &&
+      (!this.activeListeningEncounterId || this.activeListeningEncounterId === enc.id)
+    );
+
+    (enc.animals || []).forEach((animalId, i) => {
       const pos = positions[i] || { dx: 0, dy: 0, scale: 1 };
+      const sp = getFaunaCatalogEntry(animalId);
+      const isVocalizingNow = isListeningHere && this.activeListeningAnimalId === animalId;
+      const isDimmed = isListeningHere && this.activeListeningAnimalId !== animalId;
+
       ctx.save();
       ctx.translate(pos.dx, pos.dy);
-      ctx.scale(pos.scale, pos.scale);
-      this._renderAnimalSpecies(ctx, animalId, time + i * 0.45);
+      const activeScale = isVocalizingNow ? pos.scale * 1.14 : (isDimmed ? pos.scale * 0.90 : pos.scale);
+      ctx.scale(activeScale, activeScale);
+      ctx.globalAlpha = isDimmed ? 0.38 : 1.0;
+
+      // Halo suave en el animal que vocaliza actualmente durante LISTENING (sin números ni partículas extras)
+      if (isVocalizingNow) {
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.32)';
+        ctx.beginPath();
+        ctx.arc(0, -24, 34, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Tarjeta fotográfica circular/redondeada con imagen real de la especie
+      ctx.fillStyle = isVocalizingNow ? '#ecfdf5' : '#fffbeb';
+      ctx.strokeStyle = isVocalizingNow ? '#10b981' : (sp?.color || '#b45309');
+      ctx.lineWidth = isVocalizingNow ? 3.2 : 2.2;
+      ctx.beginPath();
+      ctx.roundRect(-26, -50, 52, 52, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      const img = this.getFaunaImage(animalId);
+      if (img) {
+        ctx.drawImage(img, -23, -47, 46, 46);
+      }
+
+      if (sp) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(-28, 4, 56, 14, 5);
+        ctx.fill();
+        ctx.fillStyle = isVocalizingNow ? '#fde047' : '#f8fafc';
+        ctx.font = 'bold 8.5px "Fredoka", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(sp.shortName || sp.name, 0, 14);
+      }
+
       ctx.restore();
     });
 
     // Insignia identificadora de desafío
-    ctx.fillStyle = 'rgba(6, 78, 59, 0.9)';
+    ctx.fillStyle = 'rgba(6, 78, 59, 0.92)';
     ctx.strokeStyle = '#34d399';
     ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.roundRect(-48, -86, 96, 22, 7);
+    ctx.roundRect(-52, -86, 104, 22, 7);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#fef08a';
     ctx.font = 'bold 10px "Fredoka", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('🎵 DESAFÍO AUDITIVO', 0, -72);
+    ctx.fillText('🎵 DESAFÍO (3 ANIMALES)', 0, -72);
 
     ctx.restore();
   }
@@ -5048,6 +5028,7 @@ export class JungleCanvasEngine {
 
     // Luciérnagas y esporas bioluminiscentes con doble halo suave (60 FPS friendly)
     this.fireflies.forEach(f => {
+      if (!this._isVisibleInCamera(f.x, f.y, 80, 80)) return;
       const glowPulse = 0.55 + 0.45 * Math.sin(time * 3.2 + f.phase);
       const a = (f.alpha * glowPulse).toFixed(2);
       ctx.fillStyle = `${f.color}${(f.alpha * glowPulse * 0.32).toFixed(2)})`;
@@ -5072,8 +5053,9 @@ export class JungleCanvasEngine {
     // Polen dorado y esporas flotantes con bokeh suave y parallax
     if (this.pollenSpores) {
       this.pollenSpores.forEach(sp => {
-        const pulseAlpha = sp.alpha * (0.7 + 0.3 * Math.sin(time * 2.5 + sp.phase));
         const px = sp.x + (this.camera.x * (1 - sp.parallax));
+        if (!this._isVisibleInCamera(px, sp.y, 80, 80)) return;
+        const pulseAlpha = sp.alpha * (0.7 + 0.3 * Math.sin(time * 2.5 + sp.phase));
         ctx.fillStyle = `${sp.tint}${pulseAlpha.toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(px, sp.y, sp.radius, 0, Math.PI * 2);
@@ -5083,6 +5065,7 @@ export class JungleCanvasEngine {
 
     // Hojas flotando y girando en 3D al compás de las ráfagas de viento
     this.leaves.forEach(l => {
+      if (!this._isVisibleInCamera(l.x, l.y, 80, 80)) return;
       const tumbleScale = 0.35 + 0.65 * Math.abs(Math.cos(l.tumblePhase || 0));
       ctx.save();
       ctx.translate(l.x, l.y);
@@ -5360,19 +5343,25 @@ export class JungleCanvasEngine {
     ctx.fillText('E', r - 7, 3);
     ctx.fillText('W', -r + 8, 3);
 
-    // Blips de los 5 Hábitats de animales en el radar
-    const maxRadarRange = 780; // px en el mundo equivalen al borde del radar
+    // Blips del radar: muestra los 5 fieldSigns antes de cruzar la puerta y los encuentros después de cruzarla
+    const maxRadarRange = 780;
     const radarScale = (r - 8) / maxRadarRange;
     let closestDist = Infinity;
-    let closestAnimalName = 'Selva';
+    let closestTargetName = 'Selva';
 
-    this.soundBeacons.forEach((b) => {
-      const bdx = b.x - this.player.x;
-      const bdy = b.y - this.player.y;
+    const radarTargets = (this.gate && this.gate.crossed && this.activeEncounters && this.activeEncounters.length > 0)
+      ? this.activeEncounters
+      : (this.fieldSigns || []);
+
+    radarTargets.forEach((item) => {
+      const bdx = item.x - this.player.x;
+      const bdy = item.y - this.player.y;
       const worldDist = Math.hypot(bdx, bdy);
-      if (worldDist < closestDist) {
+      const isDone = Boolean(item.completed);
+      if (!isDone && worldDist < closestDist) {
         closestDist = worldDist;
-        closestAnimalName = b.animal?.name || b.defaultAnimal?.name;
+        const sp = getFaunaCatalogEntry(item.animalId || item.primaryAnimalId);
+        closestTargetName = sp ? (sp.shortName || sp.name) : (item.label || 'Encuentro');
       }
 
       const angle = Math.atan2(bdy, bdx);
@@ -5380,21 +5369,21 @@ export class JungleCanvasEngine {
       const blipX = Math.cos(angle) * blipDist;
       const blipY = Math.sin(angle) * blipDist;
 
-      // Ondas expansivas en el radar si la baliza está vocalizando
-      if (b.soundRings && b.soundRings.length > 0) {
-        ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(blipX, blipY, 7 + (time * 15) % 6, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      // Punto del blip
-      ctx.fillStyle = b.discovered ? '#10b981' : (b.triggered ? '#f59e0b' : '#38bdf8');
+      ctx.fillStyle = isDone ? '#10b981' : ((item.infoConsulted || item.triggered) ? '#f59e0b' : '#38bdf8');
       ctx.beginPath();
-      ctx.arc(blipX, blipY, 3.2, 0, Math.PI * 2);
+      ctx.arc(blipX, blipY, 3.4, 0, Math.PI * 2);
       ctx.fill();
     });
+
+    if (!Number.isFinite(closestDist)) {
+      if (this.gate && !this.gate.crossed) {
+        closestDist = Math.hypot(this.gate.x - this.player.x, this.gate.y - this.player.y);
+        closestTargetName = 'Puerta';
+      } else {
+        closestDist = 0;
+        closestTargetName = 'Completado';
+      }
+    }
 
     // Flecha central del Explorador y cono de visión
     const facingAngle = this.player.facing > 0 ? 0 : Math.PI;
@@ -5435,7 +5424,7 @@ export class JungleCanvasEngine {
     ctx.fillStyle = '#a7f3d0';
     ctx.textAlign = 'center';
     const meters = Math.round(closestDist / 22);
-    ctx.fillText(`📡 ${meters}m · ${closestAnimalName.slice(0, 8)}`, 0, 3.5);
+    ctx.fillText(`📡 ${meters}m · ${String(closestTargetName || 'Selva').slice(0, 9)}`, 0, 3.5);
     ctx.restore();
   }
 
@@ -5520,17 +5509,11 @@ export class JungleCanvasEngine {
           ctx.fillStyle = '#d97706';
           ctx.fillText('❓', sx + slotW / 2, sy + 28);
         } else if (isFilled) {
-          // Animal sellado con medalla dorada
-          let emoji = '🐾';
-          if (animalId === 'toucan') emoji = '🦜';
-          else if (animalId === 'monkey') emoji = '🐒';
-          else if (animalId === 'dolphin') emoji = '🐬';
-          else if (animalId === 'jaguar') emoji = '🐆';
-          else if (animalId === 'booby' || animalId === 'frog') emoji = '🐸';
-
-          ctx.font = '17px serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(emoji, sx + slotW / 2, sy + 24);
+          // Animal sellado con fotografía real en caché
+          const slotImg = this.getFaunaImage(animalId);
+          if (slotImg) {
+            ctx.drawImage(slotImg, sx + slotW / 2 - 11, sy + 4, 22, 22);
+          }
 
           ctx.fillStyle = '#059669';
           ctx.font = 'bold 9px "Fredoka", sans-serif';

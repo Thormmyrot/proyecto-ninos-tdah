@@ -924,173 +924,33 @@
       </div>
     </div>
 
-    <div class="modal-backdrop" id="modalAnimalsCabinIntro">
-      <div class="modal-card cabin-intro-modal-card">
-        <!-- Portada visual de la cabaña rústica del explorador -->
-        <div class="cabin-intro-media">
-          <img src="assets/cabin_interior_explorer.svg" alt="Interior de la cabaña del guía explorador con vista a la selva" class="cabin-intro-img" />
-          <div class="cabin-intro-gradient"></div>
-          <div class="cabin-intro-badge">
-            <span class="badge-icon">🏕️</span>
-            <span class="badge-text">REFUGIO DEL GUÍA</span>
-          </div>
-        </div>
-
-        <!-- Contenido, diálogo del Guía Guardaparque e instrucciones de inicio -->
-        <div class="cabin-intro-content">
-          <div class="cabin-guide-header">
-            <div class="cabin-guide-avatar">🧭</div>
-            <div class="cabin-guide-info">
-              <h3 class="font-fun cabin-guide-name">
-                Guía Guardaparque · Explorador Amazónico
-              </h3>
-              <span class="cabin-guide-role">
-                Bienvenida a la Selva de los Animales · Estación 2
-              </span>
-            </div>
-          </div>
-
-          <!-- Mensaje principal del Guía -->
-          <div class="cabin-guide-dialogue">
-            <p>
-              «¡Hola, valiente explorador! Aquí aprenderemos a escuchar los cantos y llamadas de la selva amazónica. Antes de iniciar las misiones de memoria auditiva, saldremos por este sendero para conocer a nuestros <b>5 amigos selváticos reales</b> uno a uno. ¡Abre bien tus oídos y tu cuaderno de campo!»
-            </p>
-          </div>
-
-          <!-- Instrucciones claras paso a paso -->
-          <div class="cabin-instructions-card">
-            <div class="cabin-instructions-heading">
-              <span>🎯</span> <strong>¿Qué debes hacer ahora?</strong>
-            </div>
-            <p class="cabin-instructions-text">
-              1. Sal al sendero hacia la derecha.<br>
-              2. Toca la pantalla (o la mitad izquierda) para caminar hacia los círculos sonoros.<br>
-              3. Acércate a cada animal y escucha su canto real para avanzar.
-            </p>
-            <!-- Vitrina de Fauna Auténtica: los 5 animales con fotos reales y reproductor de sonido -->
-            <div class="cabin-fauna-showcase" role="region" aria-label="Animales de la selva">
-              <div class="cabin-animal-card">
-                <img src="assets/real_toucan_photo.svg" alt="Tucán Toco" class="cabin-card-photo" />
-                <div class="cabin-card-body">
-                  <div class="cabin-card-title">🦜 Tucán Toco</div>
-                  <div class="cabin-card-desc">Pico liviano y colorido, come frutas en las copas de los ceibos.</div>
-                  <button type="button" class="btn-cabin-listen" data-animal="toucan">
-                    <span>🔊 Escuchar Canto</span>
-                  </button>
-                </div>
-              </div>
-
-              <div class="cabin-animal-card">
-                <img src="assets/real_howler_photo.svg" alt="Mono Aullador Rojo" class="cabin-card-photo" />
-                <div class="cabin-card-body">
-                  <div class="cabin-card-title">🐒 Mono Aullador</div>
-                  <div class="cabin-card-desc">Su potente garganta hace retumbar aullidos a más de 4 kilómetros.</div>
-                  <button type="button" class="btn-cabin-listen" data-animal="monkey">
-                    <span>🔊 Escuchar Aullido</span>
-                  </button>
-                </div>
-              </div>
-
-              <div class="cabin-animal-card">
-                <img src="assets/real_macaw_photo.svg" alt="Guacamayo Rojo" class="cabin-card-photo" />
-                <div class="cabin-card-body">
-                  <div class="cabin-card-title">🦜 Guacamayo Rojo</div>
-                  <div class="cabin-card-desc">Vuela en parejas por el dosel con un graznido inconfundible.</div>
-                  <button type="button" class="btn-cabin-listen" data-animal="macaw">
-                    <span>🔊 Escuchar Graznido</span>
-                  </button>
-                </div>
-              </div>
-
-              <div class="cabin-animal-card">
-                <img src="assets/real_dart_frog_photo.svg" alt="Rana Calzonuda" class="cabin-card-photo" />
-                <div class="cabin-card-body">
-                  <div class="cabin-card-title">🐸 Rana Calzonuda</div>
-                  <div class="cabin-card-desc">Patas naranjas y ojos rojos, canta bajo la lluvia tropical.</div>
-                  <button type="button" class="btn-cabin-listen" data-animal="frog">
-                    <span>🔊 Escuchar Croar</span>
-                  </button>
-                </div>
-              </div>
-
-              <div class="cabin-animal-card">
-                <img src="assets/real_jaguar_photo.svg" alt="Jaguar Amazónico" class="cabin-card-photo" />
-                <div class="cabin-card-body">
-                  <div class="cabin-card-title">🐆 Jaguar Amazónico</div>
-                  <div class="cabin-card-desc">Gran felino americano, excelente nadador y caminante silencioso.</div>
-                  <button type="button" class="btn-cabin-listen" data-animal="jaguar">
-                    <span>🔊 Escuchar Rugido</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Barra de acción con botón COMENZAR ENTRENAMIENTO -->
-          <div class="cabin-actions-bar">
-            <button type="button" class="btn-primary btn-cabin-start" id="btnCabinStartTrail">
-              <span>🎒 Comenzar Entrenamiento en la Selva</span>
-              <span class="btn-arrow">➔</span>
-            </button>
-          </div>
-        </div>
+    <div class="modal-backdrop" id="modalAnimalsCabin">
+      <div class="modal-card cabin-modal-card">
+        <h3 class="font-fun">🏕️ Cabaña del Guía Guardaparque</h3>
+        <p>Recorre el corredor cercado, consulta los 5 letreros y escucha sus sonidos reales para abrir la puerta del sendero.</p>
+        <button class="btn-primary" id="btnCloseAnimalsCabin">🎒 Salir al Sendero</button>
       </div>
     </div>
 
-    <!-- ========================================================== -->
-    <!-- MODAL: FICHA FOTOGRÁFICA Y AUDIO DE FAUNA REAL (TUTORIAL)  -->
-    <!-- ========================================================== -->
-    <div class="modal-backdrop" id="modalAnimalsRealFauna">
+    <!-- Modal de Letrero Educativo de Fauna Real (#modalAnimalsRealFauna) -->
+    <div class="modal-backdrop" id="modalAnimalsRealFauna" role="dialog" aria-modal="true" aria-labelledby="faunaModalName">
       <div class="modal-card fauna-real-modal-card">
-        <!-- Fotografía real en alta fidelidad -->
-        <div class="fauna-real-media">
-          <img id="faunaRealImage" src="assets/real_toucan_photo.svg" alt="Fotografía real del animal de la selva" class="fauna-real-img" />
-          <div class="fauna-real-gradient"></div>
-          <!-- Progreso del tutorial en esquina superior derecha -->
-          <div class="fauna-real-badge">
-            <span class="badge-icon">🐾</span>
-            <span id="faunaRealProgress" class="badge-text">Descubierto 1 / 5</span>
-          </div>
+        <div class="fauna-real-modal-media">
+          <span class="cabin-step-pill" id="faunaModalBadge">📖 Letrero de Campo</span>
+          <img id="faunaModalPhoto" src="assets/fauna/toucan.png" alt="Fotografía de especie" />
         </div>
-
-        <!-- Ficha técnica, reproductor de sonido y datos del guía -->
-        <div class="fauna-real-content">
-          <div class="fauna-real-header">
-            <div class="fauna-real-title-group">
-              <div class="fauna-real-name-row">
-                <span id="faunaRealEmoji" class="fauna-real-emoji">🦜</span>
-                <h3 class="font-fun fauna-real-name" id="faunaRealName">
-                  Tucán Pico Iris
-                </h3>
-              </div>
-              <span id="faunaRealScientific" class="fauna-real-scientific">
-                Ramphastos sulfuratus · Selva Amazónica
-              </span>
-            </div>
-
-            <!-- Botón de Audio para reproducir el sonido real del animal -->
-            <button type="button" class="btn-primary btn-fauna-audio" id="btnFaunaPlayAudio">
-              <span class="audio-icon">🔊</span>
-              <span>Escuchar Canto Real</span>
-            </button>
+        <div class="fauna-real-modal-body">
+          <div class="fauna-real-title-row">
+            <h3 class="font-fun" id="faunaModalName">Tucán</h3>
+            <span class="fauna-real-scientific" id="faunaModalScientific">Ramphastos ambiguus</span>
           </div>
-
-          <!-- Cuaderno de campo del Guía Guardaparque -->
-          <div class="fauna-real-notes">
-            <div class="fauna-notes-label">
-              <span>📖</span> NOTAS DE CAMPO DEL GUÍA GUARDAPARQUE
-            </div>
-            <p id="faunaRealFact" class="fauna-notes-text">
-              Su enorme pico arcoíris es liviano y le sirve para alcanzar frutas exóticas y regular su temperatura corporal.
-            </p>
-          </div>
-
-          <!-- Barra de acción para continuar -->
-          <div class="fauna-actions-bar">
-            <button type="button" class="btn-primary btn-fauna-continue" id="btnFaunaModalContinue">
-              <span>¡Continuar Explorando Sendero!</span>
-              <span class="btn-arrow">➔</span>
-            </button>
+          <p class="fauna-real-description" id="faunaModalDescription"></p>
+          <p class="fauna-real-fact" id="faunaModalFact"></p>
+          <div class="fauna-real-status" id="faunaModalStatus">📖 Información consultada · Falta escuchar sonido</div>
+          <div class="fauna-real-error" id="faunaModalAudioError" style="display: none;" role="alert"></div>
+          <div class="station2-modal-nav-bar">
+            <button type="button" class="btn-nav-secondary" id="btnFaunaModalClose">Cerrar</button>
+            <button type="button" class="btn-nav-primary" id="btnFaunaModalListen">🔊 Escuchar sonido</button>
           </div>
         </div>
       </div>

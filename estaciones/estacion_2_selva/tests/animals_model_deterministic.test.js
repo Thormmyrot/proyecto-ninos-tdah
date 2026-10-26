@@ -432,3 +432,101 @@ test('ESTACIÓN 2: Modo de confirmación manual permite selección completa, ret
 
   model.destroy();
 });
+
+test('ESTACIÓN 2 (V02): Catálogo único de fauna exporta las 5 especies canónicas y metadatos completos', async () => {
+  const { FAUNA_CATALOG, FAUNA_SPECIES_IDS } = await import('../js/animals_fauna_catalog.js');
+  assert.deepEqual(FAUNA_SPECIES_IDS, ['toucan', 'monkey', 'macaw', 'frog', 'jaguar']);
+  assert.equal(ANIMALS, FAUNA_CATALOG, 'ANIMALS en AnimalsGameModel debe referenciar el catálogo único');
+
+  const expectedScientific = {
+    toucan: 'Ramphastos ambiguus',
+    monkey: 'Alouatta palliata',
+    macaw: 'Ara macao',
+    frog: 'Agalychnis callidryas',
+    jaguar: 'Panthera onca'
+  };
+
+  for (const id of FAUNA_SPECIES_IDS) {
+    const entry = ANIMALS[id];
+    assert.ok(entry, `Debe existir ${id} en el catálogo`);
+    assert.equal(entry.scientific, expectedScientific[id], `Nombre científico exacto para ${id}`);
+    assert.ok(entry.imagePath && entry.imagePath.startsWith('assets/fauna/'), `Ruta local de imagen válida para ${id}`);
+    assert.ok(!entry.imagePath.endsWith('.svg'), `La imagen de ${id} no debe ser el SVG anterior`);
+    assert.ok(entry.audioPath && entry.audioPath.startsWith('assets/audio/'), `Ruta local de audio válida para ${id}`);
+    assert.ok(entry.description && entry.description.length > 10, `Descripción breve para ${id}`);
+    assert.ok(entry.educationalFact && entry.educationalFact.length > 10, `Dato educativo para ${id}`);
+    assert.ok(entry.imageLicense && entry.audioLicense, `Licencias registradas para ${id}`);
+  }
+});
+
+test('ESTACIÓN 2 (V02): startRound({ sequence, choices }) aplica secuencia y opciones explícitas en Nivel 1 (2 objetivos + 1 distractor)', () => {
+  const clock = new DeterministicClock(1000);
+  const rng = new DeterministicRNG([0.2, 0.6, 0.8]);
+  const model = new AnimalsGameModel({}, { clock, rng, manualConfirm: true });
+  model.setLevel(1); // span 2, poolSize 3
+
+  model.startRound({
+    sequence: ['jaguar', 'frog'],
+    choices: ['jaguar', 'frog', 'toucan']
+  });
+
+  assert.equal(model.state, STATES.LISTENING);
+  assert.deepEqual(model.presentedSequence, ['jaguar', 'frog']);
+  assert.deepEqual(model.availableChoices, ['jaguar', 'frog', 'toucan']);
+  model.destroy();
+});
+
+test('ESTACIÓN 2 (V02): startRound({ sequence }) sin choices genera poolSize opciones incluyendo todos los objetivos', () => {
+  const rng = new DeterministicRNG([0.1, 0.5, 0.9]);
+  const model = new AnimalsGameModel({}, { rng, manualConfirm: true });
+  model.setLevel(1); // span 2, poolSize 3
+
+  model.startRound({
+    sequence: ['macaw', 'monkey']
+  });
+
+  assert.deepEqual(model.presentedSequence, ['macaw', 'monkey']);
+  assert.equal(model.availableChoices.length, 3, 'Nivel 1 debe generar 3 opciones en total');
+  assert.ok(model.availableChoices.includes('macaw'));
+  assert.ok(model.availableChoices.includes('monkey'));
+  model.destroy();
+});
+
+test('ESTACIÓN 2 (V02): startRound({ sequence, choices }) valida longitud de span, especies válidas e inclusión de objetivos en choices', () => {
+  const model = new AnimalsGameModel({}, { manualConfirm: true });
+  model.setLevel(1); // span 2, poolSize 3
+
+  // Longitud incorrecta de sequence
+  assert.throws(() => {
+    model.startRound({ sequence: ['toucan', 'monkey', 'frog'] });
+  }, /Secuencia inválida/);
+
+  // Especie inexistente
+  assert.throws(() => {
+    model.startRound({ sequence: ['toucan', 'dinosaur'] });
+  }, /Especie inválida/);
+
+  // Repetición contigua en sequence
+  assert.throws(() => {
+    model.startRound({ sequence: ['toucan', 'toucan'] });
+  }, /repeticiones contiguas/);
+
+  // Choices que no incluyen un animal objetivo de sequence
+  assert.throws(() => {
+    model.startRound({
+      sequence: ['toucan', 'monkey'],
+      choices: ['toucan', 'frog', 'jaguar']
+    });
+  }, /debe estar incluido en choices/);
+
+  // Choices con longitud distinta a poolSize
+  assert.throws(() => {
+    model.startRound({
+      sequence: ['toucan', 'monkey'],
+      choices: ['toucan', 'monkey']
+    });
+  }, /Opciones inválidas/);
+
+  model.destroy();
+});
+
