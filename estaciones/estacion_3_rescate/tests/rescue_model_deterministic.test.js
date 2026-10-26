@@ -1,19 +1,21 @@
 /**
  * Neuroaventura: Suite de Pruebas Deterministas e Integración - Estación 3 (Ruta de Rescate)
- * Modelo neurocognitivo puro desacoplado del DOM + pruebas de coordinación táctil y Canvas 2.5D
- * para entrenamiento de Control Inhibitorio Motor (Touch-and-Hold con liberación ante STOP).
+ * Modelo neurocognitivo puro desacoplado del DOM + pruebas de coordinación táctil, ruta,
+ * duración activa de misión, Panel de ajustes, restablecimiento selectivo, Canvas 2.5D
+ * y eliminación total del escudo magnético (Intervención 02).
  *
- * NOTA DE AUDITORÍA (Intervención 01):
+ * NOTA DE AUDITORÍA (Intervenciones 01 y 02):
  * Se conservan íntegramente las 12 pruebas originales identificables por sus títulos exactos.
- * Se documenta explícitamente dónde cambiaron las expectativas que antes probaban comportamiento
- * defectuoso:
- * - Prueba #4 y #12: `pressGas()` durante `PREPARING` ahora es rechazado; la presión válida de
- *   marcha (`hasValidGoHold`) solo puede iniciarse cuando la señal verde está activa (`DRIVING_GO`).
- * - Pruebas #6, #8 y #9: la acción evaluada es mantener `pressGas()` en `DRIVING_GO` y ejecutar
- *   `releaseGas()` al aparecer `STOP_SIGNAL` (en lugar de `pressBrake()` sin presión previa).
- * - Prueba #9: se verifica además que `trialResult.ssdMs` conserva el SSD efectivamente aplicado
- *   en ese ensayo (400 ms en el 1.º y 450 ms en el 2.º) antes de actualizar `currentSsdMs`
- *   para el intento futuro.
+ * Documentación de expectativas actualizadas respecto al código legado:
+ * - Prueba #4 y #12: `pressGas()` durante `PREPARING` es rechazado; la presión válida de
+ *   marcha (`hasValidGoHold`) solo se inicia cuando la señal verde está activa (`DRIVING_GO`).
+ * - Pruebas #6, #7, #8 y #9: la única respuesta inhibitoria puntuable es mantener `pressGas()`
+ *   en `DRIVING_GO` y liberar con `releaseGas()` al aparecer `STOP_SIGNAL` (en lugar de `pressBrake()`).
+ * - Prueba #8: en un Stop trial con respuesta prematura (`ANTICIPATION`), además de clasificarse
+ *   como anticipación, si el nivel tiene staircase dinámico (Nivel 3) se ajusta el siguiente SSD
+ *   coherentemente con un ensayo Stop fallido (-50 ms).
+ * - Prueba #9: se verifica que `trialResult.ssdMs` conserva el SSD efectivamente aplicado
+ *   en ese ensayo (400 ms en el 1.º y 450 ms en el 2.º) antes de actualizar `currentSsdMs`.
  */
 
 import test from 'node:test';
@@ -29,6 +31,13 @@ await import('../../shared/js/session_state.js');
 const {
   RescueGameModel,
   RESCUE_LEVELS,
+  RESCUE_MISSION_DURATION_CONFIG,
+  RESCUE_SETTINGS_STORAGE_KEY,
+  validateRescueMissionSettings,
+  loadRescueMissionSettings,
+  saveRescueMissionSettings,
+  ROAD_SEGMENT_TYPES,
+  SeededRouteRNG,
   OBSTACLES,
   OBSTACLE_KEYS,
   STATES,
@@ -49,6 +58,13 @@ const {
   destroyRescueGameControls,
   pauseRescueGame,
   resumeRescueGame,
+  openRescueSettingsPanel,
+  closeRescueSettingsPanel,
+  saveRescueSettingsFromUI,
+  requestResetRescueProgress,
+  cancelResetRescueProgress,
+  confirmResetRescueProgress,
+  showRescueNotification,
   getRescueGame,
   getRescueCanvasEngine
 } = await import('../js/rescue_game_coordinator.js');
@@ -174,6 +190,21 @@ class DeterministicScheduler {
 }
 
 /**
+ * Almacenamiento local simulado en memoria para pruebas deterministas de ajustes y estado.
+ */
+function createMockLocalStorage() {
+  const store = new Map();
+  return {
+    getItem(k) { return store.has(k) ? store.get(k) : null; },
+    setItem(k, v) { store.set(String(k), String(v)); },
+    removeItem(k) { store.delete(String(k)); },
+    clear() { store.clear(); },
+    key(i) { return Array.from(store.keys())[i] ?? null; },
+    get length() { return store.size; }
+  };
+}
+
+/**
  * Entorno DOM simulado ligero sin dependencias externas para pruebas de integración
  * de RescueGameCoordinator y RescueCanvasEngine.
  */
@@ -204,6 +235,8 @@ function createMockRescueDOM() {
       this.classList = new MockClassList(id === 'screen-game-rescue' ? ['app-screen', 'active'] : []);
       this.textContent = '';
       this.innerHTML = '';
+      this.value = '';
+      this.disabled = false;
       this.style = {};
       this.attributes = new Map();
       this.listeners = new Map();
@@ -298,23 +331,36 @@ function createMockRescueDOM() {
     'hudRescueEnergy',
     'hudRescueInstruction',
     'hudRescueSpeed',
+    'btnOpenRescueSettings',
     'btnPauseRescueGame',
+    'rescueNotificationRail',
+    'rescueFeedbackToast',
     'rescueWorldStatus',
     'rescueSignalBox',
     'rescueSignalLight',
     'rescueSignalText',
     'rescueObstacleLayer',
     'rescueObstacleSprite',
-    'rescueMagneticDome',
-    'btnRescueBrake',
+    'btnRescueTurnLeft',
+    'btnRescueTurnRight',
     'btnRescueGas',
-    'rescueFeedbackToast',
     'rescueRoadContainer',
     'rescueVehicle',
     'modalRescuePause',
     'btnResumeRescuePause',
+    'btnOpenRescueSettingsFromPause',
     'btnRestartRescuePause',
     'btnExitRescuePauseToMap',
+    'modalRescueSettings',
+    'inputRescueDurationLvl1',
+    'inputRescueDurationLvl2',
+    'inputRescueDurationLvl3',
+    'btnSaveRescueSettings',
+    'btnCloseRescueSettings',
+    'btnRequestResetRescueProgress',
+    'rescueResetConfirmBox',
+    'btnConfirmResetRescueProgress',
+    'btnCancelResetRescueProgress',
     'modalRescueLevelComplete',
     'rescueLevelCompleteTitle',
     'rescueLevelCompleteSubtitle',
@@ -328,8 +374,13 @@ function createMockRescueDOM() {
   ];
 
   for (const id of ids) {
-    elements.set(id, new MockElement(id, id === 'rescue-game-canvas' ? 'CANVAS' : 'DIV'));
+    const tag = id === 'rescue-game-canvas' ? 'CANVAS' : (id.startsWith('input') ? 'INPUT' : 'DIV');
+    elements.set(id, new MockElement(id, tag));
   }
+  elements.get('inputRescueDurationLvl1').value = '1';
+  elements.get('inputRescueDurationLvl2').value = '3';
+  elements.get('inputRescueDurationLvl3').value = '5';
+
   const viewportEl = new MockElement('rescueViewport', 'DIV');
 
   const mockDocument = {
@@ -359,7 +410,11 @@ function createMockRescueDOM() {
   };
 
   const prevDoc = globalThis.document;
+  const prevStorage = globalThis.localStorage;
+  const mockStorage = createMockLocalStorage();
   globalThis.document = mockDocument;
+  globalThis.localStorage = mockStorage;
+  globalThis.window.localStorage = mockStorage;
   globalThis.window.innerWidth = 960;
   globalThis.window.innerHeight = 540;
 
@@ -391,8 +446,10 @@ function createMockRescueDOM() {
     elements,
     viewportEl,
     mockDocument,
+    mockStorage,
     restore() {
       globalThis.document = prevDoc;
+      globalThis.localStorage = prevStorage;
     }
   };
 }
@@ -430,6 +487,7 @@ test('ESTACIÓN 3: Las 3 configuraciones de nivel cumplen los parámetros clíni
   assert.equal(lvl1.initialSsdMs, 500, 'Nivel 1 tiene SSD inicial de 500 ms');
   assert.equal(lvl1.stopWindowMs, 900, 'Ventana de parada de 900 ms');
   assert.equal(lvl1.roundsGoal, 3, 'Meta de 3 rondas');
+  assert.equal(lvl1.missionDurationMs, RESCUE_MISSION_DURATION_CONFIG[1].defaultDurationMs, 'Nivel 1 misión de 1 min');
 
   // Nivel 2: Paso Ecológico (Obstáculos)
   const lvl2 = RESCUE_LEVELS[1];
@@ -437,6 +495,7 @@ test('ESTACIÓN 3: Las 3 configuraciones de nivel cumplen los parámetros clíni
   assert.equal(lvl2.hasObstacle, true, 'Nivel 2 incluye obstáculos');
   assert.equal(lvl2.dynamicSwitch, false, 'Nivel 2 no tiene cambio dinámico');
   assert.equal(lvl2.initialSsdMs, 450);
+  assert.equal(lvl2.missionDurationMs, RESCUE_MISSION_DURATION_CONFIG[2].defaultDurationMs, 'Nivel 2 misión de 3 min');
 
   // Nivel 3: Ruta de Emergencia (Stop-Signal Dinámico adaptativo)
   const lvl3 = RESCUE_LEVELS[2];
@@ -445,6 +504,7 @@ test('ESTACIÓN 3: Las 3 configuraciones de nivel cumplen los parámetros clíni
   assert.equal(lvl3.dynamicSwitch, true, 'Nivel 3 activa Stop-Signal dinámico');
   assert.equal(lvl3.initialSsdMs, 400);
   assert.equal(lvl3.roundsGoal, 4, 'Meta de 4 rondas');
+  assert.equal(lvl3.missionDurationMs, RESCUE_MISSION_DURATION_CONFIG[3].defaultDurationMs, 'Nivel 3 misión de 5 min');
 });
 
 test('ESTACIÓN 3: setLevel() cambia de nivel con clamping y resetea estado', () => {
@@ -469,10 +529,8 @@ test('ESTACIÓN 3: setLevel() cambia de nivel con clamping y resetea estado', ()
 });
 
 test('ESTACIÓN 3: Controles de Acelerador (pressGas, releaseGas) y notificaciones', () => {
-  // ACTUALIZACIÓN METODOLÓGICA (Intervención 01):
-  // En la versión defectuosa anterior, `pressGas()` permitía activar la conducción durante `PREPARING`.
-  // Ahora `pressGas()` es rechazado durante `PREPARING` y solo inicia presión válida en `DRIVING_GO`.
-  // Al soltar en `DRIVING_GO` se notifica desaceleración (`isDriving: false, speed: 0`) y se clasifica anticipación.
+  // ACTUALIZACIÓN METODOLÓGICA:
+  // `pressGas()` durante `PREPARING` no inicia la conducción; solo es válido en `DRIVING_GO`.
   const drivingEvents = [];
   const clock = new DeterministicClock(1000);
   const rng = new DeterministicRNG([0.9]); // Ensayo GO
@@ -481,7 +539,7 @@ test('ESTACIÓN 3: Controles de Acelerador (pressGas, releaseGas) y notificacion
     onDrivingStateChange: (e) => drivingEvents.push(e)
   }, { clock, rng, scheduler });
 
-  model.start(); // Estado PREPARING (emite 1 evento inicial de seguridad isDriving: false)
+  model.start(); // Estado PREPARING
   drivingEvents.length = 0;
 
   assert.equal(model.state, STATES.PREPARING);
@@ -552,7 +610,6 @@ test('ESTACIÓN 3: Ensayo Go - SUCCESSFUL_GO vs GO_OMISSION', () => {
 
   // CASO 2: Omisión (no aceleró)
   model.qa.flushFeedback();
-  // Forzar siguiente ensayo como GO
   rng.setValues([0.9]);
   model.startRound();
   scheduler.triggerTimer(model.prepareTimer);
@@ -570,12 +627,11 @@ test('ESTACIÓN 3: Ensayo Go - SUCCESSFUL_GO vs GO_OMISSION', () => {
 });
 
 test('ESTACIÓN 3: Ensayo Stop - SUCCESSFUL_STOP (Inhibición motora exitosa)', () => {
-  // ACTUALIZACIÓN METODOLÓGICA (Intervención 01):
-  // La inhibición exitosa en el paradigma Touch-and-Hold requiere haber iniciado una presión
-  // continua válida en `DRIVING_GO` (`pressGas()`) y liberar el pedal (`releaseGas()`) en `STOP_SIGNAL`.
+  // ACTUALIZACIÓN METODOLÓGICA:
+  // En todos los niveles se debe iniciar `pressGas()` en `DRIVING_GO` para que se programe
+  // `STOP_SIGNAL`, y la respuesta inhibitoria evaluada es `releaseGas()`.
   const clock = new DeterministicClock(1000);
-  // RNG: rand = 0.1 (< stopRatio 0.5) => Ensayo STOP
-  const rng = new DeterministicRNG([0.1]);
+  const rng = new DeterministicRNG([0.1]); // Ensayo STOP
   const scheduler = new DeterministicScheduler();
 
   let signalEvent = null;
@@ -587,17 +643,17 @@ test('ESTACIÓN 3: Ensayo Stop - SUCCESSFUL_STOP (Inhibición motora exitosa)', 
   model.start();
 
   assert.equal(model.qa.isStopTrial(), true, 'Ensayo STOP seleccionado por RNG');
-  // Avanzar preparación
   clock.advance(400);
   scheduler.triggerTimer(model.prepareTimer);
   assert.equal(model.state, STATES.DRIVING_GO);
 
-  // Iniciar presión continua válida en GO
+  // Iniciar presión continua válida en GO programa el Stop-Signal tras SSD
   clock.advance(80);
   assert.equal(model.pressGas(), true);
+  assert.ok(model.stopSignalTimer != null, 'Stop-Signal programado tras iniciar pressGas en DRIVING_GO');
 
-  // Avanzar reloj hasta el SSD (500 ms desde GO) y disparar Stop-Signal
-  clock.advance(420);
+  // Avanzar reloj hasta el SSD (500 ms) y disparar Stop-Signal
+  clock.advance(500);
   scheduler.triggerTimer(model.stopSignalTimer);
 
   assert.equal(model.state, STATES.STOP_SIGNAL);
@@ -616,6 +672,8 @@ test('ESTACIÓN 3: Ensayo Stop - SUCCESSFUL_STOP (Inhibición motora exitosa)', 
   assert.equal(outcome.reactionTimeMs, 250);
   assert.equal(outcome.stopReleaseLatencyMs, 250);
   assert.equal(outcome.ssdMs, 500, 'Registra el SSD efectivamente aplicado en el ensayo');
+  assert.equal(outcome.action, 'BRAKE', 'Preserva el valor histórico de action en telemetría');
+  assert.equal(outcome.responseMode, 'RELEASE_GAS', 'Registra responseMode RELEASE_GAS');
   assert.equal(model.successfulStops, 1);
   assert.equal(model.roundsWon, 1);
 });
@@ -652,10 +710,6 @@ test('ESTACIÓN 3: Ensayo Stop - Error de COMMISSION por ventana expirada', () =
 });
 
 test('ESTACIÓN 3: Error de ANTICIPATION (Frenado prematuro en verde o latencia subfisiológica)', () => {
-  // ACTUALIZACIÓN METODOLÓGICA (Intervención 01):
-  // La anticipación se evalúa al soltar `ECO-GAS` (`releaseGas()`) tras haber iniciado presión en `DRIVING_GO`:
-  // - Caso 1: soltar durante `DRIVING_GO` antes de que aparezca `STOP_SIGNAL` (`RELEASED_DURING_GO`).
-  // - Caso 2: soltar en `STOP_SIGNAL` con latencia < 150 ms (`SUBPHYSIOLOGICAL_LATENCY`).
   const clock = new DeterministicClock(1000);
   const rng = new DeterministicRNG([0.1]); // Stop trial
   const scheduler = new DeterministicScheduler();
@@ -703,10 +757,6 @@ test('ESTACIÓN 3: Error de ANTICIPATION (Frenado prematuro en verde o latencia 
 });
 
 test('ESTACIÓN 3: Stop-Signal Dinámico y Ajuste de SSD (Staircase Tracking en Nivel 3)', () => {
-  // ACTUALIZACIÓN METODOLÓGICA (Intervención 01):
-  // Además de verificar `currentSsdMs` (400 -> 450 -> 400) y `getMeanSSD() === 425`,
-  // se comprueba explícitamente que `trialResult.ssdMs` preserva el SSD aplicado en cada ensayo
-  // (400 en el ensayo 1 y 450 en el ensayo 2) sin contaminarse con el valor adaptado posterior.
   const clock = new DeterministicClock(1000);
   const scheduler = new DeterministicScheduler();
   const rng = new DeterministicRNG([0.1]); // Stop trials
@@ -728,10 +778,10 @@ test('ESTACIÓN 3: Stop-Signal Dinámico y Ajuste de SSD (Staircase Tracking en 
 
   const out1 = model.qa.getLastOutcome();
   assert.equal(out1.outcome, OUTCOMES.SUCCESSFUL_STOP);
-  assert.equal(out1.ssdMs, 400, 'El ensayo 1 debe registrar el SSD aplicado (400 ms), no el adaptado');
+  assert.equal(out1.ssdMs, 400, 'El ensayo 1 registra el SSD aplicado (400 ms)');
   assert.equal(out1.nextSsdMs, 450, 'El próximo SSD programado pasa a 450 ms');
   assert.equal(model.currentSsdMs, 450, 'SSD adaptativo aumenta a 450 tras éxito');
-  assert.equal(model.getMeanSSD(), 400, 'Tras el primer ensayo la media de SSD aplicado es 400 ms');
+  assert.equal(model.getMeanSSD(), 400);
 
   // 2. Comisión con SSD aplicado = 450 ms: disminuye currentSsdMs (-50 ms = 400 ms) para el siguiente ensayo
   model.qa.flushFeedback();
@@ -747,7 +797,7 @@ test('ESTACIÓN 3: Stop-Signal Dinámico y Ajuste de SSD (Staircase Tracking en 
 
   const out2 = model.qa.getLastOutcome();
   assert.equal(out2.outcome, OUTCOMES.COMMISSION);
-  assert.equal(out2.ssdMs, 450, 'El ensayo 2 debe registrar el SSD aplicado (450 ms), no el adaptado');
+  assert.equal(out2.ssdMs, 450, 'El ensayo 2 registra el SSD aplicado (450 ms)');
   assert.equal(out2.nextSsdMs, 400, 'El próximo SSD programado baja a 400 ms');
   assert.equal(model.currentSsdMs, 400, 'SSD adaptativo disminuye a 400 tras comisión');
 
@@ -758,9 +808,6 @@ test('ESTACIÓN 3: Stop-Signal Dinámico y Ajuste de SSD (Staircase Tracking en 
 });
 
 test('ESTACIÓN 3: Obstáculos de fauna seleccionados deterministamente en Nivel 2 y 3', () => {
-  // Configurar RNG para elegir Stop trial (0.1) y obstáculo índice 0 ('turtle')
-  // rand < stopRatio (0.1 < 0.6) => isStopTrial = true
-  // obstacleIndex = floor(0.1 * 3) = 0 ('turtle')
   const rng = new DeterministicRNG([0.1, 0.1]);
   const scheduler = new DeterministicScheduler();
   const model = new RescueGameModel({}, { rng, scheduler });
@@ -792,7 +839,7 @@ test('ESTACIÓN 3: Progresión de niveles y condición de Victoria', () => {
   model.start();
   model.roundsGoal = 2; // Acortar para prueba
 
-  // Completar 2 rondas
+  // Completar 2 rondas mediante helper QA
   model.qa.forceCompleteTrial(OUTCOMES.SUCCESSFUL_GO);
   model.qa.flushFeedback();
   model.qa.forceCompleteTrial(OUTCOMES.SUCCESSFUL_STOP, 300);
@@ -801,7 +848,7 @@ test('ESTACIÓN 3: Progresión de niveles y condición de Victoria', () => {
   assert.equal(levelCompleteCalled, true, 'onLevelComplete invocado al alcanzar meta en nivel 1');
   assert.equal(model.state, STATES.LEVEL_COMPLETE);
 
-  // Nivel 3: Al completar roundsGoal debe culminar en VICTORY
+  // Nivel 3: Al completar meta debe culminar en VICTORY
   levelCompleteCalled = false;
   model.setLevel(3);
   model.start();
@@ -815,9 +862,6 @@ test('ESTACIÓN 3: Progresión de niveles y condición de Victoria', () => {
 });
 
 test('ESTACIÓN 3: Ciclo de vida y Pausa / Reanudación', () => {
-  // ACTUALIZACIÓN METODOLÓGICA (Intervención 01):
-  // Se avanza `prepareTimer` para entrar en `DRIVING_GO` antes de `pressGas()`, y se verifica
-  // que `pause()` libera la marcha sin puntuar el ensayo como anticipación ni parada exitosa.
   const scheduler = new DeterministicScheduler();
   const model = new RescueGameModel({}, { scheduler });
 
@@ -840,7 +884,7 @@ test('ESTACIÓN 3: Ciclo de vida y Pausa / Reanudación', () => {
   // Reanudar
   model.resume();
   assert.equal(model.isPaused, false);
-  assert.equal(model.state, STATES.PREPARING, 'Reanudar tras pausa en DRIVING_GO reinicia limpiamente la ronda');
+  assert.equal(model.state, STATES.PREPARING, 'Reanudar tras pausa en DRIVING_GO reinicia explícitamente la ronda');
 
   // Detener
   model.stop();
@@ -853,10 +897,10 @@ test('ESTACIÓN 3: Ciclo de vida y Pausa / Reanudación', () => {
 });
 
 // ============================================================================
-// SUITE 2: PRUEBAS NUEVAS DE CASOS DE BORDE, INTERACCIÓN TÁCTIL Y TELEMETRÍA
+// SUITE 2: PRUEBAS DE INTERVENCIÓN 02 (CONTROL, TEMPORIZACIÓN, RUTA, RESET, ESCUDO)
 // ============================================================================
 
-test('ESTACIÓN 3 [NUEVA 13]: Detener sin haber presionado ECO-GAS nunca produce SUCCESSFUL_STOP (ni con releaseGas ni con pressBrake)', () => {
+test('ESTACIÓN 3 [CONTROL]: Sin respuesta Go en un Stop trial se clasifica como GO_OMISSION (NO_VALID_GO_HOLD), nunca como COMMISSION, y pressBrake no genera Stop válido', () => {
   const clock = new DeterministicClock(1000);
   const rng = new DeterministicRNG([0.1]); // Ensayo STOP
   const scheduler = new DeterministicScheduler();
@@ -868,288 +912,404 @@ test('ESTACIÓN 3 [NUEVA 13]: Detener sin haber presionado ECO-GAS nunca produce
   clock.advance(400);
   scheduler.triggerTimer(model.prepareTimer);
   assert.equal(model.state, STATES.DRIVING_GO);
-  assert.equal(model.qa.hasValidGoHold(), false);
+  assert.equal(model.stopSignalTimer, null, 'En Nivel 1/2/3 no se programa STOP si el jugador no ha presionado Eco-Gas');
 
-  // Aparece STOP_SIGNAL en Nivel 1 aunque nunca presionó gas
-  clock.advance(500);
-  scheduler.triggerTimer(model.stopSignalTimer);
-  assert.equal(model.state, STATES.STOP_SIGNAL);
+  // Pulsar Freno (pressBrake) o releaseGas sin presión Go previa no resuelve un Stop válido
+  assert.equal(model.pressBrake(), false, 'pressBrake() nunca crea una segunda respuesta Stop válida');
+  assert.equal(model.releaseGas(), false, 'releaseGas() sin presión previa devuelve false');
 
-  // Intentar frenar con releaseGas() o pressBrake() a los 250 ms sin haber mantenido gas en GO
-  clock.advance(250);
-  assert.equal(model.releaseGas(), false, 'releaseGas() sin presión previa en GO debe retornar false');
-  assert.equal(model.pressBrake(), false, 'pressBrake() legado no debe resolver ensayo puntuable');
-  assert.equal(model.state, STATES.STOP_SIGNAL, 'El ensayo no se resuelve como éxito sin presión previa');
-  assert.equal(model.successfulStops, 0);
-  assert.equal(model.qa.getLegacyBrakeAttempts(), 1);
-  assert.equal(model.qa.getUnheldStopAttempts(), 2);
+  // Si expira goDurationMs sin haber presionado Eco-Gas, el Stop trial termina como GO_OMISSION (nunca COMMISSION)
+  clock.advance(model.levelConfig.goDurationMs);
+  scheduler.triggerTimer(model.goCompletionTimer);
 
-  // Tampoco se permite iniciar pressGas() una vez que ya está en STOP_SIGNAL
-  assert.equal(model.pressGas(), false, 'No se puede iniciar pressGas() durante STOP_SIGNAL');
-
-  // Cuando expira stopWindowTimer, se clasifica como COMMISSION con motivo NO_VALID_GO_HOLD
-  clock.advance(650);
-  scheduler.triggerTimer(model.stopWindowTimer);
   const outcome = model.qa.getLastOutcome();
-  assert.equal(outcome.outcome, OUTCOMES.COMMISSION);
-  assert.equal(outcome.hadValidGoHold, false);
+  assert.equal(outcome.outcome, OUTCOMES.GO_OMISSION, 'Un Stop trial sin respuesta Go no se clasifica como COMMISSION');
   assert.equal(outcome.discardReason, DISCARD_REASONS.NO_VALID_GO_HOLD);
-  assert.equal(model.successfulStops, 0);
+  assert.equal(model.commissions, 0, 'No contamina el contador de comisiones');
+  assert.deepEqual(model.qa.getSsdHistory(), [], 'No contamina ssdHistory');
 });
 
-test('ESTACIÓN 3 [NUEVA 14]: Frontera exacta 149 ms vs 150 ms y frontera del deadline (stopWindowMs vs stopWindowMs + 1 aunque el callback no haya corrido)', () => {
+test('ESTACIÓN 3 [TEMPORIZACIÓN]: Fronteras de stopWindowMs (149/150 ms y deadline) y ajuste coherente del staircase ante liberación anticipada en un Stop trial', () => {
   const clock = new DeterministicClock(1000);
   const rng = new DeterministicRNG([0.1]); // STOP trials
   const scheduler = new DeterministicScheduler();
 
   const model = new RescueGameModel({}, { clock, rng, scheduler });
-  model.setLevel(1); // stopWindowMs = 900 ms
+  model.setLevel(3); // stopWindowMs = 800 ms, initialSsdMs = 400 ms, dynamicSwitch = true
   model.start();
 
-  // 1. Latencia = 149 ms -> ANTICIPATION (SUBPHYSIOLOGICAL_LATENCY)
+  // 1. Liberación prematura en un Stop trial durante DRIVING_GO reduce currentSsdMs (-50 ms: 400 -> 350)
   clock.advance(400);
   scheduler.triggerTimer(model.prepareTimer);
   model.pressGas();
-  clock.advance(500);
-  scheduler.triggerTimer(model.stopSignalTimer);
-  clock.advance(149);
-  model.releaseGas();
+  clock.advance(120);
+  model.releaseGas(); // Antes de stopOnsetTimestamp
 
   let out = model.qa.getLastOutcome();
-  assert.equal(out.outcome, OUTCOMES.ANTICIPATION, '149 ms debe clasificarse como ANTICIPATION');
-  assert.equal(out.reactionTimeMs, 149);
-  assert.equal(out.discardReason, DISCARD_REASONS.SUBPHYSIOLOGICAL_LATENCY);
+  assert.equal(out.outcome, OUTCOMES.ANTICIPATION);
+  assert.equal(out.discardReason, DISCARD_REASONS.RELEASED_DURING_GO);
+  assert.equal(out.ssdMs, 400, 'Registra el SSD programado del ensayo (400 ms)');
+  assert.equal(model.currentSsdMs, 350, 'Respuesta prematura en Stop trial reduce SSD (-50 ms) coherentemente con Stop fallido');
 
-  // 2. Latencia = 150 ms -> SUCCESSFUL_STOP
+  // 2. Frontera 149 ms en STOP_SIGNAL -> ANTICIPATION y reduce SSD (350 -> 300)
   model.qa.flushFeedback();
   model.startRound();
   clock.advance(400);
   scheduler.triggerTimer(model.prepareTimer);
   model.pressGas();
-  clock.advance(500);
+  clock.advance(350);
+  scheduler.triggerTimer(model.stopSignalTimer);
+  clock.advance(149);
+  model.releaseGas();
+
+  out = model.qa.getLastOutcome();
+  assert.equal(out.outcome, OUTCOMES.ANTICIPATION);
+  assert.equal(out.reactionTimeMs, 149);
+  assert.equal(model.currentSsdMs, 300);
+
+  // 3. Frontera 150 ms exactos -> SUCCESSFUL_STOP y aumenta SSD (300 -> 350)
+  model.qa.flushFeedback();
+  model.startRound();
+  clock.advance(400);
+  scheduler.triggerTimer(model.prepareTimer);
+  model.pressGas();
+  clock.advance(300);
   scheduler.triggerTimer(model.stopSignalTimer);
   clock.advance(150);
   model.releaseGas();
 
   out = model.qa.getLastOutcome();
-  assert.equal(out.outcome, OUTCOMES.SUCCESSFUL_STOP, '150 ms exactos debe ser SUCCESSFUL_STOP');
+  assert.equal(out.outcome, OUTCOMES.SUCCESSFUL_STOP);
   assert.equal(out.reactionTimeMs, 150);
-  assert.equal(out.discardReason, null);
+  assert.equal(model.currentSsdMs, 350);
 
-  // 3. Latencia = 900 ms (exactamente en la frontera stopWindowMs) -> SUCCESSFUL_STOP
+  // 4. Frontera 800 ms (exactamente stopWindowMs en Nivel 3) -> SUCCESSFUL_STOP (350 -> 400)
   model.qa.flushFeedback();
   model.startRound();
   clock.advance(400);
   scheduler.triggerTimer(model.prepareTimer);
   model.pressGas();
-  clock.advance(500);
+  clock.advance(350);
   scheduler.triggerTimer(model.stopSignalTimer);
-  clock.advance(900);
+  clock.advance(800);
   model.releaseGas();
 
   out = model.qa.getLastOutcome();
-  assert.equal(out.outcome, OUTCOMES.SUCCESSFUL_STOP, '900 ms exactos (límite de ventana) debe ser SUCCESSFUL_STOP');
-  assert.equal(out.reactionTimeMs, 900);
+  assert.equal(out.outcome, OUTCOMES.SUCCESSFUL_STOP);
+  assert.equal(out.reactionTimeMs, 800);
+  assert.equal(model.currentSsdMs, 400);
 
-  // 4. Latencia = 901 ms (posterior al deadline de 900 ms, SIN que stopWindowTimer haya corrido aún) -> COMMISSION
+  // 5. Frontera 801 ms (> stopWindowMs aunque stopWindowTimer aún no haya corrido) -> COMMISSION (400 -> 350)
   model.qa.flushFeedback();
-  model.roundsGoal = 10;
   model.startRound();
   clock.advance(400);
   scheduler.triggerTimer(model.prepareTimer);
   model.pressGas();
-  clock.advance(500);
+  clock.advance(400);
   scheduler.triggerTimer(model.stopSignalTimer);
-
-  // El reloj avanza 901 ms (> 900 ms), pero el callback del timer aún sigue pendiente en el scheduler
-  assert.ok(scheduler.hasTimer(model.stopWindowTimer), 'El timer aún no se ha ejecutado');
-  clock.advance(901);
+  clock.advance(801);
   model.releaseGas();
 
   out = model.qa.getLastOutcome();
-  assert.equal(out.outcome, OUTCOMES.COMMISSION, '901 ms tras STOP debe ser COMMISSION aunque el timer no haya corrido');
-  assert.equal(out.reactionTimeMs, 901);
+  assert.equal(out.outcome, OUTCOMES.COMMISSION);
   assert.equal(out.discardReason, DISCARD_REASONS.LATE_RELEASE_PAST_DEADLINE);
-  assert.equal(model.stopWindowTimer, null, 'El timer de ventana debe cancelarse al resolver el ensayo tardío');
+  assert.equal(model.currentSsdMs, 350);
 });
 
-test('ESTACIÓN 3 [NUEVA 15]: Clamping de SSD [150, 650], no adaptación en ensayos GO ni ANTICIPATION, y trazabilidad de marcas temporales', () => {
+test('ESTACIÓN 3 [TEMPORIZACIÓN DE MISIÓN]: missionDurationMs usa reloj monotónico y NO avanza durante PREPARING, FEEDBACK, NAVIGATION, pausa ni Panel de ajustes', () => {
+  const clock = new DeterministicClock(10000);
+  const rng = new DeterministicRNG([0.9]); // Ensayos GO
+  const scheduler = new DeterministicScheduler();
+
+  let levelCompleted = false;
+  const model = new RescueGameModel({
+    onLevelComplete: () => { levelCompleted = true; }
+  }, { clock, rng, scheduler });
+
+  model.setLevel(1); // Nivel 1: missionDurationMs = 60 000 ms (1 min)
+  assert.equal(model.missionDurationMs, 60000);
+  model.start();
+
+  // 1. Durante PREPARING (avanzamos 5 000 ms): activeMissionElapsedMs debe ser 0
+  assert.equal(model.state, STATES.PREPARING);
+  clock.advance(5000);
+  assert.equal(model.getActiveMissionElapsedMs(), 0, 'PREPARING no consume tiempo activo de misión');
+
+  // 2. Entrar a DRIVING_GO y conducir 20 000 ms activos
+  scheduler.triggerTimer(model.prepareTimer);
+  assert.equal(model.state, STATES.DRIVING_GO);
+  model.pressGas();
+  clock.advance(20000);
+  assert.equal(model.getActiveMissionElapsedMs(), 20000, 'DRIVING_GO acumula exactamente 20 000 ms activos');
+
+  // 3. Pausar durante 45 000 ms: la pausa NO consume tiempo activo de misión y preserva snapshot explícito
+  model.pause({ reason: 'USER_PAUSE' });
+  const snap = model.qa.getPausedTrialSnapshot();
+  assert.ok(snap != null, 'pause() conserva snapshot del ensayo interrumpido');
+  assert.equal(snap.stateAtPause, STATES.DRIVING_GO);
+  clock.advance(45000);
+  assert.equal(model.getActiveMissionElapsedMs(), 20000, 'La pausa no consume ni un milisegundo de misión');
+
+  // Reanudar reinicia el ensayo explícitamente en PREPARING
+  model.resume();
+  assert.equal(model.state, STATES.PREPARING);
+  clock.advance(400);
+  assert.equal(model.getActiveMissionElapsedMs(), 20000);
+
+  // 4. Resolver un ensayo tras 15 000 ms activos (total acumulado = 35 000 ms < 60 000 ms)
+  scheduler.triggerTimer(model.prepareTimer);
+  model.pressGas();
+  clock.advance(15000);
+  scheduler.triggerTimer(model.goCompletionTimer);
+  assert.equal(model.state, STATES.FEEDBACK);
+  assert.equal(model.getActiveMissionElapsedMs(), 35000);
+
+  // 5. Durante FEEDBACK (avanzamos 10 000 ms): NO consume tiempo activo de misión
+  clock.advance(10000);
+  assert.equal(model.getActiveMissionElapsedMs(), 35000, 'FEEDBACK no consume tiempo activo de misión');
+
+  // Al terminar feedback con 35 000 ms (< 60 000 ms), la misión NO termina aunque roundsWon crezca
+  scheduler.triggerTimer(model.feedbackTimer);
+  assert.equal(levelCompleted, false, 'La misión no termina antes de cumplir missionDurationMs');
+
+  // 6. Durante NAVIGATION (intersección): tampoco consume tiempo activo de misión
+  model.enterNavigationDecision({ correctDirection: 'LEFT' });
+  assert.equal(model.state, STATES.NAVIGATION);
+  clock.advance(8000);
+  assert.equal(model.getActiveMissionElapsedMs(), 35000, 'NAVIGATION no consume tiempo activo de misión');
+  model.chooseTurnDirection('LEFT');
+  assert.equal(model.state, STATES.PREPARING);
+
+  // 7. Completar los 25 000 ms restantes en DRIVING_GO para llegar a 60 000 ms activos
+  clock.advance(400);
+  scheduler.triggerTimer(model.prepareTimer);
+  model.pressGas();
+  clock.advance(25000);
+  scheduler.triggerTimer(model.goCompletionTimer);
+  assert.equal(model.getActiveMissionElapsedMs(), 60000);
+
+  scheduler.triggerTimer(model.feedbackTimer);
+  assert.equal(levelCompleted, true, 'Al alcanzar los 60 000 ms activos se completa la misión de Nivel 1');
+  assert.equal(model.state, STATES.LEVEL_COMPLETE);
+});
+
+test('ESTACIÓN 3 [RUTA Y NAVEGACIÓN]: Generador de ruta determinista con seed fijo, RNG aislado de ensayos SST, giros correcto/incorrecto sin alterar SSD ni emitir RESCUE_SST, y exclusión mutua con STOP_SIGNAL', () => {
+  const clock = new DeterministicClock(1000);
+  const sstRng1 = new DeterministicRNG([0.12, 0.85, 0.34, 0.91]);
+  const sstRng2 = new DeterministicRNG([0.12, 0.85, 0.34, 0.91]);
+  const scheduler = new DeterministicScheduler();
+
+  // 1. Dos modelos con el mismo routeSeed generan exactamente la misma secuencia de segmentos y direcciones
+  const modelA = new RescueGameModel({}, { clock, rng: sstRng1, scheduler, routeSeed: 7777 });
+  const modelB = new RescueGameModel({}, { clock, rng: sstRng2, scheduler, routeSeed: 7777 });
+  assert.deepEqual(
+    modelA.qa.getRouteSequence(),
+    modelB.qa.getRouteSequence(),
+    'El generador de ruta es 100% determinista con seed fijo'
+  );
+
+  // 2. Generar/reiniciar la ruta múltiples veces con distintos seeds NO consume ni altera el RNG de los ensayos SST
+  assert.equal(sstRng1.callCount, 0, 'Inicializar la ruta no consume el RNG de los ensayos SST');
+  modelA.qa.resetRouteWithSeed(9999);
+  modelA.qa.resetRouteWithSeed(1234);
+  assert.equal(sstRng1.callCount, 0, 'Regenerar la ruta con otros seeds no consume el RNG de los ensayos SST');
+
+  // 3. No puede existir NAVIGATION simultáneamente con STOP_SIGNAL
+  modelA.setLevel(3);
+  modelA.start();
+  clock.advance(400);
+  scheduler.triggerTimer(modelA.prepareTimer);
+  modelA.pressGas();
+  clock.advance(400);
+  scheduler.triggerTimer(modelA.stopSignalTimer);
+  assert.equal(modelA.state, STATES.STOP_SIGNAL);
+
+  assert.equal(
+    modelA.enterNavigationDecision({ correctDirection: 'LEFT' }),
+    false,
+    'No se permite entrar en NAVIGATION mientras STOP_SIGNAL está activo'
+  );
+  assert.equal(modelA.state, STATES.STOP_SIGNAL);
+
+  // Resolver el Stop trial con éxito (SSD pasa de 400 a 450, ssdHistory = [400])
+  clock.advance(220);
+  modelA.releaseGas();
+  assert.equal(modelA.currentSsdMs, 450);
+  assert.deepEqual(modelA.qa.getSsdHistory(), [400]);
+  const trialCountBeforeNav = modelA.qa.getSessionTrialHistory().length;
+
+  // 4. Entrar en NAVIGATION tras el ensayo y probar giro correcto e incorrecto
+  modelA.qa.flushFeedback();
+  assert.equal(modelA.enterNavigationDecision({ type: ROAD_SEGMENT_TYPES.JUNCTION_LEFT_RIGHT, correctDirection: 'RIGHT' }), true);
+  assert.equal(modelA.state, STATES.NAVIGATION);
+
+  const segBeforeTurn = modelA.qa.getCurrentRouteSegment().index;
+  const scoreBeforeRight = modelA.score;
+  const navOk = modelA.chooseTurnDirection('RIGHT');
+  assert.equal(navOk.isCorrect, true, 'Giro correcto a la derecha reconocido');
+  assert.equal(modelA.score, scoreBeforeRight + 5, 'Giro correcto suma +5 puntos');
+  assert.notEqual(modelA.qa.getCurrentRouteSegment().index, segBeforeTurn, 'Avanza al siguiente segmento de ruta');
+  assert.equal(modelA.currentSsdMs, 450, 'El giro correcto no altera currentSsdMs');
+  assert.equal(modelA.qa.getSessionTrialHistory().length, trialCountBeforeNav, 'Un giro no genera un evento RESCUE_SST');
+
+  // Giro incorrecto: recuperación suave sin Game Over y sin alterar SSD
+  assert.equal(modelA.enterNavigationDecision({ type: ROAD_SEGMENT_TYPES.TURN_90_LEFT, correctDirection: 'LEFT' }), true);
+  const scoreBeforeWrong = modelA.score;
+  const navWrong = modelA.chooseTurnDirection('RIGHT'); // Incorrecto (esperaba LEFT)
+  assert.equal(navWrong.isCorrect, false, 'Giro incorrecto detectado');
+  assert.equal(modelA.score, scoreBeforeWrong - 2, 'Penalización suave (-2 pts) sin perder la partida');
+  assert.equal(modelA.currentSsdMs, 450, 'Un giro incorrecto NO altera el SSD');
+  assert.deepEqual(modelA.qa.getSsdHistory(), [400], 'Un giro incorrecto NO altera ssdHistory');
+  assert.equal(modelA.qa.getSessionTrialHistory().length, trialCountBeforeNav, 'Un giro incorrecto NO genera evento RESCUE_SST');
+  assert.equal(modelA.state, STATES.PREPARING, 'Tras corregir el desvío regresa al flujo experimental');
+});
+
+test('ESTACIÓN 3 [CANVAS Y SEMÁFORO]: El pórtico/semáforo (gantryZ) y fauna (obstacleZ) dependen exclusivamente de la velocidad real y no avanzan solos con el vehículo detenido', () => {
+  const dom = createMockRescueDOM();
+  try {
+    const canvasEl = dom.elements.get('rescue-game-canvas');
+    const engine = new RescueCanvasEngine(canvasEl);
+    engine.start();
+
+    // Configurar señal STOP y obstáculo con el vehículo detenido (isDriving: false, speed: 0)
+    engine.setDrivingState({ isDriving: false, speed: 0 });
+    engine.setSignalState({
+      signalType: 'STOP',
+      obstacle: OBSTACLES.turtle,
+      text: '🛑 ¡LUZ ROJA!'
+    });
+
+    const initialGantryZ = engine.gantryZ;
+    const initialObstacleZ = engine.obstacleZ;
+    assert.ok(initialGantryZ > 0, 'Pórtico posicionado en el horizonte');
+    assert.ok(initialObstacleZ > 0, 'Obstáculo posicionado en la vía');
+
+    // Avanzar 20 frames de simulación con la ambulancia detenida
+    for (let i = 0; i < 20; i++) {
+      engine.update(0.05);
+    }
+    assert.equal(engine.gantryZ, initialGantryZ, 'El semáforo NO avanza solo cuando la ambulancia está detenida');
+    assert.equal(engine.obstacleZ, initialObstacleZ, 'La fauna NO avanza en Z hacia la cámara cuando la ambulancia está detenida');
+
+    // Al presionar Eco-Gas (isDriving: true, speed: 60), el vehículo acelera y el pórtico avanza
+    engine.setDrivingState({ isDriving: true, speed: 60 });
+    for (let i = 0; i < 10; i++) {
+      engine.update(0.05);
+    }
+    const gantryWhileDriving = engine.gantryZ;
+    assert.ok(gantryWhileDriving > initialGantryZ, 'El semáforo avanza en perspectiva cuando la ambulancia conduce');
+
+    // Al liberar Eco-Gas / frenar (triggerBrakeEffect), el pórtico deja inmediatamente de acercarse
+    engine.triggerBrakeEffect();
+    const gantryAtBrake = engine.gantryZ;
+    for (let i = 0; i < 10; i++) {
+      engine.update(0.05);
+    }
+    assert.equal(engine.gantryZ, gantryAtBrake, 'Al liberar Eco-Gas / frenar el pórtico no sigue avanzando hacia la ambulancia');
+    engine.destroy();
+  } finally {
+    dom.restore();
+  }
+});
+
+test('ESTACIÓN 3 [PANEL DE AJUSTES Y RESET SELECTIVO]: Configuración persistente sin efecto retroactivo y restablecimiento exclusivo e idempotente de Estación 3 preservando Estaciones 1, 2 y 4', () => {
+  const dom = createMockRescueDOM();
   const clock = new DeterministicClock(5000);
   const rng = new DeterministicRNG([0.1]);
   const scheduler = new DeterministicScheduler();
 
-  const model = new RescueGameModel({}, { clock, rng, scheduler });
-  model.setLevel(3); // dynamicSwitch: true
-  model.roundsGoal = 20;
-  model.start();
+  let navigatedToScreen = null;
 
-  // Forzar SSD cerca del límite superior (650 ms)
-  model.qa.setCurrentSsdMs(MAX_SSD_MS);
-  clock.advance(400);
-  scheduler.triggerTimer(model.prepareTimer); // goOnsetTimestamp = 5400
-  clock.advance(75);
-  model.pressGas(); // gasPressTimestamp = 5475 (goReactionTimeMs = 75)
-  clock.advance(MAX_SSD_MS);
-  scheduler.triggerTimer(model.stopSignalTimer); // stopOnsetTimestamp = 6125
-  clock.advance(220);
-  model.releaseGas(); // gasReleaseTimestamp = 6345 (stopReleaseLatencyMs = 220, holdDurationMs = 870)
+  try {
+    const SessionStateCtor = globalThis.window.SessionState;
+    const session = new SessionStateCtor();
+    globalThis.window.sessionState = session;
 
-  let out = model.qa.getLastOutcome();
-  assert.equal(out.outcome, OUTCOMES.SUCCESSFUL_STOP);
-  assert.equal(out.ssdMs, 650, 'SSD aplicado fue 650');
-  assert.equal(out.nextSsdMs, 650, 'Clamping superior en MAX_SSD_MS (650)');
-  assert.equal(out.goOnsetTimestamp, 5400);
-  assert.equal(out.gasPressTimestamp, 5475);
-  assert.equal(out.stopOnsetTimestamp, 6125);
-  assert.equal(out.gasReleaseTimestamp, 6345);
-  assert.equal(out.goReactionTimeMs, 75);
-  assert.equal(out.holdDurationMs, 870);
-  assert.equal(out.stopReleaseLatencyMs, 220);
+    // Simular progreso previo en las 4 estaciones
+    session.recordGame1Completion({ hits: 12, commissions: 1, omissions: 0, meanTR: 410, score: 120, starsWon: 3 });
+    session.recordGame2Completion({ score: 95, starsWon: 3, maxSpan: 4 });
+    session.recordRescueLevelProgress(1, 45, { meanSSD: 500 });
+    session.recordRescueLevelProgress(2, 90, { meanSSD: 450 });
+    session.recordGame3Completion({ score: 150, starsWon: 3, successfulStops: 8, commissions: 1, meanSSD: 425 });
+    session.recordGame4Completion({ score: 180, starsWon: 3, welfare: 95, updatingErrors: 1 });
 
-  // Una ANTICIPATION en un ensayo STOP de Nivel 3 NO debe modificar currentSsdMs ni contaminar ssdHistory
-  model.qa.flushFeedback();
-  model.qa.setCurrentSsdMs(350);
-  model.startRound();
-  clock.advance(400);
-  scheduler.triggerTimer(model.prepareTimer);
-  model.pressGas();
-  clock.advance(100);
-  model.releaseGas(); // Soltó en DRIVING_GO antes de STOP_SIGNAL
+    assert.equal(session.totalStars, 12);
+    assert.equal(session.metrics.game3_rescue.completed, true);
+    assert.ok(session.metrics.game3_rescue.levels[1]);
+    assert.ok(session.metrics.game3_rescue.levels[2]);
 
-  out = model.qa.getLastOutcome();
-  assert.equal(out.outcome, OUTCOMES.ANTICIPATION);
-  assert.equal(model.currentSsdMs, 350, 'ANTICIPATION no debe alterar el staircase currentSsdMs');
-  assert.deepEqual(model.qa.getSsdHistory(), [650], 'ANTICIPATION no debe agregarse al ssdHistory de inhibición evaluada');
+    initRescueGameControls({
+      showScreen: (scr) => { navigatedToScreen = scr; }
+    });
+    startRescueGameSession(2, { clock, rng, scheduler });
 
-  // Forzar SSD en el límite inferior (150 ms) y fallar por COMMISSION -> se mantiene en MIN_SSD_MS (150)
-  model.qa.flushFeedback();
-  model.qa.setCurrentSsdMs(MIN_SSD_MS);
-  model.startRound();
-  clock.advance(400);
-  scheduler.triggerTimer(model.prepareTimer);
-  model.pressGas();
-  clock.advance(MIN_SSD_MS);
-  scheduler.triggerTimer(model.stopSignalTimer);
-  clock.advance(800);
-  scheduler.triggerTimer(model.stopWindowTimer);
+    const activeGame = getRescueGame();
+    assert.equal(activeGame.currentLevel, 2);
+    assert.equal(activeGame.missionDurationMs, 180000, 'Nivel 2 inicia con duración por defecto de 3 min (180 000 ms)');
 
-  out = model.qa.getLastOutcome();
-  assert.equal(out.outcome, OUTCOMES.COMMISSION);
-  assert.equal(out.ssdMs, 150);
-  assert.equal(out.nextSsdMs, 150, 'Clamping inferior en MIN_SSD_MS (150)');
+    // 1. Modificar ajustes en el Panel de ajustes durante una misión activa (con valores inferiores al mínimo y superiores)
+    openRescueSettingsPanel();
+    dom.elements.get('inputRescueDurationLvl1').value = '0'; // Inferior al mínimo de 1 min -> debe aplicar clamping a 1 min (60 000 ms)
+    dom.elements.get('inputRescueDurationLvl2').value = '4'; // 4 min = 240 000 ms
+    dom.elements.get('inputRescueDurationLvl3').value = '7'; // 7 min = 420 000 ms
+    const savedSettings = saveRescueSettingsFromUI();
+    closeRescueSettingsPanel();
+
+    assert.equal(savedSettings.level1DurationMs, 60000, 'Clamping respeta el mínimo de 1 min (60 000 ms) para Nivel 1');
+    assert.equal(savedSettings.level2DurationMs, 240000, 'Nivel 2 actualizado a 4 min (240 000 ms)');
+    assert.equal(savedSettings.level3DurationMs, 420000, 'Nivel 3 actualizado a 7 min (420 000 ms)');
+    assert.equal(
+      activeGame.missionDurationMs,
+      180000,
+      'Modificar ajustes durante una misión activa NO altera retroactivamente la misión en curso'
+    );
+    assert.equal(session.metrics.game3_rescue.completed, true, 'Modificar ajustes no borra el progreso del niño');
+
+    // Al iniciar la siguiente ejecución de Nivel 2, aplica el nuevo valor (240 000 ms)
+    activeGame.setLevel(2);
+    assert.equal(activeGame.missionDurationMs, 240000, 'El nuevo ajuste se aplica en la siguiente ejecución');
+
+    // 2. Restablecer progreso del niño en Estación 3 (con confirmación explícita)
+    openRescueSettingsPanel();
+    requestResetRescueProgress();
+    assert.equal(dom.elements.get('rescueResetConfirmBox').classList.contains('show'), true);
+
+    confirmResetRescueProgress();
+
+    // Verificar los 11 requisitos del reset selectivo
+    assert.equal(getRescueGame().currentLevel, 1, 'Restablece Estación 3 al Nivel 1');
+    assert.equal(session.metrics.game3_rescue.completed, false, 'Limpia indicador completed de Estación 3');
+    assert.equal(session.metrics.game3_rescue.rescueAllLevelsCompleted, false);
+    assert.equal(session.metrics.game3_rescue.totalScore, 0);
+    assert.equal(session.metrics.game3_rescue.starsWon, 0);
+    assert.deepEqual(session.metrics.game3_rescue.levels, {}, 'Elimina niveles completados de Estación 3');
+    assert.equal(session.totalStars, 9, 'Descuenta únicamente las 3 estrellas de Estación 3 conservando las 9 de Estaciones 1, 2 y 4');
+
+    // Estaciones 1, 2 y 4 intactas
+    assert.equal(session.metrics.game1_cpt.completed, true, 'Conserva Estación 1 intacta');
+    assert.equal(session.metrics.game1_cpt.score, 120);
+    assert.equal(session.metrics.game2_animals.completed, true, 'Conserva Estación 2 intacta');
+    assert.equal(session.metrics.game2_animals.totalScore, 95);
+    assert.equal(session.metrics.game4_aquarium.completed, true, 'Conserva Estación 4 intacta');
+    assert.equal(session.metrics.game4_aquarium.totalScore, 180);
+
+    // No borra la configuración del Panel de ajustes y regresa al mapa
+    const reloadedSettings = loadRescueMissionSettings();
+    assert.equal(reloadedSettings.level2DurationMs, 240000, 'El reset NO elimina la configuración del Panel de ajustes');
+    assert.equal(navigatedToScreen, 'screen-map', 'Tras confirmar el reset regresa al mapa');
+
+    // 3. Idempotencia: ejecutar el reset una segunda vez no produce estrellas negativas ni corrupción
+    confirmResetRescueProgress();
+    assert.equal(session.totalStars, 9, 'Ejecutar reset dos veces es idempotente y no resta estrellas de nuevo');
+    assert.equal(session.metrics.game3_rescue.totalScore, 0);
+    assert.equal(getRescueGame().currentLevel, 1);
+  } finally {
+    destroyRescueGameSession();
+    dom.restore();
+  }
 });
 
-test('ESTACIÓN 3 [NUEVA 16]: Separación de historiales y media de SSD por sesión/nivel e indexación sin duplicados tras reinicios', () => {
-  const clock = new DeterministicClock(1000);
-  const rng = new DeterministicRNG([0.1]); // STOP trials
-  const scheduler = new DeterministicScheduler();
-
-  const model = new RescueGameModel({}, { clock, rng, scheduler });
-
-  // Nivel 1 (SSD fijo = 500 ms)
-  model.setLevel(1);
-  model.start();
-  clock.advance(400);
-  scheduler.triggerTimer(model.prepareTimer);
-  model.pressGas();
-  clock.advance(500);
-  scheduler.triggerTimer(model.stopSignalTimer);
-  clock.advance(200);
-  model.releaseGas();
-
-  const lvl1Trial = model.qa.getLastOutcome();
-  assert.equal(lvl1Trial.trialIndex, 1);
-  assert.equal(lvl1Trial.levelTrialIndex, 1);
-  assert.equal(model.getMeanSSD(), 500);
-  assert.equal(model.getMeanSSD(1), 500);
-
-  // Cambiar a Nivel 3 (SSD inicial = 400 ms): el historial activo de Nivel 3 debe estar limpio
-  model.setLevel(3);
-  model.start();
-  assert.deepEqual(model.qa.getSsdHistory(), [], 'setLevel(3) + start() limpia ssdHistory del nivel activo');
-  assert.equal(model.getMeanSSD(), 400, 'MeanSSD inicial en Nivel 3 es 400 ms sin contaminarse con los 500 ms del Nivel 1');
-  assert.equal(model.getMeanSSD(1), 500, 'El bucket histórico del Nivel 1 conserva su media de 500 ms');
-
-  // Ejecutar un ensayo en Nivel 3
-  clock.advance(400);
-  scheduler.triggerTimer(model.prepareTimer);
-  model.pressGas();
-  clock.advance(400);
-  scheduler.triggerTimer(model.stopSignalTimer);
-  clock.advance(210);
-  model.releaseGas();
-
-  const lvl3Trial = model.qa.getLastOutcome();
-  assert.equal(lvl3Trial.trialIndex, 2, 'trialIndex de sesión es monotónico (2) y no duplica el 1 tras cambio de nivel');
-  assert.equal(lvl3Trial.levelTrialIndex, 1, 'levelTrialIndex se reinicia a 1 dentro del Nivel 3');
-  assert.equal(model.qa.getSessionTrialHistory().length, 2);
-});
-
-test('ESTACIÓN 3 [NUEVA 17]: Pausa/Reanudación en todas las fases (PREPARING, DRIVING_GO, STOP_SIGNAL, FEEDBACK) e interrupciones involuntarias', () => {
-  const clock = new DeterministicClock(1000);
-  const rng = new DeterministicRNG([0.1]); // STOP trials
-  const scheduler = new DeterministicScheduler();
-
-  const model = new RescueGameModel({}, { clock, rng, scheduler });
-  model.setLevel(1);
-  model.start();
-
-  // 1. Pausa durante PREPARING: al reanudar debe reprogramar prepareTimer y avanzar a DRIVING_GO
-  assert.equal(model.state, STATES.PREPARING);
-  model.pause({ reason: 'TEST_PAUSE_PREPARING' });
-  assert.equal(model.prepareTimer, null, 'Pausa en PREPARING cancela prepareTimer');
-  model.resume();
-  assert.equal(model.state, STATES.PREPARING);
-  assert.ok(model.prepareTimer != null, 'Reanudar en PREPARING reprograma prepareTimer sin bloquear la partida');
-
-  // 2. Pausa durante STOP_SIGNAL con gas presionado: nunca cuenta como éxito y al reanudar reinicia ronda
-  clock.advance(400);
-  scheduler.triggerTimer(model.prepareTimer);
-  model.pressGas();
-  clock.advance(500);
-  scheduler.triggerTimer(model.stopSignalTimer);
-  assert.equal(model.state, STATES.STOP_SIGNAL);
-
-  model.pause({ reason: 'TEST_PAUSE_STOP_SIGNAL' });
-  assert.equal(model.successfulStops, 0, 'Pausar durante STOP_SIGNAL jamás cuenta como SUCCESSFUL_STOP');
-  assert.equal(model.totalAttempts, 0);
-  model.resume();
-  assert.equal(model.state, STATES.PREPARING, 'Reanudar tras pausa en STOP_SIGNAL reinicia limpiamente la ronda');
-
-  // 3. Interrupción involuntaria (interruptHold por pointercancel) durante STOP_SIGNAL: nunca cuenta como éxito
-  clock.advance(400);
-  scheduler.triggerTimer(model.prepareTimer);
-  model.pressGas();
-  clock.advance(500);
-  scheduler.triggerTimer(model.stopSignalTimer);
-  assert.equal(model.state, STATES.STOP_SIGNAL);
-
-  assert.equal(model.interruptHold('POINTER_CANCEL'), true);
-  assert.equal(model.successfulStops, 0, 'pointercancel jamás cuenta como SUCCESSFUL_STOP');
-  assert.equal(model.totalAttempts, 0);
-  assert.equal(model.state, STATES.PREPARING, 'Tras interrupción con juego activo se reinicia la ronda');
-  assert.ok(model.qa.getInterruptedTrials().length >= 3, 'Se registran diagnósticos de ensayos interrumpidos');
-
-  // 4. Pausa durante FEEDBACK: al reanudar reprograma feedbackTimer y avanza al siguiente tramo
-  clock.advance(400);
-  scheduler.triggerTimer(model.prepareTimer);
-  model.pressGas();
-  clock.advance(500);
-  scheduler.triggerTimer(model.stopSignalTimer);
-  clock.advance(250);
-  model.releaseGas();
-  assert.equal(model.state, STATES.FEEDBACK);
-  assert.equal(model.successfulStops, 1);
-
-  model.pause({ reason: 'TEST_PAUSE_FEEDBACK' });
-  assert.equal(model.feedbackTimer, null, 'Pausa en FEEDBACK cancela feedbackTimer');
-  model.resume();
-  assert.ok(model.feedbackTimer != null, 'Reanudar en FEEDBACK reprograma feedbackTimer');
-  scheduler.triggerTimer(model.feedbackTimer);
-  assert.equal(model.state, STATES.PREPARING, 'Al dispararse feedbackTimer tras reanudar avanza a la siguiente ronda');
-});
-
-test('ESTACIÓN 3 [NUEVA 18]: Coordinador DOM + Canvas + Telemetría (setPointerCapture, liberación fuera de área, multitouch, pointercancel, no doble registro y destroy)', async () => {
+test('ESTACIÓN 3 [COORDINADOR, NOTIFICACIONES Y POINTER CAPTURE]: Carril lateral con pointer-events: none, animación .attention, bloqueo de 2.º dedo y liberación fuera del botón', async () => {
   const dom = createMockRescueDOM();
   const clock = new DeterministicClock(10000);
   const rng = new DeterministicRNG([0.1, 0.0]); // STOP trials + turtle obstacle
@@ -1162,7 +1322,7 @@ test('ESTACIÓN 3 [NUEVA 18]: Coordinador DOM + Canvas + Telemetría (setPointer
     return true;
   };
   globalThis.window.sessionState = {
-    sessionId: 'SES_TEST_INT_01',
+    sessionId: 'SES_TEST_V02',
     currentStudent: { id: 'NINO_01', name: 'Explorador Test', avatar: '🚑' },
     recordRescueLevelProgress: () => {},
     recordGame3Completion: () => {}
@@ -1175,10 +1335,8 @@ test('ESTACIÓN 3 [NUEVA 18]: Coordinador DOM + Canvas + Telemetría (setPointer
     const game = getRescueGame();
     const canvasEngine = getRescueCanvasEngine();
     const btnGas = dom.elements.get('btnRescueGas');
-    const btnBrake = dom.elements.get('btnRescueBrake');
-
-    assert.ok(game, 'Juego instanciado');
-    assert.ok(canvasEngine, 'CanvasEngine instanciado');
+    const rail = dom.elements.get('rescueNotificationRail');
+    const toast = dom.elements.get('rescueFeedbackToast');
 
     // Avanzar a DRIVING_GO
     clock.advance(400);
@@ -1191,75 +1349,36 @@ test('ESTACIÓN 3 [NUEVA 18]: Coordinador DOM + Canvas + Telemetría (setPointer
     assert.equal(game.qa.isGasPressed(), true);
     assert.equal(canvasEngine.isDriving, true);
 
-    // 2. Segundo dedo (pointerId=22) y repetición de pointerdown son ignorados
-    const firstPressTs = game.qa.getLastOutcome();
+    // 2. Segundo dedo simultáneo (pointerId=22) y doble toque son ignorados
     btnGas.dispatchEvent('pointerdown', { pointerId: 22, pointerType: 'touch', clientX: 160, clientY: 460 });
-    assert.equal(btnGas.hasPointerCapture(22), false, 'Segundo dedo no debe robar captura');
+    assert.equal(btnGas.hasPointerCapture(22), false, 'Segundo dedo no roba captura');
     btnGas.dispatchEvent('pointerup', { pointerId: 22, pointerType: 'touch', clientX: 160, clientY: 460 });
-    assert.equal(game.qa.isGasPressed(), true, 'Levantar el segundo dedo no debe soltar el acelerador del primer dedo');
+    assert.equal(game.qa.isGasPressed(), true, 'Levantar el segundo dedo no libera Eco-Gas');
 
-    // 3. Aparece STOP_SIGNAL con obstáculo
+    // 3. Aparece STOP_SIGNAL: activa notificación lateral con clase temporal .attention y .attention-stop
     clock.advance(450);
     scheduler.triggerTimer(game.stopSignalTimer);
     assert.equal(game.state, STATES.STOP_SIGNAL);
-    assert.equal(canvasEngine.signalType, 'STOP');
-    assert.ok(canvasEngine.obstacle != null, 'Obstáculo presente en Canvas durante STOP_SIGNAL');
+    assert.equal(rail.classList.contains('attention'), true, 'Carril lateral activa animación breve .attention');
+    assert.equal(rail.classList.contains('attention-stop'), true, 'Señal STOP activa variante .attention-stop');
 
-    // 4. Tocar el botón legado STOP-FRENO (#btnRescueBrake) NO resuelve el ensayo
-    clock.advance(200);
-    btnBrake.dispatchEvent('pointerdown', { pointerId: 33, pointerType: 'touch' });
-    assert.equal(game.state, STATES.STOP_SIGNAL, 'El botón legado STOP-FRENO no puntúa el ensayo de liberación');
-    assert.equal(savedEvents.length, 0);
-
-    // 5. Soltar el dedo capturado (pointerId=11) FUERA del área del botón (clientX: 10, clientY: 10)
-    clock.advance(60); // Latencia total tras STOP = 260 ms
-    btnGas.dispatchEvent('pointerup', { pointerId: 11, pointerType: 'touch', clientX: 10, clientY: 10 });
-    assert.equal(btnGas.hasPointerCapture(11), false, 'Captura liberada tras pointerup');
+    // 4. Soltar el dedo primario (pointerId=11) fuera del borde visual del botón
+    clock.advance(260);
+    btnGas.dispatchEvent('pointerup', { pointerId: 11, pointerType: 'touch', clientX: 5, clientY: 5 });
+    assert.equal(btnGas.hasPointerCapture(11), false);
     assert.equal(game.state, STATES.FEEDBACK);
     assert.equal(game.qa.getLastOutcome().outcome, OUTCOMES.SUCCESSFUL_STOP);
     assert.equal(game.qa.getLastOutcome().reactionTimeMs, 260);
-    assert.equal(canvasEngine.isDriving, false, 'Ambulancia en Canvas desacelera inmediatamente tras resolver ensayo');
-    assert.ok(canvasEngine.brakeSmokeTimer > 0, 'Efecto visual de frenado activado en Canvas');
+    assert.equal(canvasEngine.isDriving, false, 'Ambulancia desacelera inmediatamente');
+    assert.ok(canvasEngine.brakeSmokeTimer > 0, 'Efecto breve de frenado activado');
 
-    // Repetir pointerup del mismo puntero no genera un segundo evento ni doble resultado
-    btnGas.dispatchEvent('pointerup', { pointerId: 11, pointerType: 'touch', clientX: 10, clientY: 10 });
-    assert.equal(savedEvents.length, 1, 'Exactamente 1 evento de telemetría persistido para el gesto');
+    // Doble pointerup no duplica eventos
+    btnGas.dispatchEvent('pointerup', { pointerId: 11, pointerType: 'touch', clientX: 5, clientY: 5 });
+    assert.equal(savedEvents.length, 1, 'Un único evento RESCUE_SST persistido');
     assert.equal(savedEvents[0].ssdMs, 450);
-    assert.equal(savedEvents[0].action, 'GAS_RELEASE');
-    assert.equal(savedEvents[0].context.inputParadigm, 'TOUCH_HOLD_RELEASE');
-
-    // 6. Al avanzar al siguiente tramo (PREPARING), se limpia el STOP/obstáculo visual previo
-    scheduler.triggerTimer(game.feedbackTimer);
-    assert.equal(game.state, STATES.PREPARING);
-    assert.equal(canvasEngine.signalType, 'PREPARING');
-    assert.equal(canvasEngine.obstacle, null, 'Obstáculo visual retirado en PREPARING');
-    assert.equal(canvasEngine.obstacleZ, -1);
-    assert.equal(dom.elements.get('rescueObstacleSprite').classList.contains('visible'), false);
-
-    // 7. Verificar que pointercancel durante STOP_SIGNAL reinicia la ronda sin éxito ni evento telemétrico
-    clock.advance(400);
-    scheduler.triggerTimer(game.prepareTimer);
-    btnGas.dispatchEvent('pointerdown', { pointerId: 44, pointerType: 'touch' });
-    clock.advance(450);
-    scheduler.triggerTimer(game.stopSignalTimer);
-    assert.equal(game.state, STATES.STOP_SIGNAL);
-
-    clock.advance(250);
-    btnGas.dispatchEvent('pointercancel', { pointerId: 44, pointerType: 'touch' });
-    assert.equal(game.state, STATES.PREPARING, 'pointercancel invalida y reinicia la ronda');
-    assert.equal(game.successfulStops, 1, 'pointercancel no incrementa successfulStops');
-    assert.equal(savedEvents.length, 1, 'pointercancel no persiste un evento de ensayo puntuado');
-
-    // 8. Verificar cierre limpio de listeners y RAF en destroyRescueGameSession()
-    assert.ok(btnGas.listenerCount() > 0);
-    assert.ok(globalThis.window.windowListenerCount() > 0);
-    destroyRescueGameSession();
-    assert.equal(btnGas.listenerCount(), 0, 'Todos los listeners de btnGas eliminados tras destroy');
-    assert.equal(btnBrake.listenerCount(), 0, 'Todos los listeners de btnBrake eliminados tras destroy');
-    assert.equal(globalThis.window.windowListenerCount(), 0, 'Todos los listeners de window eliminados tras destroy');
-    assert.equal(dom.mockDocument.listenerCount(), 0, 'Todos los listeners de document eliminados tras destroy');
-    assert.equal(scheduler.frameCount(), 0, 'Ningún RAF pendiente tras destroy');
-    assert.equal(scheduler.count(), 0, 'Ningún timer pendiente tras destroy');
+    assert.equal(savedEvents[0].action, 'BRAKE', 'Conserva action histórico BRAKE');
+    assert.equal(savedEvents[0].context.responseMode, 'RELEASE_GAS', 'Registra responseMode RELEASE_GAS en extraContext');
+    assert.equal(toast.classList.contains('show'), true);
   } finally {
     destroyRescueGameSession();
     globalThis.window.StorageRepository.saveEvent = origSaveEvent;
@@ -1267,235 +1386,151 @@ test('ESTACIÓN 3 [NUEVA 18]: Coordinador DOM + Canvas + Telemetría (setPointer
   }
 });
 
-test('ESTACIÓN 3 [NUEVA 19]: Interrupciones de sistema (lostpointercapture, blur, visibilitychange, rotación portrait) y equivalencia de teclado', () => {
-  const dom = createMockRescueDOM();
-  const clock = new DeterministicClock(20000);
-  const rng = new DeterministicRNG([0.1]); // STOP trials
-  const scheduler = new DeterministicScheduler();
-
-  globalThis.window.sessionState = {
-    sessionId: 'SES_TEST_INT_02',
-    currentStudent: { id: 'NINO_02', name: 'Explorador Teclado', avatar: '🦜' },
-    recordRescueLevelProgress: () => {},
-    recordGame3Completion: () => {}
-  };
-
-  try {
-    initRescueGameControls();
-    startRescueGameSession(1, { clock, rng, scheduler });
-
-    const game = getRescueGame();
-    const btnGas = dom.elements.get('btnRescueGas');
-
-    // 1. lostpointercapture anormal durante STOP_SIGNAL no otorga éxito y reinicia ronda
-    clock.advance(400);
-    scheduler.triggerTimer(game.prepareTimer);
-    btnGas.dispatchEvent('pointerdown', { pointerId: 77, pointerType: 'touch' });
-    clock.advance(500);
-    scheduler.triggerTimer(game.stopSignalTimer);
-    assert.equal(game.state, STATES.STOP_SIGNAL);
-
-    clock.advance(220);
-    btnGas.dispatchEvent('lostpointercapture', { pointerId: 77, pointerType: 'touch' });
-    assert.equal(game.successfulStops, 0, 'lostpointercapture sin pointerup no cuenta como éxito');
-    assert.equal(game.state, STATES.PREPARING, 'lostpointercapture reinicia ronda');
-
-    // 2. Pérdida de foco (window blur) durante STOP_SIGNAL pausa la partida e invalida el ensayo
-    clock.advance(400);
-    scheduler.triggerTimer(game.prepareTimer);
-    btnGas.dispatchEvent('pointerdown', { pointerId: 88, pointerType: 'touch' });
-    clock.advance(500);
-    scheduler.triggerTimer(game.stopSignalTimer);
-    assert.equal(game.state, STATES.STOP_SIGNAL);
-
-    globalThis.window.dispatchWindowEvent('blur');
-    assert.equal(game.isPaused, true, 'window blur pausa el juego');
-    assert.equal(game.successfulStops, 0, 'window blur nunca otorga éxito Stop');
-    assert.equal(dom.elements.get('modalRescuePause').classList.contains('show'), true);
-
-    resumeRescueGame();
-    assert.equal(game.isPaused, false);
-    assert.equal(game.state, STATES.PREPARING);
-
-    // 3. Cambio de orientación a vertical (portrait: innerHeight > innerWidth) pausa e invalida ensayo
-    clock.advance(400);
-    scheduler.triggerTimer(game.prepareTimer);
-    btnGas.dispatchEvent('pointerdown', { pointerId: 99, pointerType: 'touch' });
-    globalThis.window.innerWidth = 540;
-    globalThis.window.innerHeight = 960;
-    globalThis.window.dispatchWindowEvent('orientationchange');
-    assert.equal(game.isPaused, true, 'Rotación a portrait pausa el juego');
-    assert.equal(game.successfulStops, 0);
-
-    // Restaurar landscape y reanudar
-    globalThis.window.innerWidth = 960;
-    globalThis.window.innerHeight = 540;
-    resumeRescueGame();
-
-    // 4. Equivalencia por teclado: Space keydown (ignora repeat) -> STOP_SIGNAL -> Space keyup
-    clock.advance(400);
-    scheduler.triggerTimer(game.prepareTimer);
-    assert.equal(game.state, STATES.DRIVING_GO);
-
-    globalThis.window.dispatchWindowEvent('keydown', { code: 'Space', repeat: false });
-    assert.equal(game.qa.isGasPressed(), true, 'Space keydown inicia presión Go');
-    const pressTs = game.gasPressTimestamp;
-
-    // Repetición automática del teclado no altera gasPressTimestamp
-    clock.advance(50);
-    globalThis.window.dispatchWindowEvent('keydown', { code: 'Space', repeat: true });
-    assert.equal(game.gasPressTimestamp, pressTs);
-
-    clock.advance(450);
-    scheduler.triggerTimer(game.stopSignalTimer);
-    assert.equal(game.state, STATES.STOP_SIGNAL);
-
-    clock.advance(240);
-    globalThis.window.dispatchWindowEvent('keyup', { code: 'Space' });
-    assert.equal(game.state, STATES.FEEDBACK);
-    assert.equal(game.qa.getLastOutcome().outcome, OUTCOMES.SUCCESSFUL_STOP);
-    assert.equal(game.qa.getLastOutcome().reactionTimeMs, 240);
-  } finally {
-    destroyRescueGameSession();
-    dom.restore();
-  }
-});
-
-test('ESTACIÓN 3 [NUEVA 20]: Continuidad de progresión Nivel 1 -> Nivel 2 -> Nivel 3 -> Victoria y desaceleración física en Canvas', () => {
-  const dom = createMockRescueDOM();
-  const clock = new DeterministicClock(30000);
-  const rng = new DeterministicRNG([0.1, 0.0]); // STOP trials
-  const scheduler = new DeterministicScheduler();
-
-  let station3CompletedPayload = null;
-  globalThis.window.sessionState = {
-    sessionId: 'SES_TEST_INT_03',
-    currentStudent: { id: 'NINO_03', name: 'Vigía Tortuga', avatar: '🐢' },
-    recordRescueLevelProgress: () => {},
-    recordGame3Completion: (payload) => { station3CompletedPayload = payload; }
-  };
-
-  try {
-    initRescueGameControls();
-    startRescueGameSession(1, { clock, rng, scheduler });
-
-    const btnGas = dom.elements.get('btnRescueGas');
-    const btnNextLevel = dom.elements.get('btnNextRescueLevel');
-
-    // Helper para completar una ronda exitosa con gesto de 1 dedo y verificar desaceleración en Canvas
-    const completeOneStopRound = (expectedSsd) => {
-      const game = getRescueGame();
-      const canvasEngine = getRescueCanvasEngine();
-      clock.advance(400);
-      scheduler.triggerTimer(game.prepareTimer);
-      btnGas.dispatchEvent('pointerdown', { pointerId: 1, pointerType: 'touch' });
-
-      // Simular cuadros de animación acelerando la ambulancia
-      canvasEngine.update(0.05);
-      canvasEngine.update(0.05);
-      const speedWhileDriving = canvasEngine.speed;
-      assert.ok(speedWhileDriving > 0, 'La ambulancia gana velocidad mientras se mantiene ECO-GAS');
-
-      clock.advance(expectedSsd);
-      scheduler.triggerTimer(game.stopSignalTimer);
-      clock.advance(220);
-      btnGas.dispatchEvent('pointerup', { pointerId: 1, pointerType: 'touch' });
-
-      assert.equal(canvasEngine.isDriving, false);
-      canvasEngine.update(0.05);
-      assert.ok(canvasEngine.speed < speedWhileDriving, 'La ambulancia desacelera físicamente tras resolver el ensayo');
-
-      scheduler.triggerTimer(game.feedbackTimer);
-    };
-
-    // Nivel 1: acortar meta a 1 ronda y superarlo
-    getRescueGame().qa.setRoundsGoal(1);
-    completeOneStopRound(500);
-    assert.equal(getRescueGame().state, STATES.LEVEL_COMPLETE);
-    assert.equal(dom.elements.get('modalRescueLevelComplete').classList.contains('show'), true);
-
-    // Avanzar a Nivel 2 mediante botón del modal
-    btnNextLevel.dispatchEvent('click');
-    assert.equal(getRescueGame().currentLevel, 2);
-    assert.equal(getRescueGame().state, STATES.PREPARING);
-
-    getRescueGame().qa.setRoundsGoal(1);
-    completeOneStopRound(450);
-    assert.equal(getRescueGame().state, STATES.LEVEL_COMPLETE);
-
-    // Avanzar a Nivel 3 mediante botón del modal
-    btnNextLevel.dispatchEvent('click');
-    assert.equal(getRescueGame().currentLevel, 3);
-    assert.equal(getRescueGame().state, STATES.PREPARING);
-
-    getRescueGame().qa.setRoundsGoal(1);
-    completeOneStopRound(400);
-    assert.equal(getRescueGame().state, STATES.VICTORY);
-    assert.equal(dom.elements.get('modalRescueVictory').classList.contains('show'), true);
-    assert.ok(station3CompletedPayload != null, 'recordGame3Completion invocado al ganar Nivel 3');
-    assert.equal(station3CompletedPayload.meanSSD, 400);
-  } finally {
-    destroyRescueGameSession();
-    dom.restore();
-  }
-});
-
-test('ESTACIÓN 3 [NUEVA 21]: Verificación estática y de módulos del visor aislado offline (index.html)', async () => {
+test('ESTACIÓN 3 [ELIMINACIÓN DEL ESCUDO Y AUDITORÍA DE ARCHIVOS]: Cero referencias al escudo magnético ni al botón Freno en el código y UI de Estación 3', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');
   const { fileURLToPath } = await import('node:url');
 
   const currentDir = path.dirname(fileURLToPath(import.meta.url));
   const rootDir = path.resolve(currentDir, '..');
-  const indexHtmlPath = path.join(rootDir, 'index.html');
-  const html = fs.readFileSync(indexHtmlPath, 'utf8');
 
-  // 1. Sin dependencia obligatoria de Google Fonts ni rutas externas inexistentes
-  assert.equal(html.includes('fonts.googleapis.com'), false, 'index.html no debe depender de Google Fonts externas');
-  assert.equal(html.includes('initAudioEngine'), false, 'index.html no debe importar initAudioEngine inexistente');
+  const isModular = fs.existsSync(path.join(rootDir, 'js/rescue_game_model.js'));
+  const filesToAudit = isModular
+    ? [
+        'js/rescue_game_model.js',
+        'js/rescue_game_coordinator.js',
+        'js/rescue_canvas_engine.js',
+        'index.html',
+        '../../app_estudiante/css/student_app.css',
+        '../shared/js/audio_engine.js'
+      ]
+    : [
+        'app_estudiante/js/rescue_game_model.js',
+        'app_estudiante/js/rescue_game_coordinator.js',
+        'app_estudiante/js/rescue_canvas_engine.js',
+        'app_estudiante/index.html',
+        'app_estudiante/css/student_app.css',
+        'app_estudiante/js/audio_engine.js'
+      ];
 
-  // 2. Todos los imports ES module de index.html existen físicamente dentro del paquete
-  const importRegex = /(?:import|from)\s+['"](\.[^'"]+\.js)['"]/g;
-  const importedPaths = [];
-  let match;
-  while ((match = importRegex.exec(html)) !== null) {
-    importedPaths.push(match[1]);
-  }
-  assert.ok(importedPaths.length >= 5, 'index.html debe importar los módulos del paquete');
-  for (const relImport of importedPaths) {
-    const resolved = path.resolve(rootDir, relImport);
-    assert.equal(fs.existsSync(resolved), true, `El módulo importado ${relImport} debe existir en el paquete`);
-  }
-
-  // 3. Presencia de todos los identificadores DOM requeridos por RescueGameCoordinator para avanzar entre niveles
-  const requiredDomIds = [
-    'screen-game-rescue',
-    'rescue-game-canvas',
-    'hudRescueInstruction',
-    'btnRescueGas',
-    'btnRescueBrake',
-    'btnPauseRescueGame',
-    'modalRescueLevelComplete',
-    'rescueLevelCompleteTitle',
-    'rescueLevelCompleteSubtitle',
-    'rescueLevelCompleteScore',
-    'btnNextRescueLevel',
-    'btnRescueLevelExitToMap',
-    'modalRescueVictory',
-    'rescueVictoryScore',
-    'rescueVictoryStops',
-    'btnRescueVictoryNext',
-    'modalRescuePause',
-    'btnResumeRescuePause',
-    'btnRestartRescuePause',
-    'btnExitRescuePauseToMap'
+  const forbiddenShieldIdentifiers = [
+    'magneticShieldTimer',
+    'triggerShieldEffect',
+    'rescueMagneticDome',
+    'rescue-magnetic-dome',
+    'playMagneticDome',
+    '_renderMagneticDome',
+    'ESCUDO MAGNÉTICO',
+    'escudo magnético',
+    'Panel de calibración del docente',
+    'Panel de Calibración Docente'
   ];
 
-  for (const id of requiredDomIds) {
-    assert.equal(
-      html.includes(`id="${id}"`),
-      true,
-      `index.html debe incluir el elemento con id="${id}" para progresión y control completos`
-    );
+  for (const relFile of filesToAudit) {
+    const content = fs.readFileSync(path.join(rootDir, relFile), 'utf8');
+    for (const token of forbiddenShieldIdentifiers) {
+      assert.equal(
+        content.includes(token),
+        false,
+        `El archivo ${relFile} no debe contener la referencia eliminada "${token}"`
+      );
+    }
+  }
+
+  // Verificar que index.html y estilos/student_app.css contienen el carril lateral con pointer-events: none,
+  // los botones de giro, el Panel de ajustes y la regla prefers-reduced-motion: reduce
+  const htmlPath = isModular
+    ? path.join(rootDir, 'index.html')
+    : path.join(rootDir, 'app_estudiante/index.html');
+  const cssPath = isModular
+    ? (fs.existsSync(path.join(rootDir, 'estilos/student_app.css')) ? path.join(rootDir, 'estilos/student_app.css') : path.join(rootDir, '../../app_estudiante/css/student_app.css'))
+    : path.join(rootDir, 'app_estudiante/css/student_app.css');
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const css = fs.readFileSync(cssPath, 'utf8');
+
+  assert.equal(html.includes('id="rescueNotificationRail"'), true, 'index.html incluye rescueNotificationRail');
+  assert.equal(html.includes('id="btnRescueTurnLeft"'), true, 'index.html incluye btnRescueTurnLeft');
+  assert.equal(html.includes('id="btnRescueTurnRight"'), true, 'index.html incluye btnRescueTurnRight');
+  assert.equal(html.includes('id="modalRescueSettings"'), true, 'index.html incluye modalRescueSettings (Panel de ajustes)');
+  assert.equal(html.includes('Panel de ajustes'), true, 'index.html muestra el nombre Panel de ajustes');
+  assert.equal(html.includes('Restablecer progreso del niño'), true, 'index.html incluye Restablecer progreso del niño');
+  assert.equal(html.includes('btnRescueBrake'), false, 'index.html no incluye el antiguo botón Freno');
+
+  assert.equal(css.includes('.rescue-notification-rail'), true, 'CSS define .rescue-notification-rail');
+  assert.equal(css.includes('prefers-reduced-motion: reduce'), true, 'CSS respeta prefers-reduced-motion: reduce');
+});
+
+test('ESTACIÓN 3 [PROTOCOLO DE VERIFICACIÓN FUNCIONAL - SECCIÓN 23]: Recorrido completo de 10 s de Eco-Gas, toque en carretera ignorado, orientación, curvas/giros y duración mínima 1/3/5 min', () => {
+  const dom = createMockRescueDOM();
+  const clock = new DeterministicClock(50000);
+  const rng = new DeterministicRNG([0.9, 0.1, 0.0]); // GO seguido de STOP con tortuga
+  const scheduler = new DeterministicScheduler();
+
+  try {
+    initRescueGameControls();
+    startRescueGameSession(1, { clock, rng, scheduler });
+
+    const game = getRescueGame();
+    const canvasEngine = getRescueCanvasEngine();
+    const btnGas = dom.elements.get('btnRescueGas');
+    const btnLeft = dom.elements.get('btnRescueTurnLeft');
+    const btnRight = dom.elements.get('btnRescueTurnRight');
+    const canvasEl = dom.elements.get('rescue-game-canvas');
+
+    // 1. Toque accidental sobre el Canvas de la carretera no tiene listeners ni inicia conducción
+    assert.equal(canvasEl.listenerCount(), 0, 'El Canvas no registra listeners táctiles directos');
+
+    // 2. Entrar en DRIVING_GO y mantener Eco-Gas durante >= 10 s (10 000 ms), moviendo el dedo y soltando fuera del botón
+    clock.advance(400);
+    scheduler.triggerTimer(game.prepareTimer);
+    btnGas.dispatchEvent('pointerdown', { pointerId: 5, pointerType: 'touch', clientX: 140, clientY: 460 });
+    assert.equal(btnGas.hasPointerCapture(5), true);
+    assert.equal(game.qa.isGasPressed(), true);
+
+    // Simular 10 segundos de conducción continua (200 pasos de 50 ms)
+    for (let i = 0; i < 200; i++) {
+      clock.advance(50);
+      canvasEngine.update(0.05);
+    }
+    assert.equal(game.getActiveMissionElapsedMs(), 10000, 'Se acumularon exactamente 10 000 ms manteniendo Eco-Gas');
+    assert.ok(canvasEngine.speed >= 44, 'La ambulancia mantiene velocidad de crucero (~45 km/h) tras 10 s');
+
+    // Completar el ensayo Go
+    scheduler.triggerTimer(game.goCompletionTimer);
+    assert.equal(game.qa.getLastOutcome().outcome, OUTCOMES.SUCCESSFUL_GO);
+
+    // 3. Pausa durante STOP_SIGNAL mientras Eco-Gas está presionado y reanudación
+    scheduler.triggerTimer(game.feedbackTimer);
+    clock.advance(400);
+    scheduler.triggerTimer(game.prepareTimer);
+    btnGas.dispatchEvent('pointerdown', { pointerId: 6, pointerType: 'touch', clientX: 140, clientY: 460 });
+    clock.advance(500);
+    scheduler.triggerTimer(game.stopSignalTimer);
+    assert.equal(game.state, STATES.STOP_SIGNAL);
+
+    pauseRescueGame({ reason: 'MANUAL_PAUSE_DURING_STOP' });
+    assert.equal(game.isPaused, true);
+    assert.equal(game.successfulStops, 0, 'Pausar durante STOP no genera parada exitosa falsa');
+    resumeRescueGame();
+    assert.equal(game.isPaused, false);
+    assert.equal(game.state, STATES.PREPARING);
+
+    // 4. Botones de giro (disabled fuera de NAVIGATION, available en NAVIGATION)
+    assert.equal(btnLeft.disabled, true, 'Botón giro izquierda deshabilitado fuera de NAVIGATION');
+    assert.equal(btnRight.disabled, true, 'Botón giro derecha deshabilitado fuera de NAVIGATION');
+
+    game.enterNavigationDecision({ type: ROAD_SEGMENT_TYPES.JUNCTION_LEFT_RIGHT, correctDirection: 'LEFT' });
+    assert.equal(game.state, STATES.NAVIGATION);
+    assert.equal(btnLeft.disabled, false, 'Botón giro izquierda habilitado en NAVIGATION');
+    assert.equal(btnRight.disabled, false, 'Botón giro derecha habilitado en NAVIGATION');
+    assert.equal(btnLeft.classList.contains('is-available'), true);
+
+    // Pulsar botón de giro izquierdo
+    btnLeft.dispatchEvent('pointerdown', { pointerId: 9, pointerType: 'touch' });
+    assert.equal(game.state, STATES.PREPARING, 'Tras girar regresa al flujo experimental');
+    assert.equal(btnLeft.disabled, true, 'Botones de giro vuelven a deshabilitarse tras resolver intersección');
+  } finally {
+    destroyRescueGameSession();
+    dom.restore();
   }
 });

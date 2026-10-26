@@ -365,6 +365,54 @@
       );
     }
 
+    /**
+     * Restablece exclusivamente el progreso de la Estación 3 (Ruta de Rescate)
+     * al Nivel 1, limpiando sus niveles completados e indicadores sin alterar
+     * las Estaciones 1, 2 y 4 ni usar resetCircuit(). Operación idempotente.
+     */
+    resetGame3Progress() {
+      const prevGame3 = (this.metrics && this.metrics.game3_rescue) ? this.metrics.game3_rescue : null;
+      const prevStars = prevGame3 && Number.isFinite(Number(prevGame3.starsWon))
+        ? Math.max(0, Number(prevGame3.starsWon))
+        : 0;
+
+      this.totalStars = Math.max(0, (Number(this.totalStars) || 0) - prevStars);
+
+      if (!this.metrics) {
+        this.metrics = {};
+      }
+
+      this.metrics.game3_rescue = {
+        completed: false,
+        rescueAllLevelsCompleted: false,
+        currentLevel: 1,
+        totalScore: 0,
+        starsWon: 0,
+        successfulStops: 0,
+        commissions: 0,
+        anticipations: 0,
+        meanSSD: 0,
+        levels: {}
+      };
+
+      const game4 = this.metrics.game4_aquarium;
+      const hasGame4Progress = Boolean(
+        game4 &&
+        (game4.completed ||
+          game4.aquariumAllPhasesCompleted ||
+          (Number(game4.totalScore) > 0) ||
+          (game4.phases && Object.keys(game4.phases).length > 0))
+      );
+
+      if (this.circuit && Array.isArray(this.circuit.unlocked) && !hasGame4Progress) {
+        this.circuit.unlocked = this.circuit.unlocked.filter((stationId) => stationId !== 4);
+        this.circuit.completed = false;
+      }
+
+      this.savePersistedState();
+      return { ...this.metrics.game3_rescue };
+    }
+
     resetCircuit() {
       this.circuit = {
         order: [1, 2, 3, 4],

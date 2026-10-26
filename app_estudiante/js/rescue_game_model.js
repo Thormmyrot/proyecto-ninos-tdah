@@ -4,23 +4,29 @@
  * Control Inhibitorio Motor y Paradigma Stop-Signal Task (SST / Go / No-Go)
  * bajo modalidad Touch-and-Hold con liberación ante señal de parada.
  *
- * NOTA METODOLÓGICA Y DE CALIBRACIÓN TEMPORAL (Intervención 01):
- * 1. Todas las marcas temporales (goOnsetTimestamp, gasPressTimestamp,
- *    stopOnsetTimestamp, gasReleaseTimestamp, actionTimestamp) provienen del
- *    mismo reloj monotónico inyectable (SystemClock / performance.now).
- * 2. El instante de activación lógica del estímulo en el modelo no equivale
- *    automáticamente a la emisión física de fotones en el panel ni descuenta
- *    la latencia del digitalizador táctil; requiere calibración de latencia
- *    física en el dispositivo Android/WebView objetivo.
- * 3. El SSD medio (meanSSD) NO equivale a SSRT, y la latencia observable de
- *    liberación tras STOP (stopReleaseLatencyMs) tampoco equivale de forma
- *    directa al SSRT clásico (que en SST estándar estima un proceso inhibitorio
- *    latente ante ausencia de respuesta). El paradigma Touch-and-Hold con
- *    liberación requiere validación experimental independiente.
- * 4. El umbral de 150 ms (ANTICIPATION_THRESHOLD_MS) se conserva como regla
- *    operativa provisional del producto para separar respuestas anticipatorias o
- *    subfisiológicas, registrando explícitamente el motivo de descarte
- *    (discardReason) sin asumirlo como constante clínica universal.
+ * NOTAS METODOLÓGICAS Y DE ARQUITECTURA (Intervención 02):
+ * 1. Única respuesta inhibitoria evaluada: mantener presionado ECO-GAS en DRIVING_GO
+ *    (pressGas) y liberar ECO-GAS (releaseGas) al aparecer STOP_SIGNAL.
+ *    pressBrake() se mantiene como no-op (retorna false) para compatibilidad de firma
+ *    sin constituir jamás una segunda vía de respuesta experimental.
+ * 2. En todos los niveles (1, 2 y 3), la señal STOP solo se programa una vez que el
+ *    jugador ha iniciado una presión válida de ECO-GAS en DRIVING_GO. Si nunca inicia
+ *    ECO-GAS, el ensayo finaliza como GO_OMISSION (NO_VALID_GO_HOLD) sin clasificarse
+ *    como COMMISSION ni contaminar la estimación de inhibición ni ssdHistory.
+ * 3. En ensayos Stop con staircase dinámico (Nivel 3), una liberación prematura
+ *    (ANTICIPATION) se trata coherentemente como un ensayo Stop fallido para el ajuste
+ *    del siguiente SSD (-50 ms hasta MIN_SSD_MS), sin convertirla jamás en éxito.
+ * 4. La duración de misión (missionDurationMs: mín. 60 s / 180 s / 300 s en niveles 1/2/3)
+ *    es independiente de goDurationMs (duración máxima de un ensayo individual) y acumula
+ *    exclusivamente tiempo activo de conducción/ensayo mediante el reloj monotónico inyectado
+ *    (excluyendo PREPARING, FEEDBACK, NAVIGATION, pausas, modales y ajustes).
+ * 5. La generación de ruta (curvas, giros de 90° e intersecciones) utiliza un PRNG
+ *    determinista propio (SeededRouteRNG) completamente aislado de this.rng para no
+ *    alterar nunca la secuencia pseudoaleatoria de ensayos SST.
+ * 6. Las decisiones de giro ocurren en el estado no experimental NAVIGATION, nunca
+ *    simultáneamente con STOP_SIGNAL ni durante la ventana SSD, y no emiten eventos RESCUE_SST.
+ * 7. El SSD medio (meanSSD) NO equivale a SSRT. Las marcas temporales observadas por JS
+ *    representan tiempos de software y no descuentan la latencia física del panel/digitalizador.
  */
 
 import {
@@ -38,6 +44,109 @@ export const OBSTACLES = Object.freeze({
 
 export const OBSTACLE_KEYS = Object.freeze(Object.keys(OBSTACLES));
 
+const ONE_MINUTE_MS = 60 * 1000;
+
+export const RESCUE_SETTINGS_STORAGE_KEY = 'neuroaventura_rescue_settings_v1';
+
+/**
+ * Configuración centralizada y validada de duración mínima de misión por nivel.
+ */
+export const RESCUE_MISSION_DURATION_CONFIG = Object.freeze({
+  1: Object.freeze({
+    level: 1,
+    minMinutes: 1,
+    defaultMinutes: 1,
+    maxMinutes: 30,
+    minDurationMs: 1 * ONE_MINUTE_MS,
+    defaultDurationMs: 1 * ONE_MINUTE_MS,
+    maxDurationMs: 30 * ONE_MINUTE_MS
+  }),
+  2: Object.freeze({
+    level: 2,
+    minMinutes: 3,
+    defaultMinutes: 3,
+    maxMinutes: 30,
+    minDurationMs: 3 * ONE_MINUTE_MS,
+    defaultDurationMs: 3 * ONE_MINUTE_MS,
+    maxDurationMs: 30 * ONE_MINUTE_MS
+  }),
+  3: Object.freeze({
+    level: 3,
+    minMinutes: 5,
+    defaultMinutes: 5,
+    maxMinutes: 30,
+    minDurationMs: 5 * ONE_MINUTE_MS,
+    defaultDurationMs: 5 * ONE_MINUTE_MS,
+    maxDurationMs: 30 * ONE_MINUTE_MS
+  })
+});
+
+/**
+ * Valida y normaliza un objeto de ajustes de duración de misión garantizando
+ * que ningún nivel quede por debajo de su mínimo clínico/operativo (1, 3 y 5 min).
+ * @param {Object} [rawSettings]
+ * @returns {{ level1DurationMs: number, level2DurationMs: number, level3DurationMs: number }}
+ */
+export function validateRescueMissionSettings(rawSettings = {}) {
+  const src = rawSettings && typeof rawSettings === 'object' ? rawSettings : {};
+  const clampLevelDuration = (lvl, candidateMs, candidateMinutes) => {
+    const cfg = RESCUE_MISSION_DURATION_CONFIG[lvl];
+    let ms = cfg.defaultDurationMs;
+    if (Number.isFinite(Number(candidateMs)) && Number(candidateMs) > 0) {
+      ms = Math.round(Number(candidateMs));
+    } else if (Number.isFinite(Number(candidateMinutes)) && Number(candidateMinutes) > 0) {
+      ms = Math.round(Number(candidateMinutes) * ONE_MINUTE_MS);
+    }
+    return Math.max(cfg.minDurationMs, Math.min(cfg.maxDurationMs, ms));
+  };
+
+  return {
+    level1DurationMs: clampLevelDuration(1, src.level1DurationMs ?? src[1], src.level1Minutes),
+    level2DurationMs: clampLevelDuration(2, src.level2DurationMs ?? src[2], src.level2Minutes),
+    level3DurationMs: clampLevelDuration(3, src.level3DurationMs ?? src[3], src.level3Minutes)
+  };
+}
+
+/**
+ * Lee la configuración persistida del Panel de ajustes de Estación 3.
+ * @param {Storage} [storage]
+ * @returns {{ level1DurationMs: number, level2DurationMs: number, level3DurationMs: number }}
+ */
+export function loadRescueMissionSettings(storage = null) {
+  const targetStorage = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+  if (!targetStorage || typeof targetStorage.getItem !== 'function') {
+    return validateRescueMissionSettings({});
+  }
+  try {
+    const raw = targetStorage.getItem(RESCUE_SETTINGS_STORAGE_KEY);
+    if (!raw) return validateRescueMissionSettings({});
+    return validateRescueMissionSettings(JSON.parse(raw));
+  } catch (_) {
+    return validateRescueMissionSettings({});
+  }
+}
+
+/**
+ * Guarda la configuración validada del Panel de ajustes de Estación 3 sin tocar progreso ni telemetría.
+ * @param {Object} newSettings
+ * @param {Storage} [storage]
+ * @returns {{ level1DurationMs: number, level2DurationMs: number, level3DurationMs: number }}
+ */
+export function saveRescueMissionSettings(newSettings = {}, storage = null) {
+  const validated = validateRescueMissionSettings(newSettings);
+  const targetStorage = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+  if (targetStorage && typeof targetStorage.setItem === 'function') {
+    try {
+      targetStorage.setItem(RESCUE_SETTINGS_STORAGE_KEY, JSON.stringify({
+        version: 1,
+        ...validated,
+        updatedAt: new Date().toISOString()
+      }));
+    } catch (_) {}
+  }
+  return validated;
+}
+
 export const RESCUE_LEVELS = Object.freeze([
   {
     level: 1,
@@ -50,6 +159,7 @@ export const RESCUE_LEVELS = Object.freeze([
     initialSsdMs: 500,
     stopWindowMs: 900,
     goDurationMs: 2200,
+    missionDurationMs: RESCUE_MISSION_DURATION_CONFIG[1].defaultDurationMs,
     stopRatio: 0.5
   },
   {
@@ -63,6 +173,7 @@ export const RESCUE_LEVELS = Object.freeze([
     initialSsdMs: 450,
     stopWindowMs: 850,
     goDurationMs: 2200,
+    missionDurationMs: RESCUE_MISSION_DURATION_CONFIG[2].defaultDurationMs,
     stopRatio: 0.6
   },
   {
@@ -76,6 +187,7 @@ export const RESCUE_LEVELS = Object.freeze([
     initialSsdMs: 400,
     stopWindowMs: 800,
     goDurationMs: 2000,
+    missionDurationMs: RESCUE_MISSION_DURATION_CONFIG[3].defaultDurationMs,
     stopRatio: 0.65
   }
 ]);
@@ -85,6 +197,7 @@ export const STATES = Object.freeze({
   PREPARING: 'PREPARING',
   DRIVING_GO: 'DRIVING_GO',
   STOP_SIGNAL: 'STOP_SIGNAL',
+  NAVIGATION: 'NAVIGATION',
   FEEDBACK: 'FEEDBACK',
   LEVEL_COMPLETE: 'LEVEL_COMPLETE',
   VICTORY: 'VICTORY'
@@ -107,6 +220,44 @@ export const DISCARD_REASONS = Object.freeze({
   GO_HOLD_OMITTED: 'GO_HOLD_OMITTED'
 });
 
+export const ROAD_SEGMENT_TYPES = Object.freeze({
+  STRAIGHT: 'STRAIGHT',
+  CURVE_LEFT: 'CURVE_LEFT',
+  CURVE_RIGHT: 'CURVE_RIGHT',
+  SHARP_LEFT: 'SHARP_LEFT',
+  SHARP_RIGHT: 'SHARP_RIGHT',
+  TURN_90_LEFT: 'TURN_90_LEFT',
+  TURN_90_RIGHT: 'TURN_90_RIGHT',
+  JUNCTION_LEFT_RIGHT: 'JUNCTION_LEFT_RIGHT'
+});
+
+/**
+ * Generador pseudoaleatorio determinista con semilla propia para la ruta/visuales.
+ * Garantiza que la generación de carretera e intersecciones jamás consuma valores
+ * del RNG de los ensayos experimentales SST.
+ */
+export class SeededRouteRNG {
+  constructor(seed = 4203) {
+    this.initialSeed = (Number(seed) >>> 0) || 4203;
+    this.state = this.initialSeed;
+    this.callCount = 0;
+  }
+
+  reset(seed = this.initialSeed) {
+    this.initialSeed = (Number(seed) >>> 0) || 4203;
+    this.state = this.initialSeed;
+    this.callCount = 0;
+  }
+
+  random() {
+    this.callCount++;
+    let t = (this.state += 0x6D2B79F5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+}
+
 export const ANTICIPATION_THRESHOLD_MS = 150;
 export const MIN_SSD_MS = 150;
 export const MAX_SSD_MS = 650;
@@ -119,6 +270,7 @@ function createEmptyLevelBucket(levelNumber, initialSsdMs) {
     ssdHistory: [],
     trialHistory: [],
     interruptedTrials: [],
+    navigationHistory: [],
     totalAttempts: 0,
     successfulStops: 0,
     commissions: 0,
@@ -135,6 +287,9 @@ export class RescueGameModel extends GameModule {
    * @param {Function} [callbacks.onSignalChange]
    * @param {Function} [callbacks.onDrivingStateChange]
    * @param {Function} [callbacks.onTrialFeedback]
+   * @param {Function} [callbacks.onNavigationChange]
+   * @param {Function} [callbacks.onNavigationResult]
+   * @param {Function} [callbacks.onRouteSegmentChange]
    * @param {Function} [callbacks.onLevelComplete]
    * @param {Function} [callbacks.onVictory]
    * @param {Function} [callbacks.onScoreChange]
@@ -142,10 +297,23 @@ export class RescueGameModel extends GameModule {
    * @param {SystemClock} [options.clock]
    * @param {SystemRNG} [options.rng]
    * @param {SystemScheduler} [options.scheduler]
+   * @param {number} [options.routeSeed]
+   * @param {SeededRouteRNG} [options.routeRng]
+   * @param {Object} [options.missionSettings]
    */
   constructor(callbacks = {}, options = {}) {
     super(options);
     this.callbacks = callbacks || {};
+
+    // RNG independiente para la ruta para no alterar jamás la secuencia RNG de ensayos SST
+    this.routeSeed = options.routeSeed ?? 4203;
+    this.routeRng = options.routeRng || new SeededRouteRNG(this.routeSeed);
+
+    // Configuración de duración de misión (aplicada al iniciar nivel/misión)
+    this.configuredSettings = validateRescueMissionSettings(
+      options.missionSettings || loadRescueMissionSettings(options.storage)
+    );
+    this.pendingSettings = { ...this.configuredSettings };
 
     this.currentLevel = 1;
     this.levelConfig = this.getLevelConfig(1);
@@ -154,21 +322,36 @@ export class RescueGameModel extends GameModule {
     this.score = 0;
     this.roundsWon = 0;
     this.roundsGoal = this.levelConfig.roundsGoal;
+    this.missionDurationMs = this._getConfiguredDurationForLevel(1, this.configuredSettings);
+    this.activeMissionElapsedMs = 0;
+    this._activeSegmentStartTs = null;
+    this.isOverlayOpen = false;
+
     this.totalAttempts = 0;
     this.successfulStops = 0;
     this.commissions = 0;
     this.anticipations = 0;
     this.goOmissions = 0;
     this.successfulGos = 0;
-    this.energy = 100; // Eco-Energía lúdica
+    this.energy = 100;
 
     // Contadores de sesión para evitar indexación duplicada tras reinicios o cambios de nivel
     this.sessionRunId = 1;
     this.sessionTrialIndex = 0;
     this.sessionTrialHistory = [];
     this.interruptedTrials = [];
+    this.pausedTrialSnapshot = null;
     this.legacyBrakeAttempts = 0;
     this.unheldStopAttempts = 0;
+
+    // Estado de ruta y navegación (no experimental)
+    this.routeSequence = [];
+    this.routeSegmentIndex = 0;
+    this.currentRouteSegment = null;
+    this.navigationCorrectCount = 0;
+    this.navigationErrorCount = 0;
+    this.navigationHistory = [];
+    this._initRouteSequence(this.routeSeed);
 
     // Separación explícita de datos por nivel dentro de la sesión
     this.levelBuckets = {
@@ -212,6 +395,17 @@ export class RescueGameModel extends GameModule {
       getRoundsWon: () => this.roundsWon,
       getRoundsGoal: () => this.roundsGoal,
       setRoundsGoal: (n) => { this.roundsGoal = Number(n); },
+      getMissionDurationMs: () => this.missionDurationMs,
+      setMissionDurationMs: (ms) => { this.missionDurationMs = Math.max(0, Number(ms)); },
+      getActiveMissionElapsedMs: () => this.getActiveMissionElapsedMs(),
+      setActiveMissionElapsedMs: (ms) => {
+        this.activeMissionElapsedMs = Math.max(0, Number(ms));
+        if (this._activeSegmentStartTs != null) {
+          this._activeSegmentStartTs = this.now();
+        }
+      },
+      getConfiguredSettings: () => ({ ...this.configuredSettings }),
+      getPendingSettings: () => ({ ...this.pendingSettings }),
       isGasPressed: () => this.isGasPressed,
       hasValidGoHold: () => this.hasValidGoHold,
       isStopTrial: () => this.isStopTrial,
@@ -244,6 +438,13 @@ export class RescueGameModel extends GameModule {
       },
       getSessionTrialHistory: () => [...this.sessionTrialHistory],
       getInterruptedTrials: () => [...this.interruptedTrials],
+      getPausedTrialSnapshot: () => (this.pausedTrialSnapshot ? { ...this.pausedTrialSnapshot } : null),
+      getRouteSequence: () => this.routeSequence.map((s) => ({ ...s })),
+      getCurrentRouteSegment: () => (this.currentRouteSegment ? { ...this.currentRouteSegment } : null),
+      getNavigationHistory: () => [...this.navigationHistory],
+      resetRouteWithSeed: (seed) => this._initRouteSequence(seed),
+      startNavigation: (segmentOverride = null) => this.enterNavigationDecision(segmentOverride),
+      chooseTurnDirection: (dir) => this.chooseTurnDirection(dir),
       getLevelStats: (level = this.currentLevel) => {
         const b = this.levelBuckets[level];
         if (!b) return null;
@@ -252,6 +453,7 @@ export class RescueGameModel extends GameModule {
           ssdHistory: [...b.ssdHistory],
           trialHistory: [...b.trialHistory],
           interruptedTrials: [...b.interruptedTrials],
+          navigationHistory: [...b.navigationHistory],
           meanSSD: this.getMeanSSD(level)
         };
       },
@@ -264,16 +466,132 @@ export class RescueGameModel extends GameModule {
       interruptHold: (reason) => this.interruptHold(reason),
       enterDrivingGo: () => this._enterDrivingGo(),
       triggerStopSignal: () => this._triggerStopSignal(),
-      forceCompleteTrial: (outcome, reactionTimeMs = null) => this._resolveTrial(outcome, this.now(), reactionTimeMs),
+      forceCompleteTrial: (outcome, reactionTimeMs = null) => {
+        if (outcome === OUTCOMES.SUCCESSFUL_GO || outcome === OUTCOMES.SUCCESSFUL_STOP) {
+          this.hasValidGoHold = true;
+        }
+        const res = this._resolveTrial(outcome, this.now(), reactionTimeMs);
+        if (this.roundsWon >= this.roundsGoal && this.activeMissionElapsedMs === 0) {
+          this.activeMissionElapsedMs = this.missionDurationMs;
+        }
+        return res;
+      },
       flushFeedback: () => {
         if (this.feedbackTimer) {
           this.scheduler.clearTimeout(this.feedbackTimer);
           this.feedbackTimer = null;
         }
-        this._handlePostFeedback(this.lastTrialOutcome ? this.lastTrialOutcome.isSuccess : false);
+        this._handlePostFeedback(this.lastTrialOutcome ? this.lastTrialOutcome.isSuccess : false, { skipAutoNavigation: true });
       },
       flushTimers: () => this._cancelAllTimers()
     });
+  }
+
+  _getConfiguredDurationForLevel(levelNumber, settingsObj = this.configuredSettings) {
+    const validLevel = Math.max(1, Math.min(3, Number(levelNumber) || 1));
+    const validated = validateRescueMissionSettings(settingsObj);
+    if (validLevel === 1) return validated.level1DurationMs;
+    if (validLevel === 2) return validated.level2DurationMs;
+    return validated.level3DurationMs;
+  }
+
+  /**
+   * Actualiza los ajustes para futuras ejecuciones de misión sin alterar retroactivamente
+   * la duración de una misión que ya se encuentre activa en curso.
+   * @param {Object} newSettings
+   * @returns {{ level1DurationMs: number, level2DurationMs: number, level3DurationMs: number }}
+   */
+  updateMissionSettingsForNextRun(newSettings = {}) {
+    this.pendingSettings = validateRescueMissionSettings(newSettings);
+    if (!this.isRunning || this.state === STATES.IDLE || this.state === STATES.LEVEL_COMPLETE || this.state === STATES.VICTORY) {
+      this.configuredSettings = { ...this.pendingSettings };
+      this.missionDurationMs = this._getConfiguredDurationForLevel(this.currentLevel, this.configuredSettings);
+    }
+    return { ...this.pendingSettings };
+  }
+
+  /**
+   * Genera una secuencia determinista de tramos de carretera usando exclusivamente
+   * this.routeRng (aislado del RNG de ensayos SST).
+   * @param {number} [seed]
+   * @param {number} [count=24]
+   */
+  _initRouteSequence(seed = this.routeSeed, count = 24) {
+    this.routeSeed = (Number(seed) >>> 0) || 4203;
+    this.routeRng.reset(this.routeSeed);
+
+    const patternTypes = [
+      ROAD_SEGMENT_TYPES.STRAIGHT,
+      ROAD_SEGMENT_TYPES.CURVE_LEFT,
+      ROAD_SEGMENT_TYPES.JUNCTION_LEFT_RIGHT,
+      ROAD_SEGMENT_TYPES.CURVE_RIGHT,
+      ROAD_SEGMENT_TYPES.SHARP_LEFT,
+      ROAD_SEGMENT_TYPES.TURN_90_RIGHT,
+      ROAD_SEGMENT_TYPES.STRAIGHT,
+      ROAD_SEGMENT_TYPES.SHARP_RIGHT,
+      ROAD_SEGMENT_TYPES.TURN_90_LEFT
+    ];
+
+    this.routeSequence = [];
+    for (let i = 0; i < count; i++) {
+      const baseType = patternTypes[i % patternTypes.length];
+      const rngVal = this.routeRng.random();
+      let type = baseType;
+      let correctDirection = null;
+      let targetCurve = 0;
+      let requiresTurnDecision = false;
+
+      if (type === ROAD_SEGMENT_TYPES.STRAIGHT) {
+        targetCurve = 0;
+      } else if (type === ROAD_SEGMENT_TYPES.CURVE_LEFT) {
+        targetCurve = -0.45;
+      } else if (type === ROAD_SEGMENT_TYPES.CURVE_RIGHT) {
+        targetCurve = 0.45;
+      } else if (type === ROAD_SEGMENT_TYPES.SHARP_LEFT) {
+        targetCurve = -0.82;
+      } else if (type === ROAD_SEGMENT_TYPES.SHARP_RIGHT) {
+        targetCurve = 0.82;
+      } else if (type === ROAD_SEGMENT_TYPES.TURN_90_LEFT) {
+        requiresTurnDecision = true;
+        correctDirection = 'LEFT';
+        targetCurve = -1.15;
+      } else if (type === ROAD_SEGMENT_TYPES.TURN_90_RIGHT) {
+        requiresTurnDecision = true;
+        correctDirection = 'RIGHT';
+        targetCurve = 1.15;
+      } else if (type === ROAD_SEGMENT_TYPES.JUNCTION_LEFT_RIGHT) {
+        requiresTurnDecision = true;
+        correctDirection = rngVal < 0.5 ? 'LEFT' : 'RIGHT';
+        targetCurve = correctDirection === 'LEFT' ? -0.95 : 0.95;
+      }
+
+      this.routeSequence.push({
+        index: i,
+        type,
+        requiresTurnDecision,
+        correctDirection,
+        targetCurve,
+        label: requiresTurnDecision
+          ? (correctDirection === 'LEFT' ? '⬅️ GIRA A LA IZQUIERDA' : '➡️ GIRA A LA DERECHA')
+          : (targetCurve < -0.6 ? '↩️ CURVA CERRADA IZQUIERDA' : (targetCurve > 0.6 ? '↪️ CURVA CERRADA DERECHA' : '🛣️ RUTA PRINCIPAL'))
+      });
+    }
+
+    this.routeSegmentIndex = 0;
+    this.currentRouteSegment = this.routeSequence[0] || null;
+    return this.routeSequence;
+  }
+
+  _advanceRouteSegment() {
+    if (!this.routeSequence || this.routeSequence.length === 0) {
+      this._initRouteSequence(this.routeSeed);
+    }
+    this.routeSegmentIndex = (this.routeSegmentIndex + 1) % this.routeSequence.length;
+    this.currentRouteSegment = this.routeSequence[this.routeSegmentIndex];
+    if (typeof this.callbacks.onRouteSegmentChange === 'function') {
+      this.callbacks.onRouteSegmentChange({ ...this.currentRouteSegment });
+    }
+    return this.currentRouteSegment;
   }
 
   /**
@@ -292,15 +610,21 @@ export class RescueGameModel extends GameModule {
    * @param {number} levelNumber
    */
   setLevel(levelNumber) {
+    this._flushActiveMissionTime();
+    this._activeSegmentStartTs = null;
     this._cancelAllTimers();
     this._clearActiveHold('SET_LEVEL', true);
 
+    this.configuredSettings = { ...this.pendingSettings };
     this.currentLevel = Math.max(1, Math.min(3, Number(levelNumber) || 1));
     this.levelConfig = this.getLevelConfig(this.currentLevel);
     this.roundsGoal = this.levelConfig.roundsGoal;
+    this.missionDurationMs = this._getConfiguredDurationForLevel(this.currentLevel, this.configuredSettings);
+    this.activeMissionElapsedMs = 0;
     this.roundsWon = 0;
     this.currentSsdMs = this.levelConfig.initialSsdMs;
     this.trialSsdMs = null;
+    this.pausedTrialSnapshot = null;
 
     this._resetCurrentLevelTracking();
     this.state = STATES.IDLE;
@@ -333,11 +657,76 @@ export class RescueGameModel extends GameModule {
   start() {
     super.start();
     this.sessionRunId++;
+    this.configuredSettings = { ...this.pendingSettings };
+    this.missionDurationMs = this._getConfiguredDurationForLevel(this.currentLevel, this.configuredSettings);
+    this.activeMissionElapsedMs = 0;
+    this._activeSegmentStartTs = null;
+    this.pausedTrialSnapshot = null;
     this.roundsWon = 0;
     this.currentSsdMs = this.levelConfig.initialSsdMs;
     this.energy = 100;
     this._resetCurrentLevelTracking();
+
+    if (typeof this.callbacks.onRouteSegmentChange === 'function' && this.currentRouteSegment) {
+      this.callbacks.onRouteSegmentChange({ ...this.currentRouteSegment });
+    }
+
     this.startRound();
+  }
+
+  /**
+   * Calcula y sincroniza el tiempo activo de misión transcurrido usando exclusivamente
+   * el reloj monotónico inyectado (solo avanza en DRIVING_GO y STOP_SIGNAL cuando no hay pausa ni overlay).
+   * @returns {number}
+   */
+  getActiveMissionElapsedMs() {
+    this._flushActiveMissionTime();
+    return this.activeMissionElapsedMs;
+  }
+
+  _startActiveMissionClock() {
+    if (!this.isRunning || this.isPaused || this.isDestroyed || this.isOverlayOpen) {
+      this._activeSegmentStartTs = null;
+      return;
+    }
+    if (this.state === STATES.DRIVING_GO || this.state === STATES.STOP_SIGNAL) {
+      if (this._activeSegmentStartTs == null) {
+        this._activeSegmentStartTs = this.now();
+      }
+    }
+  }
+
+  _flushActiveMissionTime() {
+    if (
+      this._activeSegmentStartTs != null &&
+      this.isRunning &&
+      !this.isPaused &&
+      !this.isDestroyed &&
+      !this.isOverlayOpen &&
+      (this.state === STATES.DRIVING_GO || this.state === STATES.STOP_SIGNAL)
+    ) {
+      const currentTs = this.now();
+      const delta = Math.max(0, currentTs - this._activeSegmentStartTs);
+      this.activeMissionElapsedMs += delta;
+      this._activeSegmentStartTs = currentTs;
+    } else {
+      this._activeSegmentStartTs = null;
+    }
+  }
+
+  /**
+   * Notifica apertura/cierre de paneles superpuestos (ajustes, confirmación) para no acumular
+   * tiempo activo de misión mientras el niño no está en conducción activa.
+   * @param {boolean} isOpen
+   */
+  setOverlayOpen(isOpen) {
+    this._flushActiveMissionTime();
+    this.isOverlayOpen = Boolean(isOpen);
+    if (this.isOverlayOpen) {
+      this._activeSegmentStartTs = null;
+    } else {
+      this._startActiveMissionClock();
+    }
   }
 
   /**
@@ -370,10 +759,13 @@ export class RescueGameModel extends GameModule {
   }
 
   /**
-   * Inicia una nueva ronda/tramo de rescate.
+   * Inicia una nueva ronda/tramo experimental SST.
+   * Nota: durante PREPARING no avanza el tiempo activo de misión.
    */
   startRound() {
     if (this.isDestroyed || !this.isRunning) return;
+    this._flushActiveMissionTime();
+    this._activeSegmentStartTs = null;
     this._cancelAllTimers();
 
     this.activeTrialId++;
@@ -388,12 +780,18 @@ export class RescueGameModel extends GameModule {
     this.gasReleaseTimestamp = null;
     this.lastTrialOutcome = null;
 
-    // Asegurar que la ambulancia esté desacelerando/detenida al preparar nuevo ensayo
     if (typeof this.callbacks.onDrivingStateChange === 'function') {
       this.callbacks.onDrivingStateChange({ isDriving: false, speed: 0, phase: STATES.PREPARING });
     }
 
-    // Decidir tipo de ensayo: STOP vs GO según stopRatio del nivel
+    if (typeof this.callbacks.onNavigationChange === 'function') {
+      this.callbacks.onNavigationChange({
+        isActive: false,
+        segment: this.currentRouteSegment ? { ...this.currentRouteSegment } : null
+      });
+    }
+
+    // Decidir tipo de ensayo: STOP vs GO según stopRatio del nivel usando exclusivamente this.rng
     const rand = this.random();
     this.isStopTrial = rand < this.levelConfig.stopRatio;
 
@@ -413,7 +811,8 @@ export class RescueGameModel extends GameModule {
       level: this.currentLevel,
       isStopTrial: this.isStopTrial,
       obstacle: this.currentObstacle,
-      scheduledSsdMs: this.trialSsdMs
+      scheduledSsdMs: this.trialSsdMs,
+      routeSegment: this.currentRouteSegment ? { ...this.currentRouteSegment } : null
     });
 
     // Pequeño retardo de preparación (400 ms) antes de la luz verde
@@ -425,6 +824,9 @@ export class RescueGameModel extends GameModule {
 
   /**
    * Activa el estado DRIVING_GO (luz verde / vía libre).
+   * En todos los niveles (1, 2 y 3), la señal STOP solo se programa cuando el jugador
+   * inicia efectivamente la respuesta Go (pressGas). Si no presiona ECO-GAS dentro de
+   * goDurationMs, el ensayo concluye como GO_OMISSION sin emitir un Stop inválido.
    */
   _enterDrivingGo() {
     if (this.isDestroyed || !this.isRunning || this.isPaused) return;
@@ -442,8 +844,12 @@ export class RescueGameModel extends GameModule {
     this._transitionState(STATES.DRIVING_GO, {
       signalType: 'GO',
       obstacle: null,
-      scheduledSsdMs: this.trialSsdMs
+      scheduledSsdMs: this.trialSsdMs,
+      routeSegment: this.currentRouteSegment ? { ...this.currentRouteSegment } : null
     });
+
+    // Iniciar cómputo de tiempo activo de misión al entrar en DRIVING_GO
+    this._startActiveMissionClock();
 
     if (typeof this.callbacks.onSignalChange === 'function') {
       this.callbacks.onSignalChange({
@@ -453,43 +859,26 @@ export class RescueGameModel extends GameModule {
       });
     }
 
-    // Programación de timers según el tipo de ensayo y el nivel
-    if (!this.isStopTrial) {
-      // Ensayo Go: programar finalización por tiempo de viaje
-      this.goCompletionTimer = this.scheduler.setTimeout(() => {
-        this.goCompletionTimer = null;
-        if (this.isGasPressed && this.hasValidGoHold) {
-          this._resolveTrial(OUTCOMES.SUCCESSFUL_GO, this.now(), null, {
-            action: 'GAS_HOLD_COMPLETE',
-            discardReason: null
-          });
-        } else {
-          this._resolveTrial(OUTCOMES.GO_OMISSION, this.now(), null, {
-            action: 'NO_GAS_HOLD',
-            discardReason: DISCARD_REASONS.GO_HOLD_OMITTED
-          });
-        }
-      }, this.levelConfig.goDurationMs);
-    } else if (!this.levelConfig.dynamicSwitch) {
-      // Niveles 1 y 2: Stop-Signal tras retardo SSD fijo del nivel
-      const scheduledSsd = this.trialSsdMs ?? this.currentSsdMs;
-      this.stopSignalTimer = this.scheduler.setTimeout(() => {
-        this.stopSignalTimer = null;
-        this._triggerStopSignal();
-      }, scheduledSsd);
-    } else {
-      // Nivel 3: Stop-Signal Dinámico en marcha (requiere iniciar presión en DRIVING_GO)
-      // Si el usuario no pisa el acelerador dentro del tiempo de viaje, omisión Go
-      this.goCompletionTimer = this.scheduler.setTimeout(() => {
-        this.goCompletionTimer = null;
-        if (!this.isGasPressed || !this.hasValidGoHold) {
-          this._resolveTrial(OUTCOMES.GO_OMISSION, this.now(), null, {
-            action: 'NO_GAS_HOLD',
-            discardReason: DISCARD_REASONS.GO_HOLD_OMITTED
-          });
-        }
-      }, this.levelConfig.goDurationMs);
-    }
+    // Si el jugador no inicia ECO-GAS dentro de goDurationMs (tanto en ensayo GO como STOP),
+    // se resuelve como GO_OMISSION y nunca como COMMISSION ni como ensayo Stop válido.
+    this.goCompletionTimer = this.scheduler.setTimeout(() => {
+      this.goCompletionTimer = null;
+      if (!this.isStopTrial && this.isGasPressed && this.hasValidGoHold) {
+        this._resolveTrial(OUTCOMES.SUCCESSFUL_GO, this.now(), null, {
+          action: 'GAS_HOLD',
+          physicalAction: 'HOLD_GAS',
+          discardReason: null
+        });
+      } else {
+        this._resolveTrial(OUTCOMES.GO_OMISSION, this.now(), null, {
+          action: 'NO_ACTION',
+          physicalAction: 'NO_GAS_HOLD',
+          discardReason: this.isStopTrial
+            ? DISCARD_REASONS.NO_VALID_GO_HOLD
+            : DISCARD_REASONS.GO_HOLD_OMITTED
+        });
+      }
+    }, this.levelConfig.goDurationMs);
   }
 
   /**
@@ -522,8 +911,9 @@ export class RescueGameModel extends GameModule {
       this.callbacks.onDrivingStateChange({ isDriving: true, speed: 45 });
     }
 
-    // En Nivel 3 dinámico: al pisar acelerador en marcha verde, se programa el Stop-Signal con el SSD inmutable del ensayo
-    if (this.isStopTrial && this.levelConfig.dynamicSwitch) {
+    // Si es un ensayo STOP (en cualquier nivel 1, 2 o 3), al iniciar la respuesta Go
+    // se cancela el timer de omisión Go y se programa el Stop-Signal con el SSD inmutable del ensayo.
+    if (this.isStopTrial) {
       if (this.goCompletionTimer) {
         this.scheduler.clearTimeout(this.goCompletionTimer);
         this.goCompletionTimer = null;
@@ -587,17 +977,18 @@ export class RescueGameModel extends GameModule {
       // Soltó el acelerador en verde antes de que apareciera cualquier señal de STOP
       const rawRT = this.goOnsetTimestamp != null ? Math.round(releaseTime - this.goOnsetTimestamp) : 0;
       this._resolveTrial(OUTCOMES.ANTICIPATION, releaseTime, rawRT, {
-        action: 'GAS_RELEASE_EARLY',
+        action: 'BRAKE_EARLY',
+        physicalAction: 'RELEASE_GAS',
         discardReason: DISCARD_REASONS.RELEASED_DURING_GO
       });
       return true;
     }
 
     if (this.state === STATES.STOP_SIGNAL) {
-      // Verificar que la señal de STOP ya se haya emitido con marca válida
       if (this.stopOnsetTimestamp == null) {
         this._resolveTrial(OUTCOMES.ANTICIPATION, releaseTime, 0, {
-          action: 'GAS_RELEASE_EARLY',
+          action: 'BRAKE_EARLY',
+          physicalAction: 'RELEASE_GAS',
           discardReason: DISCARD_REASONS.RELEASED_DURING_GO
         });
         return true;
@@ -608,21 +999,24 @@ export class RescueGameModel extends GameModule {
       const stopWindowMs = this.levelConfig.stopWindowMs;
 
       if (reactionTime < ANTICIPATION_THRESHOLD_MS) {
-        // Latencia < 150 ms (regla provisional de producto para respuesta anticipatoria/subfisiológica)
+        // Latencia < 150 ms: respuesta anticipatoria/subfisiológica
         this._resolveTrial(OUTCOMES.ANTICIPATION, releaseTime, reactionTime, {
-          action: 'GAS_RELEASE_EARLY',
+          action: 'BRAKE_EARLY',
+          physicalAction: 'RELEASE_GAS',
           discardReason: DISCARD_REASONS.SUBPHYSIOLOGICAL_LATENCY
         });
       } else if (reactionTime > stopWindowMs) {
         // Liberación posterior al deadline aunque el callback de stopWindowTimer aún no haya corrido
         this._resolveTrial(OUTCOMES.COMMISSION, releaseTime, reactionTime, {
-          action: 'GAS_RELEASE_LATE',
+          action: 'GAS_CONTINUE',
+          physicalAction: 'RELEASE_GAS_LATE',
           discardReason: DISCARD_REASONS.LATE_RELEASE_PAST_DEADLINE
         });
       } else {
         // Detención exitosa dentro de la ventana inhibitoria [150 ms, stopWindowMs]
         this._resolveTrial(OUTCOMES.SUCCESSFUL_STOP, releaseTime, reactionTime, {
-          action: 'GAS_RELEASE',
+          action: 'BRAKE',
+          physicalAction: 'RELEASE_GAS',
           discardReason: null
         });
       }
@@ -633,10 +1027,9 @@ export class RescueGameModel extends GameModule {
   }
 
   /**
-   * Método conservado exclusivamente por compatibilidad de firma pública / legado.
-   * En el paradigma Touch-and-Hold con liberación sobre ECO-GAS, el botón STOP-FRENO
-   * NO mide ni puntúa una acción alternativa en los ensayos evaluables.
-   * @returns {boolean} false en ensayos puntuables de liberación.
+   * Método conservado exclusivamente por compatibilidad de firma pública.
+   * No constituye una respuesta Stop válida ni altera el estado de ensayos puntuables.
+   * @returns {boolean} siempre false.
    */
   pressBrake() {
     if (this.isDestroyed || !this.isRunning || this.isPaused) return false;
@@ -644,18 +1037,148 @@ export class RescueGameModel extends GameModule {
     if (this.state === STATES.STOP_SIGNAL && !this.hasValidGoHold) {
       this.unheldStopAttempts++;
     }
-    // No resuelve el ensayo ni altera isGasPressed si hay un hold activo, evitando un segundo canal de puntuación.
-    // Si no hay presión activa de gas, garantiza que la ambulancia esté en estado desacelerado.
-    if (!this.isGasPressed && typeof this.callbacks.onDrivingStateChange === 'function') {
-      this.callbacks.onDrivingStateChange({ isDriving: false, speed: 0, legacyBrake: true });
-    }
     return false;
+  }
+
+  /**
+   * Entra explícitamente en el estado no experimental NAVIGATION (intersección o giro de 90°).
+   * Jamás puede activarse durante STOP_SIGNAL ni con un timer SSD activo.
+   * @param {Object|null} [segmentOverride]
+   * @returns {boolean}
+   */
+  enterNavigationDecision(segmentOverride = null) {
+    if (this.isDestroyed || !this.isRunning || this.isPaused) return false;
+    // Prohibición estricta: nunca entrar en NAVIGATION durante STOP_SIGNAL ni con stopSignalTimer activo
+    if (this.state === STATES.STOP_SIGNAL || this.stopSignalTimer != null) {
+      return false;
+    }
+
+    this._flushActiveMissionTime();
+    this._activeSegmentStartTs = null;
+    this._cancelAllTimers();
+    this._clearActiveHold('ENTER_NAVIGATION', true);
+
+    if (segmentOverride && typeof segmentOverride === 'object') {
+      const dir = segmentOverride.correctDirection === 'RIGHT' ? 'RIGHT' : 'LEFT';
+      this.currentRouteSegment = {
+        index: this.routeSegmentIndex,
+        type: segmentOverride.type || ROAD_SEGMENT_TYPES.JUNCTION_LEFT_RIGHT,
+        requiresTurnDecision: true,
+        correctDirection: dir,
+        targetCurve: dir === 'LEFT' ? -1.0 : 1.0,
+        label: dir === 'LEFT' ? '⬅️ GIRA A LA IZQUIERDA' : '➡️ GIRA A LA DERECHA',
+        ...segmentOverride
+      };
+    } else if (!this.currentRouteSegment || !this.currentRouteSegment.requiresTurnDecision) {
+      // Buscar el siguiente segmento con decisión o promover el actual a intersección determinista
+      const dir = this.routeRng.random() < 0.5 ? 'LEFT' : 'RIGHT';
+      this.currentRouteSegment = {
+        index: this.routeSegmentIndex,
+        type: ROAD_SEGMENT_TYPES.JUNCTION_LEFT_RIGHT,
+        requiresTurnDecision: true,
+        correctDirection: dir,
+        targetCurve: dir === 'LEFT' ? -0.95 : 0.95,
+        label: dir === 'LEFT' ? '⬅️ GIRA A LA IZQUIERDA' : '➡️ GIRA A LA DERECHA'
+      };
+    }
+
+    const navPayload = {
+      isActive: true,
+      segment: { ...this.currentRouteSegment },
+      correctDirection: this.currentRouteSegment.correctDirection,
+      promptText: this.currentRouteSegment.correctDirection === 'LEFT'
+        ? '⬅️ ¡Intersección! Pulsa GIRAR IZQUIERDA'
+        : '➡️ ¡Intersección! Pulsa GIRAR DERECHA'
+    };
+
+    this._transitionState(STATES.NAVIGATION, navPayload);
+
+    if (typeof this.callbacks.onNavigationChange === 'function') {
+      this.callbacks.onNavigationChange(navPayload);
+    }
+
+    return true;
+  }
+
+  /**
+   * Procesa la decisión de giro del niño durante el estado no experimental NAVIGATION.
+   * No altera currentSsdMs ni ssdHistory y jamás emite un evento RESCUE_SST.
+   * @param {'LEFT'|'RIGHT'} direction
+   * @returns {Object|null}
+   */
+  chooseTurnDirection(direction) {
+    if (this.isDestroyed || !this.isRunning || this.isPaused) return null;
+    if (this.state !== STATES.NAVIGATION || !this.currentRouteSegment) return null;
+
+    const normalizedDir = String(direction || '').toUpperCase() === 'RIGHT' ? 'RIGHT' : 'LEFT';
+    const expectedDir = this.currentRouteSegment.correctDirection || 'LEFT';
+    const isCorrect = normalizedDir === expectedDir;
+
+    let pointsDelta = 0;
+    if (isCorrect) {
+      this.navigationCorrectCount++;
+      pointsDelta = 5;
+      this.score += pointsDelta;
+    } else {
+      // Consecuencia suave ante giro incorrecto: pequeño desvío corregido y pérdida leve (máx 2 pts, nunca negativo)
+      this.navigationErrorCount++;
+      pointsDelta = -Math.min(2, this.score);
+      this.score = Math.max(0, this.score + pointsDelta);
+    }
+
+    if (typeof this.callbacks.onScoreChange === 'function') {
+      this.callbacks.onScoreChange(this.score);
+    }
+
+    const navResult = {
+      level: this.currentLevel,
+      segmentIndex: this.currentRouteSegment.index,
+      segmentType: this.currentRouteSegment.type,
+      chosenDirection: normalizedDir,
+      correctDirection: expectedDir,
+      isCorrect,
+      pointsDelta,
+      score: this.score,
+      timestamp: this.now(),
+      message: isCorrect
+        ? (expectedDir === 'LEFT' ? '⬅️ ¡Giro a la izquierda correcto! (+5 Pts)' : '➡️ ¡Giro a la derecha correcto! (+5 Pts)')
+        : '🔄 Pequeño desvío corregido. ¡Retomamos la ruta de rescate!'
+    };
+
+    this.navigationHistory.push(navResult);
+    if (this.levelBuckets[this.currentLevel]) {
+      this.levelBuckets[this.currentLevel].navigationHistory.push(navResult);
+    }
+
+    if (typeof this.callbacks.onNavigationChange === 'function') {
+      this.callbacks.onNavigationChange({
+        isActive: false,
+        segment: { ...this.currentRouteSegment },
+        lastResult: navResult
+      });
+    }
+
+    if (typeof this.callbacks.onNavigationResult === 'function') {
+      this.callbacks.onNavigationResult(navResult);
+    }
+
+    // Avanzar al siguiente segmento de carretera y regresar al flujo experimental
+    this._advanceRouteSegment();
+    this.startRound();
+    return navResult;
+  }
+
+  turnLeft() {
+    return this.chooseTurnDirection('LEFT');
+  }
+
+  turnRight() {
+    return this.chooseTurnDirection('RIGHT');
   }
 
   /**
    * Interrumpe el ensayo actual por causas involuntarias (pointercancel, lostpointercapture,
    * pérdida de foco, cambio de orientación o navegación) sin clasificarlo como éxito ni error.
-   * Si la sesión continúa activa y no está en pausa, reinicia limpiamente el tramo.
    * @param {string} [reason='INTERRUPTED']
    * @returns {boolean}
    */
@@ -669,6 +1192,8 @@ export class RescueGameModel extends GameModule {
       prevState === STATES.STOP_SIGNAL
     );
 
+    this._flushActiveMissionTime();
+    this._activeSegmentStartTs = null;
     this._cancelAllTimers();
     this._clearActiveHold(reason, true);
 
@@ -681,8 +1206,10 @@ export class RescueGameModel extends GameModule {
       level: this.currentLevel,
       stateAtInterruption: prevState,
       reason: String(reason || 'INTERRUPTED'),
+      status: 'INTERRUPTED_EXPLICIT_RESTART',
       timestamp: this.now(),
-      scheduledSsdMs: this.trialSsdMs
+      scheduledSsdMs: this.trialSsdMs,
+      activeMissionElapsedMs: this.activeMissionElapsedMs
     };
 
     this.interruptedTrials.push(interruptionRecord);
@@ -713,10 +1240,21 @@ export class RescueGameModel extends GameModule {
 
   /**
    * Dispara la señal de Stop (luz roja y/u obstáculo en la calzada).
+   * Requiere que el ensayo esté en DRIVING_GO y que exista una respuesta Go iniciada (hasValidGoHold).
    */
   _triggerStopSignal() {
-    if (this.isDestroyed || !this.isRunning || this.isPaused) return;
-    if (this.state !== STATES.DRIVING_GO || this.trialResolved) return;
+    if (this.isDestroyed || !this.isRunning || this.isPaused) return false;
+    if (this.state !== STATES.DRIVING_GO || this.trialResolved) return false;
+
+    // Nunca presentar un Stop-Signal inválido si el jugador no inició la respuesta Go
+    if (!this.hasValidGoHold || !this.isGasPressed) {
+      this._resolveTrial(OUTCOMES.GO_OMISSION, this.now(), null, {
+        action: 'NO_ACTION',
+        physicalAction: 'NO_GAS_HOLD',
+        discardReason: DISCARD_REASONS.NO_VALID_GO_HOLD
+      });
+      return false;
+    }
 
     const appliedSsdMs = this.trialSsdMs ?? this.currentSsdMs;
     this.trialSsdMs = appliedSsdMs;
@@ -734,23 +1272,30 @@ export class RescueGameModel extends GameModule {
         signalType: 'STOP',
         obstacle: this.currentObstacle,
         text: this.currentObstacle
-          ? `🛑 ¡ALERTA: ${this.currentObstacle.name.toUpperCase()}! SUELTA ECO-GAS`
-          : '🛑 ¡SEÑAL ROJA: SUELTA ECO-GAS!'
+          ? `🛑 ¡${this.currentObstacle.name.toUpperCase()}! SUELTA ECO-GAS`
+          : '🛑 ¡LUZ ROJA! SUELTA ECO-GAS'
       });
     }
 
     // Iniciar ventana máxima de frenado antes de clasificar error de comisión
     this.stopWindowTimer = this.scheduler.setTimeout(() => {
       this.stopWindowTimer = null;
-      const discardReason = this.hasValidGoHold
-        ? DISCARD_REASONS.STOP_WINDOW_EXPIRED_HOLDING
-        : DISCARD_REASONS.NO_VALID_GO_HOLD;
-      const actionCode = this.hasValidGoHold ? 'GAS_CONTINUE' : 'NO_GAS_HOLD';
+      if (!this.hasValidGoHold) {
+        this._resolveTrial(OUTCOMES.GO_OMISSION, this.now(), null, {
+          action: 'NO_ACTION',
+          physicalAction: 'NO_GAS_HOLD',
+          discardReason: DISCARD_REASONS.NO_VALID_GO_HOLD
+        });
+        return;
+      }
       this._resolveTrial(OUTCOMES.COMMISSION, this.now(), this.levelConfig.stopWindowMs, {
-        action: actionCode,
-        discardReason
+        action: 'GAS_CONTINUE',
+        physicalAction: 'HOLD_GAS',
+        discardReason: DISCARD_REASONS.STOP_WINDOW_EXPIRED_HOLDING
       });
     }, this.levelConfig.stopWindowMs);
+
+    return true;
   }
 
   /**
@@ -765,6 +1310,9 @@ export class RescueGameModel extends GameModule {
     if (this.trialResolved || this.isDestroyed || !this.isRunning) return null;
     this.trialResolved = true;
 
+    // Consolidar tiempo activo de misión antes de pasar a FEEDBACK (FEEDBACK no suma tiempo de misión)
+    this._flushActiveMissionTime();
+    this._activeSegmentStartTs = null;
     this._cancelAllTimers();
 
     const resolvedAt = actionTimestamp != null ? actionTimestamp : this.now();
@@ -772,11 +1320,20 @@ export class RescueGameModel extends GameModule {
     const gasPressTs = this.gasPressTimestamp;
     const gasReleaseTs = this.gasReleaseTimestamp;
 
+    // Si se intentó resolver como COMMISSION un Stop trial donde nunca hubo respuesta Go válida,
+    // reclasificar defensivamente como GO_OMISSION para no contaminar métricas de inhibición.
+    let finalOutcome = outcome;
+    let finalDiscardReason = meta.discardReason !== undefined ? meta.discardReason : null;
+    if (finalOutcome === OUTCOMES.COMMISSION && !hadValidGoHold) {
+      finalOutcome = OUTCOMES.GO_OMISSION;
+      finalDiscardReason = DISCARD_REASONS.NO_VALID_GO_HOLD;
+    }
+
     // Detener siempre el comando de aceleración y notificar desaceleración visual al resolver cualquier ensayo
     this.isGasPressed = false;
     this.hasValidGoHold = false;
     if (typeof this.callbacks.onDrivingStateChange === 'function') {
-      this.callbacks.onDrivingStateChange({ isDriving: false, speed: 0, outcome });
+      this.callbacks.onDrivingStateChange({ isDriving: false, speed: 0, outcome: finalOutcome });
     }
 
     this.totalAttempts++;
@@ -790,12 +1347,15 @@ export class RescueGameModel extends GameModule {
     bucket.totalAttempts++;
 
     // Capturar copia inmutable del SSD programado y aplicado en este ensayo ANTES de adaptar currentSsdMs
-    const isStopContext = Boolean(this.isStopTrial || outcome === OUTCOMES.SUCCESSFUL_STOP || outcome === OUTCOMES.COMMISSION);
+    const isStopContext = Boolean(
+      this.isStopTrial ||
+      finalOutcome === OUTCOMES.SUCCESSFUL_STOP ||
+      finalOutcome === OUTCOMES.COMMISSION
+    );
     const appliedSsdMs = isStopContext ? Number(this.trialSsdMs ?? this.currentSsdMs) : null;
 
-    // Registrar SSD aplicado en el historial solo para ensayos Stop evaluados (SUCCESSFUL_STOP / COMMISSION)
-    // No se contamina con ensayos GO ni con anticipaciones previas a la inhibición evaluable.
-    if (isStopContext && (outcome === OUTCOMES.SUCCESSFUL_STOP || outcome === OUTCOMES.COMMISSION)) {
+    // Registrar SSD aplicado en el historial solo para ensayos Stop evaluados donde hubo respuesta Go
+    if (isStopContext && (finalOutcome === OUTCOMES.SUCCESSFUL_STOP || finalOutcome === OUTCOMES.COMMISSION)) {
       this.ssdHistory.push(appliedSsdMs);
       bucket.ssdHistory.push(appliedSsdMs);
     }
@@ -803,38 +1363,42 @@ export class RescueGameModel extends GameModule {
     let isSuccess = false;
     let points = 0;
 
-    if (outcome === OUTCOMES.SUCCESSFUL_STOP) {
+    if (finalOutcome === OUTCOMES.SUCCESSFUL_STOP) {
       isSuccess = true;
       points = 15;
       this.successfulStops++;
       bucket.successfulStops++;
       this.roundsWon++;
-      // Adaptar SSD hacia mayor dificultad únicamente para el siguiente intento en Nivel 3
+      // Adaptar SSD hacia mayor dificultad (+50 ms) únicamente para el siguiente intento en Nivel 3
       if (this.levelConfig.dynamicSwitch && isStopContext) {
         this.currentSsdMs = Math.min(MAX_SSD_MS, appliedSsdMs + SSD_STEP_MS);
       }
-    } else if (outcome === OUTCOMES.SUCCESSFUL_GO) {
+    } else if (finalOutcome === OUTCOMES.SUCCESSFUL_GO) {
       isSuccess = true;
       points = 10;
       this.successfulGos++;
       bucket.successfulGos++;
       this.roundsWon++;
-    } else if (outcome === OUTCOMES.COMMISSION) {
+    } else if (finalOutcome === OUTCOMES.COMMISSION) {
       isSuccess = false;
       points = 0;
       this.commissions++;
       bucket.commissions++;
       this.energy = Math.max(70, this.energy - 4);
-      // Reducir SSD para facilitar la inhibición motora únicamente para el siguiente intento en Nivel 3
+      // Reducir SSD (-50 ms) para facilitar la inhibición en el siguiente intento en Nivel 3
       if (this.levelConfig.dynamicSwitch && isStopContext) {
         this.currentSsdMs = Math.max(MIN_SSD_MS, appliedSsdMs - SSD_STEP_MS);
       }
-    } else if (outcome === OUTCOMES.ANTICIPATION) {
+    } else if (finalOutcome === OUTCOMES.ANTICIPATION) {
       isSuccess = false;
       points = 0;
       this.anticipations++;
       bucket.anticipations++;
-    } else if (outcome === OUTCOMES.GO_OMISSION) {
+      // Tratar una respuesta prematura en un Stop trial coherentemente con un Stop fallido en el staircase
+      if (this.levelConfig.dynamicSwitch && isStopContext && appliedSsdMs != null) {
+        this.currentSsdMs = Math.max(MIN_SSD_MS, appliedSsdMs - SSD_STEP_MS);
+      }
+    } else if (finalOutcome === OUTCOMES.GO_OMISSION) {
       isSuccess = false;
       points = 0;
       this.goOmissions++;
@@ -859,13 +1423,15 @@ export class RescueGameModel extends GameModule {
       ? Math.round(gasReleaseTs - this.stopOnsetTimestamp)
       : null;
 
-    const defaultAction = outcome === OUTCOMES.SUCCESSFUL_STOP
-      ? 'GAS_RELEASE'
-      : (outcome === OUTCOMES.COMMISSION
-        ? (hadValidGoHold ? 'GAS_CONTINUE' : 'NO_GAS_HOLD')
-        : (outcome === OUTCOMES.SUCCESSFUL_GO
-          ? 'GAS_HOLD_COMPLETE'
-          : (outcome === OUTCOMES.GO_OMISSION ? 'NO_GAS_HOLD' : 'GAS_RELEASE_EARLY')));
+    // Preservar valores históricos de `action` para compatibilidad con consumidores de TelemetryEngine,
+    // exponiendo el modo físico de respuesta (`RELEASE_GAS`) en `responseMode` / `extraContext`.
+    const defaultAction = finalOutcome === OUTCOMES.SUCCESSFUL_STOP
+      ? 'BRAKE'
+      : (finalOutcome === OUTCOMES.COMMISSION
+        ? 'GAS_CONTINUE'
+        : (finalOutcome === OUTCOMES.SUCCESSFUL_GO
+          ? 'GAS_HOLD'
+          : (finalOutcome === OUTCOMES.GO_OMISSION ? 'NO_ACTION' : 'BRAKE_EARLY')));
 
     const trialResult = {
       trialUid: `TR_${this.sessionRunId}_${this.sessionTrialIndex}`,
@@ -876,9 +1442,15 @@ export class RescueGameModel extends GameModule {
       signalType: isStopContext ? 'STOP' : 'GO',
       obstacle: this.currentObstacle ? this.currentObstacle.id : null,
       obstacleName: this.currentObstacle ? this.currentObstacle.name : null,
-      outcome,
+      outcome: finalOutcome,
       action: meta.action || defaultAction,
-      discardReason: meta.discardReason !== undefined ? meta.discardReason : null,
+      responseMode: 'RELEASE_GAS',
+      physicalAction: meta.physicalAction || (
+        finalOutcome === OUTCOMES.SUCCESSFUL_STOP || finalOutcome === OUTCOMES.ANTICIPATION
+          ? 'RELEASE_GAS'
+          : (finalOutcome === OUTCOMES.GO_OMISSION ? 'NO_GAS_HOLD' : 'HOLD_GAS')
+      ),
+      discardReason: finalDiscardReason,
       hadValidGoHold,
       isSuccess,
       points,
@@ -896,6 +1468,8 @@ export class RescueGameModel extends GameModule {
       reactionTimeMs,
       roundsWon: this.roundsWon,
       roundsGoal: this.roundsGoal,
+      missionDurationMs: this.missionDurationMs,
+      activeMissionElapsedMs: this.activeMissionElapsedMs,
       energy: this.energy,
       meanSSD
     };
@@ -921,14 +1495,26 @@ export class RescueGameModel extends GameModule {
   }
 
   /**
-   * Gestiona el avance de tramo o condición de nivel completado post-feedback.
+   * Gestiona el avance de tramo, intersección de ruta o condición de misión completada post-feedback.
+   * La misión finaliza cuando se alcanza la duración mínima activa (activeMissionElapsedMs >= missionDurationMs).
    * @param {boolean} isSuccess
+   * @param {Object} [options]
    */
-  _handlePostFeedback(isSuccess) {
+  _handlePostFeedback(isSuccess, options = {}) {
     if (this.isDestroyed || !this.isRunning || this.isPaused) return;
 
-    if (this.roundsWon >= this.roundsGoal) {
+    this._flushActiveMissionTime();
+    const durationReached = this.activeMissionElapsedMs >= this.missionDurationMs;
+
+    if (durationReached && (this.roundsWon >= 1 || this.totalAttempts >= 1)) {
       this._handleLevelComplete();
+      return;
+    }
+
+    // Avanzar al siguiente segmento de carretera
+    const nextSeg = this._advanceRouteSegment();
+    if (!options.skipAutoNavigation && nextSeg && nextSeg.requiresTurnDecision) {
+      this.enterNavigationDecision(nextSeg);
     } else {
       this.startRound();
     }
@@ -938,6 +1524,8 @@ export class RescueGameModel extends GameModule {
    * Maneja la finalización de un nivel o la victoria completa de la estación.
    */
   _handleLevelComplete() {
+    this._flushActiveMissionTime();
+    this._activeSegmentStartTs = null;
     this._cancelAllTimers();
     this._clearActiveHold('LEVEL_COMPLETE', true);
 
@@ -957,6 +1545,8 @@ export class RescueGameModel extends GameModule {
         commissions: this.commissions,
         anticipations: this.anticipations,
         totalAttempts: this.totalAttempts,
+        missionDurationMs: this.missionDurationMs,
+        activeMissionElapsedMs: this.activeMissionElapsedMs,
         meanSSD,
         levels: levelsSummary
       };
@@ -971,6 +1561,8 @@ export class RescueGameModel extends GameModule {
         level: this.currentLevel,
         score: this.score,
         starsWon,
+        missionDurationMs: this.missionDurationMs,
+        activeMissionElapsedMs: this.activeMissionElapsedMs,
         meanSSD,
         levelStats: this.qa.getLevelStats(this.currentLevel)
       };
@@ -1022,12 +1614,36 @@ export class RescueGameModel extends GameModule {
   }
 
   /**
-   * Pausa el modelo en cualquier fase cancelando temporizadores y liberando la marcha
-   * sin evaluar la liberación como respuesta de ensayo.
+   * Pausa el modelo consolidando el tiempo activo de misión transcurrido hasta ese instante,
+   * preservando un snapshot explícito del contexto y marcando el ensayo en curso como interrumpido
+   * sin generar datos falsos.
    * @param {Object} [options]
    */
   pause(options = {}) {
     if (!this.isRunning || this.isPaused || this.isDestroyed) return;
+    this._flushActiveMissionTime();
+    this._activeSegmentStartTs = null;
+
+    const pauseTs = this.now();
+    const pauseReason = (options && options.reason) ? String(options.reason) : 'PAUSE';
+
+    this.pausedTrialSnapshot = {
+      sessionRunId: this.sessionRunId,
+      level: this.currentLevel,
+      stateAtPause: this.state,
+      pausedAtTimestamp: pauseTs,
+      reason: pauseReason,
+      isStopTrial: this.isStopTrial,
+      scheduledSsdMs: this.trialSsdMs,
+      obstacle: this.currentObstacle ? { ...this.currentObstacle } : null,
+      hadValidGoHold: this.hasValidGoHold,
+      goOnsetTimestamp: this.goOnsetTimestamp,
+      gasPressTimestamp: this.gasPressTimestamp,
+      stopOnsetTimestamp: this.stopOnsetTimestamp,
+      activeMissionElapsedMs: this.activeMissionElapsedMs,
+      routeSegment: this.currentRouteSegment ? { ...this.currentRouteSegment } : null
+    };
+
     super.pause(options);
     this._cancelAllTimers();
 
@@ -1040,9 +1656,11 @@ export class RescueGameModel extends GameModule {
         sessionRunId: this.sessionRunId,
         level: this.currentLevel,
         stateAtInterruption: this.state,
-        reason: (options && options.reason) ? String(options.reason) : 'PAUSE',
-        timestamp: this.now(),
-        scheduledSsdMs: this.trialSsdMs
+        reason: pauseReason,
+        status: 'PAUSED_TRIAL_INTERRUPTED_EXPLICIT',
+        timestamp: pauseTs,
+        scheduledSsdMs: this.trialSsdMs,
+        activeMissionElapsedMs: this.activeMissionElapsedMs
       };
       this.interruptedTrials.push(pauseRecord);
       if (this.levelBuckets[this.currentLevel]) {
@@ -1055,15 +1673,23 @@ export class RescueGameModel extends GameModule {
 
   /**
    * Reanuda el modelo tras una pausa:
-   * - Si estaba en una fase de ensayo incompleto (PREPARING, DRIVING_GO, STOP_SIGNAL),
-   *   reinicia limpiamente la ronda para no reprogramar tiempos ambiguos.
-   * - Si estaba en FEEDBACK (ensayo ya resuelto), reprograma la transición post-feedback
-   *   para no bloquear la progresión de la partida.
+   * - Si se pausó durante un ensayo experimental activo (PREPARING, DRIVING_GO, STOP_SIGNAL),
+   *   registra la duración de la pausa en el snapshot y ejecuta un reinicio explícito del ensayo
+   *   preservando intacto activeMissionElapsedMs.
+   * - Si se pausó durante NAVIGATION, restaura la decisión de giro pendiente.
+   * - Si se pausó durante FEEDBACK, reprograma la transición post-feedback.
    * @param {Object} [options]
    */
   resume(options = {}) {
     if (!this.isRunning || !this.isPaused || this.isDestroyed) return;
     super.resume(options);
+
+    const resumeTs = this.now();
+    const snapshot = this.pausedTrialSnapshot;
+    if (snapshot) {
+      snapshot.resumedAtTimestamp = resumeTs;
+      snapshot.pauseDurationMs = Math.max(0, resumeTs - snapshot.pausedAtTimestamp);
+    }
 
     if (
       this.state === STATES.PREPARING ||
@@ -1071,6 +1697,14 @@ export class RescueGameModel extends GameModule {
       this.state === STATES.STOP_SIGNAL
     ) {
       this.startRound();
+    } else if (this.state === STATES.NAVIGATION) {
+      if (typeof this.callbacks.onNavigationChange === 'function' && this.currentRouteSegment) {
+        this.callbacks.onNavigationChange({
+          isActive: true,
+          segment: { ...this.currentRouteSegment },
+          correctDirection: this.currentRouteSegment.correctDirection
+        });
+      }
     } else if (this.state === STATES.FEEDBACK) {
       const wasSuccess = this.lastTrialOutcome ? Boolean(this.lastTrialOutcome.isSuccess) : false;
       this.feedbackTimer = this.scheduler.setTimeout(() => {
@@ -1081,6 +1715,8 @@ export class RescueGameModel extends GameModule {
   }
 
   stop() {
+    this._flushActiveMissionTime();
+    this._activeSegmentStartTs = null;
     super.stop();
     this._cancelAllTimers();
     this._clearActiveHold('STOP', true);
@@ -1098,6 +1734,13 @@ export class RescueGameModel extends GameModule {
 if (typeof globalThis !== 'undefined') {
   globalThis.RescueGameModel = RescueGameModel;
   globalThis.RESCUE_LEVELS = RESCUE_LEVELS;
+  globalThis.RESCUE_MISSION_DURATION_CONFIG = RESCUE_MISSION_DURATION_CONFIG;
+  globalThis.RESCUE_SETTINGS_STORAGE_KEY = RESCUE_SETTINGS_STORAGE_KEY;
+  globalThis.validateRescueMissionSettings = validateRescueMissionSettings;
+  globalThis.loadRescueMissionSettings = loadRescueMissionSettings;
+  globalThis.saveRescueMissionSettings = saveRescueMissionSettings;
+  globalThis.ROAD_SEGMENT_TYPES = ROAD_SEGMENT_TYPES;
+  globalThis.SeededRouteRNG = SeededRouteRNG;
   globalThis.OBSTACLES = OBSTACLES;
   globalThis.OBSTACLE_KEYS = OBSTACLE_KEYS;
   globalThis.STATES = STATES;
@@ -1108,6 +1751,13 @@ if (typeof globalThis !== 'undefined') {
 if (typeof window !== 'undefined') {
   window.RescueGameModel = RescueGameModel;
   window.RESCUE_LEVELS = RESCUE_LEVELS;
+  window.RESCUE_MISSION_DURATION_CONFIG = RESCUE_MISSION_DURATION_CONFIG;
+  window.RESCUE_SETTINGS_STORAGE_KEY = RESCUE_SETTINGS_STORAGE_KEY;
+  window.validateRescueMissionSettings = validateRescueMissionSettings;
+  window.loadRescueMissionSettings = loadRescueMissionSettings;
+  window.saveRescueMissionSettings = saveRescueMissionSettings;
+  window.ROAD_SEGMENT_TYPES = ROAD_SEGMENT_TYPES;
+  window.SeededRouteRNG = SeededRouteRNG;
   window.OBSTACLES = OBSTACLES;
   window.OBSTACLE_KEYS = OBSTACLE_KEYS;
   window.STATES = STATES;
