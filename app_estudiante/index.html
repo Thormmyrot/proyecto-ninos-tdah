@@ -15,6 +15,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/icon-192.svg">
   <link rel="apple-touch-icon" href="assets/icon-192.png">
   <link rel="stylesheet" href="css/student_app.css?v=2.4.0">
+  <link rel="stylesheet" href="css/aquarium_station4.css">
 </head>
 <body>
 
@@ -638,6 +639,10 @@
         </div>
 
         <div class="hud-cluster hud-cluster-actions">
+          <button type="button" class="hud-pill hud-btn" id="btnAquariumHelp" title="Solicitar pista formativa" aria-label="Solicitar pista del biólogo marino">
+            <span>💡</span>
+            <span class="hud-btn-text">Ayuda</span>
+          </button>
           <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseAquariumGame" title="Pausar Acuario" aria-label="Pausar tareas del acuario">
             <span>⏸️</span>
             <span class="hud-btn-text">Pausa</span>
@@ -685,7 +690,6 @@
             <button type="button" data-care-tool="feed">🐟 Alimentar</button>
             <button type="button" data-care-tool="medicine">🩺 Medicar</button>
             <button type="button" data-care-tool="net">🎯 Entrenar</button>
-            <button type="button" data-care-tool="filter">🔧 Filtros</button>
           </div>
         </div>
 
@@ -709,7 +713,7 @@
         </div>
         <div style="display: flex; justify-content: center; gap: 10px; margin-top: 8px;">
           <button type="button" class="btn-nav-secondary" id="btnReplayAquariumMission">🔄 Repetir Misión</button>
-          <button type="button" class="btn-nav-primary" id="btnNextAquariumPhase">▶️ Continuar a Fases</button>
+          <button type="button" class="btn-nav-primary" id="btnNextAquariumPhase">▶️ Siguiente Nivel</button>
           <button type="button" class="btn-nav-secondary" id="btnAquariumPhaseExitToMap">🗺️ Mapa</button>
         </div>
       </div>
@@ -740,7 +744,160 @@
         <div class="pause-secondary-actions" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;">
           <button type="button" class="btn-nav-primary" id="btnResumeAquariumPause">▶️ Continuar</button>
           <button type="button" class="btn-nav-secondary" id="btnRestartAquariumPause">🔄 Reiniciar</button>
+          <button type="button" class="btn-nav-secondary" id="btnOpenAquariumSettingsFromPause">⚙️ Panel de ajustes</button>
           <button type="button" class="btn-nav-secondary" id="btnExitAquariumPauseToMap">🗺️ Salir al Mapa</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Panel de Ajustes (Supervisor / Evaluador) -->
+    <div class="modal-backdrop" id="modalAquariumSettings" role="dialog" aria-modal="true" aria-labelledby="aquariumSettingsTitle">
+      <div class="modal-card aquarium-settings-modal-card">
+        <div class="aquarium-settings-header">
+          <h3 id="aquariumSettingsTitle">⚙️ Panel de ajustes — Estación 4: Parque Acuario Marino</h3>
+          <button type="button" class="btn-nav-secondary" id="btnCloseAquariumSettings" style="min-height: 36px; padding: 4px 10px;">✖ Cerrar</button>
+        </div>
+
+        <div class="aquarium-settings-grid">
+          <div class="aquarium-setting-field">
+            <label for="settingPedagogicalLevel">1. Nivel pedagógico</label>
+            <select id="settingPedagogicalLevel">
+              <option value="1">Nivel 1 — Cuidado Guiado (Fase 1)</option>
+              <option value="2">Nivel 2 — Rutina Multi-Hábitat (Fase 2)</option>
+              <option value="3">Nivel 3 — Prioridad Flexible / Updating (Fases 3–4)</option>
+            </select>
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingTrainingEvalMode">2. Modo de sesión (Training / Evaluation)</label>
+            <select id="settingTrainingEvalMode">
+              <option value="training">Entrenamiento (Formativo con pistas)</option>
+              <option value="evaluation">Evaluación (Sin pistas reveladoras)</option>
+            </select>
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingInstructionVisibility">3. Visibilidad de instrucciones</label>
+            <select id="settingInstructionVisibility">
+              <option value="FULL">Completa (FULL: Icono + Acción + Especie)</option>
+              <option value="PARTIAL">Parcial (PARTIAL: Icono + Acción)</option>
+              <option value="MINIMAL">Mínima (MINIMAL: Solo insignia [🐟])</option>
+            </select>
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label>4. Recintos activos</label>
+            <div class="aquarium-species-checkboxes">
+              <label><input type="checkbox" class="setting-active-species" value="turtle" checked> 🐢 Tortugas</label>
+              <label><input type="checkbox" class="setting-active-species" value="clownfish" checked> 🐠 Payaso</label>
+              <label><input type="checkbox" class="setting-active-species" value="dolphin"> 🐬 Delfines</label>
+              <label><input type="checkbox" class="setting-active-species" value="octopus"> 🐙 Pulpo</label>
+            </div>
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingObjectivesCount">5. Número de objetivos (1–3)</label>
+            <input type="number" id="settingObjectivesCount" min="1" max="3" value="1">
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingStepsPerTask">6. Pasos por tarea (1–4)</label>
+            <input type="number" id="settingStepsPerTask" min="1" max="4" value="2">
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingMicrostepsPerStep">7. Micropasos por paso (1–4)</label>
+            <input type="number" id="settingMicrostepsPerStep" min="1" max="4" value="1">
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingSimultaneousNeeds">8. Simultaneidad de necesidades (1–3)</label>
+            <input type="number" id="settingSimultaneousNeeds" min="1" max="3" value="1">
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingStepDurationSec">9. Tiempo límite por paso (segundos)</label>
+            <input type="number" id="settingStepDurationSec" min="4" max="30" value="12">
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingPriorityChangeAfterStep">10. Posición del cambio (afterStep)</label>
+            <select id="settingPriorityChangeAfterStep">
+              <option value="1">Tras completar el Paso 1 (afterStep = 1)</option>
+              <option value="2">Tras completar el Paso 2 (afterStep = 2)</option>
+            </select>
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label for="settingPriorityChangeStrategy">11. Tipo de cambio de prioridad</label>
+            <select id="settingPriorityChangeStrategy">
+              <option value="MOVE_TO_FRONT">Urgencia pasa al primer lugar (MOVE_TO_FRONT)</option>
+              <option value="NEW_PRIORITY">Nueva tarea prioritaria (NEW_PRIORITY)</option>
+              <option value="REORDER">Reordenar pasos pendientes (REORDER)</option>
+              <option value="REPLACE_PENDING_TASK">Sustituir tarea no ejecutada (REPLACE_PENDING_TASK)</option>
+              <option value="REVERSE">Invertir orden (REVERSE)</option>
+            </select>
+          </div>
+
+          <div class="aquarium-setting-field">
+            <label>12. Opciones cognitivas y apoyos</label>
+            <div class="aquarium-species-checkboxes">
+              <label><input type="checkbox" id="settingPriorityChangeEnabled"> 🚨 Cambio de prioridad</label>
+              <label><input type="checkbox" id="settingHasDistractors"> 🦀 Distractores</label>
+              <label><input type="checkbox" id="settingHelpEnabled" checked> 💡 Ayudas activas</label>
+            </div>
+          </div>
+
+          <div class="aquarium-setting-field" style="grid-column: 1 / -1;">
+            <label>13. Penalización por error sobre puntuación (descuento suave, nunca reduce bienestar ecológico)</label>
+            <div class="aquarium-penalties-row">
+              <div>
+                <span>Incorrecto</span>
+                <input type="number" id="settingPenaltyIncorrect" min="0" max="25" value="5">
+              </div>
+              <div>
+                <span>Repetición</span>
+                <input type="number" id="settingPenaltyRepetition" min="0" max="25" value="4">
+              </div>
+              <div>
+                <span>Updating Error</span>
+                <input type="number" id="settingPenaltyUpdating" min="0" max="25" value="5">
+              </div>
+              <div>
+                <span>Omisión</span>
+                <input type="number" id="settingPenaltyOmission" min="0" max="25" value="4">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sección de Gestión del Progreso y Restablecimiento Exclusivo de Estación 4 -->
+        <div class="aquarium-progress-reset-section" role="region" aria-label="Gestión del progreso de Estación 4">
+          <div class="aquarium-progress-reset-header">
+            <div>
+              <strong>Gestión del progreso</strong>
+              <p>Reinicia exclusivamente el progreso de la Estación 4 sin alterar las Estaciones 1, 2 ni 3.</p>
+            </div>
+            <button type="button" class="btn-reset-station4" id="btnResetChildProgress">
+              🗑️ Restablecer progreso del niño
+            </button>
+          </div>
+
+          <div class="aquarium-reset-confirm-box" id="aquariumResetConfirmBox" hidden>
+            <h4>¿Restablecer el progreso del niño en Parque Acuario Marino?</h4>
+            <p>
+              Esta acción reiniciará únicamente el progreso de la Estación 4 y devolverá al niño al mapa para comenzar esta estación desde el inicio. El progreso de las demás estaciones se conservará.
+            </p>
+            <div class="aquarium-reset-confirm-actions">
+              <button type="button" class="btn-nav-secondary" id="btnCancelResetAquarium">Cancelar</button>
+              <button type="button" class="btn-reset-station4" id="btnConfirmResetAquarium">Restablecer Estación 4</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="aquarium-settings-footer">
+          <button type="button" class="btn-nav-secondary" id="btnSaveAquariumSettings">Guardar ajustes</button>
+          <button type="button" class="btn-nav-primary" id="btnSaveAndRestartAquariumSettings">Aplicar y reiniciar misión</button>
         </div>
       </div>
     </div>

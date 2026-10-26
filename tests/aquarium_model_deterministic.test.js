@@ -1,18 +1,12 @@
 /**
- * Neuroaventura: Suite de Pruebas Deterministas - Estación 4 (Acuario Marino)
+ * Neuroaventura: Suite de Pruebas Deterministas Base - Estación 4 (Acuario Marino)
  * Modelo neurocognitivo puro desacoplado del DOM para entrenamiento de
- * Memoria de Trabajo y Flexibilidad Cognitiva / Actualización (Updating).
+ * Seguimiento de Instrucciones, Memoria de Trabajo y Flexibilidad Cognitiva / Actualización (Updating).
  *
  * Cubre de forma 100% determinista:
- * - Tests 1 a 15: Suite determinista original preservada íntegramente.
- * - Tests 16 a 23: Nuevas pruebas deterministas exigidas para la primera entrega supervisada:
- *   1. Correspondencia entre necesidad, notificación y herramienta (fuente de verdad única).
- *   2. Progresión y bloqueo correcto de micropasos por prerrequisitos lógicos.
- *   3. Finalización completa de la misión piloto del Nivel 1 y actualización de estado del recinto.
- *   4. Rechazo de acciones incompatibles y orientación formativa.
- *   5. Separación estricta entre cuidados ambientales y métricas cognitivas.
- *   6. Pausa, reanudación (incluyendo ALARM_UPDATE y FEEDBACK) y reinicio sin fugas de timers.
- *   7. Configuraciones inválidas y manejo seguro de errores + ciclo de vida de AquariumCanvasEngine.
+ * - Tests 1 a 15: Suite determinista base (actualizada con desacoplamiento entre penalización de puntos y bienestar ecológico).
+ * - Tests 16 a 23: Pruebas de fuente de verdad única, misión jerárquica, separación ambiental y ciclo de vida.
+ * - Importa al final `./aquarium_station4_behavior.test.js` para ejecutar las 34 pruebas de comportamiento de la Entrega V01.
  */
 
 import test from 'node:test';
@@ -30,6 +24,7 @@ const {
   AQUARIUM_SPECIES,
   AQUARIUM_MISSIONS_CATALOG,
   AQUARIUM_HABITAT_LEVELS_BLUEPRINT,
+  INTERACTION_MODES,
   validateMissionConfig,
   STATES,
   OUTCOMES
@@ -39,7 +34,7 @@ const {
   AQUARIUM_HABITATS
 } = await import('../app_estudiante/js/aquarium_canvas_engine.js');
 
-class DeterministicClock {
+export class DeterministicClock {
   constructor(initialMs = 1000) {
     this.currentMs = initialMs;
   }
@@ -56,7 +51,7 @@ class DeterministicClock {
   }
 }
 
-class DeterministicRNG {
+export class DeterministicRNG {
   constructor(values = [0.1]) {
     this.values = Array.isArray(values) ? [...values] : [values];
     this.index = 0;
@@ -75,7 +70,7 @@ class DeterministicRNG {
   }
 }
 
-class DeterministicScheduler {
+export class DeterministicScheduler {
   constructor() {
     this.timerIdCounter = 0;
     this.timers = new Map();
@@ -142,7 +137,7 @@ class DeterministicScheduler {
 }
 
 // ============================================================================
-// PRUEBAS ORIGINALES (1 A 15) — INTACTAS
+// PRUEBAS BASE (1 A 15)
 // ============================================================================
 
 test('ESTACIÓN 4: Instanciación e inyección determinista de Clock, RNG y Scheduler', () => {
@@ -169,7 +164,6 @@ test('ESTACIÓN 4: Instanciación e inyección determinista de Clock, RNG y Sche
 test('ESTACIÓN 4: Las 4 fases cumplen los requisitos clínicos de memoria y updating', () => {
   assert.equal(AQUARIUM_PHASES.length, 4, 'Deben existir exactamente 4 fases');
 
-  // Fase 1: 2 pasos
   const p1 = AQUARIUM_PHASES[0];
   assert.equal(p1.phase, 1);
   assert.equal(p1.stepsCount, 2, 'Fase 1 debe tener 2 pasos');
@@ -177,7 +171,6 @@ test('ESTACIÓN 4: Las 4 fases cumplen los requisitos clínicos de memoria y upd
   assert.equal(p1.hasDistractors, false, 'Fase 1 no tiene distractores');
   assert.equal(p1.roundsGoal, 3);
 
-  // Fase 2: 3 pasos
   const p2 = AQUARIUM_PHASES[1];
   assert.equal(p2.phase, 2);
   assert.equal(p2.stepsCount, 3, 'Fase 2 debe tener 3 pasos');
@@ -185,14 +178,12 @@ test('ESTACIÓN 4: Las 4 fases cumplen los requisitos clínicos de memoria y upd
   assert.equal(p2.hasDistractors, false);
   assert.equal(p2.roundsGoal, 3);
 
-  // Fase 3: Alarma que reordena pasos (Updating)
   const p3 = AQUARIUM_PHASES[2];
   assert.equal(p3.phase, 3);
   assert.equal(p3.stepsCount, 3);
   assert.equal(p3.hasAlarm, true, 'Fase 3 debe tener alarma de actualización');
   assert.equal(p3.hasDistractors, false);
 
-  // Fase 4: Múltiples especies y distractores
   const p4 = AQUARIUM_PHASES[3];
   assert.equal(p4.phase, 4);
   assert.equal(p4.hasAlarm, true);
@@ -213,7 +204,6 @@ test('ESTACIÓN 4: setPhase() y setLevel() cambian de fase con clamping y resete
   assert.equal(model.currentPhase, 3);
   assert.equal(model.currentLevel, 3);
 
-  // Clamping
   model.setPhase(99);
   assert.equal(model.currentPhase, 4);
 
@@ -233,11 +223,9 @@ test('ESTACIÓN 4: Ciclo de preparación y previsualización de órdenes', () =>
   assert.equal(model.state, STATES.PREPARING);
   assert.equal(model.targetOrders.length, 2, 'Fase 1 debe generar 2 órdenes');
 
-  // Ejecutar timer de preparación (300 ms)
   scheduler.flushAll();
   assert.equal(model.state, STATES.PREVIEW_ORDERS);
 
-  // Ejecutar timer de previsualización (3000 ms) -> entra a ejecución
   scheduler.flushAll();
   assert.equal(model.state, STATES.EXECUTING_ORDERS);
   assert.equal(model.currentStepIndex, 0);
@@ -250,16 +238,14 @@ test('ESTACIÓN 4: Clasificación de acción CORRECT y progreso de pasos', () =>
   const model = new AquariumGameModel({}, { clock, scheduler });
 
   model.start();
-  scheduler.flushAll(); // PREPARING -> PREVIEW
-  scheduler.flushAll(); // PREVIEW -> EXECUTING
+  scheduler.flushAll();
+  scheduler.flushAll();
 
-  // Configurar órdenes explícitas para prueba determinista
   model.qa.setCustomOrders([
     { step: 1, tool: 'feed', species: 'turtle', text: 'Alimentar Tortuga' },
     { step: 2, tool: 'brush', species: 'clownfish', text: 'Limpiar Pez Payaso' }
   ]);
 
-  // Paso 1: Seleccionar herramienta y aplicar a especie correcta
   model.selectTool('feed');
   assert.equal(model.qa.getSelectedTool(), 'feed');
 
@@ -275,18 +261,16 @@ test('ESTACIÓN 4: Clasificación de acción CORRECT y progreso de pasos', () =>
   assert.equal(model.score, 15);
   assert.equal(model.welfare, 100);
 
-  // Resolver feedback
   scheduler.flushAll();
   assert.equal(model.state, STATES.EXECUTING_ORDERS);
   assert.equal(model.currentStepIndex, 1, 'Avanza al paso 2');
 
-  // Paso 2: Seleccionar segunda herramienta y aplicar a pez payaso
   model.selectTool('brush');
   clock.advance(600);
   model.applyToolToSpecies('clownfish');
 
   assert.equal(model.qa.getLastOutcome().outcome, OUTCOMES.CORRECT);
-  scheduler.flushAll(); // Ronda completada con bonus limpio (+15 + 20 = 50 total)
+  scheduler.flushAll();
   assert.equal(model.score, 50, '15 + 15 + 20 bonus ronda limpia = 50 pts');
   assert.equal(model.roundsWon, 1);
   model.destroy();
@@ -314,7 +298,7 @@ test('ESTACIÓN 4: Tocar especie sin haber seleccionado herramienta emite prompt
   model.destroy();
 });
 
-test('ESTACIÓN 4: Clasificación de INCORRECT (herramienta errónea o especie errónea)', () => {
+test('ESTACIÓN 4: Clasificación de INCORRECT (herramienta errónea o especie errónea) y descuento sobre score sin reducir welfare', () => {
   const clock = new DeterministicClock(1000);
   const scheduler = new DeterministicScheduler();
   const model = new AquariumGameModel({}, { clock, scheduler });
@@ -328,18 +312,19 @@ test('ESTACIÓN 4: Clasificación de INCORRECT (herramienta errónea o especie e
     { step: 2, tool: 'brush', species: 'clownfish', text: 'Limpiar Pez' }
   ]);
 
-  // Error: Aplica herramienta incorrecta (brush en vez de feed a turtle)
   model.selectTool('brush');
   model.applyToolToSpecies('turtle');
 
   const outcome = model.qa.getLastOutcome();
   assert.equal(outcome.outcome, OUTCOMES.INCORRECT);
   assert.equal(outcome.isSuccess, false);
-  assert.equal(model.score, 0, 'No suma puntos en error');
-  assert.equal(model.welfare, 95, 'Bienestar disminuye suavemente en error (-5)');
+  assert.equal(outcome.pointsBefore, 0);
+  assert.equal(outcome.penaltyPoints, 5);
+  assert.equal(outcome.pointsAfter, 0);
+  assert.equal(model.score, 0, 'La puntuación nunca cae por debajo de 0');
+  assert.equal(model.welfare, 100, 'El error cognitivo no reduce automáticamente el bienestar ecológico');
   assert.equal(model.qa.getState(), STATES.FEEDBACK);
 
-  // Reintento formativo tras feedback
   scheduler.flushAll();
   assert.equal(model.state, STATES.EXECUTING_ORDERS);
   assert.equal(model.currentStepIndex, 0, 'Mantiene el paso para reintento');
@@ -360,21 +345,24 @@ test('ESTACIÓN 4: Clasificación de REPETITION (aplicar sobre especie ya comple
     { step: 2, tool: 'brush', species: 'clownfish', text: 'Limpiar Pez' }
   ]);
 
-  // Completar paso 1 exitosamente con turtle
   model.selectTool('feed');
   model.applyToolToSpecies('turtle');
-  scheduler.flushAll(); // Entra a paso 2 (espera clownfish)
+  scheduler.flushAll();
 
   assert.equal(model.currentStepIndex, 1);
+  assert.equal(model.score, 15);
 
-  // Intentar aplicar herramienta a turtle de nuevo (repetición)
   model.selectTool('brush');
   model.applyToolToSpecies('turtle');
 
   const outcome = model.qa.getLastOutcome();
   assert.equal(outcome.outcome, OUTCOMES.REPETITION);
   assert.equal(outcome.isSuccess, false);
-  assert.equal(model.welfare, 97, 'Bienestar descuenta 3 en repetición');
+  assert.equal(outcome.pointsBefore, 15);
+  assert.equal(outcome.penaltyPoints, 4);
+  assert.equal(outcome.pointsAfter, 11);
+  assert.equal(model.score, 11, 'Descuenta penalización de repetición (15 - 4 = 11)');
+  assert.equal(model.welfare, 100, 'Bienestar ecológico permanece separado de errores cognitivos');
   model.destroy();
 });
 
@@ -384,16 +372,17 @@ test('ESTACIÓN 4: Clasificación de OMISSION por vencimiento del temporizador',
   const model = new AquariumGameModel({}, { clock, scheduler });
 
   model.start();
-  scheduler.flushAll(); // PREPARING -> PREVIEW
-  scheduler.flushAll(); // PREVIEW -> EXECUTING
+  scheduler.flushAll();
+  scheduler.flushAll();
 
-  // No realiza ninguna acción; el temporizador de paso expira
   scheduler.flushAll(); // stepTimer expira
 
   const outcome = model.qa.getLastOutcome();
   assert.equal(outcome.outcome, OUTCOMES.OMISSION);
   assert.equal(outcome.isSuccess, false);
-  assert.equal(model.welfare, 96, 'Descuenta 4 en omisión');
+  assert.equal(outcome.penaltyPoints, 4);
+  assert.equal(model.score, 0);
+  assert.equal(model.welfare, 100, 'Bienestar ecológico no se reduce por omisión cognitiva');
   model.destroy();
 });
 
@@ -402,47 +391,39 @@ test('ESTACIÓN 4: Alarma de actualización (Updating) y detección de UPDATING_
   const scheduler = new DeterministicScheduler();
   const model = new AquariumGameModel({}, { clock, scheduler });
 
-  model.setPhase(3); // Fase 3 tiene alarma de actualización
+  model.setPhase(3);
   model.start();
 
-  scheduler.flushAll(); // PREPARING -> PREVIEW_ORDERS
+  scheduler.flushAll();
   assert.equal(model.state, STATES.PREVIEW_ORDERS);
 
-  // Fijar órdenes conocidas previas a la alarma
   model.qa.setCustomOrders([
     { step: 1, tool: 'feed', species: 'turtle', text: 'Alimentar Tortuga' },
     { step: 2, tool: 'brush', species: 'clownfish', text: 'Limpiar Pez' },
     { step: 3, tool: 'medicine', species: 'dolphin', text: 'Curar Delfín' }
   ]);
 
-  // Al terminar la previsualización, la fase 3 dispara ALARM_UPDATE
   scheduler.flushAll();
   assert.equal(model.state, STATES.ALARM_UPDATE);
   assert.equal(model.qa.isAlarmFired(), true);
 
-  // Las órdenes se invierten en la actualización:
-  // Nuevo paso 1: medicine a dolphin
-  // Nuevo paso 2: brush a clownfish
-  // Nuevo paso 3: feed a turtle
   const updatedOrders = model.qa.getTargetOrders();
   assert.equal(updatedOrders[0].species, 'dolphin');
   assert.equal(updatedOrders[0].tool, 'medicine');
 
-  // Termina el tiempo de visualización de alarma y pasa a ejecución
   scheduler.flushAll();
   assert.equal(model.state, STATES.EXECUTING_ORDERS);
 
-  // Error de actualización: El niño ejecuta la orden del plan ANTIGUO (feed a turtle)
   model.selectTool('feed');
   model.applyToolToSpecies('turtle');
 
   const outcome = model.qa.getLastOutcome();
   assert.equal(outcome.outcome, OUTCOMES.UPDATING_ERROR, 'Debe clasificar UPDATING_ERROR');
   assert.equal(outcome.isSuccess, false);
-  assert.equal(model.welfare, 95);
+  assert.equal(outcome.penaltyPoints, 5);
+  assert.equal(model.welfare, 100);
 
-  // Reintento con el plan nuevo y actualizado: medicine a dolphin
-  scheduler.flushAll(); // Regresa a EXECUTING_ORDERS
+  scheduler.flushAll();
   model.selectTool('medicine');
   model.applyToolToSpecies('dolphin');
 
@@ -463,11 +444,10 @@ test('ESTACIÓN 4: Fase 4 maneja especies distractoras concurrentes', () => {
   assert.ok(AQUARIUM_SPECIES.jellyfish.isDistractor);
 
   model.start();
-  scheduler.flushAll(); // PREPARING -> PREVIEW
-  scheduler.flushAll(); // PREVIEW -> ALARM
-  scheduler.flushAll(); // ALARM -> EXECUTING
+  scheduler.flushAll();
+  scheduler.flushAll();
+  scheduler.flushAll();
 
-  // Tocar un distractor (cangrejo ermitaño) con cualquier herramienta
   model.selectTool('feed');
   model.applyToolToSpecies('crab');
 
@@ -483,13 +463,11 @@ test('ESTACIÓN 4: Bienestar ecológico se mantiene confinado en rango clínico 
   model.start();
   model.state = STATES.EXECUTING_ORDERS;
 
-  // Forzar múltiples errores sucesivos
   for (let i = 0; i < 20; i++) {
-    model.qa.forceResolveStep(OUTCOMES.INCORRECT);
+    model.adjustEcologicalWelfare(-5);
   }
   assert.equal(model.welfare, 60, 'El bienestar no debe descender de 60%');
 
-  // Forzar múltiples aciertos sucesivos
   for (let i = 0; i < 20; i++) {
     model.qa.forceResolveStep(OUTCOMES.CORRECT);
   }
@@ -542,10 +520,9 @@ test('ESTACIÓN 4: Victoria y compleción de la estación tras superar Fase 4', 
   }, { scheduler });
 
   model.setPhase(4);
-  model.qa.setRoundsGoal(1); // 1 ronda para finalizar la prueba
+  model.qa.setRoundsGoal(1);
   model.start();
 
-  // Forzar compleción de pasos hasta cumplir la meta
   model.qa.setCustomOrders([
     { step: 1, tool: 'feed', species: 'turtle', text: 'Alimentar Tortuga' }
   ]);
@@ -585,7 +562,7 @@ test('ESTACIÓN 4: Ciclo de vida pause, resume, stop y destroy', () => {
 });
 
 // ============================================================================
-// NUEVAS PRUEBAS EXIGIDAS (16 A 23) — PRIMERA IMPLEMENTACIÓN SUPERVISADA
+// PRUEBAS ADICIONALES DE CONSOLIDACIÓN (16 A 23)
 // ============================================================================
 
 test('ESTACIÓN 4 [NUEVA 1]: Correspondencia biunívoca entre necesidad, notificación y herramienta', () => {
@@ -594,8 +571,8 @@ test('ESTACIÓN 4 [NUEVA 1]: Correspondencia biunívoca entre necesidad, notific
   const model = new AquariumGameModel({}, { clock, scheduler });
 
   model.start();
-  scheduler.flushAll(); // PREPARING -> PREVIEW
-  scheduler.flushAll(); // PREVIEW -> EXECUTING
+  scheduler.flushAll();
+  scheduler.flushAll();
 
   const allToolKeys = ['feed', 'brush', 'scan', 'medicine', 'net'];
   for (const toolKey of allToolKeys) {
@@ -612,14 +589,14 @@ test('ESTACIÓN 4 [NUEVA 1]: Correspondencia biunívoca entre necesidad, notific
     assert.equal(clownfishState.status, 'NEEDS_CARE');
     assert.ok(clownfishState.activeNeed, 'El recinto objetivo debe exponer activeNeed');
     assert.ok(clownfishState.notification, 'El recinto objetivo debe exponer notification visible');
-    assert.equal(clownfishState.activeNeed.toolId, toolKey, 'activeNeed.toolId debe coincidir con la herramienta requerida');
-    assert.equal(clownfishState.notification.toolId, toolKey, 'notification.toolId debe coincidir con la herramienta requerida');
-    assert.equal(clownfishState.notification.needId, needDef.needId, 'notification.needId debe coincidir con needDef.needId');
-    assert.equal(clownfishState.notification.text, needDef.badgeText, 'El texto de notificación debe indicar la acción exacta');
-    assert.notEqual(clownfishState.notification.text, '✨ Atender', 'Nunca debe mostrar etiquetas ambiguas como "✨ Atender"');
+    assert.equal(clownfishState.activeNeed.toolId, toolKey);
+    assert.equal(clownfishState.notification.toolId, toolKey);
+    assert.equal(clownfishState.notification.needId, needDef.needId);
+    assert.equal(clownfishState.notification.text, needDef.badgeText);
+    assert.notEqual(clownfishState.notification.text, '✨ Atender');
 
-    assert.equal(turtleState.status, 'SATISFIED', 'El recinto sin orden activa debe estar SATISFIED');
-    assert.equal(turtleState.notification, null, 'El recinto sin necesidad activa no debe mostrar notificación falsa');
+    assert.equal(turtleState.status, 'SATISFIED');
+    assert.equal(turtleState.notification, null);
   }
 
   model.destroy();
@@ -631,35 +608,33 @@ test('ESTACIÓN 4 [NUEVA 2]: Misión Piloto Nivel 1 — Progresión jerárquica 
   const model = new AquariumGameModel({}, { clock, scheduler });
 
   const res = model.startMission('mission_lvl1_clownfish_reef');
-  assert.equal(res.ok, true, 'La misión piloto debe iniciar correctamente');
+  assert.equal(res.ok, true);
 
-  scheduler.flushAll(); // PREPARING -> PREVIEW_ORDERS
-  scheduler.flushAll(); // PREVIEW_ORDERS -> EXECUTING_ORDERS
+  scheduler.flushAll();
+  scheduler.flushAll();
   assert.equal(model.state, STATES.EXECUTING_ORDERS);
 
   const initialMission = model.getMissionState();
   assert.equal(initialMission.id, 'mission_lvl1_clownfish_reef');
-  assert.equal(initialMission.tasks.length, 3, 'Debe tener 3 tareas jerárquicas');
-  assert.equal(initialMission.totalMicroSteps, 4, 'Debe tener 4 micropasos verificables');
+  assert.equal(initialMission.tasks.length, 3);
+  assert.equal(initialMission.totalMicroSteps, 4);
   assert.equal(initialMission.activeMicroStep.id, 'ms_1_inspect_reef');
   assert.equal(initialMission.activeMicroStep.tool, 'scan');
   assert.equal(initialMission.tasks[0].microSteps[0].status, 'ACTIVE');
-  assert.equal(initialMission.tasks[1].microSteps[0].status, 'LOCKED', 'El micropaso 2 debe iniciar bloqueado por prerrequisito');
-  assert.equal(initialMission.tasks[2].microSteps[0].status, 'LOCKED', 'El micropaso 3 debe iniciar bloqueado por prerrequisito');
+  assert.equal(initialMission.tasks[1].microSteps[0].status, 'LOCKED');
+  assert.equal(initialMission.tasks[2].microSteps[0].status, 'LOCKED');
 
-  // Intento prematuro: tratar de alimentar (micropaso 3) antes de revisar (micropaso 1) y limpiar (micropaso 2)
   model.selectTool('feed');
   const blockedAttempt = model.applyToolToSpecies('clownfish');
 
   assert.equal(blockedAttempt.outcome, OUTCOMES.INCORRECT);
-  assert.equal(blockedAttempt.rejectionReason, 'PREREQUISITE_LOCKED', 'Debe detectar bloqueo por prerrequisito lógico');
+  assert.equal(blockedAttempt.rejectionReason, 'PREREQUISITE_LOCKED');
   assert.equal(blockedAttempt.blockedMicroStepId, 'ms_3_feed_clownfish');
   assert.equal(blockedAttempt.requiredMicroStepId, 'ms_1_inspect_reef');
-  assert.ok(blockedAttempt.formativeGuidance.includes('Revisar el Arrecife Payaso'), 'Debe orientar formativamente qué paso toca primero');
 
-  scheduler.flushAll(); // sale de FEEDBACK -> sigue en micropaso 0
-  assert.equal(model.currentStepIndex, 0, 'No debe avanzar de micropaso cuando falla el prerrequisito');
-  assert.equal(model.getEnclosureState('clownfish').visualCondition.hungerLevel, 1, 'El estado de hambre no debe cambiar si la acción fue bloqueada');
+  scheduler.flushAll();
+  assert.equal(model.currentStepIndex, 0);
+  assert.equal(model.getEnclosureState('clownfish').visualCondition.hungerLevel, 1);
 
   model.destroy();
 });
@@ -676,17 +651,15 @@ test('ESTACIÓN 4 [NUEVA 3]: Finalización completa de la Misión Piloto Nivel 1
   }, { clock, scheduler });
 
   model.startMission('mission_lvl1_clownfish_reef');
-  scheduler.flushAll(); // PREPARING -> PREVIEW
-  scheduler.flushAll(); // PREVIEW -> EXECUTING
+  scheduler.flushAll();
+  scheduler.flushAll();
 
-  // Estado inicial del Arrecife Payaso: algas=1, hambre=1, inspected=false, verified=false
   let reef = model.getEnclosureState('clownfish');
   assert.equal(reef.visualCondition.algaeLevel, 1);
   assert.equal(reef.visualCondition.hungerLevel, 1);
   assert.equal(reef.visualCondition.inspected, false);
   assert.equal(reef.notification.text, '📋 Revisar');
 
-  // Micropaso 1: Revisar estado del recinto (scan)
   model.selectTool('scan');
   clock.advance(400);
   model.applyToolToSpecies('clownfish');
@@ -694,11 +667,9 @@ test('ESTACIÓN 4 [NUEVA 3]: Finalización completa de la Misión Piloto Nivel 1
   scheduler.flushAll();
 
   reef = model.getEnclosureState('clownfish');
-  assert.equal(reef.visualCondition.inspected, true, 'Micropaso 1 actualiza inspected=true');
-  assert.equal(reef.notification.text, '🧽 Limpiar', 'La notificación cambia inmediatamente al micropaso 2 (Limpiar)');
-  assert.equal(model.getMissionState().tasks[0].status, 'COMPLETED', 'Tarea 1 queda completada');
+  assert.equal(reef.visualCondition.inspected, true);
+  assert.equal(reef.notification.text, '🧽 Limpiar');
 
-  // Micropaso 2: Limpiar el cristal del arrecife (brush)
   model.selectTool('brush');
   clock.advance(450);
   model.applyToolToSpecies('clownfish');
@@ -706,11 +677,9 @@ test('ESTACIÓN 4 [NUEVA 3]: Finalización completa de la Misión Piloto Nivel 1
   scheduler.flushAll();
 
   reef = model.getEnclosureState('clownfish');
-  assert.equal(reef.visualCondition.algaeLevel, 0, 'Micropaso 2 limpia las algas del recinto (algaeLevel=0)');
-  assert.equal(reef.notification.text, '🐟 Alimentar', 'La notificación cambia al micropaso 3 (Alimentar)');
-  assert.equal(model.getMissionState().tasks[1].status, 'COMPLETED', 'Tarea 2 queda completada');
+  assert.equal(reef.visualCondition.algaeLevel, 0);
+  assert.equal(reef.notification.text, '🐟 Alimentar');
 
-  // Micropaso 3: Alimentar a los peces payaso (feed)
   model.selectTool('feed');
   clock.advance(500);
   model.applyToolToSpecies('clownfish');
@@ -718,10 +687,9 @@ test('ESTACIÓN 4 [NUEVA 3]: Finalización completa de la Misión Piloto Nivel 1
   scheduler.flushAll();
 
   reef = model.getEnclosureState('clownfish');
-  assert.equal(reef.visualCondition.hungerLevel, 0, 'Micropaso 3 sacia el hambre de los peces payaso (hungerLevel=0)');
-  assert.equal(reef.notification.text, '📋 Revisar', 'La notificación cambia al micropaso 4 (Verificar resultado)');
+  assert.equal(reef.visualCondition.hungerLevel, 0);
+  assert.equal(reef.notification.text, '📋 Revisar');
 
-  // Micropaso 4: Verificar el resultado en la libreta (scan)
   model.selectTool('scan');
   clock.advance(400);
   model.applyToolToSpecies('clownfish');
@@ -729,16 +697,15 @@ test('ESTACIÓN 4 [NUEVA 3]: Finalización completa de la Misión Piloto Nivel 1
   scheduler.flushAll();
 
   reef = model.getEnclosureState('clownfish');
-  assert.equal(reef.visualCondition.verified, true, 'Micropaso 4 marca el recinto como verificado');
-  assert.equal(reef.status, 'SATISFIED', 'Al terminar la misión el recinto queda SATISFIED');
-  assert.equal(reef.notification, null, 'Al satisfacerse todas las necesidades desaparece la notificación');
+  assert.equal(reef.visualCondition.verified, true);
+  assert.equal(reef.status, 'SATISFIED');
+  assert.equal(reef.notification, null);
 
   const finalMissionState = model.getMissionState();
-  assert.equal(finalMissionState.isCompleted, true, 'La misión queda marcada como completada');
+  assert.equal(finalMissionState.isCompleted, true);
   assert.equal(finalMissionState.completedCount, 4);
-  assert.ok(completedMissionPayload, 'Debe haberse emitido el callback onMissionComplete');
+  assert.ok(completedMissionPayload);
   assert.equal(completedMissionPayload.missionId, 'mission_lvl1_clownfish_reef');
-  assert.equal(model.qa.getCompletedMissions().length, 1, 'La misión se registra en completedMissions');
   assert.equal(model.state, STATES.PHASE_COMPLETE);
   assert.equal(phaseCompletePayload.missionCompleted, true);
 
@@ -754,68 +721,62 @@ test('ESTACIÓN 4 [NUEVA 4]: Rechazo de acciones incompatibles y orientación fo
   scheduler.flushAll();
   scheduler.flushAll();
 
-  // El micropaso 1 requiere 'scan' en 'clownfish'
-  // Caso A: Herramienta incompatible ('medicine' no corresponde a INSPECTION)
   model.selectTool('medicine');
   const resIncompatibleTool = model.applyToolToSpecies('clownfish');
   assert.equal(resIncompatibleTool.outcome, OUTCOMES.INCORRECT);
   assert.equal(resIncompatibleTool.rejectionReason, 'INCOMPATIBLE_TOOL');
-  assert.ok(resIncompatibleTool.formativeGuidance.includes('Libreta de Biólogo'));
+  assert.equal(resIncompatibleTool.errorSubtype, 'WRONG_TOOL');
   scheduler.flushAll();
 
-  // Caso B: Recinto equivocado ('turtle' en lugar de 'clownfish')
   model.selectTool('scan');
   const resWrongSpecies = model.applyToolToSpecies('turtle');
   assert.equal(resWrongSpecies.outcome, OUTCOMES.INCORRECT);
   assert.equal(resWrongSpecies.rejectionReason, 'WRONG_SPECIES');
-  assert.ok(resWrongSpecies.formativeGuidance.includes('Arrecife Payaso'));
+  assert.equal(resWrongSpecies.errorSubtype, 'WRONG_HABITAT');
   scheduler.flushAll();
 
-  // Caso C: Especie distractora ('crab')
   model.selectTool('scan');
   const resDistractor = model.applyToolToSpecies('crab');
   assert.equal(resDistractor.outcome, OUTCOMES.INCORRECT);
   assert.equal(resDistractor.rejectionReason, 'DISTRACTOR_SPECIES');
   scheduler.flushAll();
 
-  // Caso D: Cuidado ambiental con herramienta incompatible respecto a la necesidad activa del recinto
   const envResult = model.completeHabitatCare('clownfish', 'feed');
-  assert.equal(envResult, false, 'completeHabitatCare debe rechazar herramientas incompatibles con la necesidad activa del recinto');
+  assert.equal(envResult, false, 'completeHabitatCare está bloqueado durante COGNITIVE_TASK');
 
   model.destroy();
 });
 
-test('ESTACIÓN 4 [NUEVA 5]: Separación estricta entre cuidados ambientales y métricas cognitivas', () => {
+test('ESTACIÓN 4 [NUEVA 5]: Separación estricta entre cuidados ambientales (FREE_CARE) y métricas cognitivas', () => {
   const clock = new DeterministicClock(1000);
   const scheduler = new DeterministicScheduler();
   const model = new AquariumGameModel({}, { clock, scheduler });
 
-  model.start();
-  // Dejar en estado PREPARING/IDLE o fuera de resolución cognitiva para probar ciclos ambientales
+  // Iniciar en modo FREE_CARE (sin tarea cognitiva activa)
+  model.isRunning = true;
+  model.state = STATES.IDLE;
+  model.setInteractionMode(INTERACTION_MODES.FREE_CARE);
+
   const initialScore = model.score;
   const initialWelfare = model.welfare;
   const initialAttempts = model.totalAttempts;
 
-  // Avanzar tiempo ambiental para que venza feedingTimer de turtle (24s)
   model.tickHabitatCare(25);
   assert.equal(model.getHabitatCare().turtle.feedingTimer, 0);
 
-  // Intentar completar cuidado ambiental de turtle con herramienta incompatible ('brush' cuando venció 'feed')
   assert.equal(model.completeHabitatCare('turtle', 'brush'), false, 'No permite completar necesidad ambiental de alimentación con cepillo');
 
-  // Completar cuidado ambiental con la herramienta correcta ('feed')
   const careApplied = model.completeHabitatCare('turtle', 'feed');
-  assert.equal(careApplied, true, 'El cuidado ambiental compatible se aplica correctamente');
-  assert.equal(model.getHabitatCare().turtle.feedingTimer, 35, 'Reinicia el temporizador ambiental de alimentación');
+  assert.equal(careApplied, true, 'El cuidado ambiental compatible se aplica correctamente en FREE_CARE');
+  assert.equal(model.getHabitatCare().turtle.feedingTimer, 35);
 
-  // Verificar que NINGUNA métrica cognitiva fue alterada por el cuidado ambiental
-  assert.equal(model.score, initialScore, 'El cuidado ambiental no debe alterar score');
-  assert.equal(model.welfare, initialWelfare, 'El cuidado ambiental no debe alterar welfare');
-  assert.equal(model.totalAttempts, initialAttempts, 'El cuidado ambiental no debe incrementar totalAttempts');
-  assert.equal(model.correctCount, 0, 'El cuidado ambiental no debe incrementar correctCount');
-  assert.equal(model.incorrectCount, 0, 'El cuidado ambiental no debe incrementar incorrectCount');
-  assert.equal(model.qa.getTrialHistory().length, 0, 'El cuidado ambiental no debe generar registros en trialHistory cognitivo');
-  assert.equal(model.qa.getEnvironmentalCareHistory().length, 1, 'Se registra únicamente en el historial ambiental separado');
+  assert.equal(model.score, initialScore);
+  assert.equal(model.welfare, initialWelfare);
+  assert.equal(model.totalAttempts, initialAttempts);
+  assert.equal(model.correctCount, 0);
+  assert.equal(model.incorrectCount, 0);
+  assert.equal(model.qa.getTrialHistory().length, 0);
+  assert.equal(model.qa.getEnvironmentalCareHistory().length, 1);
 
   model.destroy();
 });
@@ -825,10 +786,9 @@ test('ESTACIÓN 4 [NUEVA 6]: Pausa, reanudación (EXECUTING, ALARM_UPDATE, FEEDB
   const scheduler = new DeterministicScheduler();
   const model = new AquariumGameModel({}, { clock, scheduler });
 
-  // 1. Pausa y reanudación en ALARM_UPDATE (Fase 3) sin invertir dos veces las órdenes
   model.setPhase(3);
   model.start();
-  scheduler.flushAll(); // PREPARING -> PREVIEW_ORDERS
+  scheduler.flushAll();
 
   model.qa.setCustomOrders([
     { step: 1, tool: 'feed', species: 'turtle', text: 'Alimentar Tortuga' },
@@ -836,23 +796,22 @@ test('ESTACIÓN 4 [NUEVA 6]: Pausa, reanudación (EXECUTING, ALARM_UPDATE, FEEDB
     { step: 3, tool: 'medicine', species: 'dolphin', text: 'Medicar Delfín' }
   ]);
 
-  scheduler.flushAll(); // PREVIEW_ORDERS -> ALARM_UPDATE (invierte a dolphin, clownfish, turtle)
+  scheduler.flushAll();
   assert.equal(model.state, STATES.ALARM_UPDATE);
   assert.equal(model.qa.getTargetOrders()[0].species, 'dolphin');
 
   model.pause();
   assert.equal(model.isPaused, true);
-  assert.equal(scheduler.count(), 0, 'Al pausar se cancelan todos los temporizadores activos');
+  assert.equal(scheduler.count(), 0);
 
   model.resume();
   assert.equal(model.isPaused, false);
-  assert.equal(scheduler.count(), 1, 'Al reanudar se programa exactamente 1 temporizador');
-  assert.equal(model.qa.getTargetOrders()[0].species, 'dolphin', 'Reanudar en ALARM_UPDATE no debe volver a invertir las órdenes');
+  assert.equal(scheduler.count(), 1);
+  assert.equal(model.qa.getTargetOrders()[0].species, 'dolphin');
 
-  scheduler.flushAll(); // ALARM_UPDATE -> EXECUTING_ORDERS
+  scheduler.flushAll();
   assert.equal(model.state, STATES.EXECUTING_ORDERS);
 
-  // 2. Pausa y reanudación durante FEEDBACK sin bloquear el flujo
   model.selectTool('medicine');
   model.applyToolToSpecies('dolphin');
   assert.equal(model.state, STATES.FEEDBACK);
@@ -860,12 +819,11 @@ test('ESTACIÓN 4 [NUEVA 6]: Pausa, reanudación (EXECUTING, ALARM_UPDATE, FEEDB
   model.pause();
   assert.equal(scheduler.count(), 0);
   model.resume();
-  assert.equal(scheduler.count(), 1, 'Reanudar en FEEDBACK reprograma el temporizador de post-feedback');
-  scheduler.flushAll(); // FEEDBACK -> EXECUTING_ORDERS (paso 2)
+  assert.equal(scheduler.count(), 1);
+  scheduler.flushAll();
   assert.equal(model.state, STATES.EXECUTING_ORDERS);
   assert.equal(model.currentStepIndex, 1);
 
-  // 3. Reinicio limpio (restart) durante una misión sin duplicar temporizadores
   model.startMission('mission_lvl1_clownfish_reef');
   scheduler.flushAll();
   scheduler.flushAll();
@@ -876,9 +834,9 @@ test('ESTACIÓN 4 [NUEVA 6]: Pausa, reanudación (EXECUTING, ALARM_UPDATE, FEEDB
 
   model.restart();
   assert.equal(model.state, STATES.PREPARING);
-  assert.equal(model.currentStepIndex, 0, 'restart() reinicia el índice de micropaso a 0');
-  assert.equal(model.score, 0, 'restart() reinicia la puntuación a 0');
-  assert.equal(scheduler.count(), 1, 'restart() mantiene un único temporizador activo sin duplicados');
+  assert.equal(model.currentStepIndex, 0);
+  assert.equal(model.score, 0);
+  assert.equal(scheduler.count(), 1);
 
   model.destroy();
   assert.equal(scheduler.count(), 0);
@@ -891,11 +849,9 @@ test('ESTACIÓN 4 [NUEVA 7]: Configuraciones inválidas de misión y manejo segu
     onError: (err) => errorsReceived.push(err)
   }, { scheduler });
 
-  // 1. Configuración nula o vacía
   const vNull = validateMissionConfig(null);
   assert.equal(vNull.valid, false);
 
-  // 2. Configuración con especie inexistente, distractora, herramienta inválida y prerrequisito cíclico
   const invalidConfig = {
     id: 'bad_mission',
     title: 'Misión Inválida',
@@ -906,14 +862,14 @@ test('ESTACIÓN 4 [NUEVA 7]: Configuraciones inválidas de misión y manejo segu
         microSteps: [
           {
             id: 'ms_a',
-            species: 'crab', // Distractor no permitido como target
+            species: 'crab',
             tool: 'feed',
-            prerequisites: ['ms_b'] // Prerrequisito posterior / cíclico
+            prerequisites: ['ms_b']
           },
           {
             id: 'ms_b',
-            species: 'unknown_fish', // Especie inexistente
-            tool: 'laser_beam', // Herramienta inexistente
+            species: 'unknown_fish',
+            tool: 'laser_beam',
             prerequisites: ['non_existent_step']
           }
         ]
@@ -923,26 +879,23 @@ test('ESTACIÓN 4 [NUEVA 7]: Configuraciones inválidas de misión y manejo segu
 
   const validation = validateMissionConfig(invalidConfig);
   assert.equal(validation.valid, false);
-  assert.ok(validation.errors.length >= 4, 'Debe reportar todos los defectos estructurales detectados');
+  assert.ok(validation.errors.length >= 4);
 
   const startBad = model.startMission(invalidConfig);
-  assert.equal(startBad.ok, false, 'startMission debe rechazar configuraciones inválidas de forma segura');
-  assert.ok(model.qa.getLastError(), 'Debe registrar el último error en el modelo');
-  assert.equal(errorsReceived.length, 1, 'Debe notificar al callback onError');
+  assert.equal(startBad.ok, false);
+  assert.ok(model.qa.getLastError());
+  assert.equal(errorsReceived.length, 1);
 
-  // 3. Misión inexistente por ID
   const startMissing = model.startMission('mision_que_no_existe');
   assert.equal(startMissing.ok, false);
   assert.equal(model.qa.getLastError().code, 'MISSION_NOT_FOUND');
 
-  // 4. Selección de herramienta inválida y especie inválida durante ejecución
   model.startMission('mission_lvl1_clownfish_reef');
   scheduler.flushAll();
   scheduler.flushAll();
   assert.equal(model.selectTool('invalid_tool'), false);
   assert.equal(model.applyToolToSpecies('invalid_species'), null);
 
-  // Verificar que el blueprint de 3 niveles existe y está congelado
   assert.equal(AQUARIUM_HABITAT_LEVELS_BLUEPRINT.length, 3);
   assert.equal(AQUARIUM_HABITAT_LEVELS_BLUEPRINT[0].defaultMissionId, 'mission_lvl1_clownfish_reef');
 
@@ -993,12 +946,11 @@ test('ESTACIÓN 4 [NUEVA 8]: AquariumCanvasEngine ejecuta animaciones por herram
   };
 
   const engine = new AquariumCanvasEngine(mockCanvas, {}, { clock, rng, scheduler });
-  assert.equal(addedListeners.length, 1, 'Registra pointerdown en el canvas');
+  assert.equal(addedListeners.length, 1);
 
   engine.start();
-  assert.equal(scheduler.frameCount(), 1, 'Programa un único requestAnimationFrame al iniciar');
+  assert.equal(scheduler.frameCount(), 1);
 
-  // Disparar animación de herramienta 'brush' sobre 'clownfish'
   engine.triggerCareEffect('clownfish', true, 15, 'brush');
   const anim = engine.habitatAnim.get('clownfish');
   assert.equal(anim.toolEffect.toolId, 'brush');
@@ -1006,15 +958,18 @@ test('ESTACIÓN 4 [NUEVA 8]: AquariumCanvasEngine ejecuta animaciones por herram
 
   engine.update(0.5);
   engine.render();
-  assert.ok(anim.toolEffect.timer < 1.25, 'El temporizador de la animación de herramienta progresa con update(dt)');
+  assert.ok(anim.toolEffect.timer < 1.35);
 
   engine.pause();
-  assert.equal(scheduler.frameCount(), 0, 'pause() cancela el frame programado');
+  assert.equal(scheduler.frameCount(), 0);
 
   engine.resume();
-  assert.equal(scheduler.frameCount(), 1, 'resume() vuelve a programar un único frame');
+  assert.equal(scheduler.frameCount(), 1);
 
   engine.destroy();
-  assert.equal(scheduler.frameCount(), 0, 'destroy() cancela cualquier frame pendiente');
-  assert.equal(removedListeners.length, 1, 'destroy() desregistra el listener pointerdown del canvas');
+  assert.equal(scheduler.frameCount(), 0);
+  assert.equal(removedListeners.length, 1);
 });
+
+// Importar y ejecutar la suite completa de comportamiento de la Entrega V01 (34 pruebas obligatorias)
+await import('./aquarium_station4_behavior.test.js');

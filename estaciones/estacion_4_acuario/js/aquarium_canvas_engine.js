@@ -1,13 +1,19 @@
 /**
- * Neuroaventura: AquariumCanvasEngine (Estación 4 - Acuario y Parque Marino estilo Simulación)
- * Motor 2.5D de alta fidelidad en Canvas 2D con ciclo visual completo de cuidado de hábitats:
- * 1. Recinto muestra su necesidad real mediante globo flotante consistente (🐟 Alimentar, 🧽 Limpiar, 📋 Revisar, 🩺 Medicar, 🎯 Entrenar).
- * 2. Selección visual del recinto con halo táctil y confirmación de destino.
- * 3. Desplazamiento fluido del acuarista hacia el recinto seleccionado.
- * 4. Animación reconocible y diferenciada por herramienta sobre el recinto (alimento cayendo, cepillo limpiando algas, escaneo con libreta, vitaminas, aro).
- * 5. Respuesta visual inmediata del animal y cambio de estado físico del tanque (desaparición de algas, nado alegre, sello de verificación).
- * 6. Integración verificada de sprites desde `assets_referencia/aquarium-sanctuary-fauna-v1.png` con recorte exacto y fallback vectorial.
- * 7. Gestión estricta de ciclo de vida (`cancelFrame` y desregistro de listeners en `destroy()`).
+ * Neuroaventura: AquariumCanvasEngine (Estación 4 - Parque Acuario Marino)
+ * Motor 2.5D en Canvas 2D optimizado a 60 FPS con:
+ * 1. Notificaciones compactas laterales (`[🐟]` / `🐟 Alimentar`) que nunca cubren animales,
+ *    recintos, barra de herramientas ni el centro de la escena.
+ * 2. Fuente única de verdad de iconos y acciones importada de `aquarium_station4_config.js`
+ *    (sin mapas de iconos duplicados).
+ * 3. Secuencias visuales diferenciadas por cuidado:
+ *    - Alimentar (`feed`): comida -> cae al agua -> animal se acerca -> burbujas y respuesta.
+ *    - Limpiar (`brush`): cepillo -> partículas de limpieza -> agua más clara y desvanecimiento de algas.
+ *    - Revisar (`scan`): libreta/escáner -> indicador de revisión -> respuesta del animal.
+ *    - Enriquecimiento (`net`): aro -> movimiento específico acrobático -> respuesta lúdica.
+ *    - Vitaminas (`medicine`): gotas -> destello de vitalidad -> respuesta del animal.
+ * 4. Integración de `assets_referencia/aquarium-sanctuary-fauna-v1.png` con recorte verificado
+ *    para los 6 hábitats y fallback vectorial completo.
+ * 5. Cacheo de gradientes en `resize()` y cero asignaciones innecesarias por frame para 60 FPS.
  */
 
 import {
@@ -17,9 +23,11 @@ import {
   SystemScheduler
 } from './game_module.js';
 import {
+  AQUARIUM_ACTIONS_CATALOG,
   AQUARIUM_NEED_TYPES,
-  AQUARIUM_TOOLS
-} from './aquarium_game_model.js';
+  AQUARIUM_TOOLS,
+  INSTRUCTION_VISIBILITY_MODES
+} from './aquarium_station4_config.js';
 
 // Coordenadas y metadatos de los 6 hábitats marinos del parque
 export const AQUARIUM_HABITATS = [
@@ -34,6 +42,7 @@ export const AQUARIUM_HABITATS = [
     yRatio: 0.44,
     waterColor: '#06b6d4',
     deckColor: '#0284c7',
+    notificationAnchor: 'top-left',
     isDistractor: false
   },
   {
@@ -47,12 +56,13 @@ export const AQUARIUM_HABITATS = [
     yRatio: 0.54,
     waterColor: '#38bdf8',
     deckColor: '#0369a1',
+    notificationAnchor: 'top-right',
     isDistractor: false
   },
   {
     id: 'dolphin',
     title: 'Bahía de Delfines',
-    shortName: 'Delfines',
+    shortName: 'Delfín Saltarín',
     species: 'Delfín Saltarín',
     emoji: '🐬',
     type: 'habitat',
@@ -60,6 +70,7 @@ export const AQUARIUM_HABITATS = [
     yRatio: 0.40,
     waterColor: '#0ea5e9',
     deckColor: '#0284c7',
+    notificationAnchor: 'top-right',
     isDistractor: false
   },
   {
@@ -73,6 +84,7 @@ export const AQUARIUM_HABITATS = [
     yRatio: 0.54,
     waterColor: '#6366f1',
     deckColor: '#4338ca',
+    notificationAnchor: 'top-right',
     isDistractor: false
   },
   {
@@ -86,6 +98,7 @@ export const AQUARIUM_HABITATS = [
     yRatio: 0.77,
     waterColor: '#0d9488',
     deckColor: '#0f766e',
+    notificationAnchor: 'top-left',
     isDistractor: true
   },
   {
@@ -99,6 +112,7 @@ export const AQUARIUM_HABITATS = [
     yRatio: 0.77,
     waterColor: '#8b5cf6',
     deckColor: '#6d28d9',
+    notificationAnchor: 'top-right',
     isDistractor: true
   }
 ];
@@ -120,9 +134,10 @@ const ACTION_BY_TOOL = Object.freeze({
   brush: 'brushing',
   medicine: 'medicating',
   scan: 'scanning',
-  net: 'training',
-  filter: 'maintenance'
+  net: 'training'
 });
+
+const CORAL_COLORS = Object.freeze(['#f97373', '#fbbf66', '#9b75e4', '#43c6a6']);
 
 export class AquariumCanvasEngine extends GameModule {
   constructor(canvasElement, options = {}, seams = {}) {
@@ -142,6 +157,7 @@ export class AquariumCanvasEngine extends GameModule {
       currentStepIndex: 0,
       selectedTool: null,
       alarmActive: false,
+      instructionVisibility: INSTRUCTION_VISIBILITY_MODES.FULL,
       activeSpecies: ['turtle', 'clownfish', 'dolphin', 'octopus', 'crab', 'jellyfish']
     };
 
@@ -154,6 +170,7 @@ export class AquariumCanvasEngine extends GameModule {
     this.particles = [];
     this.floatingTexts = [];
     this.habitatAnim = new Map();
+    this._cachedGradients = null;
 
     // Avatar del Acuarista / Cuidador Marino
     this.trainer = {
@@ -193,8 +210,57 @@ export class AquariumCanvasEngine extends GameModule {
     this._boundBlur = null;
 
     this._initPark();
+    this._buildCachedGradients();
     this._loadReferenceSprites();
     this._bindTouch();
+  }
+
+  _buildCachedGradients() {
+    if (!this.ctx || typeof this.ctx.createLinearGradient !== 'function') {
+      this._cachedGradients = null;
+      return;
+    }
+    const ctx = this.ctx;
+    const w = this.width || 960;
+    const h = this.height || 540;
+    const tankHeight = Math.max(58, Math.min(84, h * 0.148));
+    const ty = -tankHeight / 2;
+
+    const wall = ctx.createLinearGradient(0, 0, 0, h);
+    wall.addColorStop(0, '#031827');
+    wall.addColorStop(0.48, '#075275');
+    wall.addColorStop(1, '#12314a');
+
+    const ocean = ctx.createLinearGradient(0, h * 0.1, 0, h * 0.5);
+    ocean.addColorStop(0, '#026d93');
+    ocean.addColorStop(0.6, '#064963');
+    ocean.addColorStop(1, '#063048');
+
+    const floor = ctx.createLinearGradient(0, h * 0.46, 0, h);
+    floor.addColorStop(0, '#778d96');
+    floor.addColorStop(0.25, '#b1c6c6');
+    floor.addColorStop(1, '#506a75');
+
+    const waterDefault = ctx.createLinearGradient(0, ty, 0, -ty);
+    waterDefault.addColorStop(0, '#0891b2');
+    waterDefault.addColorStop(1, '#043a58');
+
+    const waterClownfish = ctx.createLinearGradient(0, ty, 0, -ty);
+    waterClownfish.addColorStop(0, '#06b6d4');
+    waterClownfish.addColorStop(1, '#0369a1');
+
+    const waterJellyfish = ctx.createLinearGradient(0, ty, 0, -ty);
+    waterJellyfish.addColorStop(0, '#312e81');
+    waterJellyfish.addColorStop(1, '#1e1b4b');
+
+    this._cachedGradients = {
+      wall,
+      ocean,
+      floor,
+      waterDefault,
+      waterClownfish,
+      waterJellyfish
+    };
   }
 
   _loadReferenceSprites() {
@@ -285,10 +351,11 @@ export class AquariumCanvasEngine extends GameModule {
         creaturePhase: existing ? existing.creaturePhase : this.random() * Math.PI * 2,
         successPop: 0,
         mistakeShake: 0,
-        dolphinJump: 0,
-        turtlePaddle: 0,
-        octopusWave: 0,
-        clownfishFeedDash: 0,
+        feedApproach: 0,
+        cleanClarityBoost: 0,
+        scanHighlight: 0,
+        trainingArc: 0,
+        vitalityGlow: 0,
         toolEffect: null
       });
     });
@@ -313,7 +380,7 @@ export class AquariumCanvasEngine extends GameModule {
       } else {
         this.pendingHabitat = null;
         this.moveTo(x, y);
-        this.options.onGroundTouch?.();
+        this.options.onGroundTouch?.({ x, y, reason: 'GROUND_OR_DECORATION' });
       }
     };
 
@@ -330,7 +397,7 @@ export class AquariumCanvasEngine extends GameModule {
         this.pressedKeys.add(key);
         this.pendingHabitat = null;
         this.destination = null;
-        this.options.onGroundTouch?.();
+        this.options.onGroundTouch?.({ key, reason: 'KEEPER_MOVEMENT' });
       }
     };
     this._boundKeyUp = (event) => {
@@ -361,7 +428,33 @@ export class AquariumCanvasEngine extends GameModule {
   }
 
   /**
-   * Detecta si un punto (en coordenadas de Canvas) cae sobre un recinto o su burbuja de notificación.
+   * Calcula las coordenadas de la insignia compacta lateral de un recinto.
+   * Nunca cubre al animal ni el centro del tanque.
+   */
+  _getCompactNotificationBounds(hab) {
+    const hx = hab.xRatio * this.width;
+    const hy = hab.yRatio * this.height;
+    const tankWidth = Math.max(84, Math.min(124, this.width * 0.112));
+    const tankHeight = Math.max(58, Math.min(84, this.height * 0.148));
+    const anchorLeft = hab.notificationAnchor === 'top-left';
+    const badgeW = 86;
+    const badgeH = 22;
+    const cx = anchorLeft
+      ? hx - tankWidth * 0.36
+      : hx + tankWidth * 0.36;
+    const cy = hy - tankHeight * 0.5 - 14;
+    return {
+      cx,
+      cy,
+      x: cx - badgeW / 2,
+      y: cy - badgeH / 2,
+      width: badgeW,
+      height: badgeH
+    };
+  }
+
+  /**
+   * Detecta si un punto (en coordenadas de Canvas) cae sobre un recinto o su insignia compacta lateral.
    * @param {number} x
    * @param {number} y
    * @returns {Object|null}
@@ -370,17 +463,23 @@ export class AquariumCanvasEngine extends GameModule {
     let clickedHabitat = null;
     let minDistance = Math.max(58, Math.min(this.width, this.height) * 0.13);
 
-    AQUARIUM_HABITATS.forEach((hab) => {
+    for (let i = 0; i < AQUARIUM_HABITATS.length; i++) {
+      const hab = AQUARIUM_HABITATS[i];
       const hx = hab.xRatio * this.width;
       const hy = hab.yRatio * this.height;
       const dist = Math.hypot(x - hx, y - hy);
-      const bubbleTop = hy - Math.max(112, this.height * 0.18);
-      const bubbleHit = Math.abs(x - hx) <= 68 && y >= bubbleTop && y <= hy + 38;
-      if (dist < minDistance || (bubbleHit && !clickedHabitat)) {
+      const nb = this._getCompactNotificationBounds(hab);
+      const badgeHit = (
+        x >= nb.x - 8 &&
+        x <= nb.x + nb.width + 8 &&
+        y >= nb.y - 8 &&
+        y <= nb.y + nb.height + 8
+      );
+      if (dist < minDistance || (badgeHit && !clickedHabitat)) {
         minDistance = Math.min(minDistance, dist);
         clickedHabitat = hab;
       }
-    });
+    }
 
     return clickedHabitat;
   }
@@ -412,7 +511,6 @@ export class AquariumCanvasEngine extends GameModule {
     this.pendingHabitat = speciesId;
     this.moveTo(habitat.xRatio * this.width, habitat.yRatio * this.height + 44);
 
-    // Si el acuarista ya se encuentra junto al recinto, notificar llegada en el próximo tick/inmediato
     if (this.isAtHabitat(speciesId)) {
       this.pendingHabitat = null;
       this.destination = null;
@@ -510,6 +608,7 @@ export class AquariumCanvasEngine extends GameModule {
       this.destination.y *= this.height / oldHeight;
     }
     this._initPark();
+    this._buildCachedGradients();
   }
 
   setSpeciesData(species) {
@@ -526,11 +625,12 @@ export class AquariumCanvasEngine extends GameModule {
   }
 
   /**
-   * Dispara la animación reconocible de la herramienta utilizada y la reacción del hábitat/especie.
-   * @param {string} habitatId
-   * @param {boolean} isSuccess
-   * @param {number} [points=15]
-   * @param {string|null} [explicitToolId=null]
+   * Dispara la secuencia visual completa de la herramienta utilizada y la reacción del animal/hábitat:
+   * - Alimentar: comida -> agua -> animal se acerca -> burbujas/respuesta
+   * - Limpiar: cepillo -> partículas de limpieza -> agua más clara
+   * - Revisar: libreta/escáner -> indicador de revisión -> animal responde
+   * - Enriquecimiento: aro -> movimiento específico -> respuesta
+   * - Medicar: vitaminas -> gotas -> destello de vitalidad
    */
   triggerCareEffect(habitatId, isSuccess, points = 15, explicitToolId = null) {
     const habitat = AQUARIUM_HABITATS.find((h) => h.id === habitatId);
@@ -540,20 +640,22 @@ export class AquariumCanvasEngine extends GameModule {
     const hy = habitat.yRatio * this.height;
     const anim = this.habitatAnim.get(habitatId);
     const tool = explicitToolId || this.gameState.selectedTool || 'scan';
+    const actionDef = AQUARIUM_ACTIONS_CATALOG[tool] || AQUARIUM_TOOLS[tool];
 
     if (isSuccess) {
       if (anim) {
         anim.successPop = 1.0;
         anim.toolEffect = {
           toolId: tool,
-          timer: 1.25,
-          duration: 1.25,
+          timer: 1.35,
+          duration: 1.35,
           isSuccess: true
         };
-        if (habitatId === 'dolphin') anim.dolphinJump = 1.0;
-        if (habitatId === 'turtle') anim.turtlePaddle = 1.0;
-        if (habitatId === 'octopus') anim.octopusWave = 1.0;
-        if (habitatId === 'clownfish' && tool === 'feed') anim.clownfishFeedDash = 1.0;
+        if (tool === 'feed') anim.feedApproach = 1.0;
+        else if (tool === 'brush') anim.cleanClarityBoost = 1.0;
+        else if (tool === 'scan') anim.scanHighlight = 1.0;
+        else if (tool === 'net') anim.trainingArc = 1.0;
+        else if (tool === 'medicine') anim.vitalityGlow = 1.0;
       }
 
       // Acción visible del acuarista sincronizada con la herramienta utilizada
@@ -561,88 +663,96 @@ export class AquariumCanvasEngine extends GameModule {
       this.trainer.activeToolId = tool;
       this.trainer.actionTimer = 1.15;
 
-      // Partículas diferenciadas según la herramienta utilizada
       if (tool === 'feed') {
-        for (let i = 0; i < 8; i++) {
+        // Comida cae al agua + burbujas ascendentes de respuesta del animal
+        for (let i = 0; i < 7; i++) {
           this.particles.push({
             type: 'pellets',
-            x: hx + (this.random() - 0.5) * 34,
-            y: hy - 22 - this.random() * 10,
-            vx: (this.random() - 0.5) * 14,
-            vy: 24 + this.random() * 20,
+            x: hx + (this.random() - 0.5) * 32,
+            y: hy - 22 - this.random() * 8,
+            vx: (this.random() - 0.5) * 12,
+            vy: 24 + this.random() * 18,
             life: 0.95,
             color: i % 2 === 0 ? '#fb923c' : '#facc15',
-            size: 3.5 + this.random() * 2
+            size: 3.5 + this.random() * 1.8
           });
         }
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < 6; i++) {
           this.particles.push({
-            type: 'heart',
-            x: hx + (this.random() - 0.5) * 32,
-            y: hy - 12,
-            vx: (this.random() - 0.5) * 24,
+            type: 'bubble',
+            x: hx + (this.random() - 0.5) * 28,
+            y: hy + 4,
+            vx: (this.random() - 0.5) * 16,
             vy: -32 - this.random() * 22,
-            life: 1.0,
-            size: 14 + this.random() * 4
+            life: 1.05,
+            color: '#bae6fd',
+            size: 3.5 + this.random() * 3.5
           });
         }
       } else if (tool === 'brush') {
+        // Partículas de limpieza y burbujas oxigenantes
         for (let i = 0; i < 12; i++) {
           this.particles.push({
             type: 'bubble',
             x: hx + (this.random() - 0.5) * 52,
             y: hy + (this.random() - 0.5) * 24,
-            vx: (this.random() - 0.5) * 36,
-            vy: -35 - this.random() * 35,
+            vx: (this.random() - 0.5) * 34,
+            vy: -34 - this.random() * 32,
             life: 0.95,
-            color: '#e0f2fe',
-            size: 4 + this.random() * 5
+            color: i % 2 === 0 ? '#e0f2fe' : '#67e8f9',
+            size: 4 + this.random() * 4.5
           });
         }
       } else if (tool === 'scan') {
+        // Destellos de verificación del escáner/libreta
         for (let i = 0; i < 6; i++) {
           this.particles.push({
             type: 'star',
             x: hx + (this.random() - 0.5) * 44,
             y: hy + (this.random() - 0.5) * 18,
-            vx: (this.random() - 0.5) * 45,
-            vy: -40 - this.random() * 30,
+            vx: (this.random() - 0.5) * 40,
+            vy: -38 - this.random() * 28,
             life: 0.9,
             color: '#38bdf8',
-            size: 4 + this.random() * 3
+            size: 4 + this.random() * 2.5
           });
         }
       } else if (tool === 'medicine') {
+        // Gotas vitamínicas y destellos verdes de salud
         for (let i = 0; i < 7; i++) {
           this.particles.push({
             type: 'star',
-            x: hx + (this.random() - 0.5) * 40,
+            x: hx + (this.random() - 0.5) * 38,
             y: hy,
-            vx: (this.random() - 0.5) * 50,
-            vy: -38 - this.random() * 35,
+            vx: (this.random() - 0.5) * 44,
+            vy: -36 - this.random() * 30,
             life: 0.95,
             color: '#34d399',
-            size: 5 + this.random() * 3
+            size: 4.5 + this.random() * 2.5
           });
         }
       } else if (tool === 'net') {
-        this.particles.push({
-          type: 'note',
-          x: hx,
-          y: hy - 20,
-          vx: 15,
-          vy: -35,
-          life: 1.0,
-          size: 18
-        });
+        // Salpicaduras y respuesta acrobática en el aro
+        for (let i = 0; i < 6; i++) {
+          this.particles.push({
+            type: 'splash',
+            x: hx + (this.random() - 0.5) * 36,
+            y: hy - 14,
+            vx: (this.random() - 0.5) * 46,
+            vy: -44 - this.random() * 24,
+            life: 0.9,
+            color: '#7dd3fc',
+            size: 4.5 + this.random() * 2.5
+          });
+        }
       }
 
-      const actionLabel = AQUARIUM_TOOLS[tool]?.actionName || 'Cuidado';
+      const actionLabel = actionDef?.actionName || 'Cuidado';
       this.floatingTexts.push({
-        text: points > 0 ? `✔ ${actionLabel} (+${points} ⭐)` : `✔ ${actionLabel} listo`,
+        text: points > 0 ? `✔ ${actionLabel} (+${points})` : `✔ ${actionLabel}`,
         x: hx,
         y: hy - 30,
-        life: 1.15,
+        life: 1.1,
         color: '#fde047'
       });
     } else {
@@ -656,15 +766,15 @@ export class AquariumCanvasEngine extends GameModule {
         };
       }
 
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 5; i++) {
         this.particles.push({
           type: 'dust',
-          x: hx + (this.random() - 0.5) * 30,
+          x: hx + (this.random() - 0.5) * 28,
           y: hy,
-          vx: (this.random() - 0.5) * 35,
-          vy: -20 - this.random() * 20,
-          life: 0.6,
-          size: 5 + this.random() * 4
+          vx: (this.random() - 0.5) * 32,
+          vy: -18 - this.random() * 18,
+          life: 0.55,
+          size: 4.5 + this.random() * 3.5
         });
       }
     }
@@ -674,23 +784,26 @@ export class AquariumCanvasEngine extends GameModule {
     this.time += dt;
 
     // 1. Nubes
-    this.clouds.forEach((c) => {
+    for (let i = 0; i < this.clouds.length; i++) {
+      const c = this.clouds[i];
       c.x += c.speed * dt;
       if (c.x > this.width + 120) c.x = -120;
-    });
+    }
 
     // 2. Aves marinas
-    this.seabirds.forEach((b) => {
+    for (let i = 0; i < this.seabirds.length; i++) {
+      const b = this.seabirds[i];
       b.x -= b.speed * dt;
       b.wingPhase += dt * 7;
       if (b.x < -80) {
         b.x = this.width + 60;
         b.y = 35 + this.random() * 50;
       }
-    });
+    }
 
     // 3. Visitantes paseando por el parque
-    this.visitors.forEach((v) => {
+    for (let i = 0; i < this.visitors.length; i++) {
+      const v = this.visitors[i];
       v.bobPhase += dt * 5;
       const dx = v.targetX - v.x;
       if (Math.abs(dx) > 4) {
@@ -711,7 +824,7 @@ export class AquariumCanvasEngine extends GameModule {
           });
         }
       }
-    });
+    }
 
     // 4. Movimiento del acuarista por teclado o destino táctil
     const axisX = Number(this.pressedKeys.has('d') || this.pressedKeys.has('arrowright'))
@@ -763,16 +876,17 @@ export class AquariumCanvasEngine extends GameModule {
       }
     }
 
-    // 5. Animación de hábitats marinos y efectos de herramientas
+    // 5. Animación de hábitats marinos y respuestas específicas por herramienta
     this.habitatAnim.forEach((anim) => {
       anim.waterPhase += dt * 2.5;
-      anim.creaturePhase += dt * 2.0;
+      anim.creaturePhase += dt * 2.1;
       if (anim.successPop > 0) anim.successPop = Math.max(0, anim.successPop - dt * 2.2);
       if (anim.mistakeShake > 0) anim.mistakeShake = Math.max(0, anim.mistakeShake - dt * 2.5);
-      if (anim.dolphinJump > 0) anim.dolphinJump = Math.max(0, anim.dolphinJump - dt * 1.5);
-      if (anim.turtlePaddle > 0) anim.turtlePaddle = Math.max(0, anim.turtlePaddle - dt * 2.0);
-      if (anim.octopusWave > 0) anim.octopusWave = Math.max(0, anim.octopusWave - dt * 2.0);
-      if (anim.clownfishFeedDash > 0) anim.clownfishFeedDash = Math.max(0, anim.clownfishFeedDash - dt * 1.4);
+      if (anim.feedApproach > 0) anim.feedApproach = Math.max(0, anim.feedApproach - dt * 1.1);
+      if (anim.cleanClarityBoost > 0) anim.cleanClarityBoost = Math.max(0, anim.cleanClarityBoost - dt * 0.9);
+      if (anim.scanHighlight > 0) anim.scanHighlight = Math.max(0, anim.scanHighlight - dt * 1.1);
+      if (anim.trainingArc > 0) anim.trainingArc = Math.max(0, anim.trainingArc - dt * 1.15);
+      if (anim.vitalityGlow > 0) anim.vitalityGlow = Math.max(0, anim.vitalityGlow - dt * 1.0);
       if (anim.toolEffect) {
         anim.toolEffect.timer -= dt;
         if (anim.toolEffect.timer <= 0) {
@@ -812,6 +926,9 @@ export class AquariumCanvasEngine extends GameModule {
 
   render() {
     if (!this.ctx) return;
+    if (!this._cachedGradients) {
+      this._buildCachedGradients();
+    }
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.width, this.height);
 
@@ -827,7 +944,7 @@ export class AquariumCanvasEngine extends GameModule {
     // 4. Avatar del Acuarista / Biólogo Marino
     this._renderAcuarista(ctx);
 
-    // 5. Indicador de destino y Globos de Necesidad consistentes
+    // 5. Indicador de destino y Notificaciones Compactas Laterales
     this._renderWaypointAndNeeds(ctx);
 
     // 6. Partículas y textos flotantes
@@ -840,7 +957,8 @@ export class AquariumCanvasEngine extends GameModule {
   }
 
   _renderVisitors(ctx) {
-    this.visitors.forEach((v) => {
+    for (let i = 0; i < this.visitors.length; i++) {
+      const v = this.visitors[i];
       ctx.save();
       const bob = Math.sin(v.bobPhase) * 2;
       ctx.translate(v.x, v.y + bob);
@@ -880,47 +998,44 @@ export class AquariumCanvasEngine extends GameModule {
       ctx.fillText(v.item, 10, -4);
 
       ctx.restore();
-    });
+    }
   }
 
   _renderHabitats(ctx) {
-    const activeSpeciesSet = new Set(this.gameState.activeSpecies || AQUARIUM_HABITATS.map((h) => h.id));
+    const activeList = this.gameState.activeSpecies || [];
 
-    AQUARIUM_HABITATS.forEach((hab) => {
+    for (let i = 0; i < AQUARIUM_HABITATS.length; i++) {
+      const hab = AQUARIUM_HABITATS[i];
       const hx = hab.xRatio * this.width;
       const hy = hab.yRatio * this.height;
-      const anim = this.habitatAnim.get(hab.id) || {
-        waterPhase: 0,
-        creaturePhase: 0,
-        successPop: 0,
-        mistakeShake: 0,
-        clownfishFeedDash: 0,
-        toolEffect: null
-      };
+      const anim = this.habitatAnim.get(hab.id);
       const enclosure = this.enclosureStates[hab.id] || null;
-      const isActiveInPhase = enclosure ? enclosure.activeInPhase : activeSpeciesSet.has(hab.id);
+      const isActiveInPhase = enclosure
+        ? enclosure.activeInPhase
+        : (activeList.length === 0 || activeList.includes(hab.id));
       const isSelected = this.selectedHabitat === hab.id;
       const hasActiveNeed = Boolean(enclosure && enclosure.activeNeed);
 
       ctx.save();
-      ctx.translate(hx + (Math.sin(this.time * 30) * anim.mistakeShake * 8), hy);
+      const shakeOffset = anim ? Math.sin(this.time * 30) * anim.mistakeShake * 8 : 0;
+      ctx.translate(hx + shakeOffset, hy);
 
       if (!isActiveInPhase) {
         ctx.globalAlpha = 0.52;
       }
 
-      const scale = 1.0 + anim.successPop * 0.18;
+      const scale = 1.0 + (anim ? anim.successPop * 0.16 : 0);
       ctx.scale(scale, scale);
 
-      // Halo táctil si el recinto está seleccionado o tiene necesidad prioritaria
+      // Halo táctil si el recinto está seleccionado o tiene necesidad activa
       if (isSelected || hasActiveNeed) {
         ctx.save();
-        const pulse = Math.sin(this.time * 5) * 3;
+        const pulse = Math.sin(this.time * 5) * 2.5;
         ctx.strokeStyle = isSelected ? '#38bdf8' : '#fde047';
-        ctx.lineWidth = isSelected ? 3.5 : 2.5;
-        ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.18)' : 'rgba(250, 204, 21, 0.14)';
+        ctx.lineWidth = isSelected ? 3.2 : 2.2;
+        ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.16)' : 'rgba(250, 204, 21, 0.12)';
         ctx.beginPath();
-        ctx.ellipse(0, 24, 58 + pulse, 22 + pulse * 0.4, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 24, 56 + pulse, 21 + pulse * 0.4, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.restore();
@@ -935,15 +1050,15 @@ export class AquariumCanvasEngine extends GameModule {
       this._renderGlassTank(ctx, hab, anim, enclosure);
 
       // Animación reconocible de la herramienta aplicada sobre el recinto
-      if (anim.toolEffect) {
+      if (anim && anim.toolEffect) {
         this._renderToolActionAnimation(ctx, hab, anim);
       }
 
-      // Cartel náutico del hábitat con su emoji, nombre e indicador de estado
+      // Cartel náutico del hábitat con su emoji y nombre corto
       this._renderMarineSign(ctx, hab, enclosure, isSelected);
 
       ctx.restore();
-    });
+    }
   }
 
   _renderGlassTank(ctx, hab, anim, enclosure) {
@@ -952,20 +1067,17 @@ export class AquariumCanvasEngine extends GameModule {
     const x = -tankWidth / 2;
     const y = -tankHeight / 2;
     const vc = enclosure?.visualCondition || {};
+    const waterPhase = anim ? anim.waterPhase : 0;
+    const creaturePhase = anim ? anim.creaturePhase : 0;
 
-    // Fondo acuático según especie y claridad del agua
-    const water = ctx.createLinearGradient(0, y, 0, -y);
-    if (hab.id === 'jellyfish') {
-      water.addColorStop(0, '#312e81');
-      water.addColorStop(1, '#1e1b4b');
-    } else if (hab.id === 'clownfish') {
-      water.addColorStop(0, '#06b6d4');
-      water.addColorStop(1, '#0369a1');
+    // Fondo acuático con gradiente precalculado (0 asignaciones por frame)
+    if (this._cachedGradients) {
+      ctx.fillStyle = hab.id === 'jellyfish'
+        ? this._cachedGradients.waterJellyfish
+        : (hab.id === 'clownfish' ? this._cachedGradients.waterClownfish : this._cachedGradients.waterDefault);
     } else {
-      water.addColorStop(0, '#0891b2');
-      water.addColorStop(1, '#043a58');
+      ctx.fillStyle = hab.waterColor || '#0891b2';
     }
-    ctx.fillStyle = water;
     ctx.beginPath();
     ctx.roundRect(x, y, tankWidth, tankHeight, 13);
     ctx.fill();
@@ -975,9 +1087,22 @@ export class AquariumCanvasEngine extends GameModule {
     ctx.roundRect(x + 4, y + 4, tankWidth - 8, tankHeight - 8, 10);
     ctx.clip();
 
+    // Claridad extra del agua cuando se limpia con el cepillo (`brush`) o está limpio
+    const clarityBoost = anim ? anim.cleanClarityBoost : 0;
+    if (clarityBoost > 0 || (vc.algaeLevel === 0 && vc.careCompletedCount > 0)) {
+      ctx.fillStyle = `rgba(186, 230, 253, ${0.12 + clarityBoost * 0.22})`;
+      ctx.fillRect(x + 4, y + 4, tankWidth - 8, tankHeight - 8);
+    }
+
+    // Destello de vitalidad (`medicine`)
+    if (anim && anim.vitalityGlow > 0) {
+      ctx.fillStyle = `rgba(52, 211, 153, ${anim.vitalityGlow * 0.25})`;
+      ctx.fillRect(x + 4, y + 4, tankWidth - 8, tankHeight - 8);
+    }
+
     // Ondas cáusticas interiores
     for (let i = 0; i < 4; i++) {
-      const caustic = Math.sin(this.time * 1.7 + i * 2 + anim.waterPhase) * 4;
+      const caustic = Math.sin(this.time * 1.7 + i * 2 + waterPhase) * 4;
       ctx.strokeStyle = `rgba(167, 243, 252, ${0.14 + i * 0.03})`;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -985,9 +1110,9 @@ export class AquariumCanvasEngine extends GameModule {
       ctx.stroke();
     }
 
-    // Corales y anémonas del fondo (especialmente ricos en el Arrecife Payaso)
+    // Corales y anémonas del fondo
     if (hab.id === 'clownfish') {
-      const sway = Math.sin(this.time * 2.2 + anim.waterPhase) * 3;
+      const sway = Math.sin(this.time * 2.2 + waterPhase) * 3;
       for (let c = -28; c <= 28; c += 14) {
         ctx.fillStyle = c % 28 === 0 ? '#f472b6' : '#fb7185';
         ctx.beginPath();
@@ -997,17 +1122,23 @@ export class AquariumCanvasEngine extends GameModule {
     } else {
       for (let i = 0; i < 5; i++) {
         const cx = x + 14 + i * (tankWidth - 28) / 4;
-        ctx.fillStyle = ['#f97373', '#fbbf66', '#9b75e4', '#43c6a6'][i % 4];
+        ctx.fillStyle = CORAL_COLORS[i % 4];
         ctx.beginPath();
         ctx.arc(cx, -y - 7, 4 + (i % 2), Math.PI, 0);
         ctx.fill();
       }
     }
 
-    // Dibujar especie marina usando sprite de referencia (con proporción preservada) o vector
-    const feedOffset = anim.clownfishFeedDash > 0 ? -8 * anim.clownfishFeedDash : 0;
-    const swimX = Math.sin(this.time * 1.5 + anim.creaturePhase) * 6;
-    const swimY = -3 + Math.sin(this.time * 2.0 + anim.creaturePhase) * 3.5 + feedOffset;
+    // Movimiento específico del animal y respuesta diferenciada al cuidado:
+    // - feedApproach: el animal asciende hacia la comida en la superficie
+    // - trainingArc: salto/acrobacia hacia el aro superior
+    // - scanHighlight: giro de saludo hacia el frente del cristal
+    const feedLift = anim && anim.feedApproach > 0 ? -11 * Math.sin(anim.feedApproach * Math.PI) : 0;
+    const trainingJump = anim && anim.trainingArc > 0 ? -15 * Math.sin(anim.trainingArc * Math.PI) : 0;
+    const scanPulse = anim && anim.scanHighlight > 0 ? Math.sin(anim.scanHighlight * Math.PI * 2) * 4 : 0;
+
+    const swimX = Math.sin(this.time * 1.6 + creaturePhase) * 6.5 + scanPulse;
+    const swimY = -3 + Math.sin(this.time * 2.1 + creaturePhase) * 3.5 + feedLift + trainingJump;
 
     const crop = FAUNA_SPRITE_ATLAS[hab.id];
     if (this.faunaSpriteLoaded && this.faunaSpriteSheet && crop) {
@@ -1035,7 +1166,7 @@ export class AquariumCanvasEngine extends GameModule {
 
     // En Arrecife Payaso, dibujar además el pez payaso naranja/blanco compañero entre las anémonas
     if (hab.id === 'clownfish') {
-      const cfx = (this.faunaSpriteLoaded ? 14 : 0) + Math.cos(this.time * 2.1 + anim.creaturePhase) * 8;
+      const cfx = (this.faunaSpriteLoaded ? 14 : 0) + Math.cos(this.time * 2.1 + creaturePhase) * 8;
       const cfy = swimY + 3;
       ctx.save();
       ctx.translate(cfx, cfy);
@@ -1066,25 +1197,20 @@ export class AquariumCanvasEngine extends GameModule {
     }
 
     // Representación visual de algas en el cristal cuando requiere limpieza (algaeLevel > 0)
-    const brushProgress = (anim.toolEffect && anim.toolEffect.toolId === 'brush' && anim.toolEffect.isSuccess)
+    const brushProgress = (anim && anim.toolEffect && anim.toolEffect.toolId === 'brush' && anim.toolEffect.isSuccess)
       ? 1 - (anim.toolEffect.timer / anim.toolEffect.duration)
       : 0;
     const effectiveAlgae = Math.max(0, (vc.algaeLevel || 0) * (1 - brushProgress));
     if (effectiveAlgae > 0.02) {
       ctx.fillStyle = `rgba(101, 163, 13, ${0.32 * effectiveAlgae})`;
       ctx.fillRect(x + 4, y + 4, tankWidth - 8, tankHeight - 8);
-      const patches = [
-        { px: x + 18, py: y + 16, r: 11 },
-        { px: x + tankWidth - 22, py: y + 20, r: 12 },
-        { px: x + 28, py: -y - 16, r: 10 },
-        { px: x + tankWidth - 26, py: -y - 14, r: 9 }
-      ];
       ctx.fillStyle = `rgba(77, 124, 15, ${0.62 * effectiveAlgae})`;
-      patches.forEach((pt) => {
-        ctx.beginPath();
-        ctx.arc(pt.px, pt.py, pt.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
+      ctx.beginPath();
+      ctx.arc(x + 18, y + 16, 11, 0, Math.PI * 2);
+      ctx.arc(x + tankWidth - 22, y + 20, 12, 0, Math.PI * 2);
+      ctx.arc(x + 28, -y - 16, 10, 0, Math.PI * 2);
+      ctx.arc(x + tankWidth - 26, -y - 14, 9, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     ctx.restore();
@@ -1093,7 +1219,7 @@ export class AquariumCanvasEngine extends GameModule {
     ctx.strokeStyle = vc.verified
       ? '#fde047'
       : (enclosure?.activeNeed ? '#38bdf8' : 'rgba(205, 248, 253, 0.94)');
-    ctx.lineWidth = vc.verified ? 4.5 : 3.8;
+    ctx.lineWidth = vc.verified ? 4.2 : 3.6;
     ctx.beginPath();
     ctx.roundRect(x, y, tankWidth, tankHeight, 13);
     ctx.stroke();
@@ -1106,20 +1232,20 @@ export class AquariumCanvasEngine extends GameModule {
     ctx.lineTo(x + tankWidth * 0.42, y + 7);
     ctx.stroke();
 
-    // Sello visual de estado verificado o inspeccionado en la esquina del tanque
+    // Sello compacto de estado verificado o inspeccionado en la esquina inferior del marco
     if (vc.verified || (enclosure?.status === 'SATISFIED' && vc.careCompletedCount > 0)) {
       ctx.fillStyle = '#10b981';
       ctx.beginPath();
-      ctx.arc(-x - 10, y + 10, 9, 0, Math.PI * 2);
+      ctx.arc(-x - 10, -y - 10, 8, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 11px sans-serif';
+      ctx.font = 'bold 10px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('✔', -x - 10, y + 10.5);
+      ctx.fillText('✔', -x - 10, -y - 9.5);
     }
 
     // Zócalo inferior del tanque
@@ -1138,6 +1264,7 @@ export class AquariumCanvasEngine extends GameModule {
     const progress = 1 - Math.max(0, effect.timer / (effect.duration || 1));
     const tankWidth = Math.max(84, Math.min(124, this.width * 0.112));
     const tankHeight = Math.max(58, Math.min(84, this.height * 0.148));
+    const actionIcon = AQUARIUM_ACTIONS_CATALOG[effect.toolId]?.icon || '✨';
 
     ctx.save();
     if (!effect.isSuccess) {
@@ -1151,7 +1278,7 @@ export class AquariumCanvasEngine extends GameModule {
     }
 
     if (effect.toolId === 'scan') {
-      // Barrido luminoso vertical de inspección con retícula y libreta 📋
+      // Barrido luminoso vertical de inspección con indicador de revisión 📋 ✔
       const scanY = -tankHeight / 2 + progress * tankHeight;
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 3;
@@ -1160,55 +1287,55 @@ export class AquariumCanvasEngine extends GameModule {
       ctx.lineTo(tankWidth / 2 - 4, scanY);
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
       ctx.fillRect(-tankWidth / 2 + 4, -tankHeight / 2 + 4, tankWidth - 8, Math.max(4, scanY + tankHeight / 2 - 4));
 
-      ctx.font = '22px sans-serif';
+      ctx.font = '20px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('📋', tankWidth / 2 - 8, scanY - 8);
+      ctx.fillText(actionIcon, tankWidth / 2 - 10, scanY - 6);
     } else if (effect.toolId === 'brush') {
-      // Cepillo limpiando el cristal de lado a lado con espuma
+      // Cepillo limpiando el cristal de lado a lado con espuma clarificadora
       const sweepX = Math.sin(progress * Math.PI * 3) * (tankWidth * 0.34);
       const sweepY = -tankHeight * 0.18 + progress * (tankHeight * 0.36);
 
       ctx.fillStyle = 'rgba(224, 242, 254, 0.78)';
       ctx.beginPath();
-      ctx.arc(sweepX - 8, sweepY, 9, 0, Math.PI * 2);
-      ctx.arc(sweepX + 8, sweepY + 3, 7, 0, Math.PI * 2);
+      ctx.arc(sweepX - 8, sweepY, 8.5, 0, Math.PI * 2);
+      ctx.arc(sweepX + 8, sweepY + 3, 6.5, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.font = '24px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('🧽', sweepX, sweepY);
-    } else if (effect.toolId === 'feed') {
-      // Ración de pescado y gránulos cayendo al agua
-      const dropY = -tankHeight / 2 - 10 + progress * (tankHeight * 0.55);
       ctx.font = '22px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('🐟', -10 + Math.sin(progress * 8) * 6, dropY);
+      ctx.fillText(actionIcon, sweepX, sweepY);
+    } else if (effect.toolId === 'feed') {
+      // Comida cayendo al agua mientras el animal se acerca y salen burbujas
+      const dropY = -tankHeight / 2 - 8 + progress * (tankHeight * 0.52);
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(actionIcon, -10 + Math.sin(progress * 8) * 5, dropY);
 
       ctx.fillStyle = '#fb923c';
       for (let i = -1; i <= 1; i++) {
         ctx.beginPath();
-        ctx.arc(i * 12, dropY + 10 + Math.abs(i) * 4, 3.5, 0, Math.PI * 2);
+        ctx.arc(i * 11, dropY + 9 + Math.abs(i) * 4, 3.2, 0, Math.PI * 2);
         ctx.fill();
       }
     } else if (effect.toolId === 'medicine') {
-      // Kit de vitaminas y cruces verdes de salud
-      const medY = -tankHeight * 0.25 + Math.sin(progress * Math.PI) * -10;
-      ctx.font = '22px sans-serif';
+      // Kit de vitaminas y gotas saludables
+      const medY = -tankHeight * 0.25 + Math.sin(progress * Math.PI) * -9;
+      ctx.font = '20px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('🩺', 0, medY);
+      ctx.fillText(actionIcon, 0, medY);
     } else if (effect.toolId === 'net') {
-      // Aro de entrenamiento sobre el hábitat
+      // Aro de enriquecimiento sobre el hábitat con estela dorada
       ctx.strokeStyle = '#facc15';
       ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.ellipse(0, -tankHeight / 2 - 6, 18, 9, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -tankHeight / 2 - 5, 19, 8.5, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
 
@@ -1217,20 +1344,20 @@ export class AquariumCanvasEngine extends GameModule {
 
   _renderMarineSign(ctx, hab, enclosure, isSelected) {
     const sx = 0;
-    const sy = Math.max(58, Math.min(84, this.height * 0.148)) / 2 + 17;
+    const sy = Math.max(58, Math.min(84, this.height * 0.148)) / 2 + 16;
 
     ctx.fillStyle = isSelected ? '#0c4a6e' : '#103c50';
     ctx.beginPath();
-    ctx.roundRect(sx - 56, sy - 10, 112, 20, 6);
+    ctx.roundRect(sx - 54, sy - 9.5, 108, 19, 6);
     ctx.fill();
     ctx.strokeStyle = isSelected
       ? '#fde047'
       : (hab.isDistractor ? '#a5b7cd' : '#75ddea');
-    ctx.lineWidth = isSelected ? 2 : 1.5;
+    ctx.lineWidth = isSelected ? 2 : 1.4;
     ctx.stroke();
 
     ctx.fillStyle = '#e6fbff';
-    ctx.font = 'bold 10.5px sans-serif';
+    ctx.font = 'bold 10px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${hab.emoji} ${hab.shortName}`, sx, sy);
@@ -1238,24 +1365,16 @@ export class AquariumCanvasEngine extends GameModule {
 
   _renderAquariumArchitecture(ctx) {
     const { width: w, height: h } = this;
-    const wall = ctx.createLinearGradient(0, 0, 0, h);
-    wall.addColorStop(0, '#031827');
-    wall.addColorStop(0.48, '#075275');
-    wall.addColorStop(1, '#12314a');
-    ctx.fillStyle = wall;
+    ctx.fillStyle = this._cachedGradients ? this._cachedGradients.wall : '#075275';
     ctx.fillRect(0, 0, w, h);
 
     // Ventanal oceánico monumental con profundidad, peces y luz cáustica
-    const ocean = ctx.createLinearGradient(0, h * 0.1, 0, h * 0.5);
-    ocean.addColorStop(0, '#026d93');
-    ocean.addColorStop(0.6, '#064963');
-    ocean.addColorStop(1, '#063048');
-    ctx.fillStyle = ocean;
+    ctx.fillStyle = this._cachedGradients ? this._cachedGradients.ocean : '#064963';
     ctx.fillRect(w * 0.04, h * 0.1, w * 0.92, h * 0.38);
 
+    ctx.fillStyle = 'rgba(168, 244, 252, 0.055)';
     for (let i = 0; i < 7; i++) {
       const beamX = (i + 0.4) * w / 7 + Math.sin(this.time * 0.5 + i) * 16;
-      ctx.fillStyle = 'rgba(168, 244, 252, 0.055)';
       ctx.beginPath();
       ctx.moveTo(beamX, h * 0.1);
       ctx.lineTo(beamX + 38, h * 0.1);
@@ -1264,17 +1383,12 @@ export class AquariumCanvasEngine extends GameModule {
       ctx.fill();
     }
 
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 16; i++) {
       const fishX = ((i * 139 + this.time * (7 + (i % 4))) % (w * 0.9)) + w * 0.05;
       const fishY = h * (0.15 + ((i * 17) % 27) / 100);
       ctx.fillStyle = i % 5 ? 'rgba(171, 224, 235, 0.32)' : 'rgba(255, 205, 111, 0.55)';
       ctx.beginPath();
       ctx.ellipse(fishX, fishY, 3 + (i % 3), 1.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(fishX - 3, fishY);
-      ctx.lineTo(fishX - 8, fishY - 3);
-      ctx.lineTo(fishX - 8, fishY + 3);
       ctx.fill();
     }
 
@@ -1286,56 +1400,50 @@ export class AquariumCanvasEngine extends GameModule {
     ctx.quadraticCurveTo(w * 0.5, -h * 0.02, w * 0.69, h * 0.49);
     ctx.stroke();
 
-    const floor = ctx.createLinearGradient(0, h * 0.46, 0, h);
-    floor.addColorStop(0, '#778d96');
-    floor.addColorStop(0.25, '#b1c6c6');
-    floor.addColorStop(1, '#506a75');
-    ctx.fillStyle = floor;
+    ctx.fillStyle = this._cachedGradients ? this._cachedGradients.floor : '#778d96';
     ctx.fillRect(0, h * 0.47, w, h * 0.53);
 
-    ctx.strokeStyle = 'rgba(229, 246, 242, 0.25)';
+    ctx.strokeStyle = 'rgba(229, 246, 242, 0.22)';
     ctx.lineWidth = 1;
-    for (let i = 0; i < 9; i++) {
-      const y = h * (0.5 + i * i * 0.006);
+    for (let i = 0; i < 8; i++) {
+      const y = h * (0.5 + i * i * 0.0065);
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(w, y);
       ctx.stroke();
     }
-    for (let i = -6; i <= 6; i++) {
-      ctx.beginPath();
-      ctx.moveTo(w * 0.5, h * 0.47);
-      ctx.lineTo(w * (0.5 + i * 0.12), h);
-      ctx.stroke();
-    }
   }
 
   /**
-   * Renderiza el indicador de destino y los globos de notificación de necesidad de cada recinto.
-   * Cumple estrictamente el invariante: la notificación siempre muestra la acción/herramienta
-   * correspondiente a la necesidad activa del recinto.
+   * Renderiza el indicador de destino y las notificaciones compactas laterales de cada recinto.
+   * Cumple estrictamente:
+   * - tamaño compacto (`[🐟]` o `🐟 Alimentar` de 22px de alto);
+   * - posición lateral/esquina exterior del tanque sin cubrir al animal, recinto, barra de herramientas ni centro;
+   * - correspondencia 1:1 con la necesidad real del recinto.
    */
   _renderWaypointAndNeeds(ctx) {
     if (this.destination) {
       const { x, y } = this.destination;
       ctx.strokeStyle = 'rgba(255, 246, 170, 0.88)';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.ellipse(x, y + 20, 13 + Math.sin(this.time * 7) * 2, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y + 20, 12 + Math.sin(this.time * 7) * 2, 4.5, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.fillStyle = '#fff4a4';
       ctx.beginPath();
-      ctx.arc(x, y + 20, 2.5, 0, Math.PI * 2);
+      ctx.arc(x, y + 20, 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    AQUARIUM_HABITATS.forEach((hab) => {
-      if (hab.isDistractor) return;
+    const visibilityMode = this.gameState.instructionVisibility || INSTRUCTION_VISIBILITY_MODES.FULL;
+
+    for (let i = 0; i < AQUARIUM_HABITATS.length; i++) {
+      const hab = AQUARIUM_HABITATS[i];
+      if (hab.isDistractor) continue;
 
       const enclosure = this.enclosureStates[hab.id];
       let notification = enclosure?.notification || null;
 
-      // Fallback determinista si no se inyectó enclosureStates pero hay orden activa en gameState
       if (!notification && this.gameState.state === 'EXECUTING_ORDERS') {
         const currentOrder = this.gameState.orders?.[this.gameState.currentStepIndex];
         if (currentOrder && currentOrder.species === hab.id) {
@@ -1344,6 +1452,9 @@ export class AquariumCanvasEngine extends GameModule {
             notification = {
               visible: true,
               text: needDef.badgeText,
+              compactBadge: needDef.compactBadge,
+              icon: needDef.icon,
+              action: needDef.actionName,
               toolId: needDef.toolId,
               needId: needDef.needId,
               origin: 'clinical_order',
@@ -1353,54 +1464,46 @@ export class AquariumCanvasEngine extends GameModule {
         }
       }
 
-      if (!notification || !notification.visible || !notification.text) return;
+      if (!notification || !notification.visible || !notification.text) continue;
 
-      const x = hab.xRatio * this.width;
-      const tankHeight = Math.max(58, Math.min(84, this.height * 0.148));
-      const bounce = Math.sin(this.time * 4.2 + x * 0.02) * 3.5;
-      const bubbleCenterY = hab.yRatio * this.height - tankHeight / 2 - 24 + bounce;
+      const bounds = this._getCompactNotificationBounds(hab);
+      const floatOffset = Math.sin(this.time * 3.8 + i) * 2;
+      const isMinimal = visibilityMode === INSTRUCTION_VISIBILITY_MODES.MINIMAL;
+      const displayLabel = isMinimal
+        ? (notification.compactBadge || `[${notification.icon || '🐟'}]`)
+        : notification.text;
 
       ctx.save();
-      ctx.font = '800 12.5px sans-serif';
-      const textWidth = ctx.measureText(notification.text).width;
-      const bubbleWidth = Math.max(96, textWidth + 24);
-      const bubbleHeight = 28;
-      const bx = x - bubbleWidth / 2;
-      const by = bubbleCenterY - bubbleHeight / 2;
+      ctx.font = '700 11px sans-serif';
+      const measuredW = ctx.measureText(displayLabel).width;
+      const pillW = Math.max(isMinimal ? 36 : 74, Math.min(104, measuredW + 16));
+      const pillH = 22;
+      const px = bounds.cx - pillW / 2;
+      const py = bounds.cy - pillH / 2 + floatOffset;
 
       const isMatchingToolSelected = Boolean(
         this.gameState.selectedTool && this.gameState.selectedTool === notification.toolId
       );
 
-      // Fondo del globo de diálogo con cola triangular hacia el tanque
       ctx.fillStyle = isMatchingToolSelected
-        ? '#ecfdf5'
-        : (notification.isUrgent ? '#fef2f2' : '#fffbeb');
+        ? 'rgba(236, 253, 245, 0.96)'
+        : (notification.isUrgent ? 'rgba(254, 242, 242, 0.96)' : 'rgba(15, 23, 42, 0.92)');
       ctx.strokeStyle = isMatchingToolSelected
         ? '#10b981'
-        : (notification.isUrgent ? '#ef4444' : '#f59e0b');
-      ctx.lineWidth = 2.5;
+        : (notification.isUrgent ? '#ef4444' : '#38bdf8');
+      ctx.lineWidth = 2;
 
       ctx.beginPath();
-      ctx.roundRect(bx, by, bubbleWidth, bubbleHeight, 14);
+      ctx.roundRect(px, py, pillW, pillH, 11);
       ctx.fill();
       ctx.stroke();
 
-      // Puntero inferior del globo señalando al recinto
-      ctx.beginPath();
-      ctx.moveTo(x - 6, by + bubbleHeight - 1);
-      ctx.lineTo(x, by + bubbleHeight + 7);
-      ctx.lineTo(x + 6, by + bubbleHeight - 1);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = isMatchingToolSelected || notification.isUrgent ? '#0f172a' : '#f8fafc';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(notification.text, x, bubbleCenterY + 0.5);
+      ctx.fillText(displayLabel, bounds.cx, py + pillH / 2 + 0.5);
       ctx.restore();
-    });
+    }
   }
 
   _renderAcuarista(ctx) {
@@ -1465,7 +1568,7 @@ export class AquariumCanvasEngine extends GameModule {
     ctx.fillStyle = '#0369a1';
     ctx.fillRect(1, -23, 10, 3);
 
-    // Brazo y herramienta activa
+    // Brazo y herramienta activa desde la fuente única de verdad AQUARIUM_ACTIONS_CATALOG
     const tool = f.activeToolId || this.gameState.selectedTool;
     const handY = -10 + (f.currentAction ? Math.sin(f.actionCycle) * 6 : 0);
     ctx.fillStyle = '#0284c7';
@@ -1473,24 +1576,18 @@ export class AquariumCanvasEngine extends GameModule {
     ctx.ellipse(8, -6, 4, 8, 0.3, 0, Math.PI * 2);
     ctx.fill();
 
-    const toolEmojiMap = {
-      feed: '🐟',
-      brush: '🧽',
-      medicine: '🩺',
-      net: '🎯',
-      scan: '📋',
-      filter: '🔧'
-    };
-    if (tool && toolEmojiMap[tool]) {
+    const toolIcon = tool ? (AQUARIUM_ACTIONS_CATALOG[tool]?.icon || AQUARIUM_TOOLS[tool]?.emoji) : null;
+    if (toolIcon) {
       ctx.font = '15px sans-serif';
-      ctx.fillText(toolEmojiMap[tool], 12, handY);
+      ctx.fillText(toolIcon, 12, handY);
     }
 
     ctx.restore();
   }
 
   _renderParticles(ctx) {
-    this.particles.forEach((p) => {
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
 
@@ -1499,10 +1596,6 @@ export class AquariumCanvasEngine extends GameModule {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();
-      } else if (p.type === 'heart') {
-        ctx.font = `${p.size}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillText('💖', p.x, p.y);
       } else if (p.type === 'bubble') {
         ctx.strokeStyle = p.color || '#bae6fd';
         ctx.lineWidth = 1.6;
@@ -1514,10 +1607,6 @@ export class AquariumCanvasEngine extends GameModule {
         ctx.beginPath();
         ctx.ellipse(p.x, p.y, p.size, p.size * 0.6, 0, 0, Math.PI * 2);
         ctx.fill();
-      } else if (p.type === 'note') {
-        ctx.font = `${p.size}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillText('🎶', p.x, p.y);
       } else if (p.type === 'flash') {
         ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
         ctx.beginPath();
@@ -1531,43 +1620,44 @@ export class AquariumCanvasEngine extends GameModule {
       }
 
       ctx.restore();
-    });
+    }
 
-    this.floatingTexts.forEach((t) => {
+    for (let i = 0; i < this.floatingTexts.length; i++) {
+      const t = this.floatingTexts[i];
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, t.life));
       ctx.fillStyle = t.color || '#fbbf24';
-      ctx.font = 'bold 16px sans-serif';
+      ctx.font = 'bold 14px sans-serif';
       ctx.textAlign = 'center';
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 3;
       ctx.strokeText(t.text, t.x, t.y);
       ctx.fillText(t.text, t.x, t.y);
       ctx.restore();
-    });
+    }
   }
 
   _renderAlarmAlert(ctx) {
     ctx.save();
-    ctx.fillStyle = `rgba(239, 68, 68, ${this.alarmIntensity * 0.18 * this.alarmFlash})`;
+    ctx.fillStyle = `rgba(239, 68, 68, ${this.alarmIntensity * 0.16 * this.alarmFlash})`;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    const bw = Math.min(480, this.width * 0.75);
+    const bw = Math.min(440, this.width * 0.72);
     const bx = (this.width - bw) / 2;
-    const by = 16;
+    const by = 12;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
     ctx.beginPath();
-    ctx.roundRect(bx, by, bw, 34, 10);
+    ctx.roundRect(bx, by, bw, 30, 8);
     ctx.fill();
     ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.fillStyle = '#fef08a';
-    ctx.font = 'bold 13px sans-serif';
+    ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('📢 AVISO POR MEGAFONÍA: ¡Actualiza el orden de cuidado!', this.width / 2, by + 17);
+    ctx.fillText('📢 AVISO POR MEGAFONÍA: ¡Actualiza el orden de cuidado!', this.width / 2, by + 15);
     ctx.restore();
   }
 }
