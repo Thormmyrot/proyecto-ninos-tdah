@@ -466,7 +466,9 @@ function syncHelpButtonState() {
     currentStation4Config.helpEnabled
   );
   btnHelp.disabled = !isAllowed;
-  btnHelp.classList.toggle('help-disabled', !isAllowed);
+  if (btnHelp.classList && typeof btnHelp.classList.toggle === 'function') {
+    btnHelp.classList.toggle('help-disabled', !isAllowed);
+  }
   btnHelp.title = isAllowed
     ? 'Solicitar pista formativa (Modo Entrenamiento)'
     : 'Pistas desactivadas en Modo Evaluación';
@@ -570,8 +572,10 @@ export function startAquariumGameSession(phaseOrOptions = 1) {
   const viewport = queryEl('#screen-game-aquarium .aquarium-game-viewport');
   if (viewport) {
     viewport.classList.remove('alarm-active', 'world-care-success', 'orders-visible', 'care-active');
-    delete viewport.dataset.selectedTool;
-    delete viewport.dataset.aquariumState;
+    if (viewport.dataset) {
+      delete viewport.dataset.selectedTool;
+      delete viewport.dataset.aquariumState;
+    }
   }
   const alarmBanner = getEl('aquariumAlarmBanner');
   if (alarmBanner) alarmBanner.classList.remove('show', 'ringing');
@@ -809,7 +813,7 @@ function handleSelectedToolChange(toolId, meta = {}) {
     aquariumCanvasEngine.setGameState({ selectedTool: toolId });
   }
   const viewport = queryEl('#screen-game-aquarium .aquarium-game-viewport');
-  if (viewport) viewport.dataset.selectedTool = toolId || '';
+  if (viewport && viewport.dataset) viewport.dataset.selectedTool = toolId || '';
   const toolButtons = queryAll('.aquarium-tool-btn');
   toolButtons.forEach((btn) => {
     const isMatch = btn.getAttribute('data-tool') === toolId;
@@ -1040,12 +1044,14 @@ function handleStateChange(state) {
   }
   const viewport = queryEl('#screen-game-aquarium .aquarium-game-viewport');
   if (viewport) {
-    viewport.dataset.aquariumState = state;
-    viewport.classList.toggle(
-      'orders-visible',
-      state === STATES.PREVIEW_ORDERS || state === STATES.ALARM_UPDATE || state === STATES.EXECUTING_ORDERS
-    );
-    viewport.classList.toggle('care-active', state === STATES.EXECUTING_ORDERS);
+    if (viewport.dataset) viewport.dataset.aquariumState = state;
+    if (viewport.classList && typeof viewport.classList.toggle === 'function') {
+      viewport.classList.toggle(
+        'orders-visible',
+        state === STATES.PREVIEW_ORDERS || state === STATES.ALARM_UPDATE || state === STATES.EXECUTING_ORDERS
+      );
+      viewport.classList.toggle('care-active', state === STATES.EXECUTING_ORDERS);
+    }
   }
 
   syncEnclosureStatesToView();

@@ -594,7 +594,7 @@ function handleDrivingStateChange({ isDriving, speed }) {
     }
   }
 
-  if (isDriving && typeof window !== 'undefined' && window.audioEngine) {
+  if (isDriving && typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playEngineHum === 'function') {
     window.audioEngine.playEngineHum();
   }
 }
@@ -653,7 +653,7 @@ function handleSignalChange({ signalType, obstacle, text }) {
       isStopAlert: true,
       autoHideMs: 1100
     });
-    if (typeof window !== 'undefined' && window.audioEngine) {
+    if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playStopSignalAlert === 'function') {
       window.audioEngine.playStopSignalAlert();
     }
   }
@@ -696,9 +696,9 @@ function handleNavigationResult(navResult) {
   }
 
   if (typeof window !== 'undefined' && window.audioEngine) {
-    if (navResult.isCorrect) {
+    if (navResult.isCorrect && typeof window.audioEngine.playSequenceStep === 'function') {
       window.audioEngine.playSequenceStep();
-    } else {
+    } else if (!navResult.isCorrect && typeof window.audioEngine.playMildAlert === 'function') {
       window.audioEngine.playMildAlert();
     }
   }
@@ -807,7 +807,7 @@ function handleTrialFeedback(trialResult) {
       isStopAlert: false,
       autoHideMs: 1350
     });
-    if (typeof window !== 'undefined' && window.audioEngine) {
+    if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playEmergencyRescueChime === 'function') {
       window.audioEngine.playEmergencyRescueChime();
     }
   } else {
@@ -836,7 +836,7 @@ function handleTrialFeedback(trialResult) {
       isStopAlert: false,
       autoHideMs: 1400
     });
-    if (typeof window !== 'undefined' && window.audioEngine) {
+    if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playMildAlert === 'function') {
       window.audioEngine.playMildAlert();
     }
   }
@@ -901,7 +901,7 @@ function handleTrialFeedback(trialResult) {
 }
 
 function handleLevelComplete({ level, score, starsWon, meanSSD, missionDurationMs, activeMissionElapsedMs, levelStats }) {
-  if (typeof window !== 'undefined' && window.audioEngine) {
+  if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playVictoryFanfare === 'function') {
     window.audioEngine.playVictoryFanfare();
   }
 
@@ -933,7 +933,7 @@ function handleLevelComplete({ level, score, starsWon, meanSSD, missionDurationM
 }
 
 function handleVictory({ totalScore, starsWon, successfulStops, commissions, anticipations, meanSSD, levels }) {
-  if (typeof window !== 'undefined' && window.audioEngine) {
+  if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playVictoryFanfare === 'function') {
     window.audioEngine.playVictoryFanfare();
   }
 
@@ -1069,7 +1069,7 @@ export function initRescueGameControls(options = {}) {
         if (rescueGame) {
           const wasStopSignal = rescueGame.state === STATES.STOP_SIGNAL;
           const resolved = rescueGame.releaseGas();
-          if (resolved && wasStopSignal && typeof window !== 'undefined' && window.audioEngine) {
+          if (resolved && wasStopSignal && typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playBrakeGentle === 'function') {
             window.audioEngine.playBrakeGentle();
           }
         }
@@ -1196,7 +1196,7 @@ export function initRescueGameControls(options = {}) {
         if (rescueGame) {
           const wasStopSignal = rescueGame.state === STATES.STOP_SIGNAL;
           const resolved = rescueGame.releaseGas();
-          if (resolved && wasStopSignal && window.audioEngine) {
+          if (resolved && wasStopSignal && typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playBrakeGentle === 'function') {
             window.audioEngine.playBrakeGentle();
           }
         }

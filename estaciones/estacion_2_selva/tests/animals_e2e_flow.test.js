@@ -26,8 +26,22 @@ class MockElement {
       _classes: new Set(),
       add: (c) => this.classList._classes.add(c),
       remove: (c) => this.classList._classes.delete(c),
-      contains: (c) => this.classList._classes.has(c)
+      contains: (c) => this.classList._classes.has(c),
+      toggle: (c, force) => {
+        if (typeof force !== 'undefined') {
+          if (force) this.classList._classes.add(c);
+          else this.classList._classes.delete(c);
+          return force;
+        }
+        if (this.classList._classes.has(c)) {
+          this.classList._classes.delete(c);
+          return false;
+        }
+        this.classList._classes.add(c);
+        return true;
+      }
     };
+    this.dataset = {};
     this.style = {};
     this.children = [];
     this.innerHTML = '';

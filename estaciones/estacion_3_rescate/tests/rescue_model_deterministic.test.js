@@ -411,12 +411,22 @@ function createMockRescueDOM() {
 
   const prevDoc = globalThis.document;
   const prevStorage = globalThis.localStorage;
+  const prevWindowStorage = globalThis.window?.localStorage;
+  const prevSession = globalThis.sessionState;
+  const prevWindowSession = globalThis.window?.sessionState;
   const mockStorage = createMockLocalStorage();
   globalThis.document = mockDocument;
   globalThis.localStorage = mockStorage;
+  if (!globalThis.window) globalThis.window = globalThis;
   globalThis.window.localStorage = mockStorage;
   globalThis.window.innerWidth = 960;
   globalThis.window.innerHeight = 540;
+  if (!globalThis.window.SessionState && globalThis.SessionState) {
+    globalThis.window.SessionState = globalThis.SessionState;
+  }
+  if (!globalThis.window.StorageRepository && globalThis.StorageRepository) {
+    globalThis.window.StorageRepository = globalThis.StorageRepository;
+  }
 
   globalThis.window.addEventListener = (type, fn) => {
     if (!windowListeners.has(type)) windowListeners.set(type, new Set());
@@ -450,6 +460,9 @@ function createMockRescueDOM() {
     restore() {
       globalThis.document = prevDoc;
       globalThis.localStorage = prevStorage;
+      if (globalThis.window && prevWindowStorage !== undefined) globalThis.window.localStorage = prevWindowStorage;
+      globalThis.sessionState = prevSession;
+      if (globalThis.window) globalThis.window.sessionState = prevWindowSession;
     }
   };
 }
@@ -1221,7 +1234,7 @@ test('ESTACIÓN 3 [PANEL DE AJUSTES Y RESET SELECTIVO]: Configuración persisten
   let navigatedToScreen = null;
 
   try {
-    const SessionStateCtor = globalThis.window.SessionState;
+    const SessionStateCtor = globalThis.window?.SessionState || globalThis.SessionState;
     const session = new SessionStateCtor();
     globalThis.window.sessionState = session;
 
