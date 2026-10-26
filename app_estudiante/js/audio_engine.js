@@ -1254,29 +1254,6 @@ class AudioEngine {
     } catch (e) {}
   }
 
-  // Escudo magnético de emergencia: domo protector de fauna
-  playMagneticDome() {
-    if (!this.soundEnabled) return;
-    this.init();
-    if (!this.ctx) return;
-    try {
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.exponentialRampToValueAtTime(440, now + 0.2);
-      osc.frequency.exponentialRampToValueAtTime(330, now + 0.4);
-      gain.gain.setValueAtTime(0.09, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.48);
-      this.triggerHaptic([15, 30, 15]);
-    } catch (e) {}
-  }
-
   // Chime celebratorio de rescate oportuno
   playEmergencyRescueChime() {
     this.playPositiveReward();

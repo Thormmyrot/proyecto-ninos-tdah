@@ -455,15 +455,19 @@
         <!-- Grupo Central: Consigna Amable TDAH -->
         <div class="hud-cluster hud-cluster-center">
           <div class="hud-instruction" id="hudRescueInstruction" role="status" aria-live="polite">
-            ⚡ <b>Misión:</b> ¡Mantén presionado <b>ECO-GAS</b> para avanzar! Toca <b>FRENO</b> ante la luz roja o fauna.
+            ⚡ <b>Vía libre:</b> Mantén presionado <b>ECO-GAS</b> y suéltalo al ver <b>STOP</b>.
           </div>
         </div>
 
-        <!-- Grupo Derecho: Velocímetro y Botón Pausa -->
+        <!-- Grupo Derecho: Velocímetro, Ajustes y Botón Pausa -->
         <div class="hud-cluster hud-cluster-actions">
           <div class="hud-pill hud-pill-speed" id="hudRescueSpeed" title="Velocidad actual">
             ⚡ 0 km/h
           </div>
+          <button type="button" class="hud-pill hud-btn" id="btnOpenRescueSettings" title="Panel de ajustes" aria-label="Abrir Panel de ajustes">
+            <span>⚙️</span>
+            <span class="hud-btn-text">Ajustes</span>
+          </button>
           <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseRescueGame" title="Pausar Misión (P)" aria-label="Pausar misión de rescate">
             <span>⏸️</span>
             <span class="hud-btn-text">Pausa</span>
@@ -476,37 +480,13 @@
         <!-- Canvas 2.5D Principal para Conducción y Rescate -->
         <canvas id="rescue-game-canvas" class="rescue-3d-canvas" width="960" height="540"></canvas>
 
-        <!-- Paisaje de Fondo Legacy (respaldo) -->
-        <div class="rescue-island-horizon" style="display: none !important;">
-          <div class="rescue-sun-glow"></div>
-          <div class="rescue-hills-silhouette"></div>
-          <div class="rescue-trees-layer"></div>
-        </div>
+        <!-- Carril Lateral Izquierdo de Notificaciones (fuera de la carretera central, pointer-events: none) -->
+        <aside class="rescue-notification-rail" id="rescueNotificationRail" aria-live="polite">
+          <div class="rescue-feedback-toast" id="rescueFeedbackToast" role="status" aria-live="polite"></div>
+        </aside>
 
         <div class="rescue-world-status font-fun" id="rescueWorldStatus" role="status" aria-live="polite">
           Ambulancia ecológica lista: lleva el botiquín al mirador.
-        </div>
-
-        <!-- Calzada y Perspectiva Legacy (oculta en favor del Canvas 2.5D) -->
-        <div class="rescue-road-container" id="rescueRoadContainer" style="display: none !important;">
-          <div class="rescue-road-surface">
-            <div class="rescue-road-shoulder left"></div>
-            <div class="rescue-road-stripes">
-              <div class="road-stripe s1"></div>
-              <div class="road-stripe s2"></div>
-              <div class="road-stripe s3"></div>
-            </div>
-            <div class="rescue-road-shoulder right"></div>
-          </div>
-        </div>
-
-        <div class="rescue-vehicle" id="rescueVehicle" aria-label="Ambulancia ecológica lista para conducir">
-          <span class="rescue-vehicle-light rescue-vehicle-light-left"></span>
-          <span class="rescue-vehicle-light rescue-vehicle-light-right"></span>
-          <span class="rescue-vehicle-roof">✚</span>
-          <span class="rescue-vehicle-window"></span>
-          <span class="rescue-vehicle-wheel rescue-vehicle-wheel-left"></span>
-          <span class="rescue-vehicle-wheel rescue-vehicle-wheel-right"></span>
         </div>
 
         <!-- Semáforo Inteligente de Señal Go / Stop -->
@@ -514,7 +494,7 @@
           <div class="signal-housing">
             <div class="signal-lamp red" id="rescueSignalLight"></div>
           </div>
-          <div class="signal-text-badge font-fun" id="rescueSignalText">VÍA LIBRE: ACELERAR</div>
+          <div class="signal-text-badge font-fun" id="rescueSignalText">PREPARADO</div>
         </div>
 
         <!-- Contenedor de Obstáculo de Fauna de la Isla -->
@@ -522,33 +502,29 @@
           <div class="rescue-obstacle-sprite" id="rescueObstacleSprite" aria-hidden="true"></div>
         </div>
 
-        <!-- Domo de Fuerza Magnética de Emergencia -->
-        <div class="rescue-magnetic-dome" id="rescueMagneticDome">
-          <div class="dome-bubble-card font-fun">
-            🛡️ ¡ESCUDO MAGNÉTICO ACTIVADO! Fauna protegida al 100%
-          </div>
-        </div>
-
-        <!-- Barra Inferior de Pedales Táctiles (>=48px touch targets) -->
-        <div class="rescue-pedals-bar" role="group" aria-label="Controles de conducción">
-          <button type="button" class="pedal-btn pedal-brake" id="btnRescueBrake" aria-label="Freno de Emergencia">
-            <span class="pedal-icon">🛑</span>
-            <span class="pedal-label">STOP-FRENO</span>
-          </button>
-
-          <div class="pedal-rule-hint">
-            <span>🛑 Luz Roja o Fauna = <b>FRENO</b></span>
-            <span>⚡ Luz Verde = <b>ECO-GAS</b></span>
+        <!-- Capa Superior Independiente de Controles Táctiles -->
+        <div class="rescue-pedals-bar" role="group" aria-label="Controles de conducción y ruta">
+          <div class="rescue-turn-controls" role="group" aria-label="Controles de giro en intersección">
+            <button type="button" class="rescue-turn-btn is-disabled" id="btnRescueTurnLeft" disabled aria-disabled="true" aria-label="Girar a la izquierda">
+              <span>⬅️</span>
+              <span>GIRAR IZQUIERDA</span>
+            </button>
+            <button type="button" class="rescue-turn-btn is-disabled" id="btnRescueTurnRight" disabled aria-disabled="true" aria-label="Girar a la derecha">
+              <span>GIRAR DERECHA</span>
+              <span>➡️</span>
+            </button>
           </div>
 
-          <button type="button" class="pedal-btn pedal-gas" id="btnRescueGas" aria-label="Acelerador Eco-Gas">
+          <div class="pedal-rule-hint" style="color: #e2e8f0; pointer-events: none;">
+            <span>⚡ Verde = <b style="color: #34d399;">MANTÉN ECO-GAS</b></span>
+            <span>🛑 Rojo / Fauna = <b style="color: #fb7185;">SUELTA ECO-GAS</b></span>
+          </div>
+
+          <button type="button" class="pedal-btn pedal-gas" id="btnRescueGas" aria-label="Acelerador Eco-Gas: mantén pulsado en verde y suelta en rojo">
             <span class="pedal-icon">⚡</span>
             <span class="pedal-label">ECO-GAS</span>
           </button>
         </div>
-
-        <!-- Toast de Retroalimentación Inmediata -->
-        <div class="rescue-feedback-toast" id="rescueFeedbackToast" role="status" aria-live="polite"></div>
       </div>
     </div>
 
@@ -593,8 +569,56 @@
         <p style="font-size: 15px; color: #64748b; line-height: 1.5; margin-bottom: 24px;">La ambulancia ecológica está descansando.</p>
         <div style="display: flex; flex-direction: column; gap: 12px;">
           <button class="btn-primary" id="btnResumeRescuePause" style="justify-content: center; font-size: 17px; padding: 14px;">▶️ Continuar Misión</button>
+          <button class="btn-secondary" id="btnOpenRescueSettingsFromPause" style="justify-content: center; font-size: 15px; padding: 12px;">⚙️ Panel de ajustes</button>
           <button class="btn-secondary" id="btnRestartRescuePause" style="justify-content: center; font-size: 15px; padding: 12px;">🔄 Reiniciar este Nivel</button>
           <button class="btn-secondary" id="btnExitRescuePauseToMap" style="justify-content: center; font-size: 15px; padding: 12px; background: #fee2e2; color: #b91c1c; border-color: #fca5a5;">🗺️ Regresar al Mapa</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Panel de ajustes (Duración mínima por nivel y Restablecer progreso del niño) -->
+    <div class="modal-backdrop" id="modalRescueSettings">
+      <div class="modal-card rescue-settings-card">
+        <h3 class="font-fun" style="margin-top: 0; margin-bottom: 6px;">⚙️ Panel de ajustes</h3>
+        <p style="font-size: 12px; color: #475569; margin: 0 0 8px 0;">
+          Configura la duración mínima de cada misión (se aplica en la siguiente ejecución sin borrar el progreso).
+        </p>
+
+        <div class="rescue-settings-row">
+          <label for="inputRescueDurationLvl1">Duración mínima Nivel 1 (mín. 1 min):</label>
+          <input type="number" id="inputRescueDurationLvl1" min="1" max="30" step="1" value="1">
+        </div>
+        <div class="rescue-settings-row">
+          <label for="inputRescueDurationLvl2">Duración mínima Nivel 2 (mín. 3 min):</label>
+          <input type="number" id="inputRescueDurationLvl2" min="3" max="30" step="1" value="3">
+        </div>
+        <div class="rescue-settings-row">
+          <label for="inputRescueDurationLvl3">Duración mínima Nivel 3 (mín. 5 min):</label>
+          <input type="number" id="inputRescueDurationLvl3" min="5" max="30" step="1" value="5">
+        </div>
+
+        <div style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 10px;">
+          <button type="button" class="btn-primary" id="btnSaveRescueSettings">💾 Guardar ajustes</button>
+          <button type="button" class="btn-secondary" id="btnCloseRescueSettings">Cerrar</button>
+        </div>
+
+        <div class="supervisor-gate-container" style="margin-top: 12px; padding-top: 10px;">
+          <button type="button" class="btn-supervisor-gate" id="btnRequestResetRescueProgress">
+            🔄 Restablecer progreso del niño
+          </button>
+
+          <div class="rescue-reset-confirm-box" id="rescueResetConfirmBox" role="alertdialog" aria-label="Confirmar restablecimiento de progreso de Estación 3">
+            <div style="font-weight: 800; margin-bottom: 6px;">
+              ¿Confirmas restablecer únicamente el progreso de Estación 3 al Nivel 1?
+            </div>
+            <div style="font-size: 11.5px; margin-bottom: 8px;">
+              Se conservarán los datos de las Estaciones 1, 2 y 4, la telemetría histórica y estos ajustes.
+            </div>
+            <div style="display: flex; gap: 8px; justify-content: center;">
+              <button type="button" class="btn-primary" id="btnConfirmResetRescueProgress" style="background: #dc2626;">Sí, restablecer Estación 3</button>
+              <button type="button" class="btn-secondary" id="btnCancelResetRescueProgress">Cancelar</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

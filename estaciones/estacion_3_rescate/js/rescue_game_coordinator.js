@@ -1,25 +1,31 @@
 /**
  * Neuroaventura: RescueGameCoordinator (Estación 3 - Ruta de Rescate)
- * Orquestador UI/DOM y puente entre RescueGameModel, AudioEngine,
- * Navigation, SessionState, StorageRepository y TelemetryEngine.
+ * Orquestador UI/DOM y puente entre RescueGameModel, RescueCanvasEngine, AudioEngine,
+ * SessionState, StorageRepository y TelemetryEngine.
  *
- * Intervención 01:
- * - Única fuente de verdad para la respuesta evaluada en #btnRescueGas
- *   (Touch-and-Hold con setPointerCapture, seguimiento estricto de pointerId,
- *   pointerup para frenar en STOP y distinción de pointercancel/lostpointercapture).
- * - #btnRescueBrake se conserva por compatibilidad estructural de DOM/integración,
- *   etiquetado explícitamente como apoyo visual/legado sin puntuar acciones paralelas.
- * - Desaceleración visual sincronizada tras cualquier resolución de ensayo y
- *   limpieza de obstáculo/señal al entrar en PREPARING.
- * - Ciclo de vida idempotente sin fugas de listeners ni temporizadores de UI.
+ * Intervención 02:
+ * - Notificaciones rediseñadas en carril lateral izquierdo (rescue-notification-rail)
+ *   con pointer-events: none y animación breve (.attention / .attention-stop) que
+ *   respeta prefers-reduced-motion: reduce.
+ * - Control táctil continuo único en #btnRescueGas (pointerdown + pointerId +
+ *   setPointerCapture + pointerup/pointercancel). Eliminado el botón Freno y cualquier
+ *   segunda vía de respuesta Stop.
+ * - Botones de navegación #btnRescueTurnLeft y #btnRescueTurnRight con estados
+ *   disabled / available / pressed activos exclusivamente durante STATES.NAVIGATION.
+ * - Panel de ajustes (duración mínima configurable 1 / 3 / 5 min persistida en
+ *   neuroaventura_rescue_settings_v1) y Restablecer progreso del niño con confirmación
+ *   explícita, preservando Estaciones 1, 2 y 4.
  */
 
 import {
   RescueGameModel,
   STATES,
   OUTCOMES,
-  OBSTACLES,
-  DISCARD_REASONS
+  DISCARD_REASONS,
+  RESCUE_MISSION_DURATION_CONFIG,
+  validateRescueMissionSettings,
+  loadRescueMissionSettings,
+  saveRescueMissionSettings
 } from './rescue_game_model.js';
 import { RescueCanvasEngine } from './rescue_canvas_engine.js';
 
@@ -28,7 +34,7 @@ let rescueCanvasEngine = null;
 let extShowScreen = null;
 let controlsInitialized = false;
 
-// Estado de captura de puntero y teclado sobre ECO-GAS (único canal evaluado)
+// Estado de captura de puntero y teclado sobre ECO-GAS (único canal experimental evaluado)
 let activeGasPointerId = null;
 let pointerEventInFlight = false;
 let activeGasKeyCode = null;
@@ -36,6 +42,9 @@ let activeGasKeyCode = null;
 // Registro de limpieza de listeners y temporizadores UI
 let controlCleanups = [];
 const activeUiTimers = new Set();
+let notificationHideTimer = null;
+let notificationAttentionTimer = null;
+let hudMissionTicker = null;
 const persistedTrialUids = new Set();
 
 function scheduleUiTimeout(fn, ms) {
@@ -52,6 +61,18 @@ function clearAllUiTimers() {
     clearTimeout(timerId);
   }
   activeUiTimers.clear();
+  if (notificationHideTimer) {
+    clearTimeout(notificationHideTimer);
+    notificationHideTimer = null;
+  }
+  if (notificationAttentionTimer) {
+    clearTimeout(notificationAttentionTimer);
+    notificationAttentionTimer = null;
+  }
+  if (hudMissionTicker) {
+    clearInterval(hudMissionTicker);
+    hudMissionTicker = null;
+  }
 }
 
 function resetPedalVisualAndPointerState() {
@@ -60,10 +81,116 @@ function resetPedalVisualAndPointerState() {
   activeGasKeyCode = null;
   if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
     const btnGas = document.getElementById('btnRescueGas');
-    if (btnGas) btnGas.classList.remove('active');
-    const btnBrake = document.getElementById('btnRescueBrake');
-    if (btnBrake) btnBrake.classList.remove('active');
+    if (btnGas) btnGas.classList.remove('active', 'is-pressed');
   }
+}
+
+function syncNavigationButtonsState(isActive = false) {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+  const btnLeft = document.getElementById('btnRescueTurnLeft');
+  const btnRight = document.getElementById('btnRescueTurnRight');
+
+  for (const btn of [btnLeft, btnRight]) {
+    if (!btn) continue;
+    btn.disabled = !isActive;
+    btn.setAttribute('aria-disabled', isActive ? 'false' : 'true');
+    btn.classList.toggle('is-available', Boolean(isActive));
+    btn.classList.toggle('is-disabled', !isActive);
+    if (!isActive) {
+      btn.classList.remove('is-pressed', 'active');
+    }
+  }
+}
+
+/**
+ * Muestra una notificación breve en el carril lateral izquierdo (rescue-notification-rail)
+ * sin acumular múltiples mensajes, con pointer-events: none y animación breve .attention.
+ */
+export function showRescueNotification({
+  icon = '🚑',
+  title = '',
+  message = '',
+  tone = 'info',
+  isImportant = false,
+  isStopAlert = false,
+  autoHideMs = 1500
+} = {}) {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+
+  const rail = document.getElementById('rescueNotificationRail');
+  const toast = document.getElementById('rescueFeedbackToast');
+  const targetEl = toast || rail;
+  if (!targetEl) return;
+
+  if (notificationHideTimer) {
+    clearTimeout(notificationHideTimer);
+    notificationHideTimer = null;
+  }
+  if (notificationAttentionTimer) {
+    clearTimeout(notificationAttentionTimer);
+    notificationAttentionTimer = null;
+  }
+
+  targetEl.classList.remove('success', 'gentle-error', 'stop-alert', 'nav-alert', 'attention', 'attention-stop', 'show');
+  if (rail && rail !== targetEl) {
+    rail.classList.remove('attention', 'attention-stop', 'is-visible');
+  }
+
+  if (tone === 'success') targetEl.classList.add('success');
+  else if (tone === 'gentle-error') targetEl.classList.add('gentle-error');
+  else if (tone === 'stop-alert') targetEl.classList.add('stop-alert');
+  else if (tone === 'nav-alert') targetEl.classList.add('nav-alert');
+
+  targetEl.innerHTML = `
+    <span class="rescue-notif-icon" aria-hidden="true">${icon}</span>
+    <div class="rescue-notif-body">
+      ${title ? `<b class="rescue-notif-title">${title}</b>` : ''}
+      <div class="rescue-notif-text">${message}</div>
+    </div>
+  `;
+
+  targetEl.classList.add('show');
+  if (rail && rail !== targetEl) {
+    rail.classList.add('is-visible');
+  }
+
+  if (isImportant) {
+    const attentionTarget = rail || targetEl;
+    attentionTarget.classList.add('attention');
+    if (isStopAlert) {
+      attentionTarget.classList.add('attention-stop');
+    }
+    notificationAttentionTimer = setTimeout(() => {
+      notificationAttentionTimer = null;
+      attentionTarget.classList.remove('attention', 'attention-stop');
+    }, 420);
+  }
+
+  if (autoHideMs > 0) {
+    notificationHideTimer = setTimeout(() => {
+      notificationHideTimer = null;
+      targetEl.classList.remove('show', 'attention', 'attention-stop');
+      if (rail && rail !== targetEl) {
+        rail.classList.remove('is-visible', 'attention', 'attention-stop');
+      }
+    }, autoHideMs);
+  }
+}
+
+export function hideRescueNotification() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+  if (notificationHideTimer) {
+    clearTimeout(notificationHideTimer);
+    notificationHideTimer = null;
+  }
+  if (notificationAttentionTimer) {
+    clearTimeout(notificationAttentionTimer);
+    notificationAttentionTimer = null;
+  }
+  const rail = document.getElementById('rescueNotificationRail');
+  const toast = document.getElementById('rescueFeedbackToast');
+  if (toast) toast.classList.remove('show', 'attention', 'attention-stop');
+  if (rail) rail.classList.remove('is-visible', 'attention', 'attention-stop');
 }
 
 export function getRescueGame() {
@@ -81,27 +208,35 @@ export function getRescueCanvasEngine() {
 /**
  * Inicializa y arranca la sesión del juego de Ruta de Rescate.
  * @param {number} [level=1]
- * @param {Object} [modelOptions={}] Seams opcionales (clock, rng, scheduler) para pruebas
+ * @param {Object} [modelOptions={}] Seams opcionales (clock, rng, scheduler, routeSeed, missionSettings)
  */
 export function startRescueGameSession(level = 1, modelOptions = {}) {
   clearAllUiTimers();
   resetPedalVisualAndPointerState();
+  syncNavigationButtonsState(false);
 
   if (rescueGame && !rescueGame.isDestroyed) {
     rescueGame.destroy();
   }
+
+  const persistedSettings = loadRescueMissionSettings();
 
   rescueGame = new RescueGameModel({
     onStateChange: handleStateChange,
     onSignalChange: handleSignalChange,
     onDrivingStateChange: handleDrivingStateChange,
     onTrialFeedback: handleTrialFeedback,
+    onNavigationChange: handleNavigationChange,
+    onNavigationResult: handleNavigationResult,
+    onRouteSegmentChange: handleRouteSegmentChange,
     onLevelComplete: handleLevelComplete,
     onVictory: handleVictory,
     onScoreChange: handleScoreChange
-  }, modelOptions);
+  }, {
+    missionSettings: persistedSettings,
+    ...modelOptions
+  });
 
-  // Inicializar o reanudar el motor gráfico Canvas 2.5D (sin duplicar entrada táctil del pedal HTML)
   if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
     const canvasEl = document.getElementById('rescue-game-canvas');
     if (canvasEl && typeof canvasEl.getContext === 'function') {
@@ -118,9 +253,7 @@ export function startRescueGameSession(level = 1, modelOptions = {}) {
           if (rescueCanvasEngine && !rescueCanvasEngine.isDestroyed) {
             rescueCanvasEngine.destroy();
           }
-          rescueCanvasEngine = new RescueCanvasEngine(canvasEl, {
-            enableDirectCanvasTouch: false
-          }, modelOptions);
+          rescueCanvasEngine = new RescueCanvasEngine(canvasEl, {}, modelOptions);
         }
         rescueCanvasEngine.resize(w, h);
         rescueCanvasEngine.start();
@@ -130,17 +263,27 @@ export function startRescueGameSession(level = 1, modelOptions = {}) {
     }
   }
 
-  // Sincronizar carné y perfil actual
   syncKidProfileHUD();
 
   rescueGame.setLevel(level);
   rescueGame.start();
   updateHUD();
+
+  // Actualizar HUD periódicamente mientras corre en navegador
+  if (typeof window !== 'undefined' && typeof setInterval === 'function' && !modelOptions.scheduler) {
+    hudMissionTicker = setInterval(() => {
+      if (rescueGame && rescueGame.isRunning && !rescueGame.isPaused) {
+        updateHUD();
+      }
+    }, 250);
+  }
 }
 
 export function stopRescueGameSession(options = {}) {
   clearAllUiTimers();
   resetPedalVisualAndPointerState();
+  syncNavigationButtonsState(false);
+  hideRescueNotification();
 
   if (rescueGame && !rescueGame.isDestroyed) {
     rescueGame.stop();
@@ -156,6 +299,8 @@ export function stopRescueGameSession(options = {}) {
 export function destroyRescueGameSession() {
   clearAllUiTimers();
   resetPedalVisualAndPointerState();
+  syncNavigationButtonsState(false);
+  hideRescueNotification();
 
   if (rescueGame && !rescueGame.isDestroyed) {
     rescueGame.destroy();
@@ -174,13 +319,12 @@ export function pauseRescueGame(options = {}) {
   resetPedalVisualAndPointerState();
   if (rescueGame && rescueGame.isRunning && !rescueGame.isPaused) {
     rescueGame.pause({ supervisor: false, ...options });
-    if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+    if (!options.silentModal && typeof document !== 'undefined' && typeof document.getElementById === 'function') {
       const pauseModal = document.getElementById('modalRescuePause');
       if (pauseModal) pauseModal.classList.add('show');
-      const road = document.getElementById('rescueRoadContainer');
-      if (road) road.classList.remove('driving');
     }
     if (rescueCanvasEngine) rescueCanvasEngine.pause();
+    updateHUD();
   }
 }
 
@@ -191,10 +335,178 @@ export function resumeRescueGame() {
     if (pauseModal) pauseModal.classList.remove('show');
   }
   if (rescueGame && rescueGame.isPaused) {
+    rescueGame.setOverlayOpen(false);
     rescueGame.resume();
     updateHUD();
     if (rescueCanvasEngine) rescueCanvasEngine.resume();
   }
+}
+
+/**
+ * Abre el Panel de ajustes de Estación 3 pausando limpiamente la misión activa.
+ */
+export function openRescueSettingsPanel() {
+  if (rescueGame && rescueGame.isRunning && !rescueGame.isPaused) {
+    pauseRescueGame({ reason: 'SETTINGS_PANEL', silentModal: true });
+  }
+  if (rescueGame) {
+    rescueGame.setOverlayOpen(true);
+  }
+
+  const currentSettings = loadRescueMissionSettings();
+  if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+    const pauseModal = document.getElementById('modalRescuePause');
+    if (pauseModal) pauseModal.classList.remove('show');
+
+    const in1 = document.getElementById('inputRescueDurationLvl1');
+    const in2 = document.getElementById('inputRescueDurationLvl2');
+    const in3 = document.getElementById('inputRescueDurationLvl3');
+    if (in1) in1.value = String(Math.round(currentSettings.level1DurationMs / 60000));
+    if (in2) in2.value = String(Math.round(currentSettings.level2DurationMs / 60000));
+    if (in3) in3.value = String(Math.round(currentSettings.level3DurationMs / 60000));
+
+    const confirmBox = document.getElementById('rescueResetConfirmBox');
+    if (confirmBox) confirmBox.classList.remove('show');
+
+    const settingsModal = document.getElementById('modalRescueSettings');
+    if (settingsModal) settingsModal.classList.add('show');
+  }
+}
+
+/**
+ * Cierra el Panel de ajustes sin alterar retroactivamente la misión en curso.
+ */
+export function closeRescueSettingsPanel() {
+  if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+    const settingsModal = document.getElementById('modalRescueSettings');
+    if (settingsModal) settingsModal.classList.remove('show');
+    const confirmBox = document.getElementById('rescueResetConfirmBox');
+    if (confirmBox) confirmBox.classList.remove('show');
+  }
+  if (rescueGame) {
+    rescueGame.setOverlayOpen(false);
+    if (rescueGame.isPaused) {
+      resumeRescueGame();
+    }
+  }
+}
+
+/**
+ * Guarda los valores de duración mínima del Panel de ajustes para la siguiente ejecución.
+ */
+export function saveRescueSettingsFromUI(customSettings = null) {
+  let raw = customSettings;
+  if (!raw && typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+    const in1 = document.getElementById('inputRescueDurationLvl1');
+    const in2 = document.getElementById('inputRescueDurationLvl2');
+    const in3 = document.getElementById('inputRescueDurationLvl3');
+    raw = {
+      level1Minutes: in1 ? Number(in1.value) : RESCUE_MISSION_DURATION_CONFIG[1].defaultMinutes,
+      level2Minutes: in2 ? Number(in2.value) : RESCUE_MISSION_DURATION_CONFIG[2].defaultMinutes,
+      level3Minutes: in3 ? Number(in3.value) : RESCUE_MISSION_DURATION_CONFIG[3].defaultMinutes
+    };
+  }
+
+  const saved = saveRescueMissionSettings(raw || {});
+  if (rescueGame) {
+    rescueGame.updateMissionSettingsForNextRun(saved);
+  }
+
+  if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+    const in1 = document.getElementById('inputRescueDurationLvl1');
+    const in2 = document.getElementById('inputRescueDurationLvl2');
+    const in3 = document.getElementById('inputRescueDurationLvl3');
+    if (in1) in1.value = String(Math.round(saved.level1DurationMs / 60000));
+    if (in2) in2.value = String(Math.round(saved.level2DurationMs / 60000));
+    if (in3) in3.value = String(Math.round(saved.level3DurationMs / 60000));
+  }
+
+  showRescueNotification({
+    icon: '⚙️',
+    title: 'Ajustes guardados',
+    message: 'Se aplicarán en la próxima misión.',
+    tone: 'info',
+    isImportant: false,
+    autoHideMs: 1400
+  });
+
+  return saved;
+}
+
+/**
+ * Solicita confirmación explícita antes de restablecer el progreso del niño en Estación 3.
+ */
+export function requestResetRescueProgress() {
+  if (rescueGame) {
+    rescueGame.setOverlayOpen(true);
+  }
+  if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+    const confirmBox = document.getElementById('rescueResetConfirmBox');
+    if (confirmBox) confirmBox.classList.add('show');
+  }
+}
+
+export function cancelResetRescueProgress() {
+  if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+    const confirmBox = document.getElementById('rescueResetConfirmBox');
+    if (confirmBox) confirmBox.classList.remove('show');
+  }
+}
+
+/**
+ * Ejecuta el restablecimiento exclusivo de Estación 3 tras confirmación explícita:
+ * 1. Detiene la sesión actual de Estación 3.
+ * 2. Borra únicamente el progreso de Estación 3 (preservando Estaciones 1, 2 y 4, telemetría y ajustes).
+ * 3. Restablece Estación 3 al Nivel 1.
+ * 4. Regresa al mapa.
+ */
+export function confirmResetRescueProgress() {
+  stopRescueGameSession();
+
+  if (typeof window !== 'undefined' && window.sessionState) {
+    if (typeof window.sessionState.resetGame3Progress === 'function') {
+      window.sessionState.resetGame3Progress();
+    } else if (window.sessionState.metrics) {
+      const prevStars = Number(window.sessionState.metrics.game3_rescue?.starsWon) || 0;
+      window.sessionState.totalStars = Math.max(0, (Number(window.sessionState.totalStars) || 0) - prevStars);
+      window.sessionState.metrics.game3_rescue = {
+        completed: false,
+        rescueAllLevelsCompleted: false,
+        currentLevel: 1,
+        totalScore: 0,
+        starsWon: 0,
+        successfulStops: 0,
+        commissions: 0,
+        anticipations: 0,
+        meanSSD: 0,
+        levels: {}
+      };
+      if (typeof window.sessionState.savePersistedState === 'function') {
+        window.sessionState.savePersistedState();
+      }
+    }
+  }
+
+  if (rescueGame && !rescueGame.isDestroyed) {
+    rescueGame.setOverlayOpen(false);
+    rescueGame.setLevel(1);
+    rescueGame.resetScore();
+  }
+
+  if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+    ['modalRescueSettings', 'modalRescuePause', 'modalRescueLevelComplete', 'modalRescueVictory', 'rescueResetConfirmBox'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('show');
+    });
+  }
+
+  updateHUD();
+
+  if (typeof extShowScreen === 'function') {
+    extShowScreen('screen-map');
+  }
+
+  return true;
 }
 
 function syncKidProfileHUD() {
@@ -210,6 +522,13 @@ function syncKidProfileHUD() {
   if (nameEl) nameEl.textContent = (student.name || 'EXPLORADOR').toUpperCase();
 }
 
+function formatDurationClock(ms) {
+  const totalSec = Math.max(0, Math.ceil(Number(ms || 0) / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+}
+
 function updateHUD() {
   if (!rescueGame || typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
   const cfg = rescueGame.levelConfig;
@@ -221,8 +540,9 @@ function updateHUD() {
 
   const goalProgress = document.getElementById('hudRescueGoalProgress');
   if (goalProgress) {
-    const currentStep = Math.min(rescueGame.roundsGoal, rescueGame.roundsWon + 1);
-    goalProgress.textContent = `🛣️ Tramo ${currentStep} / ${rescueGame.roundsGoal}`;
+    const elapsed = rescueGame.getActiveMissionElapsedMs();
+    const remaining = Math.max(0, rescueGame.missionDurationMs - elapsed);
+    goalProgress.textContent = `⏱️ Misión ${formatDurationClock(remaining)} · Tramo ${rescueGame.roundsWon + 1}`;
   }
 
   const scoreEl = document.getElementById('hudRescueScore');
@@ -257,11 +577,7 @@ function handleDrivingStateChange({ isDriving, speed }) {
     ? document.querySelector('#screen-game-rescue .rescue-game-viewport')
     : null;
   if (road) {
-    if (isDriving) {
-      road.classList.add('driving');
-    } else {
-      road.classList.remove('driving');
-    }
+    road.classList.toggle('driving', Boolean(isDriving));
   }
   if (vehicle) vehicle.classList.toggle('driving', Boolean(isDriving));
   if (viewport) viewport.classList.toggle('is-driving', Boolean(isDriving));
@@ -274,7 +590,7 @@ function handleDrivingStateChange({ isDriving, speed }) {
   if (!isDriving) {
     const btnGas = document.getElementById('btnRescueGas');
     if (btnGas && activeGasPointerId === null && activeGasKeyCode === null) {
-      btnGas.classList.remove('active');
+      btnGas.classList.remove('active', 'is-pressed');
     }
   }
 
@@ -327,21 +643,89 @@ function handleSignalChange({ signalType, obstacle, text }) {
     }
   }
 
-  if (signalType === 'STOP' && typeof window !== 'undefined' && window.audioEngine) {
-    window.audioEngine.playStopSignalAlert();
+  if (signalType === 'STOP') {
+    showRescueNotification({
+      icon: obstacle ? (obstacle.emoji || '🛑') : '🛑',
+      title: '¡ALTO EN LA RUTA!',
+      message: obstacle ? `¡${obstacle.name}! Suelta ECO-GAS.` : '¡Luz roja! Suelta ECO-GAS.',
+      tone: 'stop-alert',
+      isImportant: true,
+      isStopAlert: true,
+      autoHideMs: 1100
+    });
+    if (typeof window !== 'undefined' && window.audioEngine) {
+      window.audioEngine.playStopSignalAlert();
+    }
   }
+}
+
+function handleRouteSegmentChange(segment) {
+  if (rescueCanvasEngine) {
+    rescueCanvasEngine.setRouteSegment(segment);
+  }
+}
+
+function handleNavigationChange(navPayload = {}) {
+  const isActive = Boolean(navPayload.isActive);
+  syncNavigationButtonsState(isActive);
+
+  if (rescueCanvasEngine) {
+    rescueCanvasEngine.setNavigationState(navPayload);
+  }
+
+  if (isActive && navPayload.segment) {
+    const isRight = navPayload.correctDirection === 'RIGHT';
+    showRescueNotification({
+      icon: isRight ? '➡️' : '⬅️',
+      title: 'Decisión de ruta',
+      message: isRight ? 'Toca GIRAR DERECHA' : 'Toca GIRAR IZQUIERDA',
+      tone: 'nav-alert',
+      isImportant: true,
+      isStopAlert: false,
+      autoHideMs: 2400
+    });
+  }
+}
+
+function handleNavigationResult(navResult) {
+  if (!navResult) return;
+  syncNavigationButtonsState(false);
+
+  if (rescueCanvasEngine) {
+    rescueCanvasEngine.triggerTurnAnimation(navResult.chosenDirection, navResult.isCorrect);
+  }
+
+  if (typeof window !== 'undefined' && window.audioEngine) {
+    if (navResult.isCorrect) {
+      window.audioEngine.playSequenceStep();
+    } else {
+      window.audioEngine.playMildAlert();
+    }
+  }
+
+  showRescueNotification({
+    icon: navResult.isCorrect ? '🧭' : '🔄',
+    title: navResult.isCorrect ? '¡Buen giro!' : 'Ruta corregida',
+    message: navResult.message,
+    tone: navResult.isCorrect ? 'success' : 'gentle-error',
+    isImportant: true,
+    isStopAlert: false,
+    autoHideMs: 1200
+  });
 }
 
 function handleStateChange(state, info) {
   updateHUD();
 
   if (state === STATES.PREPARING) {
-    // Limpiar cualquier presión residual o estado visual de STOP/obstáculo del ensayo anterior
     resetPedalVisualAndPointerState();
+    syncNavigationButtonsState(false);
     if (rescueCanvasEngine) {
       rescueCanvasEngine.setSignalState({ signalType: 'PREPARING', obstacle: null, text: 'PREPARADO' });
       rescueCanvasEngine.setDrivingState({ isDriving: false, speed: 0 });
     }
+  } else if (state !== STATES.NAVIGATION) {
+    syncNavigationButtonsState(false);
   }
 
   if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
@@ -357,39 +741,36 @@ function handleStateChange(state, info) {
 
   if (state === STATES.PREPARING) {
     if (viewport) viewport.classList.remove('is-stop-signal', 'is-driving');
-    if (light) {
-      light.classList.remove('red', 'green');
-    }
+    if (light) light.classList.remove('red', 'green');
     if (signalLabel) {
-      signalLabel.textContent = 'PREPARADO: ESPERA LUZ VERDE';
+      signalLabel.textContent = 'PREPARADO';
       signalLabel.style.color = '#f8fafc';
     }
     if (obstacleSprite) {
       obstacleSprite.textContent = '';
       obstacleSprite.classList.remove('visible', 'crossing');
     }
-    if (worldStatus) {
-      worldStatus.textContent = 'Ambulancia ecológica lista: espera la luz verde para acelerar.';
-    }
+    if (worldStatus) worldStatus.textContent = 'Espera la luz verde.';
     if (instructionEl) {
-      instructionEl.innerHTML = '🚦 <b>Preparado:</b> Espera la luz verde para mantener presionado <b>ECO-GAS</b>.';
+      instructionEl.innerHTML = '🚦 <b>Preparado:</b> Espera la luz verde para mantener <b>ECO-GAS</b>.';
     }
   } else if (state === STATES.DRIVING_GO) {
-    if (worldStatus) {
-      worldStatus.textContent = 'Camino libre: mantén ECO-GAS presionado para avanzar hacia el mirador.';
-    }
+    if (worldStatus) worldStatus.textContent = 'Mantén ECO-GAS para avanzar.';
     if (instructionEl) {
-      instructionEl.innerHTML = '⚡ <b>Misión:</b> ¡Mantén presionado <b>ECO-GAS</b> para avanzar!';
+      instructionEl.innerHTML = '⚡ <b>Vía libre:</b> Mantén presionado <b>ECO-GAS</b>.';
     }
   } else if (state === STATES.STOP_SIGNAL) {
-    if (worldStatus) {
-      worldStatus.textContent = '¡Alto en la ruta! Suelta ECO-GAS de inmediato para proteger a la fauna.';
-    }
+    if (worldStatus) worldStatus.textContent = '¡Suelta ECO-GAS ahora!';
     if (instructionEl) {
-      instructionEl.innerHTML = '🛑 <b>¡ALTO!</b> ¡<b>SUELTA ECO-GAS</b> de inmediato para frenar!';
+      instructionEl.innerHTML = '🛑 <b>¡ALTO!</b> Suelta <b>ECO-GAS</b> de inmediato.';
+    }
+  } else if (state === STATES.NAVIGATION) {
+    const dirLabel = info && info.correctDirection === 'RIGHT' ? 'DERECHA ➡️' : '⬅️ IZQUIERDA';
+    if (worldStatus) worldStatus.textContent = `Gira a la ${dirLabel}`;
+    if (instructionEl) {
+      instructionEl.innerHTML = `🧭 <b>Intersección:</b> Elige girar a la <b>${dirLabel}</b>.`;
     }
   } else if (state === STATES.FEEDBACK) {
-    // Al entrar en FEEDBACK el ensayo ya se resolvió: liberar visualmente el pedal
     resetPedalVisualAndPointerState();
   }
 }
@@ -397,7 +778,6 @@ function handleStateChange(state, info) {
 function handleTrialFeedback(trialResult) {
   if (!trialResult) return;
 
-  // Garantizar desaceleración visual inmediata de la ambulancia al resolverse cualquier ensayo
   handleDrivingStateChange({ isDriving: false, speed: 0 });
   resetPedalVisualAndPointerState();
 
@@ -409,79 +789,59 @@ function handleTrialFeedback(trialResult) {
       rescueCanvasEngine.triggerSuccessEffect();
     } else if (outcome === OUTCOMES.SUCCESSFUL_GO) {
       rescueCanvasEngine.triggerSuccessEffect();
-    } else if (outcome === OUTCOMES.COMMISSION) {
-      rescueCanvasEngine.triggerShieldEffect();
-    } else if (outcome === OUTCOMES.ANTICIPATION) {
+    } else if (outcome === OUTCOMES.COMMISSION || outcome === OUTCOMES.ANTICIPATION) {
       rescueCanvasEngine.triggerBrakeEffect();
     }
   }
 
-  if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
-    const toast = document.getElementById('rescueFeedbackToast');
-    const dome = document.getElementById('rescueMagneticDome');
+  if (isSuccess) {
+    const msg = outcome === OUTCOMES.SUCCESSFUL_STOP
+      ? (obstacleName ? `¡Frenaste a tiempo! ${obstacleName} a salvo. (+15)` : '¡Frenado a tiempo! (+15)')
+      : '¡Tramo completado con buen ritmo! (+10)';
+    showRescueNotification({
+      icon: '🎉',
+      title: '¡Gran reflejo!',
+      message: msg,
+      tone: 'success',
+      isImportant: true,
+      isStopAlert: false,
+      autoHideMs: 1350
+    });
+    if (typeof window !== 'undefined' && window.audioEngine) {
+      window.audioEngine.playEmergencyRescueChime();
+    }
+  } else {
+    let title = 'Intento formativo';
+    let msg = 'Respira con calma y sigue adelante.';
 
-    if (toast) {
-      toast.classList.remove('success', 'gentle-error', 'show');
-
-      if (isSuccess) {
-        toast.classList.add('success');
-        const msg = outcome === OUTCOMES.SUCCESSFUL_STOP
-          ? (obstacleName ? `🛑 ¡Soltaste a tiempo! ${obstacleName} protegida. (+15 Pts)` : '🛑 ¡Frenado por liberación exitoso a tiempo! (+15 Pts)')
-          : '⚡ ¡Tramo completado manteniendo velocidad ecológica! (+10 Pts)';
-
-        toast.innerHTML = `
-          <span style="font-size: 26px;">🎉</span>
-          <div>
-            <b>¡Excelente Reflejo!</b>
-            <div style="font-size: 13px;">${msg}</div>
-          </div>
-        `;
-        if (typeof window !== 'undefined' && window.audioEngine) {
-          window.audioEngine.playEmergencyRescueChime();
-        }
-      } else {
-        toast.classList.add('gentle-error');
-        let msg = 'Respira con calma. ¡Probemos el siguiente tramo!';
-
-        if (outcome === OUTCOMES.COMMISSION) {
-          msg = '⚡ ¡El escudo magnético protegió a la fauna! Recuerda soltar ECO-GAS al ver STOP.';
-          if (dome) {
-            dome.classList.add('active');
-            scheduleUiTimeout(() => dome.classList.remove('active'), 1800);
-          }
-          if (typeof window !== 'undefined' && window.audioEngine) {
-            window.audioEngine.playMagneticDome();
-          }
-        } else if (outcome === OUTCOMES.ANTICIPATION) {
-          msg = discardReason === DISCARD_REASONS.RELEASED_DURING_GO
-            ? '¡Soltaste ECO-GAS mientras seguía en verde! Mantén presionado hasta ver la señal roja o fauna.'
-            : '¡Soltaste antes de percibir la señal! Espera a ver la luz roja o al animalito para soltar ECO-GAS.';
-          if (typeof window !== 'undefined' && window.audioEngine) {
-            window.audioEngine.playMildAlert();
-          }
-        } else if (outcome === OUTCOMES.GO_OMISSION) {
-          msg = '¡Recuerda mantener presionado ECO-GAS cuando la luz esté en verde!';
-          if (typeof window !== 'undefined' && window.audioEngine) {
-            window.audioEngine.playMildAlert();
-          }
-        }
-
-        toast.innerHTML = `
-          <span style="font-size: 26px;">🛡️</span>
-          <div>
-            <b>Ruta Protegida:</b>
-            <div style="font-size: 13px;">${msg}</div>
-          </div>
-        `;
-      }
-
-      toast.classList.add('show');
-      scheduleUiTimeout(() => {
-        if (toast) toast.classList.remove('show');
-      }, 1400);
+    if (outcome === OUTCOMES.COMMISSION) {
+      title = 'Señal roja superada';
+      msg = 'Suelta ECO-GAS apenas veas STOP o fauna.';
+    } else if (outcome === OUTCOMES.ANTICIPATION) {
+      title = 'Soltaste antes';
+      msg = discardReason === DISCARD_REASONS.RELEASED_DURING_GO
+        ? 'Mantén ECO-GAS mientras siga en verde.'
+        : 'Espera a ver la luz roja antes de soltar.';
+    } else if (outcome === OUTCOMES.GO_OMISSION) {
+      title = 'Luz verde sin avance';
+      msg = 'Mantén presionado ECO-GAS en luz verde.';
     }
 
-    // Ocultar sprite del obstáculo al terminar el ensayo
+    showRescueNotification({
+      icon: '🚦',
+      title,
+      message: msg,
+      tone: 'gentle-error',
+      isImportant: true,
+      isStopAlert: false,
+      autoHideMs: 1400
+    });
+    if (typeof window !== 'undefined' && window.audioEngine) {
+      window.audioEngine.playMildAlert();
+    }
+  }
+
+  if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
     const obstacleSprite = document.getElementById('rescueObstacleSprite');
     if (obstacleSprite) {
       obstacleSprite.classList.remove('visible', 'crossing');
@@ -507,11 +867,13 @@ function handleTrialFeedback(trialResult) {
         actionTimestamp: trialResult.actionTimestamp,
         action: trialResult.action || (
           outcome === OUTCOMES.SUCCESSFUL_STOP
-            ? 'GAS_RELEASE'
-            : (outcome === OUTCOMES.COMMISSION ? 'GAS_CONTINUE' : 'GAS_RELEASE_EARLY')
+            ? 'BRAKE'
+            : (outcome === OUTCOMES.COMMISSION ? 'GAS_CONTINUE' : 'BRAKE_EARLY')
         ),
         outcome: trialResult.outcome,
         extraContext: {
+          responseMode: 'RELEASE_GAS',
+          physicalAction: trialResult.physicalAction || 'RELEASE_GAS',
           score: trialResult.score,
           roundsWon: trialResult.roundsWon,
           energy: trialResult.energy,
@@ -519,6 +881,8 @@ function handleTrialFeedback(trialResult) {
           appliedSsdMs: trialResult.ssdMs,
           nextSsdMs: trialResult.nextSsdMs,
           meanSSD: trialResult.meanSSD,
+          missionDurationMs: trialResult.missionDurationMs,
+          activeMissionElapsedMs: trialResult.activeMissionElapsedMs,
           gasPressTimestamp: trialResult.gasPressTimestamp,
           gasReleaseTimestamp: trialResult.gasReleaseTimestamp,
           goReactionTimeMs: trialResult.goReactionTimeMs,
@@ -526,9 +890,8 @@ function handleTrialFeedback(trialResult) {
           stopReleaseLatencyMs: trialResult.stopReleaseLatencyMs,
           hadValidGoHold: trialResult.hadValidGoHold,
           discardReason: trialResult.discardReason,
-          inputParadigm: 'TOUCH_HOLD_RELEASE',
-          timingSemantics: 'LOGICAL_CLOCK_UNINITIALIZED_HARDWARE_LATENCY',
-          ssrtNotice: 'MEAN_SSD_AND_RELEASE_LATENCY_ARE_NOT_CLINICAL_SSRT'
+          timingSemantics: 'SOFTWARE_OBSERVED_CLOCK_NOT_FULL_PANEL_LATENCY',
+          ssrtNotice: 'MEAN_SSD_IS_NOT_SSRT'
         }
       });
 
@@ -537,16 +900,17 @@ function handleTrialFeedback(trialResult) {
   }
 }
 
-function handleLevelComplete({ level, score, starsWon, meanSSD, levelStats }) {
+function handleLevelComplete({ level, score, starsWon, meanSSD, missionDurationMs, activeMissionElapsedMs, levelStats }) {
   if (typeof window !== 'undefined' && window.audioEngine) {
     window.audioEngine.playVictoryFanfare();
   }
 
-  // Persistir progreso de nivel en sessionState con su resumen separado por nivel
   if (typeof window !== 'undefined' && window.sessionState && typeof window.sessionState.recordRescueLevelProgress === 'function') {
     window.sessionState.recordRescueLevelProgress(level, score, {
       starsWon,
       meanSSD,
+      missionDurationMs,
+      activeMissionElapsedMs,
       ssdHistory: levelStats ? levelStats.ssdHistory : [],
       successfulStops: levelStats ? levelStats.successfulStops : 0,
       commissions: levelStats ? levelStats.commissions : 0,
@@ -562,7 +926,7 @@ function handleLevelComplete({ level, score, starsWon, meanSSD, levelStats }) {
   const scoreBadge = document.getElementById('rescueLevelCompleteScore');
 
   if (title) title.textContent = `¡Nivel ${level} Superado!`;
-  if (subtitle) subtitle.textContent = '¡Has demostrado un control inhibitorio y reflejos excelentes en la Ruta de Rescate!';
+  if (subtitle) subtitle.textContent = '¡Has completado el tiempo de patrulla y protegido la ruta!';
   if (scoreBadge) scoreBadge.textContent = `${score} Pts`;
 
   if (modal) modal.classList.add('show');
@@ -573,7 +937,6 @@ function handleVictory({ totalScore, starsWon, successfulStops, commissions, ant
     window.audioEngine.playVictoryFanfare();
   }
 
-  // Registrar victoria de la Estación 3 y desbloquear Estación 4
   if (typeof window !== 'undefined' && window.sessionState && typeof window.sessionState.recordGame3Completion === 'function') {
     window.sessionState.recordGame3Completion({
       score: totalScore,
@@ -620,6 +983,7 @@ function isRescueScreenActive() {
 export function destroyRescueGameControls() {
   clearAllUiTimers();
   resetPedalVisualAndPointerState();
+  syncNavigationButtonsState(false);
   for (const cleanup of controlCleanups) {
     cleanup();
   }
@@ -628,7 +992,8 @@ export function destroyRescueGameControls() {
 }
 
 /**
- * Inicializa los controladores de interfaz y el pedal táctil de la Estación 3.
+ * Inicializa los controladores de interfaz, el pedal ECO-GAS, los botones de giro
+ * y el Panel de ajustes de la Estación 3.
  */
 export function initRescueGameControls(options = {}) {
   if (controlsInitialized) {
@@ -640,10 +1005,12 @@ export function initRescueGameControls(options = {}) {
   if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
 
   const btnGas = document.getElementById('btnRescueGas');
-  const btnBrake = document.getElementById('btnRescueBrake');
+  const btnTurnLeft = document.getElementById('btnRescueTurnLeft');
+  const btnTurnRight = document.getElementById('btnRescueTurnRight');
   const btnPause = document.getElementById('btnPauseRescueGame');
+  const btnSettings = document.getElementById('btnOpenRescueSettings');
 
-  // 1. Control táctil evaluado: ECO-GAS (Touch-and-Hold con captura de puntero y verificación de pointerId)
+  // 1. Control táctil continuo único: ECO-GAS (pointerdown + pointerId + setPointerCapture + pointerup/pointercancel)
   if (btnGas) {
     const handleGasPointerDown = (e) => {
       if (e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0) return;
@@ -652,17 +1019,15 @@ export function initRescueGameControls(options = {}) {
 
       const pid = e.pointerId ?? 1;
 
-      // Rechazar multitouch secundario o repetición del mismo puntero ya activo
-      if (activeGasPointerId !== null) {
-        return;
-      }
-      if (activeGasKeyCode !== null) {
+      // Impedir que un segundo dedo controle o robe el primer toque
+      if (activeGasPointerId !== null || activeGasKeyCode !== null) {
         return;
       }
       if (!rescueGame || !rescueGame.isRunning || rescueGame.isPaused) {
         return;
       }
 
+      //Registrar siempre el pointerId primario para mantener captura incluso si el toque inició antes de verde
       const accepted = rescueGame.pressGas();
       if (!accepted) {
         return;
@@ -670,7 +1035,7 @@ export function initRescueGameControls(options = {}) {
 
       activeGasPointerId = pid;
       pointerEventInFlight = false;
-      btnGas.classList.add('active');
+      btnGas.classList.add('active', 'is-pressed');
 
       if (typeof btnGas.setPointerCapture === 'function' && e.pointerId != null) {
         try {
@@ -690,7 +1055,7 @@ export function initRescueGameControls(options = {}) {
 
       const releasedId = activeGasPointerId;
       activeGasPointerId = null;
-      btnGas.classList.remove('active');
+      btnGas.classList.remove('active', 'is-pressed');
 
       if (typeof btnGas.releasePointerCapture === 'function' && e.pointerId != null) {
         try {
@@ -724,7 +1089,7 @@ export function initRescueGameControls(options = {}) {
 
       const cancelledId = activeGasPointerId;
       activeGasPointerId = null;
-      btnGas.classList.remove('active');
+      btnGas.classList.remove('active', 'is-pressed');
 
       if (typeof btnGas.releasePointerCapture === 'function' && e.pointerId != null) {
         try {
@@ -735,7 +1100,6 @@ export function initRescueGameControls(options = {}) {
       }
 
       try {
-        // Cancelación involuntaria del sistema/navegador: interrupción no evaluable, NUNCA éxito
         if (rescueGame) {
           rescueGame.interruptHold('POINTER_CANCEL');
         }
@@ -746,12 +1110,11 @@ export function initRescueGameControls(options = {}) {
 
     const handleGasLostPointerCapture = (e) => {
       const pid = e.pointerId ?? 1;
-      // Si la captura se perdió sin haber pasado por pointerup ni pointercancel, tratar como interrupción involuntaria
       if (activeGasPointerId === null || pid !== activeGasPointerId || pointerEventInFlight) return;
       pointerEventInFlight = true;
 
       activeGasPointerId = null;
-      btnGas.classList.remove('active');
+      btnGas.classList.remove('active', 'is-pressed');
 
       try {
         if (rescueGame) {
@@ -773,48 +1136,47 @@ export function initRescueGameControls(options = {}) {
     addManagedListener(btnGas, 'contextmenu', handleContextMenu);
   }
 
-  // 2. Botón STOP-FRENO (#btnRescueBrake): conservado en DOM por compatibilidad estructural / modo legado.
-  // NO puntúa una acción alternativa en los ensayos evaluables de liberación.
-  if (btnBrake) {
-    btnBrake.setAttribute('data-pedal-mode', 'legacy-non-scoring');
-    const handleBrakeDown = (e) => {
+  // 2. Botones de giro (GIRAR IZQUIERDA / GIRAR DERECHA): habilitados únicamente en STATES.NAVIGATION
+  const bindTurnButton = (btnEl, direction) => {
+    if (!btnEl) return;
+    const handleTurnDown = (e) => {
+      if (e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0) return;
       if (typeof e.preventDefault === 'function') e.preventDefault();
       if (typeof e.stopPropagation === 'function') e.stopPropagation();
-      btnBrake.classList.add('active');
-      if (typeof window !== 'undefined' && window.audioEngine) {
-        window.audioEngine.playBrakeGentle();
-      }
-      if (rescueGame) {
-        rescueGame.pressBrake();
-      }
-      const instructionEl = document.getElementById('hudRescueInstruction');
-      if (instructionEl && rescueGame && (rescueGame.state === STATES.DRIVING_GO || rescueGame.state === STATES.STOP_SIGNAL)) {
-        instructionEl.innerHTML = '💡 <b>Recuerda:</b> Mantén <b>ECO-GAS</b> en verde y <b>SUELTA ECO-GAS</b> para frenar.';
-      }
-      scheduleUiTimeout(() => btnBrake.classList.remove('active'), 250);
+      if (!rescueGame || rescueGame.state !== STATES.NAVIGATION || btnEl.disabled) return;
+
+      btnEl.classList.add('is-pressed', 'active');
+      scheduleUiTimeout(() => btnEl.classList.remove('is-pressed', 'active'), 180);
+      rescueGame.chooseTurnDirection(direction);
     };
+    addManagedListener(btnEl, 'pointerdown', handleTurnDown);
+  };
 
-    addManagedListener(btnBrake, 'pointerdown', handleBrakeDown);
-  }
+  bindTurnButton(btnTurnLeft, 'LEFT');
+  bindTurnButton(btnTurnRight, 'RIGHT');
+  syncNavigationButtonsState(false);
 
-  // 3. Soporte de accesibilidad por teclado con semántica idéntica Touch-and-Hold + Release
+  // 3. Soporte de teclado (Space / KeyG para Eco-Gas; Flechas Izquierda/Derecha solo durante NAVIGATION)
   if (typeof window !== 'undefined') {
     const handleKeyDown = (e) => {
       if (!isRescueScreenActive()) return;
 
-      if (e.code === 'Space' || e.code === 'ArrowRight' || e.code === 'KeyG') {
+      if (e.code === 'Space' || e.code === 'KeyG') {
         if (typeof e.preventDefault === 'function') e.preventDefault();
         if (e.repeat || activeGasPointerId !== null || activeGasKeyCode !== null) return;
         if (rescueGame && rescueGame.pressGas()) {
           activeGasKeyCode = e.code;
-          if (btnGas) btnGas.classList.add('active');
+          if (btnGas) btnGas.classList.add('active', 'is-pressed');
         }
-      } else if (e.code === 'ArrowDown' || e.code === 'KeyB') {
-        if (!e.repeat && rescueGame) {
-          if (btnBrake) btnBrake.classList.add('active');
-          if (window.audioEngine) window.audioEngine.playBrakeGentle();
-          rescueGame.pressBrake();
-          scheduleUiTimeout(() => btnBrake && btnBrake.classList.remove('active'), 200);
+      } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        if (!e.repeat && rescueGame && rescueGame.state === STATES.NAVIGATION) {
+          if (typeof e.preventDefault === 'function') e.preventDefault();
+          rescueGame.chooseTurnDirection('LEFT');
+        }
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        if (!e.repeat && rescueGame && rescueGame.state === STATES.NAVIGATION) {
+          if (typeof e.preventDefault === 'function') e.preventDefault();
+          rescueGame.chooseTurnDirection('RIGHT');
         }
       } else if (e.code === 'KeyP') {
         if (!e.repeat) {
@@ -826,11 +1188,11 @@ export function initRescueGameControls(options = {}) {
     const handleKeyUp = (e) => {
       if (!isRescueScreenActive()) return;
 
-      if (e.code === 'Space' || e.code === 'ArrowRight' || e.code === 'KeyG') {
+      if (e.code === 'Space' || e.code === 'KeyG') {
         if (activeGasKeyCode === null || e.code !== activeGasKeyCode) return;
         if (typeof e.preventDefault === 'function') e.preventDefault();
         activeGasKeyCode = null;
-        if (btnGas) btnGas.classList.remove('active');
+        if (btnGas) btnGas.classList.remove('active', 'is-pressed');
         if (rescueGame) {
           const wasStopSignal = rescueGame.state === STATES.STOP_SIGNAL;
           const resolved = rescueGame.releaseGas();
@@ -841,7 +1203,6 @@ export function initRescueGameControls(options = {}) {
       }
     };
 
-    // 4. Interrupciones del sistema: pérdida de foco, visibilidad oculta o rotación a vertical (portrait)
     const handleWindowBlur = () => {
       if (!isRescueScreenActive()) return;
       if (rescueGame && rescueGame.isRunning && !rescueGame.isPaused) {
@@ -868,7 +1229,6 @@ export function initRescueGameControls(options = {}) {
       if (rescueCanvasEngine && !rescueCanvasEngine.isDestroyed) {
         rescueCanvasEngine.resize(w, h);
       }
-      // Si rota a vertical (portrait) durante un ensayo activo, invalidar y pausar sin otorgar éxito
       if (h > w && rescueGame && rescueGame.isRunning && !rescueGame.isPaused) {
         pauseRescueGame({ reason: 'ORIENTATION_PORTRAIT' });
       } else if (activeGasPointerId !== null && rescueGame && rescueGame.isRunning && !rescueGame.isPaused) {
@@ -891,6 +1251,56 @@ export function initRescueGameControls(options = {}) {
   if (btnPause) {
     addManagedListener(btnPause, 'click', () => {
       pauseRescueGame({ reason: 'HUD_PAUSE_BUTTON' });
+    });
+  }
+
+  // Botón Panel de ajustes en HUD y en Modal de Pausa
+  if (btnSettings) {
+    addManagedListener(btnSettings, 'click', () => {
+      openRescueSettingsPanel();
+    });
+  }
+  const btnOpenSettingsFromPause = document.getElementById('btnOpenRescueSettingsFromPause');
+  if (btnOpenSettingsFromPause) {
+    addManagedListener(btnOpenSettingsFromPause, 'click', () => {
+      openRescueSettingsPanel();
+    });
+  }
+
+  // Controles del Panel de ajustes
+  const btnSaveSettings = document.getElementById('btnSaveRescueSettings');
+  if (btnSaveSettings) {
+    addManagedListener(btnSaveSettings, 'click', () => {
+      saveRescueSettingsFromUI();
+    });
+  }
+
+  const btnCloseSettings = document.getElementById('btnCloseRescueSettings');
+  if (btnCloseSettings) {
+    addManagedListener(btnCloseSettings, 'click', () => {
+      closeRescueSettingsPanel();
+    });
+  }
+
+  // Restablecer progreso del niño (con confirmación explícita)
+  const btnRequestReset = document.getElementById('btnRequestResetRescueProgress');
+  if (btnRequestReset) {
+    addManagedListener(btnRequestReset, 'click', () => {
+      requestResetRescueProgress();
+    });
+  }
+
+  const btnConfirmReset = document.getElementById('btnConfirmResetRescueProgress');
+  if (btnConfirmReset) {
+    addManagedListener(btnConfirmReset, 'click', () => {
+      confirmResetRescueProgress();
+    });
+  }
+
+  const btnCancelReset = document.getElementById('btnCancelResetRescueProgress');
+  if (btnCancelReset) {
+    addManagedListener(btnCancelReset, 'click', () => {
+      cancelResetRescueProgress();
     });
   }
 
@@ -956,7 +1366,7 @@ export function initRescueGameControls(options = {}) {
     });
   }
 
-  // Modal Victoria: Regresar al Mapa (con Estación 4 desbloqueada)
+  // Modal Victoria: Regresar al Mapa
   const btnVictoryNext = document.getElementById('btnRescueVictoryNext');
   if (btnVictoryNext) {
     addManagedListener(btnVictoryNext, 'click', () => {
