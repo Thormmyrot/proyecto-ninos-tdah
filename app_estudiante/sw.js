@@ -30,6 +30,7 @@ const CORE_SHELL_ASSETS = [
   './js/game_module.js',
   './js/whale_game_coordinator.js',
   './js/animals_game_model.js',
+  './js/animals_fauna_catalog.js',
   './js/animals_calibration_controller.js',
   './js/animals_game_coordinator.js',
   './js/rescue_game_model.js',

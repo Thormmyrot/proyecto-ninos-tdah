@@ -92,22 +92,33 @@ globalThis.window = globalThis.window || globalThis;
 globalThis.document = new MockDocument();
 
 // Mock AudioEngine
-globalThis.window.audioEngine = {
-  playToucanCall: () => {},
-  playMonkeyCall: () => {},
-  playDolphinCall: () => {},
-  playJaguarRoar: () => {},
-  playBoobyCall: () => {},
-  playAnimalSound: () => {},
-  startWindDistractor: () => {},
-  stopWindDistractor: () => {},
-  playSequenceStep: () => {},
-  playSequenceCorrect: () => {},
-  playSequenceGentleError: () => {},
-  playVictoryFanfare: () => {},
-  playButtonTap: () => {},
-  playMildAlert: () => {}
-};
+function createMockAudioEngine() {
+  return {
+    simulateAudioFailure: false,
+    loadFaunaBuffer: async (animalId) => {
+      if (globalThis.window?.audioEngine?.simulateAudioFailure) return null;
+      return { duration: 1.25, numberOfChannels: 1, sampleRate: 44100 };
+    },
+    playToucanCall: () => {},
+    playMonkeyCall: () => {},
+    playDolphinCall: () => {},
+    playJaguarRoar: () => {},
+    playBoobyCall: () => {},
+    playAnimalSound: () => {},
+    startWindDistractor: () => {},
+    stopWindDistractor: () => {},
+    playSequenceStep: () => {},
+    playSequenceCorrect: () => {},
+    playSequenceGentleError: () => {},
+    playVictoryFanfare: () => {},
+    playButtonTap: () => {},
+    playMildAlert: () => {}
+  };
+}
+globalThis.window.audioEngine = createMockAudioEngine();
+test.beforeEach(() => {
+  globalThis.window.audioEngine = createMockAudioEngine();
+});
 
 await import('../app_estudiante/js/game_module.js');
 await import('../app_estudiante/js/telemetry_engine.js');
@@ -208,11 +219,28 @@ test('E2E FLOW: Inicialización y flujo completo de la Estación 2', () => {
 });
 
 const {
+  FLOW_STAGES,
   openVoluntaryChallengePrompt,
   acceptVoluntaryChallenge,
   returnToTrailFromRecall,
-  getPendingChallengeTarget
+  getPendingChallengeTarget,
+  getFieldSigns,
+  getCompletedFieldSignsCount,
+  isFieldGuideComplete,
+  isGateOpen,
+  isGateCrossed,
+  getCurrentFlowStage,
+  openFieldSignModal,
+  closeFieldSignModal,
+  playFieldSignRealAudio,
+  handleGateCrossed,
+  handleEncounterTrigger
 } = await import('../app_estudiante/js/animals_game_coordinator.js');
+const { JungleCanvasEngine } = await import('../app_estudiante/js/jungle_canvas_engine.js');
+const { FAUNA_CATALOG, FAUNA_SPECIES_IDS } = await import('../app_estudiante/js/animals_fauna_catalog.js');
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 test('E2E FLOW: Selección completa en Cuaderno de Campo espera al botón Confirmar Orden y permite sustituir casillas', () => {
   initAnimalsGameControls();
@@ -322,10 +350,19 @@ test('E2E FLOW: Conservación de estado y ausencia de transiciones tardías al v
   stopAnimalsGameSession();
 });
 
-test('E2E FLOW: Correspondencia estricta entre el desafío voluntario anunciado y los estímulos generados', () => {
+test('E2E FLOW: Correspondencia estricta entre el desafío voluntario anunciado y los estímulos generados', async () => {
   initAnimalsGameControls();
   startAnimalsGameSession(1);
   const game = getAnimalsGame();
+
+  // Completar primero los 5 letreros del corredor y cruzar la puerta física hacia el Nivel 1
+  for (const sign of getFieldSigns()) {
+    openFieldSignModal(sign);
+    await playFieldSignRealAudio(sign);
+    closeFieldSignModal();
+  }
+  assert.equal(isGateOpen(), true);
+  assert.equal(handleGateCrossed(), true);
 
   // Nivel 1 (Span 2): anunciar encuentro con Jaguar, Rana y Tucán
   openVoluntaryChallengePrompt({
@@ -435,3 +472,256 @@ test('E2E FLOW: Funcionamiento completo de las transiciones entre niveles (Nivel
 
   stopAnimalsGameSession();
 });
+
+test('E2E FLOW (V02 - PUERTA): 0/5, 4/5 y 5/5 sin sonido NO abren la puerta; ningún temporizador la abre', async () => {
+  initAnimalsGameControls();
+  startAnimalsGameSession(1);
+
+  const signs = getFieldSigns();
+  assert.equal(signs.length, 5, 'Deben existir exactamente 5 letreros en el corredor');
+
+  // Caso 1: 0/5 completados -> puerta cerrada
+  assert.equal(getCompletedFieldSignsCount(), 0);
+  assert.equal(isFieldGuideComplete(), false);
+  assert.equal(isGateOpen(), false);
+  assert.equal(handleGateCrossed(), false, 'No permite cruzar la puerta con 0/5');
+  assert.equal(document.getElementById('hudAnimalsGoalProgress').textContent, '📖 Guía: 0 / 5');
+
+  // Caso 2: 5/5 con información consultada pero SIN reproducir sonido -> puerta sigue cerrada
+  for (const s of signs) {
+    openFieldSignModal(s);
+    closeFieldSignModal();
+  }
+  assert.equal(signs.every((s) => s.infoConsulted === true), true, 'Las 5 fichas fueron consultadas');
+  assert.equal(signs.every((s) => s.soundPlayed === false), true, 'Ningún sonido fue reproducido aún');
+  assert.equal(isFieldGuideComplete(), false, '5/5 infoConsulted sin soundPlayed NO completa la guía');
+  assert.equal(isGateOpen(), false, 'La puerta permanece cerrada sin los 5 sonidos reales');
+
+  // Caso 3: 4/5 completos (info + sonido) y el 5º solo con info -> puerta sigue cerrada
+  for (let i = 0; i < 4; i++) {
+    openFieldSignModal(signs[i]);
+    const ok = await playFieldSignRealAudio(signs[i]);
+    assert.equal(ok, true);
+    closeFieldSignModal();
+  }
+  assert.equal(getCompletedFieldSignsCount(), 4);
+  assert.equal(isFieldGuideComplete(), false, 'Con 4/5 completos la guía sigue incompleta');
+  assert.equal(isGateOpen(), false, 'Con 4/5 la puerta sigue cerrada');
+  assert.equal(document.getElementById('hudAnimalsGoalProgress').textContent, '📖 Guía: 4 / 5');
+
+  // Verificar que ningún temporizador abre la puerta tras esperar
+  await new Promise((r) => setTimeout(r, 350));
+  assert.equal(isGateOpen(), false, 'La puerta NUNCA se abre por temporizador');
+
+  stopAnimalsGameSession();
+});
+
+test('E2E FLOW (V02 - PUERTA): Idempotencia de modal y fallo de audio real impide marcar soundPlayed = true', async () => {
+  initAnimalsGameControls();
+  startAnimalsGameSession(1);
+
+  const signs = getFieldSigns();
+
+  // Abrir y cerrar 3 veces el mismo letrero sin reproducir sonido es idempotente
+  for (let k = 0; k < 3; k++) {
+    openFieldSignModal(signs[0]);
+    closeFieldSignModal();
+  }
+  assert.equal(signs[0].infoConsulted, true);
+  assert.equal(signs[0].soundPlayed, false);
+  assert.equal(signs[0].completed, false);
+  assert.equal(getCompletedFieldSignsCount(), 0);
+
+  // Completar 4 letreros y simular fallo de carga de audio real en el 5º (jaguar)
+  for (let i = 0; i < 4; i++) {
+    openFieldSignModal(signs[i]);
+    await playFieldSignRealAudio(signs[i]);
+    closeFieldSignModal();
+  }
+
+  window.audioEngine.simulateAudioFailure = true;
+  openFieldSignModal(signs[4]);
+  const failedPlay = await playFieldSignRealAudio(signs[4]);
+  assert.equal(failedPlay, false, 'Si falla la carga del audio real, retorna false');
+  assert.equal(signs[4].soundPlayed, false, 'No debe marcar soundPlayed = true cuando falla el audio real');
+  assert.equal(signs[4].completed, false);
+  assert.equal(isGateOpen(), false, 'La puerta NO se abre si falla un audio real');
+  const errBanner = document.getElementById('faunaModalAudioError');
+  assert.equal(errBanner.style.display, 'block', 'Muestra aviso amigable permitiendo reintentar');
+
+  // Restaurar disponibilidad de audio y reintentar el 5º letrero -> ahora completa 5/5 y abre la puerta
+  window.audioEngine.simulateAudioFailure = false;
+  const retryPlay = await playFieldSignRealAudio(signs[4]);
+  assert.equal(retryPlay, true, 'El reintento con audio real disponible tiene éxito');
+  assert.equal(signs[4].soundPlayed, true);
+  assert.equal(signs[4].completed, true);
+  assert.equal(isFieldGuideComplete(), true);
+  assert.equal(isGateOpen(), true, 'Con 5/5 (infoConsulted && soundPlayed) se abre la puerta');
+  assert.equal(getCurrentFlowStage(), FLOW_STAGES.GATE_OPEN);
+  assert.equal(document.getElementById('hudAnimalsGoalProgress').textContent, '📖 Guía: 5 / 5');
+
+  stopAnimalsGameSession();
+});
+
+test('E2E FLOW (V02 - PUERTA): Bloqueo estricto de desafíos antes de cruzar la puerta y activación de Nivel 1 al cruzarla físicamente', async () => {
+  initAnimalsGameControls();
+  startAnimalsGameSession(1);
+
+  // Intentar iniciar un desafío antes de cruzar la puerta debe bloquearse
+  const blockedEncounter = handleEncounterTrigger({
+    id: 'enc_1',
+    x: 960,
+    y: 420,
+    animals: ['toucan', 'monkey', 'frog'],
+    completed: false
+  });
+  assert.equal(blockedEncounter, false, 'handleEncounterTrigger debe bloquearse antes de cruzar la puerta');
+  assert.equal(
+    openVoluntaryChallengePrompt({
+      type: 'encounter',
+      primaryAnimalId: 'toucan',
+      animals: ['toucan', 'monkey', 'frog']
+    }),
+    false,
+    'openVoluntaryChallengePrompt debe bloquearse antes de cruzar la puerta'
+  );
+  assert.equal(acceptVoluntaryChallenge(), false, 'acceptVoluntaryChallenge debe bloquearse antes de cruzar la puerta');
+
+  // Completar 5/5 letreros -> Puerta se abre (GATE_OPEN), pero aún NO se ha cruzado físicamente
+  for (const s of getFieldSigns()) {
+    openFieldSignModal(s);
+    await playFieldSignRealAudio(s);
+    closeFieldSignModal();
+  }
+  assert.equal(isGateOpen(), true);
+  assert.equal(isGateCrossed(), false);
+  assert.equal(getCurrentFlowStage(), FLOW_STAGES.GATE_OPEN);
+
+  // Antes de cruzar físicamente la puerta, los desafíos siguen bloqueados
+  assert.equal(acceptVoluntaryChallenge(), false, 'Incluso con puerta abierta, debe cruzarse físicamente antes de iniciar desafíos');
+
+  // Cruzar físicamente la puerta -> activa LEVEL1_EXPLORATION y desbloquea los desafíos del Nivel 1
+  const crossed = handleGateCrossed();
+  assert.equal(crossed, true);
+  assert.equal(isGateCrossed(), true);
+  assert.equal(getCurrentFlowStage(), FLOW_STAGES.LEVEL1_EXPLORATION);
+  assert.equal(document.getElementById('hudAnimalsGoalProgress').textContent, '🎵 Desafío 1 / 2');
+
+  // Ahora sí permite abrir y aceptar un desafío de 3 animales en Nivel 1
+  openVoluntaryChallengePrompt({
+    type: 'encounter',
+    primaryAnimalId: 'toucan',
+    label: 'Claro de Ceibos',
+    animals: ['toucan', 'monkey', 'frog']
+  });
+  assert.equal(getCurrentFlowStage(), FLOW_STAGES.CHALLENGE_PROMPT);
+  assert.equal(acceptVoluntaryChallenge(), true);
+  assert.equal(getCurrentFlowStage(), FLOW_STAGES.CHALLENGE_ACTIVE);
+  assert.equal(getAnimalsGame().availableChoices.length, 3, 'El desafío en Nivel 1 presenta exactamente 3 animales (2 objetivos + 1 distractor)');
+
+  stopAnimalsGameSession();
+});
+
+test('E2E FLOW (V02 - CORREDOR Y PROXIMIDAD): Caminar cerca de los letreros NO abre el modal automáticamente y la puerta cerrada bloquea x > 820', () => {
+  const mockCtx = {
+    save: () => {},
+    restore: () => {},
+    clearRect: () => {},
+    translate: () => {},
+    scale: () => {},
+    rotate: () => {},
+    beginPath: () => {},
+    closePath: () => {},
+    moveTo: () => {},
+    lineTo: () => {},
+    bezierCurveTo: () => {},
+    quadraticCurveTo: () => {},
+    arc: () => {},
+    ellipse: () => {},
+    rect: () => {},
+    roundRect: () => {},
+    fillRect: () => {},
+    strokeRect: () => {},
+    fill: () => {},
+    stroke: () => {},
+    clip: () => {},
+    fillText: () => {},
+    setLineDash: () => {},
+    drawImage: () => {},
+    createLinearGradient: () => ({ addColorStop: () => {} }),
+    createRadialGradient: () => ({ addColorStop: () => {} })
+  };
+  const fakeCanvas = {
+    width: 960,
+    height: 540,
+    clientWidth: 960,
+    clientHeight: 540,
+    getContext: () => mockCtx,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 960, height: 540 }),
+    addEventListener: () => {},
+    removeEventListener: () => {}
+  };
+
+  let signSelectedCount = 0;
+  let gateCrossedCalled = false;
+  const engine = new JungleCanvasEngine(fakeCanvas, {
+    onSignSelect: () => { signSelectedCount++; },
+    onGateCrossed: () => { gateCrossedCalled = true; }
+  });
+
+  // 1. Acercar al jugador al primer letrero (x=310, y=382): solo activa isPlayerNear, NO abre modal automáticamente
+  engine.player.x = 310;
+  engine.player.y = 405;
+  engine.update(0.05);
+  assert.equal(engine.fieldSigns[0].isPlayerNear, true, 'Detecta cercanía para mostrar aviso discreto');
+  assert.equal(signSelectedCount, 0, 'Caminar cerca del letrero NUNCA abre el modal automáticamente');
+
+  // 2. Intentar caminar más allá de la puerta cerrada (x = 820): colisión física lo impide
+  assert.equal(engine.gate.isOpen, false);
+  assert.equal(engine.isObstacleAt(820, 430, 12), true, 'La puerta cerrada bloquea físicamente el paso en x = 820');
+  engine.player.x = 800;
+  engine.player.y = 430;
+  engine.setJoystickVector(1, 0);
+  for (let step = 0; step < 30; step++) {
+    engine.update(0.05);
+  }
+  assert.ok(engine.player.x < 820, `Con la puerta cerrada el jugador no puede cruzar x=820 (actual: ${engine.player.x})`);
+  assert.equal(gateCrossedCalled, false);
+
+  // 3. Abrir la puerta (5/5) y caminar a través de x = 820 -> cruza físicamente y dispara onGateCrossed
+  engine.setGateOpen(true, 5);
+  assert.equal(engine.isObstacleAt(820, 430, 12), false, 'Con la puerta abierta el vano central permite el paso');
+  for (let step = 0; step < 30; step++) {
+    engine.update(0.05);
+  }
+  assert.ok(engine.player.x > 820, `Con la puerta abierta el jugador cruza físicamente x=820 (actual: ${engine.player.x})`);
+  assert.equal(gateCrossedCalled, true, 'Cruzar físicamente la puerta dispara onGateCrossed');
+
+  engine.destroy();
+});
+
+test('E2E FLOW (V02 - RECURSOS): Existen las 5 fotografías en assets/fauna/, los 5 audios en assets/audio/ y FAUNA_MEDIA_LICENSES.md', () => {
+  const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app_estudiante');
+  const licensePath = path.join(rootDir, 'assets/fauna/FAUNA_MEDIA_LICENSES.md');
+  assert.equal(fs.existsSync(licensePath), true, 'Debe existir assets/fauna/FAUNA_MEDIA_LICENSES.md');
+  const licenseText = fs.readFileSync(licensePath, 'utf-8');
+
+  for (const id of FAUNA_SPECIES_IDS) {
+    const sp = FAUNA_CATALOG[id];
+    const imgFull = path.join(rootDir, sp.imagePath);
+    const audioFull = path.join(rootDir, sp.audioPath);
+    const mp3Full = path.join(rootDir, sp.audioMp3Path);
+
+    assert.equal(fs.existsSync(imgFull), true, `Debe existir imagen local ${sp.imagePath}`);
+    assert.ok(fs.statSync(imgFull).size > 1000, `La imagen ${sp.imagePath} no debe estar vacía`);
+
+    assert.equal(fs.existsSync(audioFull), true, `Debe existir audio local ${sp.audioPath}`);
+    assert.ok(fs.statSync(audioFull).size > 1000, `El audio ${sp.audioPath} no debe estar vacío`);
+
+    assert.equal(fs.existsSync(mp3Full), true, `Debe existir audio MP3 local ${sp.audioMp3Path}`);
+    assert.ok(fs.statSync(mp3Full).size > 1000, `El audio MP3 ${sp.audioMp3Path} no debe estar vacío`);
+
+    assert.ok(licenseText.includes(sp.scientific), `FAUNA_MEDIA_LICENSES.md debe documentar ${sp.scientific}`);
+  }
+});
+

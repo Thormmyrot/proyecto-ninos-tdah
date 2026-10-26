@@ -19,76 +19,14 @@ import {
   SystemRNG,
   SystemScheduler
 } from './game_module.js';
+import {
+  FAUNA_CATALOG,
+  FAUNA_SPECIES_IDS
+} from './animals_fauna_catalog.js';
 
-export const ANIMALS = Object.freeze({
-  toucan: Object.freeze({
-    id: 'toucan',
-    name: 'Tucán',
-    fullName: 'Tucán Pico Iris Costero',
-    scientific: 'Ramphastos ambiguus',
-    emoji: '🦜',
-    color: '#10b981',
-    accentColor: '#fde047',
-    frequencyBand: 'Mid-High (750–1350 Hz)',
-    onoma: '¡Croac-trr, croac-trr!',
-    habitat: 'Copa del Gran Ceibo',
-    conservationNote: 'Dispersor clave de semillas del bosque seco tropical; su pico termorregula el calor ecuatorial.'
-  }),
-  monkey: Object.freeze({
-    id: 'monkey',
-    name: 'Mono',
-    fullName: 'Mono Aullador de la Costa',
-    scientific: 'Alouatta palliata',
-    emoji: '🐒',
-    color: '#f59e0b',
-    accentColor: '#fef3c7',
-    frequencyBand: 'Low-Mid (380–760 Hz)',
-    onoma: '¡Uuu-juu, auh-auh!',
-    habitat: 'Dosel de Lianas y Higuerones',
-    conservationNote: 'Guardián acústico del bosque; su canto marca los corredores biológicos al amanecer.'
-  }),
-  macaw: Object.freeze({
-    id: 'macaw',
-    name: 'Guacamayo',
-    fullName: 'Guacamayo Verde Mayor',
-    scientific: 'Ara ambiguus',
-    emoji: '🦜',
-    color: '#ef4444',
-    accentColor: '#38bdf8',
-    frequencyBand: 'High (650–1600 Hz)',
-    onoma: '¡Kree-aah, kree-aah!',
-    habitat: 'Mirador del Dosel',
-    conservationNote: 'Vuela en parejas fieles toda su vida y anida en los árboles más antiguos de la reserva.'
-  }),
-  frog: Object.freeze({
-    id: 'frog',
-    name: 'Rana',
-    fullName: 'Rana Arborícola de Cristal',
-    scientific: 'Agalychnis spurrelli',
-    emoji: '🐸',
-    color: '#06b6d4',
-    accentColor: '#4ade80',
-    frequencyBand: 'Low-Resonant (140–260 Hz)',
-    onoma: '¡Croac-plop, croac!',
-    habitat: 'Orilla del Humedal Estacional',
-    conservationNote: 'Bioindicador de agua limpia; despierta con la brisa húmeda para entonar su coro nocturno.'
-  }),
-  jaguar: Object.freeze({
-    id: 'jaguar',
-    name: 'Jaguar',
-    fullName: 'Jaguar del Bosque Tropical',
-    scientific: 'Panthera onca',
-    emoji: '🐆',
-    color: '#ec4899',
-    accentColor: '#f59e0b',
-    frequencyBand: 'Sub-Bass (70–130 Hz)',
-    onoma: '¡Grrr-uff, rrr-uff!',
-    habitat: 'Altar de Roca Ancestral',
-    conservationNote: 'Especie paraguas que protege el equilibrio de toda la selva costera con su presencia silenciosa.'
-  })
-});
+export const ANIMALS = FAUNA_CATALOG;
 
-export const ANIMAL_KEYS = Object.freeze(Object.keys(ANIMALS));
+export const ANIMAL_KEYS = FAUNA_SPECIES_IDS;
 
 export const ANIMAL_LEVELS = Object.freeze([
   Object.freeze({
@@ -577,16 +515,93 @@ export class AnimalsGameModel extends GameModule {
 
     this._cancelAllTimers();
 
-    const preserve = Boolean(options && options.preserveSequence && this.presentedSequence.length === this.levelConfig.span);
-    if (!preserve) {
-      const trial = this.generateTrialData({
-        preferredAnimals: options?.preferredAnimals,
-        primaryAnimalId: options?.primaryAnimalId
-      });
-      this.presentedSequence = trial.sequence;
-      this.availableChoices = trial.choices;
+    const span = this.levelConfig.span;
+    const poolSize = this.levelConfig.poolSize;
+    const hasExplicitSequence = options && options.sequence !== undefined;
+    const hasExplicitChoices = options && options.choices !== undefined;
+    const preserve = Boolean(!hasExplicitSequence && !hasExplicitChoices && options && options.preserveSequence && this.presentedSequence.length === span);
+
+    if (hasExplicitSequence || hasExplicitChoices) {
+      let nextSequence = null;
+      let nextChoices = null;
+
+      if (hasExplicitSequence) {
+        if (!Array.isArray(options.sequence) || options.sequence.length !== span) {
+          throw new RangeError(`Secuencia inválida: se esperaban ${span} animales para el Nivel ${this.currentLevel}.`);
+        }
+        for (let i = 0; i < options.sequence.length; i++) {
+          const animalId = options.sequence[i];
+          if (!ANIMAL_KEYS.includes(animalId)) {
+            throw new Error(`Especie inválida en secuencia: ${String(animalId)}`);
+          }
+          if (i > 0 && options.sequence[i] === options.sequence[i - 1]) {
+            throw new Error(`La secuencia no admite repeticiones contiguas (${animalId}).`);
+          }
+        }
+        nextSequence = [...options.sequence];
+      }
+
+      if (hasExplicitChoices) {
+        if (!Array.isArray(options.choices) || options.choices.length !== poolSize) {
+          throw new RangeError(`Opciones inválidas: se esperaban ${poolSize} opciones para el Nivel ${this.currentLevel}.`);
+        }
+        const uniqueSet = new Set(options.choices);
+        if (uniqueSet.size !== options.choices.length) {
+          throw new Error('Las opciones de choices no deben contener especies duplicadas.');
+        }
+        for (const choiceId of options.choices) {
+          if (!ANIMAL_KEYS.includes(choiceId)) {
+            throw new Error(`Especie inválida en choices: ${String(choiceId)}`);
+          }
+        }
+        nextChoices = [...options.choices];
+      }
+
+      if (nextSequence && nextChoices) {
+        for (const targetId of nextSequence) {
+          if (!nextChoices.includes(targetId)) {
+            throw new Error(`El animal objetivo "${targetId}" debe estar incluido en choices.`);
+          }
+        }
+      } else if (nextSequence && !nextChoices) {
+        const uniqueTargets = Array.from(new Set(nextSequence));
+        const distractorCandidates = ANIMAL_KEYS.filter((k) => !uniqueTargets.includes(k));
+        for (let i = distractorCandidates.length - 1; i > 0; i--) {
+          const j = Math.floor(this.random() * (i + 1));
+          [distractorCandidates[i], distractorCandidates[j]] = [distractorCandidates[j], distractorCandidates[i]];
+        }
+        const pool = [...uniqueTargets];
+        while (pool.length < poolSize && distractorCandidates.length > 0) {
+          pool.push(distractorCandidates.pop());
+        }
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(this.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        nextChoices = pool;
+      } else if (!nextSequence && nextChoices) {
+        const generated = this.generateTrialData({
+          preferredAnimals: nextChoices,
+          primaryAnimalId: options?.primaryAnimalId
+        });
+        nextSequence = generated.sequence;
+      }
+
+      this.presentedSequence = nextSequence;
+      this.availableChoices = nextChoices;
       this.replaysRemaining = this.levelConfig.maxReplaysPerRound;
       this.replaysUsedInRound = 0;
+    } else {
+      if (!preserve) {
+        const trial = this.generateTrialData({
+          preferredAnimals: options?.preferredAnimals,
+          primaryAnimalId: options?.primaryAnimalId
+        });
+        this.presentedSequence = trial.sequence;
+        this.availableChoices = trial.choices;
+        this.replaysRemaining = this.levelConfig.maxReplaysPerRound;
+        this.replaysUsedInRound = 0;
+      }
     }
 
     this.userSelection = [];
