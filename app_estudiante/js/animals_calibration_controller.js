@@ -1,4 +1,5 @@
-import { ANIMAL_LEVELS, ANIMAL_LEVEL_LIMITS, ANIMALS_CALIBRATION_KEY } from './animals_game_model.js';
+import { AnimalsGameModel, ANIMAL_LEVELS, ANIMAL_LEVEL_LIMITS, ANIMALS_CALIBRATION_KEY } from './animals_game_model.js';
+import { requestPanelAjusteAccess } from './panel_ajuste_gate.js';
 
 const FIELDS = Object.freeze({
   span: ['Longitud de secuencia', 'Aumenta la carga de memoria de trabajo auditiva secuencial (Baddeley).'],
@@ -36,9 +37,16 @@ export function initAnimalsCalibration(getGame, refresh, selectLevel) {
   const message = modal.querySelector('[data-calibration-status]');
   let selectedLevel = 1;
   let draft = {};
+  let fallbackGame = null;
+  const resolveGame = () => {
+    const active = typeof getGame === 'function' ? getGame() : null;
+    if (active) return active;
+    if (!fallbackGame) fallbackGame = new AnimalsGameModel();
+    return fallbackGame;
+  };
 
   function render() {
-    const game = getGame();
+    const game = resolveGame();
     if (!game) return;
     tabs.replaceChildren();
     for (const base of ANIMAL_LEVELS) {
@@ -92,43 +100,51 @@ export function initAnimalsCalibration(getGame, refresh, selectLevel) {
   }
 
   function apply(save = false) {
-    const game = getGame();
+    const game = resolveGame();
     if (!game) return;
     try {
       game.updateLevelConfig(selectedLevel, Object.fromEntries(Object.keys(FIELDS).map(key => [key, draft[key]])));
       if (save && !game.saveCustomLevels()) {
         message.textContent = 'Aplicado, pero no se pudo guardar en este dispositivo.';
-      } else message.textContent = save ? 'Calibración guardada.' : 'Cambios aplicados en vivo.';
-      refresh();
+      } else message.textContent = save ? 'Panel de ajuste guardado.' : 'Cambios aplicados en vivo.';
+      if (typeof refresh === 'function' && getGame()) refresh();
       render();
     } catch (error) { message.textContent = error.message; }
   }
 
   const open = () => {
-    if (!getGame()) return;
-    selectedLevel = getGame().currentLevel;
+    const game = resolveGame();
+    if (!game) return;
+    selectedLevel = game.currentLevel || 1;
     render();
     modal.classList.add('show');
     modal.querySelector('[data-calibration-close]').focus();
   };
   const close = () => modal.classList.remove('show');
+  if (typeof window !== 'undefined') {
+    window.openAnimalsCalibrationModal = open;
+  }
   for (const id of ['btnOpenAnimalsCalibration', 'btnPauseAnimalsCalibration']) {
-    document.getElementById(id)?.addEventListener('click', open);
+    document.getElementById(id)?.addEventListener('click', () => {
+      requestPanelAjusteAccess('Estación 2: Selva de los Animales', () => {
+        open();
+      });
+    });
   }
   modal.querySelector('[data-calibration-close]').addEventListener('click', close);
   modal.querySelector('[data-calibration-apply]').addEventListener('click', () => apply());
   modal.querySelector('[data-calibration-save]').addEventListener('click', () => apply(true));
   modal.querySelector('[data-calibration-test]').addEventListener('click', () => {
-    selectLevel(selectedLevel);
+    if (typeof selectLevel === 'function' && getGame()) selectLevel(selectedLevel);
     close();
   });
   modal.querySelector('[data-calibration-reset]').addEventListener('click', () => {
-    const game = getGame();
+    const game = resolveGame();
     if (!game) return;
     game.resetLevelConfigs();
     try { localStorage.removeItem(ANIMALS_CALIBRATION_KEY); } catch (_) {}
     render();
-    refresh();
+    if (typeof refresh === 'function' && getGame()) refresh();
     message.textContent = 'Valores predeterminados restaurados.';
   });
   window.addEventListener('keydown', event => {
@@ -141,7 +157,13 @@ export function initAnimalsCalibration(getGame, refresh, selectLevel) {
       !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) &&
       document.getElementById('screen-game-animals')?.classList.contains('active')) {
       event.preventDefault();
-      if (modal.classList.contains('show')) close(); else open();
+      if (modal.classList.contains('show')) {
+        close();
+      } else {
+        requestPanelAjusteAccess('Estación 2: Selva de los Animales', () => {
+          open();
+        });
+      }
     }
   }, true);
 }

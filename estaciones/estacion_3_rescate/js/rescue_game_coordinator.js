@@ -28,16 +28,25 @@ import {
   saveRescueMissionSettings
 } from './rescue_game_model.js';
 import { RescueCanvasEngine } from './rescue_canvas_engine.js';
+import { requestPanelAjusteAccess } from './panel_ajuste_gate.js';
 
 let rescueGame = null;
 let rescueCanvasEngine = null;
 let extShowScreen = null;
 let controlsInitialized = false;
+let hasAcceleratedInMission = false;
+let ambulanceStretchDeadlineMs = 40000;
+const AMBULANCE_STRETCH_TIME_LIMIT_MS = 40000;
 
-// Estado de captura de puntero y teclado sobre ECO-GAS (único canal experimental evaluado)
+// Estado de captura multitáctil simultánea (AVANZAR + IZQUIERDA/DERECHA + FRENAR estilo Mario Kart)
 let activeGasPointerId = null;
 let pointerEventInFlight = false;
 let activeGasKeyCode = null;
+let activeBrakePointerId = null;
+let activeBrakeKeyCode = null;
+let activeSteerPointerId = null;
+let activeSteerDirection = null;
+let activeSteerKeyCode = null;
 
 // Registro de limpieza de listeners y temporizadores UI
 let controlCleanups = [];
@@ -79,9 +88,23 @@ function resetPedalVisualAndPointerState() {
   activeGasPointerId = null;
   pointerEventInFlight = false;
   activeGasKeyCode = null;
+  activeBrakePointerId = null;
+  activeBrakeKeyCode = null;
+  activeSteerPointerId = null;
+  activeSteerDirection = null;
+  activeSteerKeyCode = null;
   if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
     const btnGas = document.getElementById('btnRescueGas');
     if (btnGas) btnGas.classList.remove('active', 'is-pressed');
+    const btnBrake = document.getElementById('btnRescueBrake');
+    if (btnBrake) btnBrake.classList.remove('active', 'is-pressed', 'is-stop-alert');
+    const btnLeft = document.getElementById('btnRescueTurnLeft');
+    if (btnLeft) btnLeft.classList.remove('active', 'is-pressed', 'is-recommended-turn');
+    const btnRight = document.getElementById('btnRescueTurnRight');
+    if (btnRight) btnRight.classList.remove('active', 'is-pressed', 'is-recommended-turn');
+  }
+  if (rescueCanvasEngine) {
+    rescueCanvasEngine.setSteerInput(null, false);
   }
 }
 
@@ -89,15 +112,27 @@ function syncNavigationButtonsState(isActive = false) {
   if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
   const btnLeft = document.getElementById('btnRescueTurnLeft');
   const btnRight = document.getElementById('btnRescueTurnRight');
+  const isContinuous = Boolean(
+    rescueGame &&
+    rescueGame.continuousCircuitMode &&
+    rescueGame.isRunning &&
+    !rescueGame.isPaused
+  );
+  const enableButtons = Boolean(isActive || isContinuous);
+  const segDir = rescueGame && rescueGame.currentRouteSegment
+    ? rescueGame.currentRouteSegment.correctDirection
+    : null;
+  const turnPending = Boolean(rescueGame && !rescueGame.segmentTurnCompleted && segDir);
 
-  for (const btn of [btnLeft, btnRight]) {
+  for (const [btn, dir] of [[btnLeft, 'LEFT'], [btnRight, 'RIGHT']]) {
     if (!btn) continue;
-    btn.disabled = !isActive;
-    btn.setAttribute('aria-disabled', isActive ? 'false' : 'true');
-    btn.classList.toggle('is-available', Boolean(isActive));
-    btn.classList.toggle('is-disabled', !isActive);
-    if (!isActive) {
-      btn.classList.remove('is-pressed', 'active');
+    btn.disabled = !enableButtons;
+    btn.setAttribute('aria-disabled', enableButtons ? 'false' : 'true');
+    btn.classList.toggle('is-available', enableButtons);
+    btn.classList.toggle('is-disabled', !enableButtons);
+    btn.classList.toggle('is-recommended-turn', Boolean(enableButtons && turnPending && segDir === dir));
+    if (!enableButtons) {
+      btn.classList.remove('is-pressed', 'active', 'is-recommended-turn');
     }
   }
 }
@@ -229,6 +264,7 @@ export function startRescueGameSession(level = 1, modelOptions = {}) {
     onNavigationChange: handleNavigationChange,
     onNavigationResult: handleNavigationResult,
     onRouteSegmentChange: handleRouteSegmentChange,
+    onTurnRequiredWarning: handleTurnRequiredWarning,
     onLevelComplete: handleLevelComplete,
     onVictory: handleVictory,
     onScoreChange: handleScoreChange
@@ -267,16 +303,69 @@ export function startRescueGameSession(level = 1, modelOptions = {}) {
 
   rescueGame.setLevel(level);
   rescueGame.start();
+  hasAcceleratedInMission = false;
+  ambulanceStretchDeadlineMs = AMBULANCE_STRETCH_TIME_LIMIT_MS;
+  if (rescueCanvasEngine) {
+    rescueCanvasEngine.setRouteContext({
+      routeSequence: rescueGame.routeSequence,
+      routeSegmentIndex: rescueGame.routeSegmentIndex,
+      missionRemainingSec: Math.ceil(ambulanceStretchDeadlineMs / 1000),
+      hasStartedAccelerating: false
+    });
+  }
   updateHUD();
 
-  // Actualizar HUD periódicamente mientras corre en navegador
+  // Actualizar HUD y temporizador de emergencia de ambulancia mientras corre en navegador
   if (typeof window !== 'undefined' && typeof setInterval === 'function' && !modelOptions.scheduler) {
     hudMissionTicker = setInterval(() => {
-      if (rescueGame && rescueGame.isRunning && !rescueGame.isPaused) {
+      if (rescueGame && rescueGame.isRunning && !rescueGame.isPaused && !rescueGame.isOverlayOpen) {
+        if (hasAcceleratedInMission && (rescueGame.state === STATES.DRIVING_GO || rescueGame.state === STATES.STOP_SIGNAL)) {
+          ambulanceStretchDeadlineMs = Math.max(0, ambulanceStretchDeadlineMs - 250);
+          if (ambulanceStretchDeadlineMs <= 0) {
+            handleRescueMissionTimeout();
+            return;
+          }
+        }
         updateHUD();
       }
     }, 250);
   }
+}
+
+function handleRescueMissionTimeout() {
+  resetPedalVisualAndPointerState();
+  if (rescueGame && rescueGame.isRunning && !rescueGame.isPaused) {
+    rescueGame.pause({ reason: 'MISSION_TIMEOUT', supervisor: false });
+  }
+  if (rescueCanvasEngine) {
+    rescueCanvasEngine.pause();
+  }
+  if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playMildAlert === 'function') {
+    window.audioEngine.playMildAlert();
+  }
+  if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+    const timeoutModal = document.getElementById('modalRescueTimeout');
+    if (timeoutModal) {
+      timeoutModal.classList.add('show');
+    } else {
+      showRescueNotification({
+        icon: '⏳',
+        title: '¡Tiempo agotado!',
+        message: 'No llegaste al objetivo a tiempo. Reiniciando tramo...',
+        tone: 'gentle-error',
+        isImportant: true,
+        autoHideMs: 2200
+      });
+      hasAcceleratedInMission = false;
+      ambulanceStretchDeadlineMs = AMBULANCE_STRETCH_TIME_LIMIT_MS;
+      if (rescueGame) {
+        rescueGame.setLevel(rescueGame.currentLevel);
+        rescueGame.start();
+        if (rescueCanvasEngine) rescueCanvasEngine.resume();
+      }
+    }
+  }
+  updateHUD();
 }
 
 export function stopRescueGameSession(options = {}) {
@@ -542,7 +631,26 @@ function updateHUD() {
   if (goalProgress) {
     const elapsed = rescueGame.getActiveMissionElapsedMs();
     const remaining = Math.max(0, rescueGame.missionDurationMs - elapsed);
-    goalProgress.textContent = `⏱️ Misión ${formatDurationClock(remaining)} · Tramo ${rescueGame.roundsWon + 1}`;
+    const stretchClock = formatDurationClock(ambulanceStretchDeadlineMs);
+    goalProgress.textContent = hasAcceleratedInMission
+      ? `⏱️ Misión ${formatDurationClock(remaining)} · ⏳ Límite ${stretchClock} · Tramo ${rescueGame.roundsWon + 1}`
+      : `⏸️ Acelera para iniciar · ⏱️ Misión ${formatDurationClock(remaining)} · Tramo ${rescueGame.roundsWon + 1}`;
+  }
+
+  const timerBadge = document.getElementById('hudRescueMissionTimer');
+  if (timerBadge) {
+    timerBadge.textContent = hasAcceleratedInMission
+      ? `⏳ Objetivo: ${formatDurationClock(ambulanceStretchDeadlineMs)}`
+      : '⏸️ En espera de ECO-GAS';
+  }
+
+  if (rescueCanvasEngine) {
+    rescueCanvasEngine.setRouteContext({
+      routeSequence: rescueGame.routeSequence,
+      routeSegmentIndex: rescueGame.routeSegmentIndex,
+      missionRemainingSec: Math.ceil(ambulanceStretchDeadlineMs / 1000),
+      hasStartedAccelerating: hasAcceleratedInMission
+    });
   }
 
   const scoreEl = document.getElementById('hudRescueScore');
@@ -565,6 +673,9 @@ function handleScoreChange(newScore) {
 }
 
 function handleDrivingStateChange({ isDriving, speed }) {
+  if (isDriving) {
+    hasAcceleratedInMission = true;
+  }
   if (rescueCanvasEngine) {
     rescueCanvasEngine.setDrivingState({ isDriving, speed });
   }
@@ -609,11 +720,13 @@ function handleSignalChange({ signalType, obstacle, text }) {
   const light = document.getElementById('rescueSignalLight');
   const signalLabel = document.getElementById('rescueSignalText');
   const obstacleSprite = document.getElementById('rescueObstacleSprite');
+  const btnBrake = document.getElementById('btnRescueBrake');
   const viewport = typeof document.querySelector === 'function'
     ? document.querySelector('#screen-game-rescue .rescue-game-viewport')
     : null;
 
   if (viewport) viewport.classList.toggle('is-stop-signal', signalType === 'STOP');
+  if (btnBrake) btnBrake.classList.toggle('is-stop-alert', signalType === 'STOP');
 
   if (light) {
     if (signalType === 'STOP') {
@@ -647,7 +760,9 @@ function handleSignalChange({ signalType, obstacle, text }) {
     showRescueNotification({
       icon: obstacle ? (obstacle.emoji || '🛑') : '🛑',
       title: '¡ALTO EN LA RUTA!',
-      message: obstacle ? `¡${obstacle.name}! Suelta ECO-GAS.` : '¡Luz roja! Suelta ECO-GAS.',
+      message: obstacle
+        ? `¡${obstacle.name}! Presiona FRENAR o suelta AVANZAR.`
+        : '¡Luz roja! Presiona FRENAR y espera luz verde.',
       tone: 'stop-alert',
       isImportant: true,
       isStopAlert: true,
@@ -662,7 +777,49 @@ function handleSignalChange({ signalType, obstacle, text }) {
 function handleRouteSegmentChange(segment) {
   if (rescueCanvasEngine) {
     rescueCanvasEngine.setRouteSegment(segment);
+    const needsTurn = Boolean(
+      segment &&
+      segment.correctDirection &&
+      rescueGame &&
+      !rescueGame.segmentTurnCompleted
+    );
+    rescueCanvasEngine.setSteerInput(activeSteerDirection, needsTurn);
   }
+  syncNavigationButtonsState(Boolean(rescueGame && rescueGame.state === STATES.NAVIGATION));
+
+  // Si el jugador ya mantiene presionado AVANZAR + el botón de giro del nuevo segmento, evaluar giro continuo
+  if (
+    rescueGame &&
+    rescueGame.continuousCircuitMode &&
+    rescueGame.qa &&
+    rescueGame.qa.isGasPressed() &&
+    activeSteerDirection
+  ) {
+    const steerRes = rescueGame.setSteerDirection(activeSteerDirection);
+    if (steerRes && steerRes.turnCompleted && rescueCanvasEngine) {
+      rescueCanvasEngine.triggerCurveSteer(activeSteerDirection);
+      syncNavigationButtonsState(false);
+    }
+  }
+}
+
+function handleTurnRequiredWarning(payload = {}) {
+  const isRight = payload.requiredDirection === 'RIGHT';
+  if (rescueCanvasEngine) {
+    rescueCanvasEngine.setSteerInput(activeSteerDirection, true);
+  }
+  syncNavigationButtonsState(false);
+  showRescueNotification({
+    icon: isRight ? '➡️' : '⬅️',
+    title: '¡Curva / Giro de 90°!',
+    message: isRight
+      ? 'Mantén AVANZAR + DERECHA ▶ al mismo tiempo para doblar.'
+      : 'Mantén AVANZAR + ◀ IZQUIERDA al mismo tiempo para doblar.',
+    tone: 'nav-alert',
+    isImportant: true,
+    isStopAlert: false,
+    autoHideMs: 1400
+  });
 }
 
 function handleNavigationChange(navPayload = {}) {
@@ -717,8 +874,12 @@ function handleNavigationResult(navResult) {
 function handleStateChange(state, info) {
   updateHUD();
 
+  const isContinuous = Boolean(rescueGame && rescueGame.continuousCircuitMode);
+
   if (state === STATES.PREPARING) {
-    resetPedalVisualAndPointerState();
+    if (!isContinuous) {
+      resetPedalVisualAndPointerState();
+    }
     syncNavigationButtonsState(false);
     if (rescueCanvasEngine) {
       rescueCanvasEngine.setSignalState({ signalType: 'PREPARING', obstacle: null, text: 'PREPARADO' });
@@ -726,6 +887,23 @@ function handleStateChange(state, info) {
     }
   } else if (state !== STATES.NAVIGATION) {
     syncNavigationButtonsState(false);
+  }
+
+  // En modo circuito continuo estilo Mario Kart, si el semáforo cambia a VERDE (DRIVING_GO)
+  // y el jugador ya tiene presionado el botón AVANZAR (sin pisar FRENAR), reanuda marcha de inmediato
+  if (
+    isContinuous &&
+    state === STATES.DRIVING_GO &&
+    (activeGasPointerId !== null || activeGasKeyCode !== null) &&
+    activeBrakePointerId === null &&
+    activeBrakeKeyCode === null &&
+    rescueGame &&
+    !rescueGame.qa.isGasPressed()
+  ) {
+    rescueGame.pressGas();
+    if (activeSteerDirection) {
+      rescueGame.setSteerDirection(activeSteerDirection);
+    }
   }
 
   if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
@@ -752,17 +930,17 @@ function handleStateChange(state, info) {
     }
     if (worldStatus) worldStatus.textContent = 'Espera la luz verde.';
     if (instructionEl) {
-      instructionEl.innerHTML = '🚦 <b>Preparado:</b> Espera la luz verde para mantener <b>ECO-GAS</b>.';
+      instructionEl.innerHTML = '🚦 <b>Preparado:</b> Espera la luz verde para mantener <b>⚡ AVANZAR</b>.';
     }
   } else if (state === STATES.DRIVING_GO) {
-    if (worldStatus) worldStatus.textContent = 'Mantén ECO-GAS para avanzar.';
+    if (worldStatus) worldStatus.textContent = 'Mantén AVANZAR y gira con ◀/▶.';
     if (instructionEl) {
-      instructionEl.innerHTML = '⚡ <b>Vía libre:</b> Mantén presionado <b>ECO-GAS</b>.';
+      instructionEl.innerHTML = '🏎️ <b>Vía libre:</b> Mantén <b>⚡ AVANZAR</b> y presiona <b>◀ / ▶ al mismo tiempo</b> en curvas.';
     }
   } else if (state === STATES.STOP_SIGNAL) {
-    if (worldStatus) worldStatus.textContent = '¡Suelta ECO-GAS ahora!';
+    if (worldStatus) worldStatus.textContent = '¡FRENA y espera luz verde!';
     if (instructionEl) {
-      instructionEl.innerHTML = '🛑 <b>¡ALTO!</b> Suelta <b>ECO-GAS</b> de inmediato.';
+      instructionEl.innerHTML = '🛑 <b>¡ALTO!</b> Presiona <b>FRENAR</b> (o suelta AVANZAR) y espera el verde.';
     }
   } else if (state === STATES.NAVIGATION) {
     const dirLabel = info && info.correctDirection === 'RIGHT' ? 'DERECHA ➡️' : '⬅️ IZQUIERDA';
@@ -771,15 +949,24 @@ function handleStateChange(state, info) {
       instructionEl.innerHTML = `🧭 <b>Intersección:</b> Elige girar a la <b>${dirLabel}</b>.`;
     }
   } else if (state === STATES.FEEDBACK) {
-    resetPedalVisualAndPointerState();
+    if (!isContinuous) {
+      resetPedalVisualAndPointerState();
+    }
   }
 }
 
 function handleTrialFeedback(trialResult) {
   if (!trialResult) return;
 
-  handleDrivingStateChange({ isDriving: false, speed: 0 });
-  resetPedalVisualAndPointerState();
+  const isSeamless = Boolean(trialResult.continuousSeamless);
+  const isContinuous = Boolean(rescueGame && rescueGame.continuousCircuitMode);
+
+  if (!isSeamless) {
+    handleDrivingStateChange({ isDriving: false, speed: 0 });
+    if (!isContinuous) {
+      resetPedalVisualAndPointerState();
+    }
+  }
 
   const { outcome, isSuccess, obstacleName, discardReason } = trialResult;
 
@@ -795,19 +982,22 @@ function handleTrialFeedback(trialResult) {
   }
 
   if (isSuccess) {
+    ambulanceStretchDeadlineMs = AMBULANCE_STRETCH_TIME_LIMIT_MS;
     const msg = outcome === OUTCOMES.SUCCESSFUL_STOP
-      ? (obstacleName ? `¡Frenaste a tiempo! ${obstacleName} a salvo. (+15)` : '¡Frenado a tiempo! (+15)')
-      : '¡Tramo completado con buen ritmo! (+10)';
+      ? (obstacleName
+          ? `¡Frenaste a tiempo! ${obstacleName} cruza a salvo (+15). Espera luz verde.`
+          : '¡Frenado en rojo perfecto! (+15). Espera luz verde para avanzar.')
+      : (isSeamless ? '¡Ruta continua a toda marcha! (+10)' : '¡Tramo completado con buen ritmo! (+10)');
     showRescueNotification({
-      icon: '🎉',
-      title: '¡Gran reflejo!',
+      icon: outcome === OUTCOMES.SUCCESSFUL_STOP ? '🚦' : '🏎️',
+      title: outcome === OUTCOMES.SUCCESSFUL_STOP ? '¡Alto respetado!' : '¡Ritmo continuo!',
       message: msg,
       tone: 'success',
-      isImportant: true,
+      isImportant: !isSeamless,
       isStopAlert: false,
-      autoHideMs: 1350
+      autoHideMs: isSeamless ? 950 : 1250
     });
-    if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playEmergencyRescueChime === 'function') {
+    if (!isSeamless && typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playEmergencyRescueChime === 'function') {
       window.audioEngine.playEmergencyRescueChime();
     }
   } else {
@@ -816,15 +1006,15 @@ function handleTrialFeedback(trialResult) {
 
     if (outcome === OUTCOMES.COMMISSION) {
       title = 'Señal roja superada';
-      msg = 'Suelta ECO-GAS apenas veas STOP o fauna.';
+      msg = 'Presiona FRENAR apenas veas luz roja o fauna.';
     } else if (outcome === OUTCOMES.ANTICIPATION) {
       title = 'Soltaste antes';
       msg = discardReason === DISCARD_REASONS.RELEASED_DURING_GO
-        ? 'Mantén ECO-GAS mientras siga en verde.'
-        : 'Espera a ver la luz roja antes de soltar.';
+        ? 'Mantén AVANZAR mientras siga en verde.'
+        : 'Espera a ver la luz roja antes de frenar.';
     } else if (outcome === OUTCOMES.GO_OMISSION) {
       title = 'Luz verde sin avance';
-      msg = 'Mantén presionado ECO-GAS en luz verde.';
+      msg = 'Mantén presionado AVANZAR en luz verde.';
     }
 
     showRescueNotification({
@@ -841,9 +1031,9 @@ function handleTrialFeedback(trialResult) {
     }
   }
 
-  if (typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+  if (!isSeamless && typeof document !== 'undefined' && typeof document.getElementById === 'function') {
     const obstacleSprite = document.getElementById('rescueObstacleSprite');
-    if (obstacleSprite) {
+    if (obstacleSprite && !isContinuous) {
       obstacleSprite.classList.remove('visible', 'crossing');
     }
   }
@@ -1005,12 +1195,70 @@ export function initRescueGameControls(options = {}) {
   if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
 
   const btnGas = document.getElementById('btnRescueGas');
+  const btnBrake = document.getElementById('btnRescueBrake');
   const btnTurnLeft = document.getElementById('btnRescueTurnLeft');
   const btnTurnRight = document.getElementById('btnRescueTurnRight');
   const btnPause = document.getElementById('btnPauseRescueGame');
   const btnSettings = document.getElementById('btnOpenRescueSettings');
 
-  // 1. Control táctil continuo único: ECO-GAS (pointerdown + pointerId + setPointerCapture + pointerup/pointercancel)
+  // Helper para evaluar dirección simultánea (AVANZAR + IZQUIERDA/DERECHA estilo Mario Kart)
+  const applySimultaneousSteer = (direction) => {
+    if (!rescueGame || !rescueGame.isRunning || rescueGame.isPaused) return;
+    if (rescueGame.state === STATES.NAVIGATION) {
+      rescueGame.chooseTurnDirection(direction);
+      return;
+    }
+    const res = rescueGame.setSteerDirection(direction);
+    if (!res) return;
+
+    if (res.requiresGas) {
+      if (rescueCanvasEngine) {
+        rescueCanvasEngine.setSteerInput(null, Boolean(rescueGame.currentRouteSegment?.correctDirection && !rescueGame.segmentTurnCompleted));
+      }
+      showRescueNotification({
+        icon: '🏎️',
+        title: 'Control simultáneo Mario Kart',
+        message: direction === 'RIGHT'
+          ? 'Mantén presionado ⚡ AVANZAR al mismo tiempo que DERECHA ▶.'
+          : 'Mantén presionado ⚡ AVANZAR al mismo tiempo que ◀ IZQUIERDA.',
+        tone: 'nav-alert',
+        isImportant: false,
+        autoHideMs: 1200
+      });
+      return;
+    }
+
+    if (rescueCanvasEngine) {
+      rescueCanvasEngine.setSteerInput(direction, false);
+      rescueCanvasEngine.triggerCurveSteer(direction);
+    }
+    syncNavigationButtonsState(false);
+
+    if (res.turnCompleted) {
+      if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playSequenceStep === 'function') {
+        window.audioEngine.playSequenceStep();
+      }
+      showRescueNotification({
+        icon: direction === 'RIGHT' ? '↗️' : '↖️',
+        title: '¡Curva trazada! (+5)',
+        message: res.message || '¡Excelente giro en movimiento!',
+        tone: 'success',
+        isImportant: false,
+        autoHideMs: 950
+      });
+    } else if (res.isCorrect === false && res.message) {
+      showRescueNotification({
+        icon: '🧭',
+        title: 'Corrige dirección',
+        message: res.message,
+        tone: 'gentle-error',
+        isImportant: false,
+        autoHideMs: 1100
+      });
+    }
+  };
+
+  // 1. Pedal ⚡ AVANZAR (ECO-GAS): soporta toque simultáneo con IZQUIERDA/DERECHA
   if (btnGas) {
     const handleGasPointerDown = (e) => {
       if (e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0) return;
@@ -1019,7 +1267,7 @@ export function initRescueGameControls(options = {}) {
 
       const pid = e.pointerId ?? 1;
 
-      // Impedir que un segundo dedo controle o robe el primer toque
+      // Impedir que un segundo dedo sobre el mismo botón robe la captura de AVANZAR
       if (activeGasPointerId !== null || activeGasKeyCode !== null) {
         return;
       }
@@ -1027,9 +1275,9 @@ export function initRescueGameControls(options = {}) {
         return;
       }
 
-      //Registrar siempre el pointerId primario para mantener captura incluso si el toque inició antes de verde
       const accepted = rescueGame.pressGas();
-      if (!accepted) {
+      const isContinuous = Boolean(rescueGame.continuousCircuitMode);
+      if (!accepted && !isContinuous) {
         return;
       }
 
@@ -1041,6 +1289,10 @@ export function initRescueGameControls(options = {}) {
         try {
           btnGas.setPointerCapture(e.pointerId);
         } catch (_) {}
+      }
+
+      if (accepted && activeSteerDirection) {
+        applySimultaneousSteer(activeSteerDirection);
       }
     };
 
@@ -1063,6 +1315,10 @@ export function initRescueGameControls(options = {}) {
             btnGas.releasePointerCapture(releasedId);
           }
         } catch (_) {}
+      }
+
+      if (rescueCanvasEngine) {
+        rescueCanvasEngine.setSteerInput(null, Boolean(rescueGame?.currentRouteSegment?.correctDirection && !rescueGame?.segmentTurnCompleted));
       }
 
       try {
@@ -1099,6 +1355,10 @@ export function initRescueGameControls(options = {}) {
         } catch (_) {}
       }
 
+      if (rescueCanvasEngine) {
+        rescueCanvasEngine.setSteerInput(null, false);
+      }
+
       try {
         if (rescueGame) {
           rescueGame.interruptHold('POINTER_CANCEL');
@@ -1115,6 +1375,10 @@ export function initRescueGameControls(options = {}) {
 
       activeGasPointerId = null;
       btnGas.classList.remove('active', 'is-pressed');
+
+      if (rescueCanvasEngine) {
+        rescueCanvasEngine.setSteerInput(null, false);
+      }
 
       try {
         if (rescueGame) {
@@ -1136,47 +1400,182 @@ export function initRescueGameControls(options = {}) {
     addManagedListener(btnGas, 'contextmenu', handleContextMenu);
   }
 
-  // 2. Botones de giro (GIRAR IZQUIERDA / GIRAR DERECHA): habilitados únicamente en STATES.NAVIGATION
+  // 2. Pedal 🛑 FRENAR: frena el vehículo inmediatamente y detiene ante semáforo en rojo o cruce de fauna
+  if (btnBrake) {
+    const handleBrakePointerDown = (e) => {
+      if (e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0) return;
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      if (typeof e.stopPropagation === 'function') e.stopPropagation();
+
+      if (!rescueGame || !rescueGame.isRunning || rescueGame.isPaused) return;
+      const pid = e.pointerId ?? 2;
+      activeBrakePointerId = pid;
+      btnBrake.classList.add('active', 'is-pressed');
+
+      if (typeof btnBrake.setPointerCapture === 'function' && e.pointerId != null) {
+        try {
+          btnBrake.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      }
+
+      if (rescueCanvasEngine) {
+        rescueCanvasEngine.triggerBrakeEffect();
+      }
+      const wasStopSignal = rescueGame.state === STATES.STOP_SIGNAL;
+      rescueGame.pressBrake();
+      if (wasStopSignal && typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playBrakeGentle === 'function') {
+        window.audioEngine.playBrakeGentle();
+      }
+    };
+
+    const handleBrakePointerUp = (e) => {
+      const pid = e.pointerId ?? 2;
+      if (activeBrakePointerId !== null && pid !== activeBrakePointerId) return;
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      if (typeof e.stopPropagation === 'function') e.stopPropagation();
+
+      const releasedId = activeBrakePointerId;
+      activeBrakePointerId = null;
+      btnBrake.classList.remove('active', 'is-pressed');
+
+      if (typeof btnBrake.releasePointerCapture === 'function' && e.pointerId != null && releasedId != null) {
+        try {
+          if (typeof btnBrake.hasPointerCapture !== 'function' || btnBrake.hasPointerCapture(releasedId)) {
+            btnBrake.releasePointerCapture(releasedId);
+          }
+        } catch (_) {}
+      }
+
+      if (rescueGame) {
+        rescueGame.releaseBrake();
+        if (
+          rescueGame.continuousCircuitMode &&
+          rescueGame.state === STATES.DRIVING_GO &&
+          (activeGasPointerId !== null || activeGasKeyCode !== null)
+        ) {
+          rescueGame.pressGas();
+        }
+      }
+    };
+
+    const handleBrakeContextMenu = (e) => {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+    };
+
+    addManagedListener(btnBrake, 'pointerdown', handleBrakePointerDown);
+    addManagedListener(btnBrake, 'pointerup', handleBrakePointerUp);
+    addManagedListener(btnBrake, 'pointercancel', handleBrakePointerUp);
+    addManagedListener(btnBrake, 'contextmenu', handleBrakeContextMenu);
+  }
+
+  // 3. Botones de dirección (◀ IZQUIERDA / DERECHA ▶): soporte multitáctil simultáneo con ⚡ AVANZAR
   const bindTurnButton = (btnEl, direction) => {
     if (!btnEl) return;
     const handleTurnDown = (e) => {
       if (e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0) return;
       if (typeof e.preventDefault === 'function') e.preventDefault();
       if (typeof e.stopPropagation === 'function') e.stopPropagation();
-      if (!rescueGame || rescueGame.state !== STATES.NAVIGATION || btnEl.disabled) return;
+      if (!rescueGame || !rescueGame.isRunning || rescueGame.isPaused || btnEl.disabled) return;
 
+      const isContinuous = Boolean(rescueGame.continuousCircuitMode);
+      if (!isContinuous && rescueGame.state !== STATES.NAVIGATION) return;
+
+      activeSteerPointerId = e.pointerId ?? 3;
+      activeSteerDirection = direction;
       btnEl.classList.add('is-pressed', 'active');
-      scheduleUiTimeout(() => btnEl.classList.remove('is-pressed', 'active'), 180);
-      rescueGame.chooseTurnDirection(direction);
+
+      if (typeof btnEl.setPointerCapture === 'function' && e.pointerId != null) {
+        try {
+          btnEl.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      }
+
+      if (rescueGame.state === STATES.NAVIGATION) {
+        scheduleUiTimeout(() => btnEl.classList.remove('is-pressed', 'active'), 180);
+        rescueGame.chooseTurnDirection(direction);
+      } else {
+        applySimultaneousSteer(direction);
+      }
     };
+
+    const handleTurnUp = (e) => {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      if (typeof e.stopPropagation === 'function') e.stopPropagation();
+      btnEl.classList.remove('is-pressed', 'active');
+
+      if (activeSteerDirection === direction) {
+        activeSteerPointerId = null;
+        activeSteerDirection = null;
+        if (rescueGame && typeof rescueGame.setSteerDirection === 'function') {
+          rescueGame.setSteerDirection(null);
+        }
+        if (rescueCanvasEngine) {
+          const needsTurn = Boolean(rescueGame?.currentRouteSegment?.correctDirection && !rescueGame?.segmentTurnCompleted);
+          rescueCanvasEngine.setSteerInput(null, needsTurn);
+        }
+      }
+    };
+
+    const handleTurnContextMenu = (e) => {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+    };
+
     addManagedListener(btnEl, 'pointerdown', handleTurnDown);
+    addManagedListener(btnEl, 'pointerup', handleTurnUp);
+    addManagedListener(btnEl, 'pointercancel', handleTurnUp);
+    addManagedListener(btnEl, 'lostpointercapture', handleTurnUp);
+    addManagedListener(btnEl, 'contextmenu', handleTurnContextMenu);
   };
 
   bindTurnButton(btnTurnLeft, 'LEFT');
   bindTurnButton(btnTurnRight, 'RIGHT');
   syncNavigationButtonsState(false);
 
-  // 3. Soporte de teclado (Space / KeyG para Eco-Gas; Flechas Izquierda/Derecha solo durante NAVIGATION)
+  // 4. Soporte de teclado (Space / KeyG / ArrowUp / KeyW para AVANZAR; ArrowDown / KeyS para FRENAR; ArrowLeft/KeyA y ArrowRight/KeyD para GIRAR)
   if (typeof window !== 'undefined') {
     const handleKeyDown = (e) => {
       if (!isRescueScreenActive()) return;
 
-      if (e.code === 'Space' || e.code === 'KeyG') {
+      if (e.code === 'Space' || e.code === 'KeyG' || e.code === 'ArrowUp' || e.code === 'KeyW') {
         if (typeof e.preventDefault === 'function') e.preventDefault();
         if (e.repeat || activeGasPointerId !== null || activeGasKeyCode !== null) return;
-        if (rescueGame && rescueGame.pressGas()) {
+        if (rescueGame && (rescueGame.pressGas() || rescueGame.continuousCircuitMode)) {
           activeGasKeyCode = e.code;
           if (btnGas) btnGas.classList.add('active', 'is-pressed');
+          if (activeSteerDirection && rescueGame.qa.isGasPressed()) {
+            applySimultaneousSteer(activeSteerDirection);
+          }
         }
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        if (e.repeat || !rescueGame) return;
+        activeBrakeKeyCode = e.code;
+        if (btnBrake) btnBrake.classList.add('active', 'is-pressed');
+        if (rescueCanvasEngine) rescueCanvasEngine.triggerBrakeEffect();
+        rescueGame.pressBrake();
       } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
-        if (!e.repeat && rescueGame && rescueGame.state === STATES.NAVIGATION) {
-          if (typeof e.preventDefault === 'function') e.preventDefault();
-          rescueGame.chooseTurnDirection('LEFT');
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        if (!e.repeat && rescueGame) {
+          activeSteerKeyCode = e.code;
+          activeSteerDirection = 'LEFT';
+          if (btnTurnLeft) btnTurnLeft.classList.add('is-pressed', 'active');
+          if (rescueGame.state === STATES.NAVIGATION) {
+            rescueGame.chooseTurnDirection('LEFT');
+          } else {
+            applySimultaneousSteer('LEFT');
+          }
         }
       } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
-        if (!e.repeat && rescueGame && rescueGame.state === STATES.NAVIGATION) {
-          if (typeof e.preventDefault === 'function') e.preventDefault();
-          rescueGame.chooseTurnDirection('RIGHT');
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        if (!e.repeat && rescueGame) {
+          activeSteerKeyCode = e.code;
+          activeSteerDirection = 'RIGHT';
+          if (btnTurnRight) btnTurnRight.classList.add('is-pressed', 'active');
+          if (rescueGame.state === STATES.NAVIGATION) {
+            rescueGame.chooseTurnDirection('RIGHT');
+          } else {
+            applySimultaneousSteer('RIGHT');
+          }
         }
       } else if (e.code === 'KeyP') {
         if (!e.repeat) {
@@ -1188,16 +1587,38 @@ export function initRescueGameControls(options = {}) {
     const handleKeyUp = (e) => {
       if (!isRescueScreenActive()) return;
 
-      if (e.code === 'Space' || e.code === 'KeyG') {
+      if (e.code === 'Space' || e.code === 'KeyG' || e.code === 'ArrowUp' || e.code === 'KeyW') {
         if (activeGasKeyCode === null || e.code !== activeGasKeyCode) return;
         if (typeof e.preventDefault === 'function') e.preventDefault();
         activeGasKeyCode = null;
         if (btnGas) btnGas.classList.remove('active', 'is-pressed');
+        if (rescueCanvasEngine) rescueCanvasEngine.setSteerInput(null, false);
         if (rescueGame) {
           const wasStopSignal = rescueGame.state === STATES.STOP_SIGNAL;
           const resolved = rescueGame.releaseGas();
           if (resolved && wasStopSignal && typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playBrakeGentle === 'function') {
             window.audioEngine.playBrakeGentle();
+          }
+        }
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        if (activeBrakeKeyCode === null || e.code !== activeBrakeKeyCode) return;
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        activeBrakeKeyCode = null;
+        if (btnBrake) btnBrake.classList.remove('active', 'is-pressed');
+        if (rescueGame) {
+          rescueGame.releaseBrake();
+        }
+      } else if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'ArrowRight' || e.code === 'KeyD') {
+        if (activeSteerKeyCode && e.code === activeSteerKeyCode) {
+          activeSteerKeyCode = null;
+          activeSteerDirection = null;
+          if (btnTurnLeft) btnTurnLeft.classList.remove('is-pressed', 'active');
+          if (btnTurnRight) btnTurnRight.classList.remove('is-pressed', 'active');
+          if (rescueGame && typeof rescueGame.setSteerDirection === 'function') {
+            rescueGame.setSteerDirection(null);
+          }
+          if (rescueCanvasEngine) {
+            rescueCanvasEngine.setSteerInput(null, false);
           }
         }
       }
@@ -1254,16 +1675,20 @@ export function initRescueGameControls(options = {}) {
     });
   }
 
-  // Botón Panel de ajustes en HUD y en Modal de Pausa
+  // Botón Panel de ajuste en HUD y en Modal de Pausa (protegido con contraseña admin1234)
   if (btnSettings) {
     addManagedListener(btnSettings, 'click', () => {
-      openRescueSettingsPanel();
+      requestPanelAjusteAccess('Estación 3: Ruta de Rescate', () => {
+        openRescueSettingsPanel();
+      });
     });
   }
   const btnOpenSettingsFromPause = document.getElementById('btnOpenRescueSettingsFromPause');
   if (btnOpenSettingsFromPause) {
     addManagedListener(btnOpenSettingsFromPause, 'click', () => {
-      openRescueSettingsPanel();
+      requestPanelAjusteAccess('Estación 3: Ruta de Rescate', () => {
+        openRescueSettingsPanel();
+      });
     });
   }
 
@@ -1319,12 +1744,42 @@ export function initRescueGameControls(options = {}) {
       const modal = document.getElementById('modalRescuePause');
       if (modal) modal.classList.remove('show');
       resetPedalVisualAndPointerState();
+      hasAcceleratedInMission = false;
+      ambulanceStretchDeadlineMs = AMBULANCE_STRETCH_TIME_LIMIT_MS;
       if (rescueGame) {
         rescueGame.setLevel(rescueGame.currentLevel);
         rescueGame.start();
         updateHUD();
         if (rescueCanvasEngine) rescueCanvasEngine.resume();
       }
+    });
+  }
+
+  // Modal Tiempo Agotado: Reintentar Misión o Salir al Mapa
+  const btnTimeoutRetry = document.getElementById('btnRescueTimeoutRetry');
+  if (btnTimeoutRetry) {
+    addManagedListener(btnTimeoutRetry, 'click', () => {
+      const modal = document.getElementById('modalRescueTimeout');
+      if (modal) modal.classList.remove('show');
+      resetPedalVisualAndPointerState();
+      hasAcceleratedInMission = false;
+      ambulanceStretchDeadlineMs = AMBULANCE_STRETCH_TIME_LIMIT_MS;
+      if (rescueGame) {
+        rescueGame.setLevel(rescueGame.currentLevel);
+        rescueGame.start();
+        updateHUD();
+        if (rescueCanvasEngine) rescueCanvasEngine.resume();
+      }
+    });
+  }
+
+  const btnTimeoutExit = document.getElementById('btnRescueTimeoutExit');
+  if (btnTimeoutExit) {
+    addManagedListener(btnTimeoutExit, 'click', () => {
+      const modal = document.getElementById('modalRescueTimeout');
+      if (modal) modal.classList.remove('show');
+      stopRescueGameSession();
+      if (extShowScreen) extShowScreen('screen-map');
     });
   }
 
@@ -1346,6 +1801,8 @@ export function initRescueGameControls(options = {}) {
       const modal = document.getElementById('modalRescueLevelComplete');
       if (modal) modal.classList.remove('show');
       resetPedalVisualAndPointerState();
+      hasAcceleratedInMission = false;
+      ambulanceStretchDeadlineMs = AMBULANCE_STRETCH_TIME_LIMIT_MS;
       if (rescueGame) {
         const nextLvl = rescueGame.currentLevel + 1;
         rescueGame.setLevel(nextLvl);

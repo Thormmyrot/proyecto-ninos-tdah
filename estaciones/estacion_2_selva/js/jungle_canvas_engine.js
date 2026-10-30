@@ -68,9 +68,9 @@ export class JungleCanvasEngine {
     this.animFrameId = null;
     this.elapsedTime = 0;
 
-    // Mundo en coordenadas 2.5D (X: longitud del sendero del Bosque Seco Tropical, Y: elevación/profundidad)
-    this.worldWidth = 3600;
-    this.worldHeight = 1600;
+    // Mundo en coordenadas 2.5D ampliado (X: longitud del sendero del Bosque Seco Tropical, Y: elevación/profundidad)
+    this.worldWidth = 5400;
+    this.worldHeight = 2400;
     this.pathCenterY = 430;
 
     // Campo de viento orgánico procedural (estilo A Short Hike / Alba)
@@ -92,13 +92,13 @@ export class JungleCanvasEngine {
       lastVocalColor: '#34d399'
     };
 
-    // Cámara con interpolación suave (Lerp + Look-ahead sutil)
+    // Cámara con interpolación suave (Lerp + Look-ahead fluido)
     this.camera = {
       x: 240,
       y: 430,
       targetX: 240,
       targetY: 430,
-      lerpSpeed: 0.085,
+      lerpSpeed: 0.12,
       zoom: 1.0,
       targetZoom: 1.0
     };
@@ -118,7 +118,7 @@ export class JungleCanvasEngine {
       y: 430,
       vx: 0,
       vy: 0,
-      speed: 205, // px/s (ligero y ágil al estilo A Short Hike)
+      speed: 235, // px/s (movimiento más fluido y ágil en el mapa ampliado)
       facing: 1, // 1: derecha, -1: izquierda
       isMoving: false,
       walkPhase: 0,
@@ -193,12 +193,23 @@ export class JungleCanvasEngine {
       { x: 1650, y: 190, scale: 1.06, type: 'bamboo', hasOrchid: false },
       { x: 2150, y: 185, scale: 1.18, type: 'kapok', hasOrchid: true },
       { x: 2750, y: 195, scale: 1.02, type: 'palm', hasOrchid: false },
-      // Sector Sur / Humedal y Ruinas
+      // Sector Sur / Humedal y Ruinas + Expansión Oriental de la Reserva (hasta x=5200, y=2100)
       { x: 850, y: 850, scale: 1.26, type: 'palm', hasOrchid: false },
       { x: 1450, y: 920, scale: 1.38, type: 'kapok', hasOrchid: true },
       { x: 2050, y: 880, scale: 1.32, type: 'bamboo', hasOrchid: false },
       { x: 2650, y: 960, scale: 1.42, type: 'kapok', hasOrchid: true },
-      { x: 3200, y: 890, scale: 1.32, type: 'palm', hasOrchid: false }
+      { x: 3200, y: 890, scale: 1.32, type: 'palm', hasOrchid: false },
+      { x: 3560, y: 390, scale: 1.28, type: 'kapok', hasOrchid: true },
+      { x: 3980, y: 420, scale: 1.22, type: 'palm', hasOrchid: false },
+      { x: 4420, y: 380, scale: 1.34, type: 'bamboo', hasOrchid: false },
+      { x: 4860, y: 410, scale: 1.30, type: 'kapok', hasOrchid: true },
+      { x: 3680, y: 620, scale: 1.40, type: 'palm', hasOrchid: false },
+      { x: 4260, y: 610, scale: 1.44, type: 'kapok', hasOrchid: true },
+      { x: 4780, y: 595, scale: 1.36, type: 'palm', hasOrchid: false },
+      { x: 1650, y: 1380, scale: 1.35, type: 'kapok', hasOrchid: true },
+      { x: 2450, y: 1460, scale: 1.30, type: 'palm', hasOrchid: false },
+      { x: 3350, y: 1420, scale: 1.38, type: 'bamboo', hasOrchid: false },
+      { x: 4150, y: 1320, scale: 1.36, type: 'kapok', hasOrchid: true }
     ];
 
     // Pool reutilizable para ordenamiento Z (evita crear objetos cada frame)
@@ -683,9 +694,9 @@ export class JungleCanvasEngine {
       this.targetBeaconToInspect = null;
 
       // 2. Movimiento por toque en el sendero respetando el corredor cercado y la puerta cerrada
-      let maxAllowedX = this.worldWidth - 120;
-      let minAllowedY = 190;
-      let maxAllowedY = 1150;
+      let maxAllowedX = this.worldWidth - 100;
+      let minAllowedY = 160;
+      let maxAllowedY = this.worldHeight - 160;
       if (this.gate && !this.gate.isOpen) {
         maxAllowedX = this.gate.x - 18;
       }
@@ -828,8 +839,8 @@ export class JungleCanvasEngine {
   }
 
   isObstacleAt(x, y, radius = 12) {
-    // 1. Límites estrictos del mundo explorable
-    if (x - radius < 80 || x + radius > 3520 || y - radius < 140 || y + radius > 1350) {
+    // 1. Límites estrictos del mundo explorable ampliado (5400 x 2400)
+    if (x - radius < 80 || x + radius > this.worldWidth - 80 || y - radius < 130 || y + radius > this.worldHeight - 140) {
       return true;
     }
 
@@ -1160,7 +1171,7 @@ export class JungleCanvasEngine {
     if (this.corridor && (!this.gate || !this.gate.crossed) && this.player.x <= this.corridor.xMax + 8) {
       this.player.y = Math.max(this.corridor.yMin + 12, Math.min(this.corridor.yMax - 12, this.player.y));
     } else {
-      this.player.y = Math.max(140, Math.min(1350, this.player.y));
+      this.player.y = Math.max(130, Math.min(this.worldHeight - 140, this.player.y));
     }
 
     // Animar apertura de la puerta física y detectar cruce real hacia el Nivel 1
@@ -1887,34 +1898,35 @@ export class JungleCanvasEngine {
       ctx.restore();
     };
 
-    // A. Sendero Principal (Tutorial y Nivel 1)
-    // Conecta Cabaña (120, 430) -> Baliza 1 (480, 390) -> Baliza 2 (1040, 410) -> Baliza 3 (1640, 390) -> Baliza 4 (2240, 410) -> Baliza 5 (2840, 400) -> Mirador (3300, 430)
+    // A. Sendero Principal Ampliado (Tutorial, Nivel 1 y Reserva Oriental)
     drawTrailPath(() => {
       ctx.moveTo(120, 430);
       ctx.bezierCurveTo(340, 400, 480, 410, 780, 420);
       ctx.bezierCurveTo(1040, 430, 1380, 390, 1680, 410);
       ctx.bezierCurveTo(1980, 430, 2260, 395, 2560, 415);
       ctx.bezierCurveTo(2840, 435, 3080, 410, 3320, 430);
-    }, 114, 92, 60);
+      ctx.bezierCurveTo(3780, 445, 4320, 395, 5020, 430);
+    }, 136, 110, 76);
 
-    // B. Sendero Norte (Río Amazonas y Dosel Alto - Nivel 2)
-    // Se bifurca desde x: 880, y: 415 hacia el norte cruzando el puente sobre el río
+    // B. Sendero Norte Ampliado (Río Amazonas y Dosel Alto - Nivel 2)
     drawTrailPath(() => {
       ctx.moveTo(880, 415);
       ctx.bezierCurveTo(920, 320, 1100, 230, 1245, 220);
-      // Tras el puente (1520, 220) continúa hacia el claro de dosel
       ctx.moveTo(1520, 220);
       ctx.bezierCurveTo(1740, 210, 2050, 240, 2350, 215);
-    }, 84, 68, 44);
+      ctx.bezierCurveTo(2850, 195, 3550, 235, 4450, 215);
+    }, 102, 82, 56);
 
-    // C. Sendero Sur (Ruinas Antiguas y Humedal - Nivel 3)
-    // Se bifurca desde x: 1450, y: 410 hacia el sur bordeando la laguna
+    // C. Sendero Sur Ampliado (Ruinas Antiguas, Humedal y Gran Valle - Nivel 3)
     drawTrailPath(() => {
       ctx.moveTo(1450, 410);
       ctx.bezierCurveTo(1520, 580, 1680, 840, 1850, 960);
       ctx.bezierCurveTo(2100, 1180, 2520, 1180, 2780, 960);
       ctx.bezierCurveTo(2940, 820, 3080, 560, 3180, 430);
-    }, 90, 72, 46);
+      ctx.moveTo(2320, 1120);
+      ctx.bezierCurveTo(2650, 1480, 3450, 1680, 4250, 1360);
+      ctx.bezierCurveTo(4650, 1140, 4880, 740, 5020, 430);
+    }, 108, 86, 58);
 
     // Losas de piedra de río y peldaños de madera rústica integrados en el sendero
     const trailSteps = [
@@ -3768,8 +3780,73 @@ export class JungleCanvasEngine {
     this._zRenderCount = idx + 1;
   }
 
+  _computeOccluderAlpha(kind, obj) {
+    if (!this.player || !obj) return 1.0;
+    const px = this.player.x;
+    const py = this.player.y;
+    const ox = obj.x;
+    const oy = obj.y;
+    const scale = obj.scale || 1.0;
+
+    // Determinar si el avatar del jugador se encuentra detrás del objeto (árbol, cabaña o follaje alto)
+    let isOccluding = false;
+    let targetMinAlpha = 0.28;
+
+    if (kind === 'tree') {
+      const canopyHalfW = 112 * scale;
+      const canopyHeight = 265 * scale;
+      const dx = Math.abs(px - ox);
+      const dy = oy - py; // positivo cuando el árbol tiene base Y mayor o su copa cubre al jugador
+      if (dx < canopyHalfW && dy > -24 && dy < canopyHeight) {
+        isOccluding = true;
+        targetMinAlpha = 0.26;
+      }
+    } else if (kind === 'cabin') {
+      const dx = Math.abs(px - ox);
+      const dy = oy - py;
+      if (dx < 105 && dy > -18 && dy < 160) {
+        isOccluding = true;
+        targetMinAlpha = 0.32;
+      }
+    } else if (kind === 'flora') {
+      const dx = Math.abs(px - ox);
+      const dy = oy - py;
+      if (dx < 44 * scale && dy > -10 && dy < 65 * scale) {
+        isOccluding = true;
+        targetMinAlpha = 0.35;
+      }
+    }
+
+    const desired = isOccluding ? targetMinAlpha : 1.0;
+    const prev = typeof obj._occlusionAlpha === 'number' ? obj._occlusionAlpha : 1.0;
+    obj._occlusionAlpha = prev + (desired - prev) * 0.22;
+    if (isOccluding) {
+      this.player.isOccluded = true;
+    }
+    return Math.max(0.22, Math.min(1.0, obj._occlusionAlpha));
+  }
+
+  _renderPlayerOcclusionBeacon(ctx, p) {
+    if (!p || !p.isOccluded) return;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    const scale = p.depthScale || 1.0;
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.92)';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.ellipse(0, -32, 22, 36, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
   _renderZOrderedWorld(ctx) {
     this._zRenderCount = 0;
+    if (this.player) {
+      this.player.isOccluded = false;
+    }
     if (!this._cabinRenderData) {
       this._cabinRenderData = { x: 140, y: 410 };
     }
@@ -3828,16 +3905,33 @@ export class JungleCanvasEngine {
     for (let i = 0; i < count; i++) {
       const item = pool[i];
       if (item.kind === 'cabin') {
+        const alpha = this._computeOccluderAlpha('cabin', item.data);
+        ctx.save();
+        ctx.globalAlpha = alpha;
         this._renderCabinExterior(ctx, item.data.x, item.data.y);
+        ctx.restore();
       } else if (item.kind === 'tree') {
+        const alpha = this._computeOccluderAlpha('tree', item.data);
+        ctx.save();
+        ctx.globalAlpha = alpha;
         this._renderTree(ctx, item.data);
+        ctx.restore();
       } else if (item.kind === 'flora') {
+        const alpha = this._computeOccluderAlpha('flora', item.data);
+        ctx.save();
+        ctx.globalAlpha = alpha;
         this._renderScenicFlora(ctx, item.data);
+        ctx.restore();
       } else if (item.kind === 'encounter') {
         this._renderEncounterGroup(ctx, item.data);
       } else if (item.kind === 'player') {
         this._renderPlayerAvatar(ctx, item.data);
       }
+    }
+
+    // Si algún árbol u objeto está frente al jugador, dibujar silueta guía sutil para visibilidad 100%
+    if (this.player && this.player.isOccluded) {
+      this._renderPlayerOcclusionBeacon(ctx, this.player);
     }
   }
 
@@ -5237,26 +5331,28 @@ export class JungleCanvasEngine {
       ctx.stroke();
     }
 
-    // Indicador diegético de paso de escucha
+    // Indicador diegético compacto en un costado (esquina superior izquierda, sin tapar el centro)
     if (this.auditoryFocus.totalSteps > 0) {
-      const pillW = 240;
-      const pillH = 34;
+      const pillW = 216;
+      const pillH = 30;
+      const leftX = 16;
+      const topY = 66;
       ctx.fillStyle = `rgba(6, 78, 59, ${0.9 * intensity})`;
       ctx.strokeStyle = `rgba(250, 204, 21, ${(0.6 + pulse * 0.35) * intensity})`;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.roundRect(cx - pillW / 2, 76, pillW, pillH, 17);
+      ctx.roundRect(leftX, topY, pillW, pillH, 12);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = `rgba(254, 243, 199, ${intensity})`;
-      ctx.font = 'bold 12.5px "Fredoka", sans-serif';
-      ctx.textAlign = 'center';
+      ctx.font = 'bold 11px "Fredoka", sans-serif';
+      ctx.textAlign = 'left';
       const stepNum = Math.min(this.auditoryFocus.activeStepIndex + 1, this.auditoryFocus.totalSteps);
       const label = stepNum > 0
-        ? `📻 ESCUCHANDO CANTO ${stepNum} DE ${this.auditoryFocus.totalSteps}...`
-        : '🌿 RETENIENDO SECUENCIA EN MEMORIA...';
-      ctx.fillText(label, cx, 97);
+        ? `📻 Canto ${stepNum} de ${this.auditoryFocus.totalSteps}...`
+        : '🌿 Reteniendo secuencia...';
+      ctx.fillText(label, leftX + 12, topY + 19);
     }
     ctx.restore();
   }
@@ -5436,15 +5532,15 @@ export class JungleCanvasEngine {
 
     if (this.recallMode && this.presentedSequence && this.presentedSequence.length > 0) {
       const span = this.presentedSequence.length;
-      const slotW = 54;
-      const slotGap = 10;
-      const totalW = span * slotW + (span - 1) * slotGap + 36;
-      const barH = 50;
-      const cx = this.width / 2;
-      const cy = Math.max(54, Math.min(66, this.height * 0.12));
+      const slotW = 44;
+      const slotGap = 8;
+      const totalW = span * slotW + (span - 1) * slotGap + 24;
+      const barH = 44;
+      const leftX = 16;
+      const topY = 64;
 
       ctx.save();
-      ctx.translate(cx - totalW / 2, cy - barH / 2);
+      ctx.translate(leftX, topY);
 
       // Placa de cuero y madera del diario de campo
       const woodGrad = ctx.createLinearGradient(0, 0, 0, barH);

@@ -1,6 +1,6 @@
 /**
  * Neuroaventura: Main Student App Controller & Module Coordinator
- * Modulo ES nativo principal que orquesta navegacion, diario, calibracion y juego de ballenas.
+ * Modulo ES nativo principal que orquesta navegacion, diario, Panel de ajuste y las 4 estaciones.
  * Mantiene contratos explicitos y expone adaptadores transitorios documentados para compatibilidad.
  */
 
@@ -92,6 +92,13 @@ import {
 } from './calibration_controller.js';
 
 import {
+  ensurePanelAjustePasswordModal,
+  requestPanelAjusteAccess,
+  verifyPanelAjustePassword,
+  PANEL_AJUSTE_PASSWORD
+} from './panel_ajuste_gate.js';
+
+import {
   initPlatformAdapter,
   getPlatformAdapter,
   isCapacitorNativePlatform as detectCapacitorNative,
@@ -105,9 +112,29 @@ let isInitialized = false;
  * Modales (prioridad 100) -> Juego / Pantallas (prioridad 50).
  */
 function setupBackButtonCascade(platform) {
-  // 1. Modales prioritarios (prioridad 100)
   platform.registerBackAction(() => {
-    const modalCalibration = document.getElementById('modalCalibration');
+    const modalAdminGate = document.getElementById('modalAdminPasswordGate');
+    if (modalAdminGate && (modalAdminGate.classList.contains('active') || modalAdminGate.classList.contains('show'))) {
+      modalAdminGate.classList.remove('active', 'show');
+      modalAdminGate.style.display = 'none';
+      return true;
+    }
+    const modalAnimalsCalib = document.getElementById('modalAnimalsCalibrationPanel');
+    if (modalAnimalsCalib && modalAnimalsCalib.classList.contains('show')) {
+      modalAnimalsCalib.classList.remove('show');
+      return true;
+    }
+    const modalRescueSettings = document.getElementById('modalRescueSettings');
+    if (modalRescueSettings && modalRescueSettings.classList.contains('show')) {
+      modalRescueSettings.classList.remove('show');
+      return true;
+    }
+    const modalAquariumSettings = document.getElementById('modalAquariumSettings');
+    if (modalAquariumSettings && modalAquariumSettings.classList.contains('show')) {
+      modalAquariumSettings.classList.remove('show');
+      return true;
+    }
+    const modalCalibration = document.getElementById('modalCalibrationPanel');
     if (modalCalibration && modalCalibration.classList.contains('show')) {
       closeCalibrationModal();
       return true;
@@ -117,17 +144,17 @@ function setupBackButtonCascade(platform) {
       closeLevelSelectorModal();
       return true;
     }
-    const modalLocked = document.getElementById('modalLocked');
+    const modalLocked = document.getElementById('modalLockedStation');
     if (modalLocked && modalLocked.classList.contains('show')) {
       closeLockedModal();
       return true;
     }
-    const modalPolaroid = document.getElementById('modalPolaroid');
+    const modalPolaroid = document.getElementById('modalPolaroidReveal');
     if (modalPolaroid && modalPolaroid.classList.contains('show')) {
       closePolaroidModal();
       return true;
     }
-    const fieldJournalModal = document.getElementById('fieldJournalModal');
+    const fieldJournalModal = document.getElementById('modalFieldJournal');
     if (fieldJournalModal && fieldJournalModal.classList.contains('show')) {
       closeFieldJournal();
       return true;
@@ -162,46 +189,51 @@ function setupBackButtonCascade(platform) {
       resumeAnimalsGame();
       return true;
     }
+    const modalRescueTimeout = document.getElementById('modalRescueTimeout');
+    if (modalRescueTimeout && modalRescueTimeout.classList.contains('active')) {
+      modalRescueTimeout.classList.remove('active');
+      showScreen('screen-map');
+      return true;
+    }
     const modalRescueVictory = document.getElementById('modalRescueVictory');
-    if (modalRescueVictory && modalRescueVictory.classList.contains('show')) {
-      modalRescueVictory.classList.remove('show');
+    if (modalRescueVictory && (modalRescueVictory.classList.contains('show') || modalRescueVictory.classList.contains('active'))) {
+      modalRescueVictory.classList.remove('show', 'active');
       showScreen('screen-map');
       return true;
     }
     const modalRescueLevelComplete = document.getElementById('modalRescueLevelComplete');
-    if (modalRescueLevelComplete && modalRescueLevelComplete.classList.contains('show')) {
-      modalRescueLevelComplete.classList.remove('show');
+    if (modalRescueLevelComplete && (modalRescueLevelComplete.classList.contains('show') || modalRescueLevelComplete.classList.contains('active'))) {
+      modalRescueLevelComplete.classList.remove('show', 'active');
       showScreen('screen-map');
       return true;
     }
     const modalRescuePause = document.getElementById('modalRescuePause');
-    if (modalRescuePause && modalRescuePause.classList.contains('show')) {
-      modalRescuePause.classList.remove('show');
+    if (modalRescuePause && (modalRescuePause.classList.contains('show') || modalRescuePause.classList.contains('active'))) {
+      modalRescuePause.classList.remove('show', 'active');
       resumeRescueGame();
       return true;
     }
     const modalAquariumVictory = document.getElementById('modalAquariumVictory');
-    if (modalAquariumVictory && modalAquariumVictory.classList.contains('show')) {
-      modalAquariumVictory.classList.remove('show');
+    if (modalAquariumVictory && (modalAquariumVictory.classList.contains('show') || modalAquariumVictory.classList.contains('active'))) {
+      modalAquariumVictory.classList.remove('show', 'active');
       showScreen('screen-map');
       return true;
     }
     const modalAquariumPhaseComplete = document.getElementById('modalAquariumPhaseComplete');
-    if (modalAquariumPhaseComplete && modalAquariumPhaseComplete.classList.contains('show')) {
-      modalAquariumPhaseComplete.classList.remove('show');
+    if (modalAquariumPhaseComplete && (modalAquariumPhaseComplete.classList.contains('show') || modalAquariumPhaseComplete.classList.contains('active'))) {
+      modalAquariumPhaseComplete.classList.remove('show', 'active');
       showScreen('screen-map');
       return true;
     }
     const modalAquariumPause = document.getElementById('modalAquariumPause');
-    if (modalAquariumPause && modalAquariumPause.classList.contains('show')) {
-      modalAquariumPause.classList.remove('show');
+    if (modalAquariumPause && (modalAquariumPause.classList.contains('show') || modalAquariumPause.classList.contains('active'))) {
+      modalAquariumPause.classList.remove('show', 'active');
       resumeAquariumGame();
       return true;
     }
     return false;
   }, 100);
 
-  // 2. Pantallas de juego y navegación (prioridad 50)
   platform.registerBackAction(() => {
     const activeScreen = document.querySelector('.app-screen.active');
     const screenId = activeScreen ? activeScreen.id : null;
@@ -244,8 +276,8 @@ function setupBackButtonCascade(platform) {
 
     if (screenId === 'screen-game-rescue') {
       const pauseModal = document.getElementById('modalRescuePause');
-      if (pauseModal && pauseModal.classList.contains('show')) {
-        pauseModal.classList.remove('show');
+      if (pauseModal && (pauseModal.classList.contains('show') || pauseModal.classList.contains('active'))) {
+        pauseModal.classList.remove('show', 'active');
         stopRescueGameSession();
         showScreen('screen-map');
         return true;
@@ -262,8 +294,8 @@ function setupBackButtonCascade(platform) {
 
     if (screenId === 'screen-game-aquarium') {
       const pauseModal = document.getElementById('modalAquariumPause');
-      if (pauseModal && pauseModal.classList.contains('show')) {
-        pauseModal.classList.remove('show');
+      if (pauseModal && (pauseModal.classList.contains('show') || pauseModal.classList.contains('active'))) {
+        pauseModal.classList.remove('show', 'active');
         stopAquariumGameSession();
         showScreen('screen-map');
         return true;
@@ -297,10 +329,6 @@ function setupBackButtonCascade(platform) {
   }, 50);
 }
 
-/**
- * Gestiona la persistencia y restauración del estado transitorio del proceso
- * ante recreaciones de Activity en Android bajo presión de memoria.
- */
 function setupProcessRecreation(platform) {
   const takeSnapshot = () => {
     const activeScreen = document.querySelector('.app-screen.active');
@@ -327,7 +355,6 @@ function setupProcessRecreation(platform) {
     window.addEventListener('beforeunload', takeSnapshot);
   }
 
-  // Restauración opcional en arranque si existe estado previo
   const restored = platform.restoreProcessState();
   if (restored && restored.studentId && window.sessionState) {
     window.sessionState.setStudent(restored.studentId);
@@ -337,9 +364,6 @@ function setupProcessRecreation(platform) {
   }
 }
 
-/**
- * Orquestador principal de inicializacion. Protegido contra doble ejecucion.
- */
 export function initApp() {
   if (isInitialized) {
     console.warn('[App] initApp ya fue ejecutado previamente; omitiendo doble inicialización.');
@@ -347,13 +371,11 @@ export function initApp() {
   }
   isInitialized = true;
 
-  // 1. Inicializar adaptador de plataforma desacoplado (A-203)
   const platform = initPlatformAdapter();
   platform.lockLandscape();
   setupBackButtonCascade(platform);
   setupProcessRecreation(platform);
 
-  // 2. Configurar enlace entre navegacion y ciclo de vida de componentes
   onScreenChange((screenId) => {
     if (screenId === 'screen-game-whale') {
       startWhaleGameSession();
@@ -385,7 +407,6 @@ export function initApp() {
     }
   });
 
-  // 3. Inicializar subsistemas modulares
   initScreenNavigation();
   initLoginScreen({
     onStudentChange: () => {
@@ -407,28 +428,14 @@ export function initApp() {
     syncGameTimerWithConfig
   });
 
-  // 4. Registrar Service Worker en entornos seguros
   registerServiceWorker();
-
-  // 5. Adaptadores transitorios globales documentados
   setupTransientGlobalAdapters();
 }
 
-/**
- * Detecta si la aplicación se ejecuta dentro del contenedor nativo de Capacitor.
- * En Capacitor, los assets de dist/ se sirven directamente desde el paquete local
- * de la APK/WebView con latencia cero y persistencia nativa, por lo que el Service Worker
- * no es requerido ni debe interferir con el WebViewAssetLoader.
- * @returns {boolean}
- */
 function isCapacitorNativePlatform() {
   return detectCapacitorNative();
 }
 
-/**
- * Registro Seguro de Service Worker (PWA Offline).
- * Omite deliberadamente el registro en entornos Capacitor nativos para evitar conflictos de caché.
- */
 export function registerServiceWorker() {
   if (isCapacitorNativePlatform()) {
     console.log('[Platform] Entorno nativo Capacitor detectado: assets empaquetados en APK; Service Worker no requerido.');
@@ -450,12 +457,6 @@ export function registerServiceWorker() {
   }
 }
 
-/**
- * Expone adaptadores en globalThis/window de forma deliberada y documentada.
- * Requerido para:
- * 1. Atributos inline del HTML preexistente (p.ej. onclick="showScreen('screen-login')").
- * 2. Pruebas E2E de integracion (p.ej. evaluacion de window.whaleGame.levelConfig.targetGoal).
- */
 function setupTransientGlobalAdapters() {
   if (typeof window === 'undefined') return;
 
@@ -473,9 +474,11 @@ function setupTransientGlobalAdapters() {
   window.closeLevelSelectorModal = closeLevelSelectorModal;
   window.selectWhaleLevel = selectWhaleLevel;
   window.resetSupervisorGate = resetSupervisorGate;
+  window.requestPanelAjusteAccess = requestPanelAjusteAccess;
+  window.verifyPanelAjustePassword = verifyPanelAjustePassword;
+  window.PANEL_AJUSTE_PASSWORD = PANEL_AJUSTE_PASSWORD;
   window.initApp = initApp;
 
-  // Acceso transitorio al motor para QA y compatibilidad
   window.getWhaleGame = getWhaleGame;
   window.getWhaleGameQA = getWhaleGameQA;
   try {
@@ -488,7 +491,6 @@ function setupTransientGlobalAdapters() {
     window.whaleGame = getWhaleGame();
   }
 
-  // Estación 2: Selva de los Animales
   window.startAnimalsGameSession = startAnimalsGameSession;
   window.stopAnimalsGameSession = stopAnimalsGameSession;
   window.pauseAnimalsGame = pauseAnimalsGame;
@@ -505,7 +507,6 @@ function setupTransientGlobalAdapters() {
     window.animalsGame = getAnimalsGame();
   }
 
-  // Estación 3: Ruta de Rescate (Stop-Signal)
   window.startRescueGameSession = startRescueGameSession;
   window.stopRescueGameSession = stopRescueGameSession;
   window.pauseRescueGame = pauseRescueGame;
@@ -522,7 +523,6 @@ function setupTransientGlobalAdapters() {
     window.rescueGame = getRescueGame();
   }
 
-  // Estación 4: Acuario Marino (Memoria de Trabajo y Updating)
   window.startAquariumGameSession = startAquariumGameSession;
   window.stopAquariumGameSession = stopAquariumGameSession;
   window.pauseAquariumGame = pauseAquariumGame;
@@ -540,7 +540,6 @@ function setupTransientGlobalAdapters() {
   }
 }
 
-// Disparador de arranque seguro respetando el ciclo de vida del DOM
 if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initApp);
@@ -549,7 +548,6 @@ if (typeof document !== 'undefined') {
   }
 }
 
-// Re-exportar contratos modulares para pruebas y consumo externo
 export {
   showScreen,
   bindAccessibleActivation,
@@ -613,6 +611,9 @@ export {
   readCalibrationFormValues,
   getCalibSelectedLevel,
   formatMinutesSeconds,
+  requestPanelAjusteAccess,
+  verifyPanelAjustePassword,
+  PANEL_AJUSTE_PASSWORD,
   PlatformAdapter,
   initPlatformAdapter,
   getPlatformAdapter,

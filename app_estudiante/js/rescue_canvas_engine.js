@@ -58,11 +58,26 @@ export class RescueCanvasEngine extends GameModule {
     this.targetCurve = 0;
     this.routeSegmentType = 'STRAIGHT';
     this.routeCorrectDirection = null;
+    this.routeSequence = [];
+    this.routeSegmentIndex = 0;
+    this.missionRemainingSec = null;
+    this.hasStartedAccelerating = false;
     this.navigationActive = false;
     this.navigationPrompt = '';
     this.detourTimer = 0;
     this.turnTransitionTimer = 0;
     this.turnTransitionDir = 0;
+
+    // Dinámica de dirección fluida estilo Mario Kart
+    this.steerAngle = 0;
+    this.targetSteerAngle = 0;
+    this.activeSteerDir = 0;
+    this.isTurnRequiredNow = false;
+    this.segmentProgressRatio = 0;
+    this.manualSteerBoost = 0;
+    this.manualSteerTimer = 0;
+    this.horizonTilt = 0;
+    this.driftSparkPhase = 0;
 
     // Señal experimental activa (independiente del control físico del vehículo)
     this.signalType = 'PREPARING'; // 'GO', 'STOP', 'PREPARING'
@@ -124,10 +139,24 @@ export class RescueCanvasEngine extends GameModule {
 
   _initRoadsideScenery() {
     this.sceneryItems = [];
-    const types = ['palm_tree', 'solar_pole', 'fauna_sign', 'island_rock', 'flowering_bush'];
-    for (let i = 0; i < 20; i++) {
+    const types = [
+      'eco_cabin',
+      'palm_tree',
+      'island_house',
+      'solar_pole',
+      'flowering_bush',
+      'ranger_hut',
+      'fauna_sign',
+      'palm_tree',
+      'medical_post',
+      'island_rock',
+      'eco_cabin',
+      'flowering_bush'
+    ];
+    const totalItems = 28;
+    for (let i = 0; i < totalItems; i++) {
       this.sceneryItems.push({
-        z: i / 20, // 0 = horizonte, 1 = cámara
+        z: i / totalItems, // 0 = horizonte, 1 = cámara
         side: (i % 2 === 0) ? -1 : 1,
         type: types[i % types.length],
         subType: i % 3
@@ -195,6 +224,57 @@ export class RescueCanvasEngine extends GameModule {
     this.routeSegmentType = segment.type || 'STRAIGHT';
     this.targetCurve = typeof segment.targetCurve === 'number' ? segment.targetCurve : 0;
     this.routeCorrectDirection = segment.correctDirection || null;
+    if (typeof segment.index === 'number') {
+      this.routeSegmentIndex = segment.index;
+    }
+  }
+
+  /**
+   * Sincroniza la secuencia de ruta para el mini-mapa GPS y el temporizador de emergencia.
+   */
+  setRouteContext({ routeSequence, routeSegmentIndex, missionRemainingSec, hasStartedAccelerating, segmentProgressRatio } = {}) {
+    if (Array.isArray(routeSequence)) {
+      this.routeSequence = routeSequence;
+    }
+    if (typeof routeSegmentIndex === 'number') {
+      this.routeSegmentIndex = routeSegmentIndex;
+    }
+    if (missionRemainingSec !== undefined) {
+      this.missionRemainingSec = missionRemainingSec;
+    }
+    if (hasStartedAccelerating !== undefined) {
+      this.hasStartedAccelerating = Boolean(hasStartedAccelerating);
+    }
+    if (typeof segmentProgressRatio === 'number') {
+      this.segmentProgressRatio = Math.max(0, Math.min(1, segmentProgressRatio));
+    }
+  }
+
+  /**
+   * Dirección continua tipo Mario Kart: cuando el jugador presiona IZQUIERDA o DERECHA
+   * simultáneamente con AVANZAR, el vehículo se desplaza lateralmente y traza la curva.
+   */
+  setSteerInput(direction, isTurnRequiredNow = false) {
+    const normalized = String(direction || '').toUpperCase();
+    if (normalized === 'LEFT') {
+      this.activeSteerDir = -1;
+    } else if (normalized === 'RIGHT') {
+      this.activeSteerDir = 1;
+    } else {
+      this.activeSteerDir = 0;
+    }
+    this.isTurnRequiredNow = Boolean(isTurnRequiredNow);
+  }
+
+  /**
+   * Impulso de dirección lateral fluido estilo Mario Kart al tomar curvas o girar.
+   */
+  triggerCurveSteer(direction) {
+    const dirSign = (direction === 'RIGHT' || direction === 1) ? 1 : -1;
+    this.manualSteerBoost = dirSign;
+    this.manualSteerTimer = 0.42;
+    this.isTurnRequiredNow = false;
+    this.targetLaneX = Math.max(-0.55, Math.min(0.55, this.targetLaneX + dirSign * 0.22));
   }
 
   /**
@@ -315,8 +395,11 @@ export class RescueCanvasEngine extends GameModule {
     if (!this.isRunning || this.isPaused) return;
 
     // 1. Aceleración / desaceleración física según estado de Eco-Gas
+    const effectiveTargetSpeed = (this.isDriving && this.isTurnRequiredNow && this.activeSteerDir === 0)
+      ? Math.min(this.targetSpeed, 26)
+      : this.targetSpeed;
     const accelRate = this.isDriving ? 4.2 : 8.5;
-    this.speed += (this.targetSpeed - this.speed) * Math.min(1, dt * accelRate);
+    this.speed += (effectiveTargetSpeed - this.speed) * Math.min(1, dt * accelRate);
     if (!this.isDriving && this.speed < 0.6) {
       this.speed = 0;
     }
@@ -325,19 +408,37 @@ export class RescueCanvasEngine extends GameModule {
     const effectiveSpeed = this.isDriving ? this.speed : this.speed * 0.35;
     this.distanceTraveled += effectiveSpeed * dt * 4.8;
 
-    // 2. Curvatura determinada por el segmento de ruta activo y retorno gradual al carril central
-    this.curve += (this.targetCurve - this.curve) * Math.min(1, dt * 2.6);
-    this.laneX += (this.targetLaneX - this.laneX) * Math.min(1, dt * 4.5);
-    this.parallaxX += this.curve * (effectiveSpeed / 60) * dt * 120;
+    // 2. Curvatura determinada por el segmento de ruta activo y dirección simultánea (AVANZAR + IZQ/DER)
+    this.curve += (this.targetCurve - this.curve) * Math.min(1, dt * 3.1);
+    if (this.isDriving && this.activeSteerDir !== 0) {
+      this.targetLaneX = Math.max(-0.52, Math.min(0.52, this.activeSteerDir * 0.44));
+    } else if (this.manualSteerTimer > 0) {
+      this.manualSteerTimer = Math.max(0, this.manualSteerTimer - dt);
+      if (this.manualSteerTimer === 0) {
+        this.targetLaneX = 0;
+      }
+    } else if (this.isDriving && Math.abs(this.curve) > 0.2) {
+      // Deriva centrifuga suave hacia el exterior si no corrige con dirección manual
+      this.targetLaneX = Math.max(-0.32, Math.min(0.32, -this.curve * 0.22));
+    } else {
+      this.targetLaneX = 0;
+    }
+    this.laneX += (this.targetLaneX - this.laneX) * Math.min(1, dt * 6.0);
+    this.parallaxX += this.curve * (effectiveSpeed / 60) * dt * 135;
 
-    // 3. Dinámica de suspensión (cabeceo al frenar/desacelerar y balanceo en curvas/giros)
+    // 3. Dinámica de suspensión y derrape controlado (cabeceo, balanceo en curvas e inclinación de horizonte)
     const isDecelerating = this.brakeSmokeTimer > 0 || (this.decelerationTimer > 0 && !this.isDriving);
     const targetPitch = this.brakeSmokeTimer > 0
       ? 5.5
-      : (isDecelerating ? 3.2 : (this.isDriving ? -2.0 : 0));
+      : (isDecelerating ? 3.2 : (this.isDriving ? -2.2 : 0));
     this.suspensionPitch += (targetPitch - this.suspensionPitch) * Math.min(1, dt * 8.0);
-    const turnRoll = this.turnTransitionTimer > 0 ? this.turnTransitionDir * 5.0 : 0;
-    this.suspensionRoll = (-this.curve * 5.2) + turnRoll;
+    const turnRoll = this.turnTransitionTimer > 0 ? this.turnTransitionDir * 6.2 : 0;
+    const activeSteerRoll = (this.isDriving && this.activeSteerDir !== 0) ? this.activeSteerDir * 6.2 : 0;
+    const manualRoll = this.manualSteerTimer > 0 ? this.manualSteerBoost * 4.5 : activeSteerRoll;
+    const targetRoll = (-this.curve * 5.8) + turnRoll + manualRoll;
+    this.suspensionRoll += (targetRoll - this.suspensionRoll) * Math.min(1, dt * 9.0);
+    this.horizonTilt += ((this.curve * 2.4 - (turnRoll + activeSteerRoll) * 0.35) - this.horizonTilt) * Math.min(1, dt * 5.0);
+    this.driftSparkPhase += dt * 14.0;
 
     this.sirenPhase += dt * 9.0;
     this.headlightPulse += dt * 5.0;
@@ -453,8 +554,8 @@ export class RescueCanvasEngine extends GameModule {
     // 5. Decorado lateral escalado en Z
     this._renderScenery(ctx);
 
-    // 6. Señalización de intersección / giro 90° cuando está en modo NAVIGATION
-    if (this.navigationActive) {
+    // 6. Señalización de intersección / giro 90° cuando está en modo NAVIGATION o giro requerido en ruta continua
+    if (this.navigationActive || this.isTurnRequiredNow) {
       this._renderNavigationSign3D(ctx);
     }
 
@@ -473,6 +574,9 @@ export class RescueCanvasEngine extends GameModule {
 
     // 10. Partículas de humo, chispas y líneas de velocidad
     this._renderParticlesAndSpeed(ctx);
+
+    // 11. Mini-Mapa GPS en esquina con calles, curvas y giros de 90°
+    this._renderCornerMiniMap(ctx);
 
     ctx.restore();
   }
@@ -658,27 +762,37 @@ export class RescueCanvasEngine extends GameModule {
    */
   _renderNavigationSign3D(ctx) {
     const isRight = this.routeCorrectDirection === 'RIGHT';
-    const cx = this.width * 0.5;
-    const cy = this.horizonY + (this.height - this.horizonY) * 0.22;
-    const cardW = 250;
-    const cardH = 74;
+    const cx = this.navigationActive
+      ? this.width * 0.5
+      : (isRight ? this.width * 0.24 : this.width * 0.76);
+    const cy = this.horizonY + (this.height - this.horizonY) * 0.19;
+    const cardW = this.navigationActive ? 250 : 228;
+    const cardH = this.navigationActive ? 74 : 58;
 
     ctx.save();
     ctx.translate(cx, cy);
 
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
     ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.roundRect(-cardW * 0.5, -cardH * 0.5, cardW, cardH, 16);
+    ctx.roundRect(-cardW * 0.5, -cardH * 0.5, cardW, cardH, 14);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#fbbf24';
-    ctx.font = "bold 30px 'Outfit', system-ui, sans-serif";
+    ctx.font = this.navigationActive
+      ? "bold 30px 'Outfit', system-ui, sans-serif"
+      : "bold 19px 'Outfit', system-ui, sans-serif";
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(isRight ? '➡️ GIRA DERECHA' : '⬅️ GIRA IZQUIERDA', 0, 0);
+    ctx.fillText(
+      this.navigationActive
+        ? (isRight ? '➡️ GIRA DERECHA' : '⬅️ GIRA IZQUIERDA')
+        : (isRight ? '⚡ AVANZAR + DERECHA ▶' : '◀ IZQUIERDA + AVANZAR ⚡'),
+      0,
+      0
+    );
 
     ctx.restore();
   }
@@ -748,6 +862,126 @@ export class RescueCanvasEngine extends GameModule {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('🐢', 0, -65);
+      } else if (item.type === 'eco_cabin') {
+        // Sombra de base de cabaña
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 48, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pilotes y terraza de madera
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-38, -10, 76, 10);
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(-34, -52, 68, 42);
+
+        // Textura de tablones horizontales
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-34, -38);
+        ctx.lineTo(34, -38);
+        ctx.moveTo(-34, -24);
+        ctx.lineTo(34, -24);
+        ctx.stroke();
+
+        // Techo a dos aguas estilo cabaña ecológica
+        ctx.fillStyle = item.subType === 0 ? '#b45309' : '#15803d';
+        ctx.beginPath();
+        ctx.moveTo(-44, -50);
+        ctx.lineTo(0, -82);
+        ctx.lineTo(44, -50);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Puerta y ventana iluminada cálida
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(-8, -36, 16, 26);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-26, -40, 12, 12);
+        ctx.fillRect(14, -40, 12, 12);
+        ctx.strokeStyle = '#78350f';
+        ctx.strokeRect(-26, -40, 12, 12);
+        ctx.strokeRect(14, -40, 12, 12);
+      } else if (item.type === 'island_house') {
+        // Sombra de casa isleña
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 52, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Fachada costera (crema o turquesa suave)
+        ctx.fillStyle = item.subType === 1 ? '#cffafe' : '#fef3c7';
+        ctx.fillRect(-40, -56, 80, 56);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-40, -56, 80, 56);
+
+        // Tejado de teja coral/terracota
+        ctx.fillStyle = '#ea580c';
+        ctx.beginPath();
+        ctx.moveTo(-46, -56);
+        ctx.lineTo(-30, -80);
+        ctx.lineTo(30, -80);
+        ctx.lineTo(46, -56);
+        ctx.closePath();
+        ctx.fill();
+
+        // Panel solar en el techo
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(-16, -74, 32, 12);
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-16, -74, 32, 12);
+
+        // Puerta y ventanas con contraventanas
+        ctx.fillStyle = '#0f766e';
+        ctx.fillRect(-9, -34, 18, 34);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-31, -44, 14, 16);
+        ctx.fillRect(17, -44, 14, 16);
+      } else if (item.type === 'ranger_hut' || item.type === 'medical_post') {
+        const isMedical = item.type === 'medical_post';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 46, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = isMedical ? '#f8fafc' : '#dcfce7';
+        ctx.fillRect(-36, -54, 72, 54);
+        ctx.fillStyle = isMedical ? '#0284c7' : '#047857';
+        ctx.fillRect(-36, -22, 72, 8);
+
+        ctx.fillStyle = isMedical ? '#0369a1' : '#065f46';
+        ctx.beginPath();
+        ctx.moveTo(-42, -54);
+        ctx.lineTo(0, -78);
+        ctx.lineTo(42, -54);
+        ctx.closePath();
+        ctx.fill();
+
+        // Emblema (cruz de auxilio o insignia de guardaparques)
+        ctx.fillStyle = isMedical ? '#ef4444' : '#10b981';
+        ctx.fillRect(-4, -46, 8, 18);
+        ctx.fillRect(-9, -41, 18, 8);
+      } else if (item.type === 'flowering_bush') {
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(-10, -10, 14, 0, Math.PI * 2);
+        ctx.arc(10, -12, 16, 0, Math.PI * 2);
+        ctx.arc(0, -20, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Flores tropicales
+        ctx.fillStyle = item.subType === 0 ? '#f43f5e' : '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(-8, -16, 4, 0, Math.PI * 2);
+        ctx.arc(8, -18, 4.5, 0, Math.PI * 2);
+        ctx.arc(0, -26, 4, 0, Math.PI * 2);
+        ctx.fill();
       } else {
         ctx.fillStyle = '#334155';
         ctx.beginPath();
@@ -1059,5 +1293,238 @@ export class RescueCanvasEngine extends GameModule {
         }
       }
     }
+
+    // Chispas de derrape fluido estilo Mario Kart al tomar curvas en velocidad
+    if (
+      this.isDriving &&
+      this.speed > 25 &&
+      (Math.abs(this.curve) > 0.35 || this.turnTransitionTimer > 0 || this.manualSteerTimer > 0 || this.activeSteerDir !== 0)
+    ) {
+      const cx = this.width * 0.5 + this.laneX * (this.roadWidthBase * 0.25);
+      const baseY = this.height * 0.87;
+      const sparkColor = (Math.abs(this.curve) > 0.75 || (this.activeSteerDir !== 0 && Math.abs(this.curve) > 0.3))
+        ? '#fbbf24'
+        : '#38bdf8';
+      ctx.save();
+      ctx.strokeStyle = sparkColor;
+      ctx.lineWidth = 2.5;
+      for (const tireSide of [-62, 62]) {
+        for (let s = 0; s < 3; s++) {
+          const ang = (this.driftSparkPhase + s * 1.1) % (Math.PI * 2);
+          const len = 8 + (s * 4);
+          const sx = cx + tireSide;
+          const sy = baseY + 4;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx + Math.cos(ang) * len, sy - Math.abs(Math.sin(ang)) * len * 0.7);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  /**
+   * Construye los nodos 2D conectados de todo el trayecto para el radar GPS tipo Mario Kart.
+   */
+  _buildCircuitMiniMapNodes(mapW, mapH) {
+    const seq = (Array.isArray(this.routeSequence) && this.routeSequence.length > 0)
+      ? this.routeSequence
+      : [
+          { type: 'STRAIGHT', correctDirection: null },
+          { type: 'CURVE_RIGHT', correctDirection: 'RIGHT' },
+          { type: 'TURN_90_LEFT', correctDirection: 'LEFT' },
+          { type: 'STRAIGHT', correctDirection: null },
+          { type: 'CURVE_LEFT', correctDirection: 'LEFT' },
+          { type: 'TURN_90_RIGHT', correctDirection: 'RIGHT' }
+        ];
+
+    const rawPts = [{ x: 0, y: 0 }];
+    let heading = -Math.PI * 0.5; // Hacia arriba inicialmente
+    const stepLen = 18;
+
+    for (let i = 0; i < seq.length; i++) {
+      const seg = seq[i] || {};
+      const t = seg.type || 'STRAIGHT';
+      const dir = seg.correctDirection;
+      if (t === 'TURN_90_LEFT' || (t === 'JUNCTION_LEFT_RIGHT' && dir === 'LEFT')) {
+        heading -= Math.PI * 0.42;
+      } else if (t === 'TURN_90_RIGHT' || (t === 'JUNCTION_LEFT_RIGHT' && dir === 'RIGHT')) {
+        heading += Math.PI * 0.42;
+      } else if (t === 'SHARP_LEFT') {
+        heading -= Math.PI * 0.30;
+      } else if (t === 'SHARP_RIGHT') {
+        heading += Math.PI * 0.30;
+      } else if (t === 'CURVE_LEFT') {
+        heading -= Math.PI * 0.18;
+      } else if (t === 'CURVE_RIGHT') {
+        heading += Math.PI * 0.18;
+      }
+      // Mantener orientación general ascendente/diagonal para lectura clara en el radar
+      heading = Math.max(-Math.PI * 0.88, Math.min(-Math.PI * 0.12, heading));
+      const prev = rawPts[rawPts.length - 1];
+      rawPts.push({
+        x: prev.x + Math.cos(heading) * stepLen,
+        y: prev.y + Math.sin(heading) * stepLen
+      });
+    }
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (const p of rawPts) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+
+    const padX = 24;
+    const padTop = 28;
+    const padBottom = 26;
+    const availW = Math.max(40, mapW - padX * 2);
+    const availH = Math.max(40, mapH - padTop - padBottom);
+    const spanX = Math.max(12, maxX - minX);
+    const spanY = Math.max(12, maxY - minY);
+    const scale = Math.min(availW / spanX, availH / spanY);
+
+    return rawPts.map((p) => ({
+      x: padX + (availW - spanX * scale) * 0.5 + (p.x - minX) * scale,
+      y: padTop + (availH - spanY * scale) * 0.5 + (p.y - minY) * scale
+    }));
+  }
+
+  /**
+   * Renderiza en la esquina superior derecha el mapa GPS de circuito continuo (estilo Mario Kart)
+   * donde se ve todo el trayecto conectado, las curvas/giros de 90°, cabañas aledañas y el avance fluido.
+   */
+  _renderCornerMiniMap(ctx) {
+    const mapW = 152;
+    const mapH = 154;
+    const mapX = Math.max(12, this.width - mapW - 14);
+    const mapY = 56;
+
+    ctx.save();
+    ctx.translate(mapX, mapY);
+
+    // Fondo del radar vial
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    const isTurnAlert = this.navigationActive ||
+      this.isTurnRequiredNow ||
+      this.routeSegmentType === 'TURN_90_LEFT' ||
+      this.routeSegmentType === 'TURN_90_RIGHT' ||
+      this.routeSegmentType === 'JUNCTION_LEFT_RIGHT';
+    const isStopSignal = this.signalType === 'STOP';
+    ctx.strokeStyle = isStopSignal ? '#f43f5e' : (isTurnAlert ? '#fbbf24' : '#38bdf8');
+    ctx.lineWidth = (isTurnAlert || isStopSignal) ? 2.5 : 1.8;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, mapW, mapH, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    // Encabezado compacto del mini-mapa
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = "bold 10px 'Outfit', system-ui, sans-serif";
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🗺️ CIRCUITO GPS', 10, 14);
+
+    // Construir polilínea continua de todo el trayecto
+    const pts = this._buildCircuitMiniMapNodes(mapW, mapH);
+    const totalSegs = Math.max(1, pts.length - 1);
+    const segIdx = Math.max(0, Math.min(totalSegs - 1, this.routeSegmentIndex || 0));
+    const localProgress = this.segmentProgressRatio > 0
+      ? this.segmentProgressRatio
+      : (this.isDriving ? ((this.distanceTraveled % 90) / 90) : 0.15);
+
+    // 1. Trazado completo de asfalto del circuito
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i].x, pts[i].y);
+    }
+    ctx.stroke();
+
+    // 2. Tramo ya recorrido en verde esmeralda brillante
+    const pCurr = pts[segIdx];
+    const pNext = pts[Math.min(pts.length - 1, segIdx + 1)];
+    const ambX = pCurr.x + (pNext.x - pCurr.x) * localProgress;
+    const ambY = pCurr.y + (pNext.y - pCurr.y) * localProgress;
+
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i <= segIdx; i++) {
+      ctx.lineTo(pts[i].x, pts[i].y);
+    }
+    ctx.lineTo(ambX, ambY);
+    ctx.stroke();
+
+    // 3. Línea central discontinua del tramo por recorrer
+    ctx.strokeStyle = isTurnAlert ? '#fbbf24' : '#38bdf8';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(ambX, ambY);
+    for (let i = segIdx + 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i].x, pts[i].y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 4. Pequeños bloques de cabañas/casas a los costados del circuito
+    for (let i = 1; i < pts.length - 1; i += 2) {
+      ctx.fillStyle = (i % 4 === 1) ? '#f59e0b' : '#10b981';
+      const offsetSide = (i % 4 === 1) ? -11 : 7;
+      ctx.fillRect(pts[i].x + offsetSide, pts[i].y - 3, 5, 5);
+    }
+
+    // 5. Meta final (Hospital / Base de Rescate)
+    const endPt = pts[pts.length - 1];
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath();
+    ctx.arc(endPt.x, endPt.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // 6. Posición en tiempo real de la ambulancia sobre el circuito continuo
+    ctx.fillStyle = isStopSignal ? '#ef4444' : '#f43f5e';
+    ctx.beginPath();
+    ctx.arc(ambX, ambY, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // 7. Etiqueta inferior de próximo giro / semáforo
+    let turnBadge = '⬆️ RUTA CONTINUA';
+    const segType = this.routeSegmentType || 'STRAIGHT';
+    const dir = this.routeCorrectDirection;
+    if (isStopSignal) {
+      turnBadge = '🚦 ROJO: FRENA Y ESPERA';
+    } else if (segType === 'TURN_90_LEFT' || (segType === 'JUNCTION_LEFT_RIGHT' && dir === 'LEFT')) {
+      turnBadge = '⬅️ GIRO 90° (AVANZAR+◀)';
+    } else if (segType === 'TURN_90_RIGHT' || (segType === 'JUNCTION_LEFT_RIGHT' && dir === 'RIGHT')) {
+      turnBadge = '➡️ GIRO 90° (AVANZAR+▶)';
+    } else if (segType === 'CURVE_LEFT' || segType === 'SHARP_LEFT' || this.targetCurve < -0.25) {
+      turnBadge = '↖️ CURVA IZQ (AVANZAR+◀)';
+    } else if (segType === 'CURVE_RIGHT' || segType === 'SHARP_RIGHT' || this.targetCurve > 0.25) {
+      turnBadge = '↗️ CURVA DER (AVANZAR+▶)';
+    }
+
+    ctx.fillStyle = isStopSignal ? '#fda4af' : (isTurnAlert ? '#fde047' : '#e2e8f0');
+    ctx.font = "bold 9.5px 'Plus Jakarta Sans', system-ui, sans-serif";
+    ctx.textAlign = 'center';
+    ctx.fillText(turnBadge, mapW * 0.5, mapH - 11);
+
+    ctx.restore();
   }
 }

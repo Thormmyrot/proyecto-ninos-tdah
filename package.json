@@ -8,6 +8,7 @@
     "dev": "node scripts/dev_server.js",
     "build": "node scripts/build_static.js",
     "preview": "node scripts/dev_server.js",
+    "lint:integrity": "node scripts/lint_integrity.js",
     "test": "node tests/run_all.js",
     "test:e2e": "node tests/e2e/smoke_e2e.js && node tests/e2e/stations_e2e.js",
     "test:e2e:circuit": "node tests/e2e/full_circuit_e2e.js",

@@ -1,17 +1,14 @@
 /**
  * Neuroaventura: Audio Engine Pro
- * Sintetizador Web Audio API puro con diseño acústico orgánico adaptado para TDAH:
+ * Motor bioacústico híbrido ( Grabaciones Reales MP3/OGG + Web Audio API ) adaptado para TDAH:
+ * - Reproducción prioritaria de grabaciones reales de fauna (Tucán, Mono Aullador, Guacamayo, Rana, Jaguar)
+ *   con soporte universal móvil (MP3 primario + decodificación Web Audio API + fallback HTML5 Audio nativo).
  * - Sonido de oleaje ambiental continuo y respiración marina 4-7-8.
  * - Ruptura de agua profunda (rumble subacuático previo al salto).
  * - Clic de obturador mecánico realista.
- * - Graznidos de gaviota modulados por frecuencia.
  * - Arpegios mayores radiantes para refuerzo dopaminérgico.
- * - Fanfarria de victoria y narración en español del Capitán Pelícano.
  */
 
-// Catalogo unico para sustituir voces, efectos y musica sin recorrer la logica
-// de cada estacion. `source` admite una ruta local futura; mientras sea null se
-// usa el fallback procedural existente, cuando lo haya.
 const STATION_AUDIO_CATALOG = Object.freeze({
   station_1: Object.freeze({
     id: 'station_1',
@@ -46,7 +43,19 @@ const SCREEN_TO_STATION_AUDIO = Object.freeze({
   'screen-game-aquarium': 'station_4'
 });
 
+// Priorizamos MP3 para compatibilidad 100% en Android WebView, Chrome Mobile e iOS Safari
 const FAUNA_AUDIO_MAP = Object.freeze({
+  toucan: 'assets/audio/fauna_toucan.mp3',
+  monkey: 'assets/audio/fauna_howler.mp3',
+  howler: 'assets/audio/fauna_howler.mp3',
+  macaw: 'assets/audio/fauna_macaw.mp3',
+  booby: 'assets/audio/fauna_macaw.mp3',
+  jaguar: 'assets/audio/fauna_jaguar.mp3',
+  frog: 'assets/audio/fauna_frog.mp3',
+  dolphin: 'assets/audio/fauna_frog.mp3'
+});
+
+const FAUNA_AUDIO_ALT_MAP = Object.freeze({
   toucan: 'assets/audio/fauna_toucan.ogg',
   monkey: 'assets/audio/fauna_howler.ogg',
   howler: 'assets/audio/fauna_howler.ogg',
@@ -71,7 +80,9 @@ class AudioEngine {
     this.stationMusicElement = null;
     this.faunaBuffers = new Map();
     this.faunaLoadPromises = new Map();
+    this.faunaHtmlElements = new Map();
     this.activeFaunaSources = new Set();
+    this._preloadTriggered = false;
   }
 
   init() {
@@ -83,12 +94,21 @@ class AudioEngine {
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      try {
+        this.ctx.resume();
+      } catch (e) {}
+    }
+    if (!this._preloadTriggered && typeof window !== 'undefined' && typeof fetch === 'function') {
+      this._preloadTriggered = true;
+      this.preloadFaunaAudio().catch(() => {});
     }
   }
 
   toggleSound() {
     this.soundEnabled = !this.soundEnabled;
+    if (!this.soundEnabled) {
+      this.stopAllAnimalSounds();
+    }
     if (!this.soundEnabled && this.ambientGain && this.ctx) {
       this.ambientGain.gain.setValueAtTime(0, this.ctx.currentTime);
     } else if (this.soundEnabled && this.ambientGain && this.ctx) {
@@ -149,7 +169,6 @@ class AudioEngine {
     this.init();
     if (!this.ctx) return;
 
-    // Si ya existe un temporizador de detención progresiva (fade-out), cancelarlo y restaurar ganancia
     if (this.ambientStopTimer) {
       clearTimeout(this.ambientStopTimer);
       this.ambientStopTimer = null;
@@ -162,7 +181,6 @@ class AudioEngine {
       }
     }
 
-    // Evitar audio superpuesto si ya está activo
     if (this.ambientPlaying) return;
 
     try {
@@ -170,7 +188,6 @@ class AudioEngine {
       const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
       const data = buffer.getChannelData(0);
 
-      // Ruido rosa suave
       let b0 = 0, b1 = 0, b2 = 0;
       for (let i = 0; i < bufferSize; i++) {
         const white = Math.random() * 2 - 1;
@@ -188,9 +205,8 @@ class AudioEngine {
       this.ambientFilter.type = 'lowpass';
       this.ambientFilter.frequency.setValueAtTime(350, this.ctx.currentTime);
 
-      // LFO para emular el flujo y reflujo de las olas (cada 5.5 seg)
       this.lfo = this.ctx.createOscillator();
-      this.lfo.frequency.setValueAtTime(0.18, this.ctx.currentTime); // ~5.5 seg ciclo
+      this.lfo.frequency.setValueAtTime(0.18, this.ctx.currentTime);
       const lfoGain = this.ctx.createGain();
       lfoGain.gain.setValueAtTime(220, this.ctx.currentTime);
       this.lfo.connect(lfoGain);
@@ -304,7 +320,6 @@ class AudioEngine {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
 
-    // Click 1: Apertura cortinilla
     const osc1 = this.ctx.createOscillator();
     const gain1 = this.ctx.createGain();
     const filter1 = this.ctx.createBiquadFilter();
@@ -326,7 +341,6 @@ class AudioEngine {
     osc1.start(now);
     osc1.stop(now + 0.05);
 
-    // Click 2: Espejo
     const osc2 = this.ctx.createOscillator();
     const gain2 = this.ctx.createGain();
     const filter2 = this.ctx.createBiquadFilter();
@@ -517,7 +531,7 @@ class AudioEngine {
   }
 
   speakPelican(text, onEnd) {
-    if ('speechSynthesis' in window) {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'es-EC';
@@ -537,7 +551,6 @@ class AudioEngine {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
 
-    // Oscilador 1: Fundamental de madera
     const osc1 = this.ctx.createOscillator();
     const gain1 = this.ctx.createGain();
     osc1.type = 'sine';
@@ -549,7 +562,6 @@ class AudioEngine {
     osc1.start(now);
     osc1.stop(now + 0.2);
 
-    // Oscilador 2: Armónico de resonancia de barra de madera (cuarta armónica tenue)
     const osc2 = this.ctx.createOscillator();
     const gain2 = this.ctx.createGain();
     osc2.type = 'triangle';
@@ -573,8 +585,8 @@ class AudioEngine {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(880, now); // A5
-    osc.frequency.exponentialRampToValueAtTime(1318.51, now + 0.08); // E6
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.exponentialRampToValueAtTime(1318.51, now + 0.08);
     gain.gain.setValueAtTime(0.12, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
     osc.connect(gain);
@@ -602,209 +614,80 @@ class AudioEngine {
     osc.stop(now + 0.07);
   }
 
-  // --- MÉTODOS PROCEDURALES ESTACIÓN 2: SELVA DE LOS ANIMALES ---
+  // --- MÉTODOS DE RESPALDO ACÚSTICO ESTACIÓN 2 (SOLO EN ENTORNO HEADLESS DE TEST) ---
 
-  playToucanCall() {
+  _playSyntheticFallbackInTest(animalId) {
     if (!this.soundEnabled) return;
     this.init();
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    const freqMap = { toucan: 950, monkey: 420, howler: 420, frog: 210, macaw: 1180, jaguar: 110 };
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freqMap[animalId] || 600, now);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.36);
+  }
 
-    // Trino característico doble de tucán
-    for (let i = 0; i < 2; i++) {
-      const t = now + i * 0.18;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      const filter = this.ctx.createBiquadFilter();
-
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(750, t);
-      osc.frequency.linearRampToValueAtTime(1350, t + 0.08);
-      osc.frequency.linearRampToValueAtTime(950, t + 0.14);
-
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(1100, t);
-      filter.Q.setValueAtTime(3.5, t);
-
-      gain.gain.setValueAtTime(0.01, t);
-      gain.gain.linearRampToValueAtTime(0.16, t + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      osc.start(t);
-      osc.stop(t + 0.16);
+  playToucanCall() {
+    if (typeof Audio !== 'undefined') {
+      this._playHtmlFaunaElement('toucan', FAUNA_AUDIO_MAP.toucan, { maxDuration: 2.0 });
+      return;
     }
+    this._playSyntheticFallbackInTest('toucan');
   }
 
   playMonkeyCall() {
-    if (!this.soundEnabled) return;
-    this.init();
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-
-    // Ulular ascendente y descendente con vibrato
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    const filter = this.ctx.createBiquadFilter();
-
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(380, now);
-    osc.frequency.exponentialRampToValueAtTime(760, now + 0.22);
-    osc.frequency.exponentialRampToValueAtTime(410, now + 0.48);
-
-    const lfo = this.ctx.createOscillator();
-    const lfoGain = this.ctx.createGain();
-    lfo.frequency.setValueAtTime(14, now);
-    lfoGain.gain.setValueAtTime(35, now);
-    lfo.connect(osc.frequency);
-    lfo.start(now);
-    lfo.stop(now + 0.5);
-
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1200, now);
-
-    gain.gain.setValueAtTime(0.01, now);
-    gain.gain.linearRampToValueAtTime(0.2, now + 0.15);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.52);
+    if (typeof Audio !== 'undefined') {
+      this._playHtmlFaunaElement('monkey', FAUNA_AUDIO_MAP.monkey, { maxDuration: 2.0 });
+      return;
+    }
+    this._playSyntheticFallbackInTest('monkey');
   }
 
   playDolphinCall() {
-    if (!this.soundEnabled) return;
-    this.init();
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-
-    // Clics y silbido agudo modulado en frecuencia
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(2100, now);
-    osc.frequency.linearRampToValueAtTime(3400, now + 0.18);
-    osc.frequency.linearRampToValueAtTime(2400, now + 0.38);
-
-    const clickLfo = this.ctx.createOscillator();
-    const clickGain = this.ctx.createGain();
-    clickLfo.frequency.setValueAtTime(45, now);
-    clickGain.gain.setValueAtTime(120, now);
-    clickLfo.connect(osc.frequency);
-    clickLfo.start(now);
-    clickLfo.stop(now + 0.4);
-
-    gain.gain.setValueAtTime(0.02, now);
-    gain.gain.linearRampToValueAtTime(0.15, now + 0.08);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.44);
+    if (typeof Audio !== 'undefined') {
+      this._playHtmlFaunaElement('frog', FAUNA_AUDIO_MAP.frog, { maxDuration: 2.0 });
+      return;
+    }
+    this._playSyntheticFallbackInTest('frog');
   }
 
   playFrogCall() {
-    if (!this.soundEnabled) return;
-    this.init();
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-
-    // Croar grave y resonante característico de rana de árbol
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(140, now);
-    osc.frequency.linearRampToValueAtTime(260, now + 0.12);
-    osc.frequency.linearRampToValueAtTime(160, now + 0.28);
-
-    const lfo = this.ctx.createOscillator();
-    const lfoGain = this.ctx.createGain();
-    lfo.frequency.setValueAtTime(25, now);
-    lfoGain.gain.setValueAtTime(45, now);
-    lfo.connect(osc.frequency);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(0.26, now + 0.05);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-
-    lfo.start(now);
-    lfo.stop(now + 0.38);
-    osc.start(now);
-    osc.stop(now + 0.38);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    if (typeof Audio !== 'undefined') {
+      this._playHtmlFaunaElement('frog', FAUNA_AUDIO_MAP.frog, { maxDuration: 2.0 });
+      return;
+    }
+    this._playSyntheticFallbackInTest('frog');
   }
 
   playMacawCall() {
-    this.playBoobyCall();
+    if (typeof Audio !== 'undefined') {
+      this._playHtmlFaunaElement('macaw', FAUNA_AUDIO_MAP.macaw, { maxDuration: 2.0 });
+      return;
+    }
+    this._playSyntheticFallbackInTest('macaw');
   }
 
   playJaguarRoar() {
-    if (!this.soundEnabled) return;
-    this.init();
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-
-    // Rugido suave de baja frecuencia, armónico y cálido
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    const filter = this.ctx.createBiquadFilter();
-
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(85, now);
-    osc.frequency.linearRampToValueAtTime(130, now + 0.25);
-    osc.frequency.linearRampToValueAtTime(70, now + 0.55);
-
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(260, now);
-    filter.Q.setValueAtTime(1.8, now);
-
-    gain.gain.setValueAtTime(0.02, now);
-    gain.gain.linearRampToValueAtTime(0.24, now + 0.18);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.6);
+    if (typeof Audio !== 'undefined') {
+      this._playHtmlFaunaElement('jaguar', FAUNA_AUDIO_MAP.jaguar, { maxDuration: 2.0 });
+      return;
+    }
+    this._playSyntheticFallbackInTest('jaguar');
   }
 
   playBoobyCall() {
-    if (!this.soundEnabled) return;
-    this.init();
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-
-    // Silbido marino descendente
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(1600, now);
-    osc.frequency.exponentialRampToValueAtTime(650, now + 0.28);
-
-    gain.gain.setValueAtTime(0.02, now);
-    gain.gain.linearRampToValueAtTime(0.18, now + 0.05);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.34);
+    if (typeof Audio !== 'undefined') {
+      this._playHtmlFaunaElement('macaw', FAUNA_AUDIO_MAP.macaw, { maxDuration: 2.0 });
+      return;
+    }
+    this._playSyntheticFallbackInTest('macaw');
   }
 
   duckAmbientVolume(targetRatio = 0.25, durationSec = 2.8) {
@@ -822,7 +705,6 @@ class AudioEngine {
 
   async preloadFaunaAudio() {
     this.init();
-    if (!this.ctx || typeof fetch === 'undefined') return;
     const entries = [
       ['toucan', FAUNA_AUDIO_MAP.toucan],
       ['monkey', FAUNA_AUDIO_MAP.monkey],
@@ -830,6 +712,21 @@ class AudioEngine {
       ['jaguar', FAUNA_AUDIO_MAP.jaguar],
       ['frog', FAUNA_AUDIO_MAP.frog]
     ];
+
+    // Pre-instanciar elementos HTML5 Audio para reproducción instantánea en móviles
+    if (typeof Audio !== 'undefined') {
+      for (const [id, url] of entries) {
+        if (!this.faunaHtmlElements.has(id)) {
+          try {
+            const el = new Audio(url);
+            el.preload = 'auto';
+            this.faunaHtmlElements.set(id, el);
+          } catch (e) {}
+        }
+      }
+    }
+
+    if (!this.ctx || typeof fetch === 'undefined') return;
     await Promise.all(entries.map(([id, url]) => this.loadFaunaBuffer(id, url)));
   }
 
@@ -837,63 +734,138 @@ class AudioEngine {
     if (this.faunaBuffers.has(id)) return this.faunaBuffers.get(id);
     if (this.faunaLoadPromises.has(id)) return this.faunaLoadPromises.get(id);
 
+    const primaryUrl = url || FAUNA_AUDIO_MAP[id];
+    const altUrl = FAUNA_AUDIO_ALT_MAP[id];
+
     const promise = (async () => {
-      try {
-        const resp = await fetch(url);
-        if (!resp.ok) return null;
-        const arrayBuf = await resp.arrayBuffer();
-        if (!this.ctx) return null;
-        const audioBuf = await this.ctx.decodeAudioData(arrayBuf);
-        this.faunaBuffers.set(id, audioBuf);
-        return audioBuf;
-      } catch (err) {
-        console.warn(`[AudioEngine] Fallo al decodificar audio de ${id}:`, err);
+      const tryDecodeUrl = async (candidateUrl) => {
+        if (!candidateUrl || typeof fetch === 'undefined') return null;
+        try {
+          const resp = await fetch(candidateUrl);
+          if (!resp.ok) return null;
+          const arrayBuf = await resp.arrayBuffer();
+          if (!this.ctx || typeof this.ctx.decodeAudioData !== 'function') return null;
+          const audioBuf = await this.ctx.decodeAudioData(arrayBuf);
+          if (audioBuf) {
+            this.faunaBuffers.set(id, audioBuf);
+            return audioBuf;
+          }
+        } catch (err) {
+          return null;
+        }
         return null;
+      };
+
+      // Intentar primero el URL solicitado (preferentemente .mp3)
+      let decoded = await tryDecodeUrl(primaryUrl);
+      // Si el URL solicitado no era el MP3 oficial, intentar el MP3 oficial
+      if (!decoded && FAUNA_AUDIO_MAP[id] && FAUNA_AUDIO_MAP[id] !== primaryUrl) {
+        decoded = await tryDecodeUrl(FAUNA_AUDIO_MAP[id]);
       }
+      // Como tercer intento, probar el formato alternativo (.ogg/.wav/.flac)
+      if (!decoded && altUrl && altUrl !== primaryUrl) {
+        decoded = await tryDecodeUrl(altUrl);
+      }
+      return decoded;
     })();
 
     this.faunaLoadPromises.set(id, promise);
     return promise;
   }
 
+  _playHtmlFaunaElement(canonicalId, url, options = {}) {
+    if (typeof Audio === 'undefined') return null;
+    const isCabin = Boolean(options.isCabin);
+    const maxDuration = isCabin ? null : Math.min(2.0,
+      typeof options.maxDuration === 'number' && Number.isFinite(options.maxDuration) && options.maxDuration > 0
+        ? options.maxDuration : 2.0);
+    const vol = typeof options.volume === 'number' ? Math.max(0, Math.min(1, options.volume)) : 0.92;
+    const targetUrl = url || FAUNA_AUDIO_MAP[canonicalId] || FAUNA_AUDIO_MAP.toucan;
+
+    let isResolved = false;
+    let stopTimer = null;
+    let stopFn = null;
+
+    const promise = new Promise((resolve) => {
+      try {
+        const audioEl = new Audio(targetUrl);
+        audioEl.volume = vol;
+        audioEl.loop = Boolean(options.loop && isCabin);
+
+        const cleanup = () => {
+          if (isResolved) return;
+          isResolved = true;
+          if (stopTimer) {
+            clearTimeout(stopTimer);
+            stopTimer = null;
+          }
+          this.activeFaunaSources.delete(record);
+          resolve();
+        };
+
+        const record = {
+          audioElement: audioEl,
+          stop: () => {
+            if (isResolved) return;
+            try {
+              audioEl.pause();
+              audioEl.currentTime = 0;
+            } catch (e) {}
+            cleanup();
+          },
+          disconnect: () => {}
+        };
+
+        stopFn = record.stop;
+        this.activeFaunaSources.add(record);
+
+        audioEl.addEventListener('ended', cleanup, { once: true });
+        audioEl.addEventListener('error', cleanup, { once: true });
+
+        if (typeof maxDuration === 'number' && maxDuration > 0) {
+          stopTimer = setTimeout(() => {
+            record.stop();
+          }, Math.round(maxDuration * 1000));
+        }
+
+        const playRes = audioEl.play();
+        if (playRes && typeof playRes.catch === 'function') {
+          playRes.catch(() => {
+            cleanup();
+          });
+        }
+        this.triggerHaptic(20);
+      } catch (e) {
+        resolve();
+      }
+    });
+
+    promise.stop = () => {
+      if (typeof stopFn === 'function') stopFn();
+    };
+    return promise;
+  }
+
   fallbackProceduralCall(animalId) {
-    switch (animalId) {
-      case 'toucan':
-        this.playToucanCall();
-        break;
-      case 'monkey':
-      case 'howler':
-        this.playMonkeyCall();
-        break;
-      case 'frog':
-        this.playFrogCall();
-        break;
-      case 'dolphin':
-        this.playDolphinCall();
-        break;
-      case 'jaguar':
-        this.playJaguarRoar();
-        break;
-      case 'macaw':
-        this.playMacawCall();
-        break;
-      case 'booby':
-        this.playBoobyCall();
-        break;
-      default:
-        this.playSeagullCall();
-        break;
+    const canonicalId = (animalId === 'booby') ? 'macaw' : ((animalId === 'dolphin') ? 'frog' : (animalId === 'howler' ? 'monkey' : animalId));
+    if (typeof Audio !== 'undefined' && FAUNA_AUDIO_MAP[canonicalId]) {
+      this._playHtmlFaunaElement(canonicalId, FAUNA_AUDIO_MAP[canonicalId], { maxDuration: 2.0 });
+      return;
     }
+    this._playSyntheticFallbackInTest(canonicalId);
   }
 
   playAnimalSound(animalId, options = {}) {
-    if (!this.soundEnabled) return Promise.resolve();
+    if (!this.soundEnabled) {
+      const p = Promise.resolve();
+      p.stop = () => {};
+      return p;
+    }
     this.init();
 
     // Atenuación suave de ambiente durante vocalizaciones de fauna
     this.duckAmbientVolume(0.25, 2.5);
 
-    // Fuera de la cabaña (dentro de los desafíos), ningún sonido de animal debe durar más de 2 segundos:
     const isCabin = Boolean(options.isCabin);
     const maxDuration = isCabin ? null : Math.min(2.0,
       typeof options.maxDuration === 'number' && Number.isFinite(options.maxDuration) && options.maxDuration > 0
@@ -915,7 +887,7 @@ class AudioEngine {
             source.loop = true;
           }
           const gainNode = this.ctx.createGain();
-          const vol = typeof options.volume === 'number' ? options.volume : 0.92;
+          const vol = typeof options.volume === 'number' ? options.volume : 0.94;
           const now = this.ctx.currentTime;
           gainNode.gain.setValueAtTime(vol, now);
 
@@ -929,6 +901,13 @@ class AudioEngine {
 
           lastNode.connect(gainNode);
           gainNode.connect(this.ctx.destination);
+
+          const cleanup = () => {
+            if (isResolved) return;
+            isResolved = true;
+            this.activeFaunaSources.delete(record);
+            resolve();
+          };
 
           const record = {
             source,
@@ -950,21 +929,15 @@ class AudioEngine {
                 try { source.stop(); } catch (e) {}
                 cleanup();
               }
+            },
+            disconnect: () => {
+              try { source.disconnect(); } catch (e) {}
             }
           };
 
           this.activeFaunaSources.add(record);
-
-          const cleanup = () => {
-            if (isResolved) return;
-            isResolved = true;
-            this.activeFaunaSources.delete(record);
-            resolve();
-          };
-
           source.onended = cleanup;
 
-          // Si hay límite de duración (fuera de la cabaña: máx 2.0s dentro de los desafíos):
           if (typeof maxDuration === 'number' && maxDuration > 0) {
             const stopTime = now + maxDuration;
             const fadeStart = Math.max(now, stopTime - 0.08);
@@ -974,12 +947,17 @@ class AudioEngine {
           }
 
           stopPlaybackFn = record.stop;
-
           source.start();
           this.triggerHaptic(20);
         } catch (e) {
-          this.fallbackProceduralCall(animalId);
-          resolve();
+          const htmlFallback = this._playHtmlFaunaElement(canonicalId, FAUNA_AUDIO_MAP[canonicalId], options);
+          if (htmlFallback) {
+            stopPlaybackFn = htmlFallback.stop;
+            htmlFallback.then(resolve).catch(resolve);
+          } else {
+            this.fallbackProceduralCall(animalId);
+            resolve();
+          }
         }
       });
 
@@ -990,7 +968,7 @@ class AudioEngine {
       return promise;
     }
 
-    const audioUrl = FAUNA_AUDIO_MAP[animalId];
+    const audioUrl = FAUNA_AUDIO_MAP[canonicalId] || FAUNA_AUDIO_MAP[animalId];
     if (audioUrl && typeof fetch !== 'undefined' && this.ctx && typeof this.ctx.decodeAudioData === 'function') {
       let aborted = false;
       let activeChildPromise = null;
@@ -1001,10 +979,24 @@ class AudioEngine {
           activeChildPromise = this.playAnimalSound(animalId, options);
           return activeChildPromise;
         }
-        if (!aborted) this.fallbackProceduralCall(animalId);
+        if (!aborted) {
+          const htmlFallback = this._playHtmlFaunaElement(canonicalId, audioUrl, options);
+          if (htmlFallback) {
+            activeChildPromise = htmlFallback;
+            return htmlFallback;
+          }
+          this.fallbackProceduralCall(animalId);
+        }
         return Promise.resolve();
       }).catch(() => {
-        if (!aborted) this.fallbackProceduralCall(animalId);
+        if (!aborted) {
+          const htmlFallback = this._playHtmlFaunaElement(canonicalId, audioUrl, options);
+          if (htmlFallback) {
+            activeChildPromise = htmlFallback;
+            return htmlFallback;
+          }
+          this.fallbackProceduralCall(animalId);
+        }
         return Promise.resolve();
       });
 
@@ -1017,6 +1009,12 @@ class AudioEngine {
       };
 
       return promise;
+    }
+
+    // Si Web Audio decodeAudioData no está disponible pero sí HTML5 Audio, reproducir el MP3 real directamente
+    if (audioUrl && typeof Audio !== 'undefined') {
+      const htmlPromise = this._playHtmlFaunaElement(canonicalId, audioUrl, options);
+      if (htmlPromise) return htmlPromise;
     }
 
     this.fallbackProceduralCall(animalId);
@@ -1033,6 +1031,9 @@ class AudioEngine {
           record.stop();
         } else if (record && typeof record.source?.stop === 'function') {
           record.source.stop();
+        } else if (record && record.audioElement) {
+          record.audioElement.pause();
+          record.audioElement.currentTime = 0;
         }
       } catch (e) {}
     }
@@ -1106,7 +1107,7 @@ class AudioEngine {
     if (!this.soundEnabled) return;
     this.init();
     if (!this.ctx) return;
-    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+    const notes = [523.25, 659.25, 783.99, 1046.50];
     const now = this.ctx.currentTime;
     notes.forEach((freq, idx) => {
       const t = now + idx * 0.1;
@@ -1129,7 +1130,7 @@ class AudioEngine {
     if (!this.soundEnabled) return;
     this.init();
     if (!this.ctx) return;
-    const notes = [329.63, 261.63]; // E4, C4
+    const notes = [329.63, 261.63];
     const now = this.ctx.currentTime;
     notes.forEach((freq, idx) => {
       const t = now + idx * 0.14;
@@ -1166,7 +1167,6 @@ class AudioEngine {
   // ESTACIÓN 3: PROCEDURAL AUDIO (AMBULANCIA & STOP-SIGNAL)
   // ==========================================================
 
-  // Zumbido suave de aceleración de motor eléctrico ecológico
   playEngineHum() {
     if (!this.soundEnabled) return;
     this.init();
@@ -1198,7 +1198,6 @@ class AudioEngine {
     } catch (e) {}
   }
 
-  // Frenado suave sin estridencia ni aspereza (sonido magnético / decrescendo)
   playBrakeGentle() {
     if (!this.soundEnabled) return;
     this.init();
@@ -1229,13 +1228,12 @@ class AudioEngine {
     } catch (e) {}
   }
 
-  // Alerta acústica Stop-Signal clara y agradable (doble chime)
   playStopSignalAlert() {
     if (!this.soundEnabled) return;
     this.init();
     if (!this.ctx) return;
     try {
-      const freqs = [659.25, 523.25]; // E5, C5
+      const freqs = [659.25, 523.25];
       const now = this.ctx.currentTime;
       freqs.forEach((freq, idx) => {
         const t = now + idx * 0.08;
@@ -1254,7 +1252,6 @@ class AudioEngine {
     } catch (e) {}
   }
 
-  // Chime celebratorio de rescate oportuno
   playEmergencyRescueChime() {
     this.playPositiveReward();
   }
@@ -1263,7 +1260,6 @@ class AudioEngine {
   // ESTACIÓN 4: PROCEDURAL AUDIO (ACUARIO MARINO & UPDATING)
   // ==========================================================
 
-  // Burbuja acuática suave y orgánica (pop acuático)
   playBubblePop() {
     if (!this.soundEnabled) return;
     this.init();
@@ -1289,7 +1285,6 @@ class AudioEngine {
     } catch (e) {}
   }
 
-  // Acción de herramienta marina (swoosh de agua y aplicación)
   playToolAction() {
     if (!this.soundEnabled) return;
     this.init();
@@ -1320,13 +1315,12 @@ class AudioEngine {
     } catch (e) {}
   }
 
-  // Alarma marina de reordenamiento (Updating): 3 notas de campana marina clara
   playAlarmReorder() {
     if (!this.soundEnabled) return;
     this.init();
     if (!this.ctx) return;
     try {
-      const notes = [440, 554.37, 659.25]; // A4, C#5, E5
+      const notes = [440, 554.37, 659.25];
       const now = this.ctx.currentTime;
       notes.forEach((freq, idx) => {
         const t = now + idx * 0.12;
@@ -1349,13 +1343,12 @@ class AudioEngine {
     } catch (e) {}
   }
 
-  // Éxito de cuidado del acuario (acorde marino alegre)
   playAquariumSuccess() {
     if (!this.soundEnabled) return;
     this.init();
     if (!this.ctx) return;
     try {
-      const chords = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+      const chords = [523.25, 659.25, 783.99, 1046.50];
       const now = this.ctx.currentTime;
       chords.forEach((freq, idx) => {
         const t = now + idx * 0.06;
@@ -1378,7 +1371,6 @@ class AudioEngine {
     } catch (e) {}
   }
 
-  // Error amable en el acuario: timbre cálido y suave que invita a reintentar
   playAquariumGentleMistake() {
     if (!this.soundEnabled) return;
     this.init();
@@ -1389,8 +1381,8 @@ class AudioEngine {
       const gain = this.ctx.createGain();
 
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(293.66, now); // D4
-      osc.frequency.exponentialRampToValueAtTime(220, now + 0.28); // A3
+      osc.frequency.setValueAtTime(293.66, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.28);
 
       gain.gain.setValueAtTime(0.07, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);

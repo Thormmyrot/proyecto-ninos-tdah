@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 
 globalThis.window = globalThis.window || globalThis;
 
-await import('../referencias_motor/game_module.js');
+await import('../../shared/js/game_module.js');
 const {
   AquariumGameModel,
   AQUARIUM_PHASES,
@@ -28,11 +28,11 @@ const {
   validateMissionConfig,
   STATES,
   OUTCOMES
-} = await import('../codigo/aquarium_game_model.js');
+} = await import('../js/aquarium_game_model.js');
 const {
   AquariumCanvasEngine,
   AQUARIUM_HABITATS
-} = await import('../codigo/aquarium_canvas_engine.js');
+} = await import('../js/aquarium_canvas_engine.js');
 
 export class DeterministicClock {
   constructor(initialMs = 1000) {

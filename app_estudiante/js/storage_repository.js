@@ -1,9 +1,8 @@
 /**
- * Neuroaventura: Local Storage Repository
+ * Neuroaventura: Local Storage Repository & Companion Dashboard Sync Engine
  * Almacenamiento local provisional mediante IndexedDB con fallback automático a localStorage.
- * NOTA DE ARQUITECTURA: Es almacenamiento local navegador/PWA (Store & Forward), NO es SQLite nativo.
- * Una capa SQLite nativa se evaluará al diseñar el envoltorio móvil; no forma
- * parte de esta vertical slice.
+ * Incluye organización relacional por niño (NINO_01..NINO_06), sesión longitudinal y estación,
+ * además del protocolo de empaquetado y transferencia para la futura App Dashboard (segundo teléfono/tablet).
  */
 
 (function(root, factory) {
@@ -17,10 +16,11 @@
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof self !== 'undefined' ? self : this), function() {
 
   const DB_NAME = 'neuroaventura_db';
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
   const STORE_SESSIONS = 'sessions';
   const STORE_EVENTS = 'telemetry_events';
   const DATA_SCHEMA_VERSION = 'neuroaventura.export.v1';
+  const COMPANION_SYNC_PROTOCOL = 'neuroaventura.companion.sync.v2';
   const RETENTION_POLICY = Object.freeze({
     automaticDeletion: false,
     supervisorDeletion: true,
@@ -33,7 +33,7 @@
       this.isIndexedDBAvailable = typeof indexedDB !== 'undefined';
       this.db = null;
       this.initPromise = null;
-      this.memoryCache = new Set(); // Para deduplicación en caliente
+      this.memoryCache = new Set();
     }
 
     init() {
@@ -50,13 +50,35 @@
 
             request.onupgradeneeded = (e) => {
               const db = e.target.result;
+              let sessionStore;
               if (!db.objectStoreNames.contains(STORE_SESSIONS)) {
-                db.createObjectStore(STORE_SESSIONS, { keyPath: 'sessionId' });
+                sessionStore = db.createObjectStore(STORE_SESSIONS, { keyPath: 'sessionId' });
+              } else {
+                sessionStore = e.target.transaction.objectStore(STORE_SESSIONS);
               }
+              if (sessionStore && !sessionStore.indexNames.contains('by_child')) {
+                sessionStore.createIndex('by_child', 'anonChildId', { unique: false });
+              }
+
+              let eventStore;
               if (!db.objectStoreNames.contains(STORE_EVENTS)) {
-                const eventStore = db.createObjectStore(STORE_EVENTS, { keyPath: 'eventId' });
-                eventStore.createIndex('by_session', 'sessionId', { unique: false });
-                eventStore.createIndex('by_outcome', 'outcome', { unique: false });
+                eventStore = db.createObjectStore(STORE_EVENTS, { keyPath: 'eventId' });
+              } else {
+                eventStore = e.target.transaction.objectStore(STORE_EVENTS);
+              }
+              if (eventStore) {
+                if (!eventStore.indexNames.contains('by_session')) {
+                  eventStore.createIndex('by_session', 'sessionId', { unique: false });
+                }
+                if (!eventStore.indexNames.contains('by_outcome')) {
+                  eventStore.createIndex('by_outcome', 'outcome', { unique: false });
+                }
+                if (!eventStore.indexNames.contains('by_child')) {
+                  eventStore.createIndex('by_child', 'anonChildId', { unique: false });
+                }
+                if (!eventStore.indexNames.contains('by_game')) {
+                  eventStore.createIndex('by_game', 'game', { unique: false });
+                }
               }
             };
 
@@ -84,24 +106,31 @@
       await this.init();
       if (!sessionData || !sessionData.sessionId) return false;
 
+      const normalizedSession = {
+        ...sessionData,
+        anonChildId: sessionData.anonChildId || 'NINO_01',
+        sessionWeek: Number(sessionData.sessionWeek) || 1,
+        updatedAt: new Date().toISOString()
+      };
+
       if (this.db) {
         return new Promise((resolve) => {
           try {
             const tx = this.db.transaction(STORE_SESSIONS, 'readwrite');
             const store = tx.objectStore(STORE_SESSIONS);
-            store.put(sessionData);
+            store.put(normalizedSession);
             tx.oncomplete = () => resolve(true);
             tx.onerror = () => {
-              const fallbackOk = this._saveSessionLocalStorage(sessionData);
+              const fallbackOk = this._saveSessionLocalStorage(normalizedSession);
               resolve(fallbackOk);
             };
           } catch (e) {
-            const fallbackOk = this._saveSessionLocalStorage(sessionData);
+            const fallbackOk = this._saveSessionLocalStorage(normalizedSession);
             resolve(fallbackOk);
           }
         });
       } else {
-        return this._saveSessionLocalStorage(sessionData);
+        return this._saveSessionLocalStorage(normalizedSession);
       }
     }
 
@@ -109,35 +138,45 @@
       await this.init();
       if (!eventData || !eventData.eventId) return false;
 
-      // Deduplicación en memoria: si ya fue guardado exitosamente, retornar true
       if (this.memoryCache.has(eventData.eventId)) {
         return true;
       }
+
+      const resolvedChildId = eventData.anonChildId ||
+        (typeof window !== 'undefined' && window.sessionState && window.sessionState.currentProfile
+          ? window.sessionState.currentProfile.id
+          : 'NINO_01');
+
+      const normalizedEvent = {
+        ...eventData,
+        anonChildId: resolvedChildId,
+        recordedAt: eventData.recordedAt || eventData.timestampIso || new Date().toISOString()
+      };
 
       if (this.db) {
         return new Promise((resolve) => {
           try {
             const tx = this.db.transaction(STORE_EVENTS, 'readwrite');
             const store = tx.objectStore(STORE_EVENTS);
-            store.put(eventData);
+            store.put(normalizedEvent);
             tx.oncomplete = () => {
-              this.memoryCache.add(eventData.eventId);
+              this.memoryCache.add(normalizedEvent.eventId);
               resolve(true);
             };
             tx.onerror = () => {
-              const fallbackOk = this._saveEventLocalStorage(eventData);
-              if (fallbackOk) this.memoryCache.add(eventData.eventId);
+              const fallbackOk = this._saveEventLocalStorage(normalizedEvent);
+              if (fallbackOk) this.memoryCache.add(normalizedEvent.eventId);
               resolve(fallbackOk);
             };
           } catch (e) {
-            const fallbackOk = this._saveEventLocalStorage(eventData);
-            if (fallbackOk) this.memoryCache.add(eventData.eventId);
+            const fallbackOk = this._saveEventLocalStorage(normalizedEvent);
+            if (fallbackOk) this.memoryCache.add(normalizedEvent.eventId);
             resolve(fallbackOk);
           }
         });
       } else {
-        const fallbackOk = this._saveEventLocalStorage(eventData);
-        if (fallbackOk) this.memoryCache.add(eventData.eventId);
+        const fallbackOk = this._saveEventLocalStorage(normalizedEvent);
+        if (fallbackOk) this.memoryCache.add(normalizedEvent.eventId);
         return fallbackOk;
       }
     }
@@ -174,7 +213,15 @@
           try {
             const tx = this.db.transaction(STORE_SESSIONS, 'readonly');
             const request = tx.objectStore(STORE_SESSIONS).getAll();
-            request.onsuccess = () => resolve(request.result || []);
+            request.onsuccess = () => {
+              const indexedSessions = request.result || [];
+              const fallbackSessions = this._getSessionsLocalStorage();
+              const merged = new Map();
+              [...indexedSessions, ...fallbackSessions].forEach((s) => {
+                if (s && s.sessionId) merged.set(s.sessionId, s);
+              });
+              resolve(Array.from(merged.values()));
+            };
             request.onerror = () => resolve(this._getSessionsLocalStorage());
           } catch (e) {
             resolve(this._getSessionsLocalStorage());
@@ -184,27 +231,159 @@
       return this._getSessionsLocalStorage();
     }
 
+    async getEventsByChild(anonChildId) {
+      const allEvents = await this.getAllEvents();
+      if (!anonChildId) return allEvents;
+      return allEvents.filter(e => (e.anonChildId || 'NINO_01') === anonChildId);
+    }
+
+    async getSessionsByChild(anonChildId) {
+      const allSessions = await this.getAllSessions();
+      if (!anonChildId) return allSessions;
+      return allSessions.filter(s => (s.anonChildId || 'NINO_01') === anonChildId);
+    }
+
+    /**
+     * Construye el paquete integral organizado para sincronizar/enviar a un segundo
+     * teléfono (futura App Dashboard de Progreso Individual y Grupal).
+     * Conserva compatibilidad 100% con schemaVersion: 'neuroaventura.export.v1'.
+     */
+    async buildDashboardSyncBundle(options = {}) {
+      const { sessionId = null, anonChildId = null } = options;
+      const [allEvents, allSessions] = await Promise.all([
+        this.getAllEvents(sessionId),
+        this.getAllSessions()
+      ]);
+
+      const filteredSessions = allSessions.filter(s => {
+        if (sessionId && s.sessionId !== sessionId) return false;
+        if (anonChildId && (s.anonChildId || 'NINO_01') !== anonChildId) return false;
+        return true;
+      });
+
+      const filteredEvents = allEvents.filter(e => {
+        if (sessionId && e.sessionId !== sessionId) return false;
+        if (anonChildId && (e.anonChildId || 'NINO_01') !== anonChildId) return false;
+        return true;
+      });
+
+      const telemetry = (typeof globalThis !== 'undefined' && globalThis.TelemetryEngine) || null;
+      const dashboardAnalytics = telemetry && typeof telemetry.buildDashboardAnalytics === 'function'
+        ? telemetry.buildDashboardAnalytics(filteredSessions, filteredEvents)
+        : null;
+
+      // Índice organizado por niño -> sesiones -> eventos por estación
+      const profilesByChild = {};
+      const profilesList = (telemetry && telemetry.ANONYMOUS_PROFILES) || [
+        { id: 'NINO_01', alias: 'Guardián Ballena' },
+        { id: 'NINO_02', alias: 'Guardiana Tucán' },
+        { id: 'NINO_03', alias: 'Vigía Tortuga' },
+        { id: 'NINO_04', alias: 'Capitana Delfín' },
+        { id: 'NINO_05', alias: 'Rastreador Jaguar' },
+        { id: 'NINO_06', alias: 'Amigo Perezoso' }
+      ];
+
+      for (const prof of profilesList) {
+        if (anonChildId && prof.id !== anonChildId) continue;
+        const cSessions = filteredSessions.filter(s => (s.anonChildId || 'NINO_01') === prof.id);
+        const cEvents = filteredEvents.filter(e => (e.anonChildId || 'NINO_01') === prof.id);
+        profilesByChild[prof.id] = {
+          profile: prof,
+          sessions: cSessions,
+          eventsByStation: {
+            station1_whale_cpt: cEvents.filter(e => e.game === 'BALLENAS_CPT'),
+            station2_jungle_wm: cEvents.filter(e => e.game === 'ANIMALS_WM'),
+            station3_rescue_sst: cEvents.filter(e => e.game === 'RESCUE_SST'),
+            station4_aquarium_updating: cEvents.filter(e => e.game === 'AQUARIUM_UPDATING')
+          }
+        };
+      }
+
+      return {
+        schemaVersion: DATA_SCHEMA_VERSION,
+        syncProtocolVersion: COMPANION_SYNC_PROTOCOL,
+        exportedAtIso: new Date().toISOString(),
+        sourceApp: {
+          appId: 'neuroaventura.app_estudiante',
+          role: 'GAME_COLLECTION_NODE',
+          targetCompanionApp: 'neuroaventura.app_dashboard'
+        },
+        sessionFilter: sessionId || null,
+        childFilter: anonChildId || null,
+        retentionPolicy: RETENTION_POLICY,
+        sessions: filteredSessions,
+        events: filteredEvents,
+        organizedByChild: profilesByChild,
+        dashboardAnalytics
+      };
+    }
+
+    async shareOrDownloadDashboardSyncPackage() {
+      const bundle = await this.buildDashboardSyncBundle();
+      const jsonString = JSON.stringify(bundle, null, 2);
+      const fileName = `neuroaventura_sync_dashboard_${new Date().toISOString().slice(0, 10)}.json`;
+
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof File === 'function') {
+        try {
+          const file = new File([jsonString], fileName, { type: 'application/json' });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: 'Neuroaventura — Paquete de Datos para Dashboard',
+              text: 'Datos longitudinales individuales y grupales para la App Dashboard.',
+              files: [file]
+            });
+            return {
+              ok: true,
+              shared: true,
+              totalSessions: bundle.sessions.length,
+              totalEvents: bundle.events.length,
+              totalProfiles: Object.keys(bundle.organizedByChild || {}).length
+            };
+          }
+        } catch (err) {
+          // Si el usuario cancela el sheet nativo o falla Web Share, continuamos a descarga local
+        }
+      }
+
+      if (typeof document !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
+        try {
+          const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            try { document.body.removeChild(a); } catch (_) {}
+            try { URL.revokeObjectURL(url); } catch (_) {}
+          }, 250);
+        } catch (e) {}
+      }
+
+      return {
+        ok: true,
+        shared: false,
+        totalSessions: bundle.sessions.length,
+        totalEvents: bundle.events.length,
+        totalProfiles: Object.keys(bundle.organizedByChild || {}).length
+      };
+    }
+
     async exportData(format = 'json', sessionId = null) {
       const normalized = String(format).toLowerCase();
       if (!['json', 'csv'].includes(normalized)) {
         return { ok: false, error: 'Formato de exportacion no soportado' };
       }
       try {
-        const [events, sessions] = await Promise.all([this.getAllEvents(sessionId), this.getAllSessions()]);
-        const payload = {
-          schemaVersion: DATA_SCHEMA_VERSION,
-          sessionFilter: sessionId || null,
-          retentionPolicy: RETENTION_POLICY,
-          sessions: sessionId ? sessions.filter((session) => session.sessionId === sessionId) : sessions,
-          events
-        };
+        const payload = await this.buildDashboardSyncBundle({ sessionId });
         if (normalized === 'json') {
           return { ok: true, format: normalized, mime: 'application/json', content: JSON.stringify(payload, null, 2) };
         }
-        const columns = ['eventId', 'sessionId', 'anonChildId', 'level', 'stimulus', 'outcome', 'rawReactionTimeMs', 'onsetObservedAt', 'recordedAt'];
+        const columns = ['eventId', 'sessionId', 'anonChildId', 'game', 'level', 'stimulus', 'outcome', 'rawReactionTimeMs', 'onsetObservedAt', 'recordedAt'];
         const csvCell = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`;
         const rows = [columns.join(',')];
-        events.forEach((event) => rows.push(columns.map((column) => csvCell(event[column])).join(',')));
+        payload.events.forEach((event) => rows.push(columns.map((column) => csvCell(event[column])).join(',')));
         return { ok: true, format: normalized, mime: 'text/csv;charset=utf-8', content: `${rows.join('\n')}\n` };
       } catch (error) {
         console.error('[StorageRepository] Exportacion fallida:', error);
@@ -226,7 +405,13 @@
         }
         eventIds.add(event.eventId);
       }
-      return { ok: true, schemaVersion: DATA_SCHEMA_VERSION, eventCount: payload.events.length, sessionCount: payload.sessions.length };
+      return {
+        ok: true,
+        schemaVersion: DATA_SCHEMA_VERSION,
+        syncProtocolVersion: payload.syncProtocolVersion || COMPANION_SYNC_PROTOCOL,
+        eventCount: payload.events.length,
+        sessionCount: payload.sessions.length
+      };
     }
 
     importData(serialized) {
@@ -289,9 +474,6 @@
         const list = raw ? JSON.parse(raw) : [];
         if (!list.some(e => e.eventId === event.eventId)) {
           list.push(event);
-          // No descartar telemetría silenciosamente. Si el fallback alcanza el
-          // límite conservador, el caller recibe false y puede reintentar o
-          // informar al supervisor en lugar de perder ensayos antiguos.
           if (list.length >= 2000) {
             console.error('[StorageRepository] Cola local llena; evento no persistido:', event.eventId);
             return false;
@@ -307,6 +489,7 @@
 
     _getEventsLocalStorage(sessionId) {
       try {
+        if (typeof localStorage === 'undefined') return [];
         const raw = localStorage.getItem('neuro_events_queue');
         const list = raw ? JSON.parse(raw) : [];
         return sessionId ? list.filter(e => e.sessionId === sessionId) : list;

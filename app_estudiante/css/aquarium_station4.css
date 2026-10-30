@@ -12,20 +12,26 @@
  * 5. Diseño limpio para el Panel de Ajustes de supervisor y confirmación de restablecimiento.
  */
 
-/* Contenedor de órdenes y jerarquía de misión compacto en esquina superior izquierda */
-#screen-game-aquarium .aquarium-game-viewport.orders-visible .aquarium-orders-board {
+/* Contenedor de órdenes y jerarquía de misión compacto en esquina lateral izquierda (sin tapar recintos) */
+#screen-game-aquarium .aquarium-game-viewport.orders-visible .aquarium-orders-board,
+#screen-game-aquarium .aquarium-orders-board {
+  position: absolute !important;
+  top: 8px !important;
+  left: 10px !important;
+  right: auto !important;
   display: flex !important;
   flex-direction: column !important;
   opacity: 1 !important;
   visibility: visible !important;
   transform: translateY(0) scale(1) !important;
-  pointer-events: auto !important;
-  max-width: min(380px, 44vw);
-  max-height: 36%;
+  pointer-events: none !important;
+  width: fit-content !important;
+  max-width: min(280px, 32vw) !important;
+  max-height: 30% !important;
   overflow-y: auto;
-  padding: 6px 10px;
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.86);
+  padding: 5px 9px !important;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.84);
   border: 1.5px solid rgba(56, 189, 248, 0.55);
   backdrop-filter: blur(6px);
   z-index: 24;
@@ -171,16 +177,45 @@
   cursor: not-allowed;
 }
 
-/* Cabecera del mundo marino compacta sin cubrir tanques */
+/* Cabecera del mundo marino y megafonía compactas en los costados sin cubrir tanques */
 #screen-game-aquarium .aquarium-world-header {
   pointer-events: none;
   z-index: 15;
+  position: absolute !important;
+  top: 8px !important;
+  right: 10px !important;
+  left: auto !important;
+  width: fit-content !important;
+  max-width: min(270px, 30vw) !important;
 }
 
-/* Toast de retroalimentación formativa compacto en zona inferior derecha/central sin cubrir tanques */
+#screen-game-aquarium #aquariumAlarmBanner,
+#screen-game-aquarium .aquarium-alarm-banner {
+  position: absolute !important;
+  top: 44px !important;
+  right: 10px !important;
+  left: auto !important;
+  transform: none !important;
+  width: fit-content !important;
+  max-width: min(280px, 32vw) !important;
+  padding: 6px 10px !important;
+  font-size: 11.5px !important;
+  pointer-events: none !important;
+}
+
+/* Toast de retroalimentación formativa compacto en costado izquierdo inferior sin cubrir tanques */
 #screen-game-aquarium .aquarium-feedback-toast {
+  position: absolute !important;
+  left: 10px !important;
+  right: auto !important;
+  bottom: 72px !important;
+  top: auto !important;
+  transform: none !important;
   z-index: 45;
-  max-width: min(440px, 86vw);
+  width: fit-content !important;
+  max-width: min(290px, 34vw) !important;
+  padding: 7px 11px !important;
+  font-size: 12px !important;
   pointer-events: none;
 }
 

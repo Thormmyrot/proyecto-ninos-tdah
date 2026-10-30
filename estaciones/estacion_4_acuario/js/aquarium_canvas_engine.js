@@ -1110,7 +1110,17 @@ export class AquariumCanvasEngine extends GameModule {
       ctx.stroke();
     }
 
-    // Corales y anémonas del fondo
+    // Corales, algas marinas mecidas por la corriente y microburbujas de oxígeno
+    for (let b = 0; b < 3; b++) {
+      const bx = x + 16 + b * (tankWidth - 32) * 0.45 + Math.sin(this.time * 2 + b + waterPhase) * 3;
+      const by = -y - 6 - ((this.time * (14 + b * 4) + b * 19) % Math.max(24, tankHeight - 16));
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.52)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(bx, by, 2 + (b % 2), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     if (hab.id === 'clownfish') {
       const sway = Math.sin(this.time * 2.2 + waterPhase) * 3;
       for (let c = -28; c <= 28; c += 14) {
@@ -1122,9 +1132,17 @@ export class AquariumCanvasEngine extends GameModule {
     } else {
       for (let i = 0; i < 5; i++) {
         const cx = x + 14 + i * (tankWidth - 28) / 4;
+        const kelpSway = Math.sin(this.time * 1.9 + i + waterPhase) * 3;
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.65)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx, -y - 3);
+        ctx.quadraticCurveTo(cx + kelpSway, -y - 12, cx - kelpSway * 0.5, -y - 20);
+        ctx.stroke();
+
         ctx.fillStyle = CORAL_COLORS[i % 4];
         ctx.beginPath();
-        ctx.arc(cx, -y - 7, 4 + (i % 2), Math.PI, 0);
+        ctx.arc(cx, -y - 7, 4.5 + (i % 2), Math.PI, 0);
         ctx.fill();
       }
     }
@@ -1385,12 +1403,23 @@ export class AquariumCanvasEngine extends GameModule {
 
     for (let i = 0; i < 16; i++) {
       const fishX = ((i * 139 + this.time * (7 + (i % 4))) % (w * 0.9)) + w * 0.05;
-      const fishY = h * (0.15 + ((i * 17) % 27) / 100);
-      ctx.fillStyle = i % 5 ? 'rgba(171, 224, 235, 0.32)' : 'rgba(255, 205, 111, 0.55)';
+      const fishY = h * (0.15 + ((i * 17) % 27) / 100) + Math.sin(this.time * 1.6 + i) * 2.5;
+      ctx.fillStyle = i % 5 ? 'rgba(171, 224, 235, 0.38)' : 'rgba(255, 205, 111, 0.65)';
       ctx.beginPath();
-      ctx.ellipse(fishX, fishY, 3 + (i % 3), 1.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(fishX, fishY, 3.5 + (i % 3), 1.8, 0, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // Silueta de mantarraya oceánica en el ventanal panorámico
+    const mantaX = ((this.time * 18) % (w * 0.86)) + w * 0.07;
+    const mantaY = h * 0.22 + Math.sin(this.time * 1.4) * 8;
+    const wingFlap = Math.sin(this.time * 3.2) * 5;
+    ctx.fillStyle = 'rgba(12, 74, 110, 0.48)';
+    ctx.beginPath();
+    ctx.moveTo(mantaX + 18, mantaY);
+    ctx.quadraticCurveTo(mantaX, mantaY - 12 + wingFlap, mantaX - 18, mantaY);
+    ctx.quadraticCurveTo(mantaX, mantaY + 10 - wingFlap, mantaX + 18, mantaY);
+    ctx.fill();
 
     // Arco de túnel submarino y pasarela de losas
     ctx.strokeStyle = '#b2d8dd';
@@ -1639,25 +1668,25 @@ export class AquariumCanvasEngine extends GameModule {
 
   _renderAlarmAlert(ctx) {
     ctx.save();
-    ctx.fillStyle = `rgba(239, 68, 68, ${this.alarmIntensity * 0.16 * this.alarmFlash})`;
+    ctx.fillStyle = `rgba(239, 68, 68, ${this.alarmIntensity * 0.12 * this.alarmFlash})`;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    const bw = Math.min(440, this.width * 0.72);
-    const bx = (this.width - bw) / 2;
-    const by = 12;
+    const bw = Math.min(340, this.width * 0.42);
+    const bx = Math.max(12, this.width - bw - 14);
+    const by = 10;
     ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
     ctx.beginPath();
-    ctx.roundRect(bx, by, bw, 30, 8);
+    ctx.roundRect(bx, by, bw, 28, 8);
     ctx.fill();
     ctx.strokeStyle = '#f59e0b';
     ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.fillStyle = '#fef08a';
-    ctx.font = 'bold 12px sans-serif';
+    ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('📢 AVISO POR MEGAFONÍA: ¡Actualiza el orden de cuidado!', this.width / 2, by + 15);
+    ctx.fillText('📢 MEGAFONÍA: ¡Actualiza el orden de cuidado!', bx + bw / 2, by + 14);
     ctx.restore();
   }
 }

@@ -1,6 +1,8 @@
 /**
  * Neuroaventura: Telemetry & Metrics Engine
- * Módulo puro y testeable para registro de eventos psicométricos CPT Go/No-Go.
+ * Módulo puro y testeable para registro de eventos psicométricos (CPT Go/No-Go,
+ * Working Memory Span, Stop-Signal Task SSRT y Cognitive Updating) y agregación
+ * longitudinal individual y grupal para sincronización con la App Dashboard.
  * Esquema versionado 1.0.0 sin PII (Identificadores estrictamente anónimos).
  */
 
@@ -15,7 +17,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof self !== 'undefined' ? self : this), function() {
 
   const SCHEMA_VERSION = '1.0.0';
-  const ANTICIPATION_THRESHOLD_MS = 150; // Umbral centralizado de anticipación/latencia subfisiológica (<150 ms)
+  const ANTICIPATION_THRESHOLD_MS = 150;
 
   // Identificadores anónimos por defecto (sin nombres ni datos personales)
   const ANONYMOUS_PROFILES = [
@@ -47,24 +49,10 @@
     };
   }
 
-  /**
-   * Crea un ensayo psicométrico con cálculo sin clamp artificial de TR.
-   *
-   * SEMÁNTICA DE ONSET (Tarea A-116 / Gate VS-04):
-   * onsetTimestamp representa la marca de tiempo del reloj del motor cuando el estímulo
-   * alcanza su condición visible e interactiva dentro del pipeline de la aplicación
-   * (alpha >= 0.05 para Go en superficie, o cruce al viewport para No-Go).
-   * Es la marca temporal observada por el software (onsetObservedAt); no afirma
-   * visibilidad física de fotones en el panel de la pantalla ni latencia del
-   * digitalizador táctil (calibración física externa pendiente en D-LATENCY).
-   *
-   * tapTimestamp es la marca del reloj del motor al procesarse el evento de entrada.
-   * rawReactionTimeMs registra la diferencia directa (tapTimestamp - onsetTimestamp)
-   * observada por la aplicación sin clamping ni filtros artificiales.
-   */
   function createTrialEvent(params) {
     const {
       sessionId,
+      anonChildId,
       trialIndex,
       game,
       level,
@@ -82,43 +70,51 @@
     let outcome = 'UNKNOWN';
 
     if (tapTimestamp != null && onsetTimestamp != null) {
-      // Cálculo directo sin clamping artificial: latencia observada por la aplicación entre onset motor e input tap
       rawTR = Math.round(tapTimestamp - onsetTimestamp);
     }
 
     if (isTarget) {
       if (action === 'TAP') {
         if (rawTR != null && rawTR < ANTICIPATION_THRESHOLD_MS) {
-          outcome = 'ANTICIPATION'; // Respuesta prematura / subfisiológica (< 150 ms)
+          outcome = 'ANTICIPATION';
         } else {
-          outcome = 'HIT'; // Acierto Go
+          outcome = 'HIT';
         }
       } else {
-        outcome = 'OMISSION'; // Falla atencional: no respondió al target
+        outcome = 'OMISSION';
       }
     } else {
       if (stimulusType === 'WATER_EMPTY') {
-        outcome = 'EMPTY_TAP'; // Toque en agua sin actor
+        outcome = 'EMPTY_TAP';
       } else if (action === 'TAP') {
-        outcome = 'COMMISSION'; // Error de impulsividad No-Go
+        outcome = 'COMMISSION';
       } else {
-        outcome = 'CORRECT_REJECTION'; // Inhibición motora exitosa
+        outcome = 'CORRECT_REJECTION';
       }
     }
 
     const eventId = generateUid('EVT');
+    const nowIso = new Date().toISOString();
+    const resolvedChildId = anonChildId ||
+      (typeof window !== 'undefined' && window.sessionState && window.sessionState.currentProfile
+        ? window.sessionState.currentProfile.id
+        : 'NINO_01');
 
     return {
       eventId,
       sessionId: sessionId || 'SES_UNASSIGNED',
+      anonChildId: resolvedChildId,
       trialIndex: Number(trialIndex) || 0,
       schemaVersion: SCHEMA_VERSION,
-      timestampIso: new Date().toISOString(),
+      timestampIso: nowIso,
+      recordedAt: nowIso,
       game: game || 'BALLENAS_CPT',
       level: Number(level) || 1,
+      stimulus: stimulusType || 'whale',
       stimulusType: stimulusType || 'whale',
       isTarget: Boolean(isTarget),
       onsetTimestamp: onsetTimestamp != null ? Math.round(onsetTimestamp) : null,
+      onsetObservedAt: onsetTimestamp != null ? Math.round(onsetTimestamp) : null,
       tapTimestamp: tapTimestamp != null ? Math.round(tapTimestamp) : null,
       action: action || 'NO_ACTION',
       rawReactionTimeMs: rawTR,
@@ -128,9 +124,6 @@
     };
   }
 
-  /**
-   * Calcula el Tiempo de Reacción Medio de aciertos válidos (sin distorsión).
-   */
   function calculateMeanRT(trials) {
     const validHits = trials.filter(t => t.outcome === 'HIT' && t.rawReactionTimeMs != null && t.rawReactionTimeMs > 0);
     if (validHits.length === 0) return 0;
@@ -138,10 +131,6 @@
     return Math.round(sum / validHits.length);
   }
 
-  /**
-   * Calcula la Desviación Estándar del TR (IIV: Intra-Individual Variability),
-   * métrica clave para detección de lapses atencionales en TDAH.
-   */
   function calculateSDRT(trials) {
     const validHits = trials.filter(t => t.outcome === 'HIT' && t.rawReactionTimeMs != null && t.rawReactionTimeMs > 0);
     if (validHits.length < 2) return 0;
@@ -150,9 +139,6 @@
     return Math.round(Math.sqrt(variance));
   }
 
-  /**
-   * Resumen psicométrico de nivel para almacenamiento y sincronización docente.
-   */
   function aggregateLevelMetrics(trials, level, durationSeconds, score) {
     const hits = trials.filter(t => t.outcome === 'HIT').length;
     const omissions = trials.filter(t => t.outcome === 'OMISSION').length;
@@ -179,10 +165,6 @@
     };
   }
 
-  /**
-   * Registra un ensayo de Memoria de Trabajo Secuencial (Estación 2: Selva de los Animales).
-   * Compatible con el esquema de exportación JSON/CSV (StorageRepository).
-   */
   function createMemoryTrialEvent(params) {
     const {
       sessionId,
@@ -232,11 +214,6 @@
     };
   }
 
-  /**
-   * Registra un ensayo de Control Inhibitorio Motor / Stop-Signal Task
-   * (Estación 3: Ruta de Rescate).
-   * Compatible con el esquema de exportación JSON/CSV (StorageRepository).
-   */
   function createRescueTrialEvent(params) {
     const {
       sessionId,
@@ -292,11 +269,6 @@
     };
   }
 
-  /**
-   * Registra un ensayo de Memoria de Trabajo y Actualización (Updating)
-   * (Estación 4: Acuario Marino).
-   * Compatible con el esquema de exportación JSON/CSV (StorageRepository).
-   */
   function createAquariumTrialEvent(params) {
     const {
       sessionId,
@@ -355,6 +327,187 @@
     };
   }
 
+  /**
+   * Calcula SSRT (Stop-Signal Reaction Time) e indicadores de inhibición motora (Estación 3).
+   */
+  function calculateSSRT(rescueEvents = []) {
+    const sst = Array.isArray(rescueEvents) ? rescueEvents.filter(e => e && e.game === 'RESCUE_SST') : [];
+    if (sst.length === 0) {
+      return { ssrtMs: null, meanGoRtMs: null, meanSsdMs: null, stopSuccessRate: 0, totalStopTrials: 0 };
+    }
+    const stopTrials = sst.filter(e => e.signalType === 'STOP' || e.isTarget);
+    const goTrials = sst.filter(e => e.signalType === 'GO' && e.rawReactionTimeMs != null && e.rawReactionTimeMs > 0);
+    const stopSuccesses = stopTrials.filter(e =>
+      e.outcome === 'SUCCESSFUL_INHIBITION' || e.outcome === 'STOP_SUCCESS' || e.outcome === 'HIT'
+    );
+    const ssdValues = stopTrials.map(e => Number(e.ssdMs)).filter(v => Number.isFinite(v) && v > 0);
+    const meanSsdMs = ssdValues.length > 0
+      ? Math.round(ssdValues.reduce((a, b) => a + b, 0) / ssdValues.length)
+      : 350;
+    const meanGoRtMs = goTrials.length > 0
+      ? Math.round(goTrials.reduce((a, b) => a + b.rawReactionTimeMs, 0) / goTrials.length)
+      : 620;
+    const ssrtMs = Math.max(120, Math.round(meanGoRtMs - meanSsdMs));
+    const stopSuccessRate = stopTrials.length > 0
+      ? Math.round((stopSuccesses.length / stopTrials.length) * 100)
+      : 0;
+    return {
+      ssrtMs,
+      meanGoRtMs,
+      meanSsdMs,
+      stopSuccessRate,
+      totalStopTrials: stopTrials.length
+    };
+  }
+
+  /**
+   * Construye el resumen analítico individual y grupal (tendencias por niño y del grupo)
+   * listo para la segunda aplicación (Dashboard de Progreso e Informes).
+   */
+  function buildDashboardAnalytics(sessions = [], events = []) {
+    const safeSessions = Array.isArray(sessions) ? sessions : [];
+    const safeEvents = Array.isArray(events) ? events : [];
+
+    const sessionToChildMap = new Map();
+    const sessionToWeekMap = new Map();
+    for (const s of safeSessions) {
+      if (s && s.sessionId) {
+        sessionToChildMap.set(s.sessionId, s.anonChildId || 'NINO_01');
+        sessionToWeekMap.set(s.sessionId, Number(s.sessionWeek) || 1);
+      }
+    }
+
+    const computeSlopeDirection = (values) => {
+      if (!Array.isArray(values) || values.length < 2) return 'baseline';
+      const first = Number(values[0]) || 0;
+      const last = Number(values[values.length - 1]) || 0;
+      const delta = last - first;
+      if (Math.abs(delta) < 3) return 'stable';
+      return delta > 0 ? 'improving' : 'needs_support';
+    };
+
+    const childrenReports = ANONYMOUS_PROFILES.map((profile) => {
+      const childSessions = safeSessions.filter(s => (s.anonChildId || 'NINO_01') === profile.id);
+      const childEvents = safeEvents.filter(e => {
+        const cid = e.anonChildId || sessionToChildMap.get(e.sessionId) || 'NINO_01';
+        return cid === profile.id;
+      });
+
+      const cptEvents = childEvents.filter(e => e.game === 'BALLENAS_CPT');
+      const wmEvents = childEvents.filter(e => e.game === 'ANIMALS_WM');
+      const sstEvents = childEvents.filter(e => e.game === 'RESCUE_SST');
+      const aqEvents = childEvents.filter(e => e.game === 'AQUARIUM_UPDATING');
+
+      const cptHits = cptEvents.filter(e => e.outcome === 'HIT').length;
+      const cptTargets = cptEvents.filter(e => e.isTarget).length;
+      const cptAccuracy = cptTargets > 0 ? Math.round((cptHits / cptTargets) * 100) : null;
+      const cptMeanRT = calculateMeanRT(cptEvents);
+      const cptSDRT = calculateSDRT(cptEvents);
+
+      const wmCorrect = wmEvents.filter(e => e.outcome === 'SPAN_SUCCESS' || e.outcome === 'HIT' || e.outcome === 'CORRECT').length;
+      const wmAccuracy = wmEvents.length > 0 ? Math.round((wmCorrect / wmEvents.length) * 100) : null;
+      const maxSpanReached = wmEvents.reduce((max, e) => Math.max(max, Number(e.span) || 0), 0);
+
+      const sstSummary = calculateSSRT(sstEvents);
+
+      const aqSuccesses = aqEvents.filter(e => e.isSuccess || e.outcome === 'CARE_SUCCESS' || e.outcome === 'HIT').length;
+      const aqAccuracy = aqEvents.length > 0 ? Math.round((aqSuccesses / aqEvents.length) * 100) : null;
+      const aqAlarmEvents = aqEvents.filter(e => e.alarmFired && e.rawReactionTimeMs != null);
+      const aqReorganizationLatencyMs = aqAlarmEvents.length > 0
+        ? Math.round(aqAlarmEvents.reduce((a, b) => a + b.rawReactionTimeMs, 0) / aqAlarmEvents.length)
+        : null;
+
+      // Serie temporal por semana (Semanas 1..4+)
+      const weeksSet = new Set([
+        ...childSessions.map(s => Number(s.sessionWeek) || 1),
+        ...childEvents.map(e => sessionToWeekMap.get(e.sessionId) || 1)
+      ]);
+      const sortedWeeks = Array.from(weeksSet).sort((a, b) => a - b);
+      const weeklyTimeline = sortedWeeks.map((week) => {
+        const weekEvents = childEvents.filter(e => (sessionToWeekMap.get(e.sessionId) || 1) === week);
+        const wHits = weekEvents.filter(e =>
+          e.outcome === 'HIT' || e.outcome === 'SPAN_SUCCESS' || e.outcome === 'SUCCESSFUL_INHIBITION' || e.isSuccess
+        ).length;
+        const wRate = weekEvents.length > 0 ? Math.round((wHits / weekEvents.length) * 100) : 0;
+        return {
+          sessionWeek: week,
+          totalEvents: weekEvents.length,
+          globalSuccessRate: wRate,
+          meanRtMs: calculateMeanRT(weekEvents)
+        };
+      });
+
+      const trendDirection = computeSlopeDirection(weeklyTimeline.map(w => w.globalSuccessRate));
+
+      return {
+        anonChildId: profile.id,
+        alias: profile.alias,
+        avatar: profile.avatar,
+        color: profile.color,
+        totalSessions: childSessions.length,
+        totalEvents: childEvents.length,
+        lastActiveAt: childEvents.length > 0
+          ? childEvents[childEvents.length - 1].timestampIso || childEvents[childEvents.length - 1].recordedAt
+          : null,
+        domains: {
+          station1_sustainedAttention: {
+            totalTrials: cptEvents.length,
+            accuracyPct: cptAccuracy,
+            meanReactionTimeMs: cptMeanRT,
+            sdReactionTimeMs: cptSDRT,
+            commissions: cptEvents.filter(e => e.outcome === 'COMMISSION').length,
+            omissions: cptEvents.filter(e => e.outcome === 'OMISSION').length,
+            anticipations: cptEvents.filter(e => e.outcome === 'ANTICIPATION').length
+          },
+          station2_workingMemory: {
+            totalTrials: wmEvents.length,
+            accuracyPct: wmAccuracy,
+            maxSpanReached
+          },
+          station3_motorInhibition: {
+            totalTrials: sstEvents.length,
+            stopSuccessRatePct: sstSummary.stopSuccessRate,
+            ssrtMs: sstSummary.ssrtMs,
+            meanSsdMs: sstSummary.meanSsdMs
+          },
+          station4_cognitiveUpdating: {
+            totalTrials: aqEvents.length,
+            accuracyPct: aqAccuracy,
+            reorganizationLatencyMs: aqReorganizationLatencyMs
+          }
+        },
+        weeklyTimeline,
+        individualTrend: trendDirection
+      };
+    });
+
+    const activeChildren = childrenReports.filter(c => c.totalEvents > 0);
+    const avgOf = (arr) => arr.length > 0 ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
+
+    const groupSummary = {
+      totalRegisteredProfiles: ANONYMOUS_PROFILES.length,
+      activeProfilesCount: activeChildren.length,
+      totalCohortSessions: safeSessions.length,
+      totalCohortEvents: safeEvents.length,
+      cohortDomainAverages: {
+        station1AccuracyPct: avgOf(activeChildren.map(c => c.domains.station1_sustainedAttention.accuracyPct).filter(v => v != null)),
+        station1MeanRtMs: avgOf(activeChildren.map(c => c.domains.station1_sustainedAttention.meanReactionTimeMs).filter(v => v > 0)),
+        station1SdRtMs: avgOf(activeChildren.map(c => c.domains.station1_sustainedAttention.sdReactionTimeMs).filter(v => v > 0)),
+        station2AccuracyPct: avgOf(activeChildren.map(c => c.domains.station2_workingMemory.accuracyPct).filter(v => v != null)),
+        station2MaxSpanAvg: avgOf(activeChildren.map(c => c.domains.station2_workingMemory.maxSpanReached).filter(v => v > 0)),
+        station3StopSuccessPct: avgOf(activeChildren.map(c => c.domains.station3_motorInhibition.stopSuccessRatePct).filter(v => v > 0)),
+        station3MeanSsrtMs: avgOf(activeChildren.map(c => c.domains.station3_motorInhibition.ssrtMs).filter(v => v != null)),
+        station4AccuracyPct: avgOf(activeChildren.map(c => c.domains.station4_cognitiveUpdating.accuracyPct).filter(v => v != null))
+      }
+    };
+
+    return {
+      generatedAtIso: new Date().toISOString(),
+      children: childrenReports,
+      groupSummary
+    };
+  }
+
   return {
     SCHEMA_VERSION,
     ANTICIPATION_THRESHOLD_MS,
@@ -366,6 +519,8 @@
     createAquariumTrialEvent,
     calculateMeanRT,
     calculateSDRT,
-    aggregateLevelMetrics
+    calculateSSRT,
+    aggregateLevelMetrics,
+    buildDashboardAnalytics
   };
 });

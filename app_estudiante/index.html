@@ -68,6 +68,9 @@
         <button type="button" class="btn-splash-map-jump" id="btnDirectToMap" onclick="showScreen('screen-map')" title="Acceso directo al mapa cartográfico de la Isla">
           <span>🗺️ Ver Mapa Cartográfico de la Isla</span>
         </button>
+        <button type="button" class="btn-splash-map-jump" id="btnSplashPanelAjuste" title="Abrir Panel de ajuste (Contraseña admin1234)">
+          <span>⚙️ Panel de ajuste</span>
+        </button>
       </div>
 
       <div class="splash-logos">
@@ -162,6 +165,9 @@
           </button>
           <button class="btn-secondary btn-change-student" onclick="showScreen('screen-login')" title="Cambiar perfil de guardián">
             Cambiar Niño
+          </button>
+          <button type="button" class="btn-secondary btn-change-student" id="btnMapPanelAjuste" title="Panel de ajuste (Contraseña admin1234)">
+            ⚙️ Panel de ajuste
           </button>
         </div>
       </header>
@@ -451,6 +457,9 @@
           <div class="hud-pill hud-pill-energy" id="hudRescueEnergy" title="Eco-Energía de la ambulancia" style="color: #38bdf8;">
             🔋 Eco-Energía: 100%
           </div>
+          <div class="hud-pill hud-pill-timer" id="hudRescueMissionTimer" title="Tiempo límite del objetivo de emergencia">
+            ⏸️ En espera de ECO-GAS
+          </div>
         </div>
 
         <!-- Grupo Central: Consigna Amable TDAH -->
@@ -465,9 +474,9 @@
           <div class="hud-pill hud-pill-speed" id="hudRescueSpeed" title="Velocidad actual">
             ⚡ 0 km/h
           </div>
-          <button type="button" class="hud-pill hud-btn" id="btnOpenRescueSettings" title="Panel de ajustes" aria-label="Abrir Panel de ajustes">
+          <button type="button" class="hud-pill hud-btn" id="btnOpenRescueSettings" style="display: none;" title="Panel de ajuste (Contraseña admin1234)" aria-label="Abrir Panel de ajuste">
             <span>⚙️</span>
-            <span class="hud-btn-text">Ajustes</span>
+            <span class="hud-btn-text">Panel de ajuste</span>
           </button>
           <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseRescueGame" title="Pausar Misión (P)" aria-label="Pausar misión de rescate">
             <span>⏸️</span>
@@ -503,28 +512,34 @@
           <div class="rescue-obstacle-sprite" id="rescueObstacleSprite" aria-hidden="true"></div>
         </div>
 
-        <!-- Capa Superior Independiente de Controles Táctiles -->
-        <div class="rescue-pedals-bar" role="group" aria-label="Controles de conducción y ruta">
-          <div class="rescue-turn-controls" role="group" aria-label="Controles de giro en intersección">
-            <button type="button" class="rescue-turn-btn is-disabled" id="btnRescueTurnLeft" disabled aria-disabled="true" aria-label="Girar a la izquierda">
-              <span>⬅️</span>
-              <span>GIRAR IZQUIERDA</span>
+        <!-- Capa Superior Independiente de Controles Táctiles Estilo Mario Kart -->
+        <div class="rescue-pedals-bar" role="group" aria-label="Controles de conducción clásica estilo Mario Kart">
+          <div class="rescue-turn-controls" role="group" aria-label="Controles de dirección izquierda y derecha">
+            <button type="button" class="rescue-turn-btn" id="btnRescueTurnLeft" aria-label="Girar a la izquierda (mantén presionado AVANZAR al mismo tiempo)">
+              <span class="turn-arrow">◀</span>
+              <span class="turn-label">IZQUIERDA</span>
             </button>
-            <button type="button" class="rescue-turn-btn is-disabled" id="btnRescueTurnRight" disabled aria-disabled="true" aria-label="Girar a la derecha">
-              <span>GIRAR DERECHA</span>
-              <span>➡️</span>
+            <button type="button" class="rescue-turn-btn" id="btnRescueTurnRight" aria-label="Girar a la derecha (mantén presionado AVANZAR al mismo tiempo)">
+              <span class="turn-label">DERECHA</span>
+              <span class="turn-arrow">▶</span>
             </button>
           </div>
 
           <div class="pedal-rule-hint" style="color: #e2e8f0; pointer-events: none;">
-            <span>⚡ Verde = <b style="color: #34d399;">MANTÉN ECO-GAS</b></span>
-            <span>🛑 Rojo / Fauna = <b style="color: #fb7185;">SUELTA ECO-GAS</b></span>
+            <span>🏎️ Girar = <b style="color: #fde047;">AVANZAR + ◀ / ▶</b></span>
+            <span>🚦 Rojo / Fauna = <b style="color: #fb7185;">FRENAR</b> y esperar Verde</span>
           </div>
 
-          <button type="button" class="pedal-btn pedal-gas" id="btnRescueGas" aria-label="Acelerador Eco-Gas: mantén pulsado en verde y suelta en rojo">
-            <span class="pedal-icon">⚡</span>
-            <span class="pedal-label">ECO-GAS</span>
-          </button>
+          <div class="rescue-drive-pedals" role="group" aria-label="Pedales de freno y acelerador">
+            <button type="button" class="pedal-btn pedal-brake" id="btnRescueBrake" aria-label="Frenar ambulancia en semáforo rojo o cruce de fauna">
+              <span class="pedal-icon">🛑</span>
+              <span class="pedal-label">FRENAR</span>
+            </button>
+            <button type="button" class="pedal-btn pedal-gas" id="btnRescueGas" aria-label="Avanzar: mantén presionado en luz verde y combínalo con izquierda o derecha para girar">
+              <span class="pedal-icon">⚡</span>
+              <span class="pedal-label">AVANZAR</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -570,9 +585,23 @@
         <p style="font-size: 15px; color: #64748b; line-height: 1.5; margin-bottom: 24px;">La ambulancia ecológica está descansando.</p>
         <div style="display: flex; flex-direction: column; gap: 12px;">
           <button class="btn-primary" id="btnResumeRescuePause" style="justify-content: center; font-size: 17px; padding: 14px;">▶️ Continuar Misión</button>
-          <button class="btn-secondary" id="btnOpenRescueSettingsFromPause" style="justify-content: center; font-size: 15px; padding: 12px;">⚙️ Panel de ajustes</button>
+          <button class="btn-secondary" id="btnOpenRescueSettingsFromPause" style="justify-content: center; font-size: 15px; padding: 12px;">⚙️ Panel de ajuste</button>
           <button class="btn-secondary" id="btnRestartRescuePause" style="justify-content: center; font-size: 15px; padding: 12px;">🔄 Reiniciar este Nivel</button>
           <button class="btn-secondary" id="btnExitRescuePauseToMap" style="justify-content: center; font-size: 15px; padding: 12px; background: #fee2e2; color: #b91c1c; border-color: #fca5a5;">🗺️ Regresar al Mapa</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalRescueTimeout">
+      <div class="modal-card result-modal-card" style="max-width: 440px; text-align: center;">
+        <div style="font-size: 52px; margin-bottom: 8px;">⏳ 🚑</div>
+        <h3 class="font-fun" style="font-size: 26px; color: #e11d48; margin-bottom: 8px;">¡Tiempo de Emergencia Agotado!</h3>
+        <p style="font-size: 15px; color: #475569; line-height: 1.5; margin-bottom: 22px;">
+          La ambulancia no llegó a tiempo al objetivo de rescate. ¡Acelera con ECO-GAS en luz verde y vuelve a intentarlo!
+        </p>
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+          <button type="button" class="btn-primary" id="btnRescueTimeoutRetry" style="font-size: 16px; padding: 12px 26px;">🔄 Reintentar Misión</button>
+          <button type="button" class="btn-secondary" id="btnRescueTimeoutExit" style="font-size: 15px; padding: 12px 22px;">🗺️ Volver al Mapa</button>
         </div>
       </div>
     </div>
@@ -580,7 +609,7 @@
     <!-- Modal Panel de ajustes (Duración mínima por nivel y Restablecer progreso del niño) -->
     <div class="modal-backdrop" id="modalRescueSettings">
       <div class="modal-card rescue-settings-card">
-        <h3 class="font-fun" style="margin-top: 0; margin-bottom: 6px;">⚙️ Panel de ajustes</h3>
+        <h3 class="font-fun" style="margin-top: 0; margin-bottom: 6px;">⚙️ Panel de ajuste (Panel de ajustes)</h3>
         <p style="font-size: 12px; color: #475569; margin: 0 0 8px 0;">
           Configura la duración mínima de cada misión (se aplica en la siguiente ejecución sin borrar el progreso).
         </p>
@@ -666,6 +695,10 @@
           <button type="button" class="hud-pill hud-btn" id="btnAquariumHelp" title="Solicitar pista formativa" aria-label="Solicitar pista del biólogo marino">
             <span>💡</span>
             <span class="hud-btn-text">Ayuda</span>
+          </button>
+          <button type="button" class="hud-pill hud-btn" id="btnOpenAquariumSettings" style="display: none;" title="Panel de ajuste (Contraseña admin1234)" aria-label="Abrir Panel de ajuste">
+            <span>⚙️</span>
+            <span class="hud-btn-text">Panel de ajuste</span>
           </button>
           <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseAquariumGame" title="Pausar Acuario" aria-label="Pausar tareas del acuario">
             <span>⏸️</span>
@@ -769,7 +802,7 @@
         <div class="pause-secondary-actions" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;">
           <button type="button" class="btn-nav-primary" id="btnResumeAquariumPause">▶️ Continuar</button>
           <button type="button" class="btn-nav-secondary" id="btnRestartAquariumPause">🔄 Reiniciar</button>
-          <button type="button" class="btn-nav-secondary" id="btnOpenAquariumSettingsFromPause">⚙️ Panel de ajustes</button>
+          <button type="button" class="btn-nav-secondary" id="btnOpenAquariumSettingsFromPause">⚙️ Panel de ajuste</button>
           <button type="button" class="btn-nav-secondary" id="btnExitAquariumPauseToMap">🗺️ Salir al Mapa</button>
         </div>
       </div>
@@ -779,7 +812,7 @@
     <div class="modal-backdrop" id="modalAquariumSettings" role="dialog" aria-modal="true" aria-labelledby="aquariumSettingsTitle">
       <div class="modal-card aquarium-settings-modal-card">
         <div class="aquarium-settings-header">
-          <h3 id="aquariumSettingsTitle">⚙️ Panel de ajustes — Estación 4: Parque Acuario Marino</h3>
+          <h3 id="aquariumSettingsTitle">⚙️ Panel de ajuste — Estación 4: Parque Acuario Marino</h3>
           <button type="button" class="btn-nav-secondary" id="btnCloseAquariumSettings" style="min-height: 36px; padding: 4px 10px;">✖ Cerrar</button>
         </div>
 
@@ -1126,7 +1159,7 @@
           <button class="btn-primary" id="btnResumeAnimalsPause" style="justify-content: center; font-size: 17px; padding: 14px;">
             ▶️ Continuar Aventura
           </button>
-          <button class="btn-secondary" id="btnPauseAnimalsCalibration" type="button">⚙️ Zona Docente / Supervisor: Calibrar Dificultad</button>
+          <button class="btn-secondary" id="btnPauseAnimalsCalibration" type="button">⚙️ Panel de ajuste</button>
           <button class="btn-secondary" id="btnRestartAnimalsPause" style="justify-content: center; font-size: 15px; padding: 12px; background: #ecfdf5; color: #047857; border-color: #a7f3d0;">
             🔄 Reiniciar este Nivel
           </button>
@@ -1142,8 +1175,8 @@
     <!-- ========================================================== -->
     <div class="modal-backdrop" id="modalAnimalsCalibrationPanel" role="dialog" aria-modal="true" aria-labelledby="animalsCalibrationTitle">
       <div class="modal-card animals-calibration-card">
-        <h3 id="animalsCalibrationTitle">⚙️ Calibración de la Selva</h3>
-        <p>Zona Docente / Supervisor · Memoria auditiva secuencial</p>
+        <h3 id="animalsCalibrationTitle">⚙️ Panel de ajuste — Selva de los Animales</h3>
+        <p>Panel de ajuste (Contraseña admin1234) · Memoria auditiva secuencial</p>
         <div class="animals-calibration-tabs" data-calibration-tabs role="tablist" aria-label="Nivel a calibrar"></div>
         <div class="animals-calibration-fields" data-calibration-fields></div>
         <p data-calibration-status role="status" aria-live="polite"></p>
@@ -1222,101 +1255,6 @@
     </div>
 
     <!-- ========================================================== -->
-    <!-- MODAL: PAUSA ACUARIO MARINO (ESTACIÓN 4)                   -->
-    <!-- ========================================================== -->
-    <div class="modal-backdrop" id="modalAquariumPause">
-      <div class="modal-card pause-modal-card" style="max-width: 440px; text-align: center;">
-        <div style="font-size: 52px; margin-bottom: 8px;">⏸️ 🐠</div>
-        <h3 class="font-fun" style="font-size: 26px; color: #0284c7; margin-bottom: 8px;">
-          Acuario en Calma
-        </h3>
-        <p style="font-size: 15px; color: #64748b; line-height: 1.5; margin-bottom: 24px;">
-          Las especies marinas están descansando. Tómate un respiro, Guardián.
-        </p>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-          <button class="btn-primary" id="btnResumeAquariumPause" style="justify-content: center; font-size: 17px; padding: 14px;">
-            ▶️ Continuar Tareas del Acuario
-          </button>
-          <button class="btn-secondary" id="btnRestartAquariumPause" style="justify-content: center; font-size: 15px; padding: 12px; background: #e0f2fe; color: #0369a1; border-color: #bae6fd;">
-            🔄 Reiniciar esta Fase
-          </button>
-          <button class="btn-secondary" id="btnExitAquariumPauseToMap" style="justify-content: center; font-size: 15px; padding: 12px; background: #fee2e2; color: #b91c1c; border-color: #fca5a5;">
-            🗺️ Regresar al Mapa de la Isla
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ========================================================== -->
-    <!-- MODAL: FASE DE ACUARIO SUPERADA (ESTACIÓN 4)               -->
-    <!-- ========================================================== -->
-    <div class="modal-backdrop" id="modalAquariumPhaseComplete">
-      <div class="modal-card result-modal-card">
-        <div style="font-size: 56px; margin-bottom: 6px;">⭐⭐⭐</div>
-        <h3 class="font-fun" id="aquariumPhaseCompleteTitle" style="font-size: 28px; color: #0284c7; margin-bottom: 8px;">
-          ¡Fase 1 Superada!
-        </h3>
-        <p id="aquariumPhaseCompleteSubtitle" style="font-size: 15.5px; color: #475569; line-height: 1.5; margin-bottom: 22px;">
-          ¡Has demostrado una memoria de trabajo y flexibilidad de acuarista excelentes!
-        </p>
-
-        <div style="display: flex; justify-content: center; gap: 16px; margin-bottom: 24px;">
-          <div style="background: #f0fdf4; border: 2px solid #a7f3d0; border-radius: 14px; padding: 12px 24px;">
-            <div style="font-size: 12px; color: #065f46; font-weight: 700;">Puntos Ganados</div>
-            <div id="aquariumPhaseCompleteScore" style="font-size: 24px; font-weight: 900; color: #10b981;">+45 Pts</div>
-          </div>
-          <div style="background: #e0f2fe; border: 2px solid #bae6fd; border-radius: 14px; padding: 12px 24px;">
-            <div style="font-size: 12px; color: #0369a1; font-weight: 700;">Eco-Salud</div>
-            <div id="aquariumPhaseCompleteWelfare" style="font-size: 24px; font-weight: 900; color: #0284c7;">100% Eco-Salud</div>
-          </div>
-        </div>
-
-        <div style="display: flex; gap: 14px; justify-content: center;">
-          <button class="btn-primary" id="btnNextAquariumPhase" style="font-size: 16px; padding: 12px 28px;">
-            ¡Avanzar a la Siguiente Fase! ➔
-          </button>
-          <button class="btn-secondary" id="btnAquariumPhaseExitToMap" style="font-size: 15px; padding: 12px 22px;">
-            Volver al Mapa 🗺️
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ========================================================== -->
-    <!-- MODAL: VICTORIA ESTACIÓN 4 - ACUARIO MARINO (CIRCUITO)    -->
-    <!-- ========================================================== -->
-    <div class="modal-backdrop" id="modalAquariumVictory">
-      <div class="modal-card result-modal-card">
-        <div style="font-size: 56px; margin-bottom: 8px;">🏆 🐠 ⭐⭐⭐</div>
-        <h3 class="font-fun" style="font-size: 28px; color: #0284c7; margin-bottom: 8px;">
-          ¡Gran Acuarista de la Isla de la Plata!
-        </h3>
-        <p style="font-size: 15.5px; color: #475569; line-height: 1.5; margin-bottom: 20px;">
-          ¡Completaste todas las fases del Acuario Marino y finalizaste con éxito el circuito de las 4 estaciones de la Isla de la Plata!
-        </p>
-
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 14px; margin-bottom: 22px;">
-          <div>
-            <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">Insignia</div>
-            <div style="font-size: 18px; font-weight: 800; color: #0284c7;">🐬 Acuarista Maestro</div>
-          </div>
-          <div>
-            <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">Eco-Bienestar</div>
-            <div id="aquariumVictoryWelfare" style="font-size: 22px; font-weight: 800; color: #10b981;">100%</div>
-          </div>
-          <div>
-            <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">Puntaje Total</div>
-            <div id="aquariumVictoryScore" style="font-size: 22px; font-weight: 800; color: #f59e0b;">180 Pts</div>
-          </div>
-        </div>
-
-        <button class="btn-primary" id="btnAquariumVictoryNext" style="font-size: 18px; padding: 14px 34px;">
-          ¡Celebrar y Regresar al Mapa! 🗺️
-        </button>
-      </div>
-    </div>
-
-    <!-- ========================================================== -->
     <!-- MODAL: PAUSA DE EXPEDICIÓN                                 -->
     <!-- ========================================================== -->
     <div class="modal-backdrop" id="modalGamePause">
@@ -1358,7 +1296,7 @@
           </button>
           <div class="supervisor-actions-panel" id="supervisorActionsPanel">
             <button class="btn-secondary" id="btnOpenCalibration" style="font-size: 13px; padding: 10px 16px; background: #ede9fe; border-color: #c4b5fd; color: #6d28d9; font-weight: 700; gap: 6px;">
-              ⚙️ Calibrar Parámetros
+              ⚙️ Panel de ajuste
             </button>
             <button class="btn-secondary" id="btnOpenLevelSelect" style="font-size: 13px; padding: 10px 16px; background: #f0f9ff; border-color: #bae6fd; color: #0369a1; font-weight: 700; gap: 6px;">
               🗺️ Selector de Nivel
@@ -1440,7 +1378,7 @@
             <div style="display: flex; align-items: center; gap: 8px;">
               <span style="font-size: 26px;">🎛️</span>
               <h3 class="font-fun" style="font-size: 24px; color: #4338ca; margin: 0;">
-                Panel de Calibración: Parámetros del Ecosistema Galápagos
+                Panel de ajuste: Parámetros del Ecosistema Galápagos
               </h3>
             </div>
             <p style="font-size: 13.5px; color: #64748b; margin: 4px 0 0 0;">
@@ -1448,6 +1386,16 @@
             </p>
           </div>
           <button class="hud-pill" id="btnCloseCalibration" style="cursor: pointer; padding: 6px 14px; font-size: 16px;">✖</button>
+        </div>
+
+        <!-- Acceso rápido a Panel de ajuste de las 4 Estaciones y Sincronización con App Dashboard -->
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; background: #f0fdfa; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #99f6e4;">
+          <span style="font-size: 12.5px; font-weight: 800; color: #0f766e;">Estaciones y Datos:</span>
+          <button type="button" class="btn-secondary" id="btnHubOpenAnimalsCalib" style="font-size: 12px; padding: 6px 10px;">🦜 Ajustes Estación 2 (Selva)</button>
+          <button type="button" class="btn-secondary" id="btnHubOpenRescueCalib" style="font-size: 12px; padding: 6px 10px;">🚑 Ajustes Estación 3 (Rescate)</button>
+          <button type="button" class="btn-secondary" id="btnHubOpenAquariumCalib" style="font-size: 12px; padding: 6px 10px;">🐬 Ajustes Estación 4 (Acuario)</button>
+          <button type="button" class="btn-secondary" id="btnHubUnlockAllStations" style="font-size: 12px; padding: 6px 10px; background: #fef3c7; border-color: #fcd34d; color: #92400e;">🔓 Desbloquear 4 Estaciones</button>
+          <button type="button" class="btn-primary" id="btnSyncDashboardCompanion" style="font-size: 12px; padding: 6px 12px; background: #0d9488; border-color: #0f766e; margin-left: auto;">📲 Enviar Datos a App Dashboard</button>
         </div>
 
         <!-- Selector de Nivel a Calibrar -->

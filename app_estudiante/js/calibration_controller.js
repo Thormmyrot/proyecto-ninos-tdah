@@ -1,8 +1,10 @@
 /**
- * Neuroaventura: Calibration & Supervisor Controller
- * Modulo ES nativo para la consola de calibracion clinica/pedagogica del docente o investigador,
- * ajuste de parametros en vivo, temporizadores y explicacion de consecuencias cognitivas.
+ * Neuroaventura: Calibration & Supervisor Controller (Panel de ajuste - Estación 1 y Portal Supervisor)
+ * Modulo ES nativo para el Panel de ajuste (protegido por contraseña "admin1234"),
+ * ajuste de parametros en vivo, temporizadores y sincronizacion con App Dashboard.
  */
+
+import { requestPanelAjusteAccess } from './panel_ajuste_gate.js';
 
 export function formatMinutesSeconds(sec) {
   const s = parseInt(sec, 10) || 0;
@@ -160,12 +162,6 @@ export function getCalibSelectedLevel() {
   return calibSelectedLevel;
 }
 
-/**
- * Inicializa todos los controles, inputs y atajos del panel de calibracion.
- * @param {Object} options
- * @param {Function} options.getWhaleGame Acceso a la instancia activa del motor
- * @param {Function} options.syncGameTimerWithConfig Sincronizacion del HUD de cronometro
- */
 export function initCalibrationControls(options = {}) {
   extGetWhaleGame = options.getWhaleGame || (() => window.whaleGame);
   extSyncGameTimer = options.syncGameTimerWithConfig || (() => {});
@@ -176,9 +172,76 @@ export function initCalibrationControls(options = {}) {
 
   if (btnOpen) {
     btnOpen.addEventListener('click', () => {
-      openCalibrationModal();
+      const supPanel = document.getElementById('supervisorActionsPanel');
+      if (supPanel && supPanel.classList.contains('unlocked')) {
+        openCalibrationModal();
+      } else {
+        requestPanelAjusteAccess('Estación 1: Bahía de las Ballenas', () => {
+          openCalibrationModal();
+        });
+      }
     });
   }
+
+  // Acceso desde Portada (#btnSplashPanelAjuste) y Esquina del Mapa (#btnMapPanelAjuste)
+  const btnSplashAjuste = document.getElementById('btnSplashPanelAjuste');
+  if (btnSplashAjuste) {
+    btnSplashAjuste.addEventListener('click', () => {
+      requestPanelAjusteAccess('Portada Principal', () => {
+        openCalibrationModal();
+      });
+    });
+  }
+
+  const btnMapAjuste = document.getElementById('btnMapPanelAjuste');
+  if (btnMapAjuste) {
+    btnMapAjuste.addEventListener('click', () => {
+      requestPanelAjusteAccess('Mapa de la Isla', () => {
+        openCalibrationModal();
+      });
+    });
+  }
+
+  // Botones del Hub en el Panel de ajuste para abrir ajustes de Estación 2, 3, 4 o desbloquear mapa
+  document.getElementById('btnHubOpenAnimalsCalib')?.addEventListener('click', () => {
+    closeCalibrationModal();
+    if (typeof window.openAnimalsCalibrationModal === 'function') {
+      window.openAnimalsCalibrationModal();
+    } else {
+      const m = document.getElementById('modalAnimalsCalibrationPanel');
+      if (m) m.classList.add('show');
+    }
+  });
+
+  document.getElementById('btnHubOpenRescueCalib')?.addEventListener('click', () => {
+    closeCalibrationModal();
+    if (typeof window.openRescueSettingsPanel === 'function') {
+      window.openRescueSettingsPanel();
+    } else {
+      const m = document.getElementById('modalRescueSettings');
+      if (m) m.classList.add('show');
+    }
+  });
+
+  document.getElementById('btnHubOpenAquariumCalib')?.addEventListener('click', () => {
+    closeCalibrationModal();
+    if (typeof window.openAquariumSettingsModal === 'function') {
+      window.openAquariumSettingsModal();
+    } else {
+      const m = document.getElementById('modalAquariumSettings');
+      if (m) m.classList.add('show');
+    }
+  });
+
+  document.getElementById('btnHubUnlockAllStations')?.addEventListener('click', () => {
+    if (window.sessionState && typeof window.sessionState.unlockAllStations === 'function') {
+      window.sessionState.unlockAllStations();
+    }
+    if (typeof window.refreshMapCircuit === 'function') {
+      window.refreshMapCircuit();
+    }
+    if (window.audioEngine) window.audioEngine.playPositiveReward();
+  });
 
   if (btnClose) {
     btnClose.addEventListener('click', () => {
@@ -186,25 +249,26 @@ export function initCalibrationControls(options = {}) {
     });
   }
 
-  // Atajo de teclado: Tecla 'C' para alternar panel de calibracion
+  // Atajo de teclado: Tecla 'C' protegida por contraseña "admin1234"
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyC') {
+    if (e.code === 'KeyC' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
       const gameScreen = document.getElementById('screen-game-whale');
       if (gameScreen && gameScreen.classList.contains('active')) {
         if (modal && modal.classList.contains('show')) {
           closeCalibrationModal();
         } else {
-          openCalibrationModal();
+          requestPanelAjusteAccess('Estación 1: Bahía de las Ballenas', () => {
+            openCalibrationModal();
+          });
         }
       }
     }
   });
 
-  // Portal Supervisor / Docente: Gesto de pulsacion mantenida (2 segundos)
+  // Portal Panel de Ajuste General y Sincronización con App Dashboard
   const btnGate = document.getElementById('btnSupervisorGate');
   const actionsPanel = document.getElementById('supervisorActionsPanel');
   const gateText = document.getElementById('supervisorGateText');
-  let holdTimer = null;
 
   const downloadExport = async (format) => {
     const repository = window.StorageRepository;
@@ -231,6 +295,13 @@ export function initCalibrationControls(options = {}) {
 
   document.getElementById('btnExportDataJson')?.addEventListener('click', () => downloadExport('json'));
   document.getElementById('btnExportDataCsv')?.addEventListener('click', () => downloadExport('csv'));
+  document.getElementById('btnSyncDashboardCompanion')?.addEventListener('click', async () => {
+    if (window.StorageRepository && typeof window.StorageRepository.shareOrDownloadDashboardSyncPackage === 'function') {
+      await window.StorageRepository.shareOrDownloadDashboardSyncPackage();
+    } else {
+      await downloadExport('json');
+    }
+  });
   document.getElementById('btnClearLocalData')?.addEventListener('click', async () => {
     if (!window.confirm('Borrar todos los datos locales de esta instalacion?')) return;
     const result = await window.StorageRepository?.clearLocalData();
@@ -238,20 +309,25 @@ export function initCalibrationControls(options = {}) {
   });
 
   if (btnGate && actionsPanel) {
+    let holdTimer = null;
+
     const triggerUnlock = () => {
+      btnGate.classList.remove('holding');
       actionsPanel.classList.add('unlocked');
       btnGate.style.display = 'none';
       if (window.audioEngine) window.audioEngine.playButtonTap();
     };
 
-    const startHold = (e) => {
-      if (btnGate.classList.contains('holding')) return;
+    const onHoldElapsed = () => {
+      holdTimer = null;
+      requestPanelAjusteAccess('Panel de ajuste (Zona Docente)', triggerUnlock);
+    };
+
+    const startHold = () => {
+      if (holdTimer) clearTimeout(holdTimer);
       btnGate.classList.add('holding');
-      if (gateText) gateText.textContent = 'Mantén presionado... ⏳';
-      holdTimer = setTimeout(() => {
-        holdTimer = null;
-        triggerUnlock();
-      }, 2000);
+      if (gateText) gateText.textContent = 'Mantén presionado o ingresa clave... ⏳';
+      holdTimer = setTimeout(onHoldElapsed, 2000);
     };
 
     const cancelHold = () => {
@@ -260,13 +336,20 @@ export function initCalibrationControls(options = {}) {
         holdTimer = null;
       }
       btnGate.classList.remove('holding');
-      if (gateText) gateText.textContent = 'Zona Docente (Mantén presionado 2s)';
+      if (gateText) gateText.textContent = '⚙️ Panel de ajuste (Zona Docente)';
     };
 
     btnGate.addEventListener('pointerdown', startHold);
     btnGate.addEventListener('pointerup', cancelHold);
     btnGate.addEventListener('pointerleave', cancelHold);
     btnGate.addEventListener('pointercancel', cancelHold);
+
+    btnGate.addEventListener('click', () => {
+      cancelHold();
+      requestPanelAjusteAccess('Panel de ajuste y Datos de Grupo', () => {
+        triggerUnlock();
+      });
+    });
   }
 
   // Pestanas de niveles 1 a 5
@@ -308,7 +391,6 @@ export function initCalibrationControls(options = {}) {
     if (popoverUp) popoverUp.innerText = info.up;
     if (popoverDown) popoverDown.innerText = info.down;
 
-    // Posicionamiento relativo inteligente al boton disparador
     const btnRect = btnEl.getBoundingClientRect();
     const popW = 330;
     let left = btnRect.right + 10;
@@ -326,7 +408,7 @@ export function initCalibrationControls(options = {}) {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const param = btn.getAttribute('data-param');
-      if (popover && popover.style.display === 'block' && btn.classList.contains('active')) {
+      if (popover && popover.style.display === 'block && btn.classList.contains("active")') {
         popover.style.display = 'none';
         btn.classList.remove('active');
       } else {
@@ -335,7 +417,6 @@ export function initCalibrationControls(options = {}) {
     });
   });
 
-  // Cerrar popover al hacer clic fuera
   document.addEventListener('click', (e) => {
     if (popover && popover.style.display === 'block') {
       if (!popover.contains(e.target) && !e.target.classList.contains('calib-info-btn')) {
@@ -345,7 +426,6 @@ export function initCalibrationControls(options = {}) {
     }
   });
 
-  // Selector interactivo de chips de especies
   document.querySelectorAll('#calibSpeciesChipsContainer .calib-chip').forEach(chip => {
     chip.addEventListener('click', () => {
       chip.classList.toggle('active');
@@ -353,7 +433,6 @@ export function initCalibrationControls(options = {}) {
     });
   });
 
-  // Escuchadores de cambio en tiempo real para todos los sliders
   const sliderMappings = [
     { id: 'input_whaleIntervalMin', labelId: 'val_whaleIntervalMin', format: v => `${parseFloat(v).toFixed(1)}s` },
     { id: 'input_whaleIntervalMax', labelId: 'val_whaleIntervalMax', format: v => `${parseFloat(v).toFixed(1)}s` },
@@ -388,7 +467,6 @@ export function initCalibrationControls(options = {}) {
     }
   });
 
-  // Switch para cuenta regresiva
   const inputCountdownEnabled = document.getElementById('input_countdownEnabled');
   const labelCountdownStatus = document.getElementById('label_countdownStatus');
   const wrapCountdownTime = document.getElementById('wrap_countdownTime');
@@ -415,7 +493,6 @@ export function initCalibrationControls(options = {}) {
     });
   }
 
-  // Presets rapidos de tiempo de cronometro
   document.querySelectorAll('#calibTimePresetsContainer .calib-time-preset').forEach(btn => {
     btn.addEventListener('click', () => {
       const sec = parseInt(btn.getAttribute('data-seconds'), 10);
@@ -427,7 +504,6 @@ export function initCalibrationControls(options = {}) {
     });
   });
 
-  // Boton Aplicar en Vivo
   const btnApply = document.getElementById('btnApplyCalibration');
   if (btnApply) {
     btnApply.addEventListener('click', () => {
@@ -438,13 +514,12 @@ export function initCalibrationControls(options = {}) {
         if (calibSelectedLevel === game.currentLevel && extSyncGameTimer) {
           extSyncGameTimer(config);
         }
-        game.addPopup(`⚡ Calibración aplicada en vivo al Nivel ${calibSelectedLevel}`, game.width * 0.5, game.height * 0.3, '#4f46e5');
+        game.addPopup(`⚡ Panel de ajuste aplicado al Nivel ${calibSelectedLevel}`, game.width * 0.5, game.height * 0.3, '#4f46e5');
       }
       if (window.audioEngine) window.audioEngine.playPositiveReward();
     });
   }
 
-  // Boton Guardar para este Nivel
   const btnSave = document.getElementById('btnSaveCalibration');
   if (btnSave) {
     btnSave.addEventListener('click', () => {
@@ -455,13 +530,16 @@ export function initCalibrationControls(options = {}) {
         if (calibSelectedLevel === game.currentLevel && extSyncGameTimer) {
           extSyncGameTimer(config);
         }
-        game.addPopup(`💾 Configuración guardada para Nivel ${calibSelectedLevel}`, game.width * 0.5, game.height * 0.3, '#059669');
+        game.addPopup(`💾 Panel de ajuste guardado para Nivel ${calibSelectedLevel}`, game.width * 0.5, game.height * 0.3, '#059669');
+      } else {
+        try {
+          localStorage.setItem(`neuroaventura_whale_tuning_lvl_${calibSelectedLevel}`, JSON.stringify(config));
+        } catch (_e) { /* ignore quota */ }
       }
       if (window.audioEngine) window.audioEngine.playVictoryFanfare();
     });
   }
 
-  // Boton Restablecer Predeterminados
   const btnReset = document.getElementById('btnResetCalibration');
   if (btnReset) {
     btnReset.addEventListener('click', () => {
@@ -479,9 +557,6 @@ export function initCalibrationControls(options = {}) {
   }
 }
 
-/**
- * Despliega el modal de calibracion pausando el juego de fondo.
- */
 export function openCalibrationModal() {
   const game = extGetWhaleGame ? extGetWhaleGame() : null;
   if (game) {
@@ -494,9 +569,6 @@ export function openCalibrationModal() {
   if (window.audioEngine) window.audioEngine.playButtonTap();
 }
 
-/**
- * Cierra el modal de calibracion y reanuda el juego si no permanece otro modal de pausa activo.
- */
 export function closeCalibrationModal() {
   const modal = document.getElementById('modalCalibrationPanel');
   if (modal) modal.classList.remove('show');
@@ -513,9 +585,6 @@ export function closeCalibrationModal() {
   if (window.audioEngine) window.audioEngine.playButtonTap();
 }
 
-/**
- * Restaura el estado de bloqueo inicial del portal docente/supervisor.
- */
 export function resetSupervisorGate() {
   const btnGate = document.getElementById('btnSupervisorGate');
   const actionsPanel = document.getElementById('supervisorActionsPanel');
@@ -523,16 +592,13 @@ export function resetSupervisorGate() {
   if (btnGate) {
     btnGate.classList.remove('holding');
     btnGate.style.display = 'inline-flex';
-    if (gateText) gateText.textContent = 'Zona Docente (Mantén presionado 2s)';
+    if (gateText) gateText.textContent = '⚙️ Panel de ajuste (Zona Docente)';
   }
   if (actionsPanel) {
     actionsPanel.classList.remove('unlocked');
   }
 }
 
-/**
- * Cambia la pestana de nivel en el panel de calibracion y puebla los campos.
- */
 export function setCalibrationLevel(levelNum) {
   calibSelectedLevel = Math.max(1, Math.min(5, levelNum));
   document.querySelectorAll('.calib-lvl-tab').forEach(tab => {
@@ -558,9 +624,6 @@ export function setCalibrationLevel(levelNum) {
   }
 }
 
-/**
- * Rellena los sliders y checkboxes del formulario de calibracion con un objeto de configuracion.
- */
 export function populateCalibrationForm(cfg) {
   if (!cfg) return;
 
@@ -596,7 +659,6 @@ export function populateCalibrationForm(cfg) {
   setVal('input_birdZRange', 'val_birdZRange', cfg.birdZMin || 0.50, v => `Z: ${parseFloat(v).toFixed(2)}`);
   setVal('input_waveSpeed', 'val_waveSpeed', cfg.waveSpeed || 1.2, v => `${parseFloat(v).toFixed(1)}x`);
 
-  // Cuenta regresiva
   const inputCountdownEnabled = document.getElementById('input_countdownEnabled');
   const labelCountdownStatus = document.getElementById('label_countdownStatus');
   const wrapCountdownTime = document.getElementById('wrap_countdownTime');
@@ -619,7 +681,6 @@ export function populateCalibrationForm(cfg) {
   }
   setVal('input_countdownTime', 'val_countdownTime', cfg.countdownTime !== undefined ? cfg.countdownTime : 120, v => formatMinutesSeconds(v));
 
-  // Especies activas en chips
   const activeTypes = cfg.distractorTypes || [];
   document.querySelectorAll('#calibSpeciesChipsContainer .calib-chip').forEach(chip => {
     const sp = chip.getAttribute('data-species');
@@ -628,9 +689,6 @@ export function populateCalibrationForm(cfg) {
   });
 }
 
-/**
- * Lee los valores actuales de los controles de calibracion y produce un objeto de configuracion.
- */
 export function readCalibrationFormValues() {
   const getF = id => {
     const el = document.getElementById(id);
@@ -643,7 +701,6 @@ export function readCalibrationFormValues() {
 
   const distInt = getF('input_distractorInterval');
 
-  // Especies seleccionadas
   const selectedSpecies = Array.from(document.querySelectorAll('#calibSpeciesChipsContainer .calib-chip.active'))
     .map(c => c.getAttribute('data-species'));
 

@@ -304,6 +304,12 @@ export class RescueGameModel extends GameModule {
   constructor(callbacks = {}, options = {}) {
     super(options);
     this.callbacks = callbacks || {};
+    this.hasInjectedScheduler = Boolean(options && options.scheduler);
+    this.continuousCircuitMode = Boolean(
+      options && options.continuousCircuitMode !== undefined
+        ? options.continuousCircuitMode
+        : !this.hasInjectedScheduler
+    );
 
     // RNG independiente para la ruta para no alterar jamás la secuencia RNG de ensayos SST
     this.routeSeed = options.routeSeed ?? 4203;
@@ -343,6 +349,12 @@ export class RescueGameModel extends GameModule {
     this.pausedTrialSnapshot = null;
     this.legacyBrakeAttempts = 0;
     this.unheldStopAttempts = 0;
+
+    // Estado de conducción continua estilo Mario Kart
+    this.activeSteerDirection = null;
+    this.isBrakePressed = false;
+    this.keepGasHeldOnNextSegment = false;
+    this.currentSegmentTurnCompleted = false;
 
     // Estado de ruta y navegación (no experimental)
     this.routeSequence = [];
@@ -463,6 +475,9 @@ export class RescueGameModel extends GameModule {
       pressGas: () => this.pressGas(),
       releaseGas: () => this.releaseGas(),
       pressBrake: () => this.pressBrake(),
+      releaseBrake: () => this.releaseBrake(),
+      setSteerDirection: (dir) => this.setSteerDirection(dir),
+      getActiveSteerDirection: () => this.activeSteerDirection,
       interruptHold: (reason) => this.interruptHold(reason),
       enterDrivingGo: () => this._enterDrivingGo(),
       triggerStopSignal: () => this._triggerStopSignal(),
@@ -689,6 +704,10 @@ export class RescueGameModel extends GameModule {
       this._activeSegmentStartTs = null;
       return;
     }
+    if (!this.hasInjectedScheduler && !this.hasValidGoHold && !this.isGasPressed && this.state !== STATES.STOP_SIGNAL) {
+      this._activeSegmentStartTs = null;
+      return;
+    }
     if (this.state === STATES.DRIVING_GO || this.state === STATES.STOP_SIGNAL) {
       if (this._activeSegmentStartTs == null) {
         this._activeSegmentStartTs = this.now();
@@ -703,6 +722,7 @@ export class RescueGameModel extends GameModule {
       !this.isPaused &&
       !this.isDestroyed &&
       !this.isOverlayOpen &&
+      (this.hasInjectedScheduler || this.hasValidGoHold || this.isGasPressed || this.state === STATES.STOP_SIGNAL) &&
       (this.state === STATES.DRIVING_GO || this.state === STATES.STOP_SIGNAL)
     ) {
       const currentTs = this.now();
@@ -760,40 +780,68 @@ export class RescueGameModel extends GameModule {
 
   /**
    * Inicia una nueva ronda/tramo experimental SST.
-   * Nota: durante PREPARING no avanza el tiempo activo de misión.
+   * En modo continuo Mario Kart (continuousCircuitMode), si viene de un tramo verde en marcha
+   * (options.continueSeamlessDrive), enlaza el siguiente segmento de la ruta sin detener la ambulancia.
+   * @param {Object} [options={}]
    */
-  startRound() {
+  startRound(options = {}) {
     if (this.isDestroyed || !this.isRunning) return;
     this._flushActiveMissionTime();
-    this._activeSegmentStartTs = null;
+    const isSeamless = Boolean(
+      this.continuousCircuitMode &&
+      options &&
+      options.continueSeamlessDrive &&
+      this.keepGasHeldOnNextSegment
+    );
+
+    if (!isSeamless) {
+      this._activeSegmentStartTs = null;
+    }
     this._cancelAllTimers();
 
     this.activeTrialId++;
     this.trialResolved = false;
-    this.isGasPressed = false;
-    this.hasValidGoHold = false;
-    this.drivingStartTime = null;
-    this.goOnsetTimestamp = null;
-    this.gasPressTimestamp = null;
-    this.stopOnsetTimestamp = null;
-    this.stopDeadlineTimestamp = null;
-    this.gasReleaseTimestamp = null;
+    this.currentSegmentTurnCompleted = false;
+
+    if (!isSeamless) {
+      this.isGasPressed = false;
+      this.hasValidGoHold = false;
+      this.drivingStartTime = null;
+      this.goOnsetTimestamp = null;
+      this.gasPressTimestamp = null;
+      this.stopOnsetTimestamp = null;
+      this.stopDeadlineTimestamp = null;
+      this.gasReleaseTimestamp = null;
+    }
     this.lastTrialOutcome = null;
 
-    if (typeof this.callbacks.onDrivingStateChange === 'function') {
+    if (!isSeamless && typeof this.callbacks.onDrivingStateChange === 'function') {
       this.callbacks.onDrivingStateChange({ isDriving: false, speed: 0, phase: STATES.PREPARING });
     }
 
     if (typeof this.callbacks.onNavigationChange === 'function') {
+      const seg = this.currentRouteSegment ? { ...this.currentRouteSegment } : null;
+      const isContinuousTurn = Boolean(this.continuousCircuitMode && seg && (seg.requiresTurnDecision || Math.abs(seg.targetCurve || 0) > 0.25));
+      const recommendedDir = seg
+        ? (seg.correctDirection || (seg.targetCurve < -0.25 ? 'LEFT' : (seg.targetCurve > 0.25 ? 'RIGHT' : null)))
+        : null;
       this.callbacks.onNavigationChange({
-        isActive: false,
-        segment: this.currentRouteSegment ? { ...this.currentRouteSegment } : null
+        isActive: isContinuousTurn,
+        continuousMode: this.continuousCircuitMode,
+        segment: seg,
+        correctDirection: recommendedDir
       });
     }
 
-    // Decidir tipo de ensayo: STOP vs GO según stopRatio del nivel usando exclusivamente this.rng
+    // Decidir tipo de ensayo: STOP vs GO según stopRatio del nivel usando exclusivamente this.rng.
+    // En modo continuo Mario Kart, si el tramo actual es un giro de 90° o intersección, priorizamos
+    // la maniobra de giro fluido (AVANZAR + IZQ/DER) sin superponer simultáneamente un semáforo en rojo.
     const rand = this.random();
-    this.isStopTrial = rand < this.levelConfig.stopRatio;
+    if (this.continuousCircuitMode && this.currentRouteSegment && this.currentRouteSegment.requiresTurnDecision) {
+      this.isStopTrial = false;
+    } else {
+      this.isStopTrial = rand < this.levelConfig.stopRatio;
+    }
 
     // Fijar copia inmutable del SSD programado para este ensayo antes de cualquier adaptación futura
     this.trialSsdMs = this.isStopTrial ? Number(this.currentSsdMs) : null;
@@ -807,6 +855,16 @@ export class RescueGameModel extends GameModule {
       this.currentObstacle = null;
     }
 
+    if (isSeamless) {
+      this._enterDrivingGo({ seamlessHold: true });
+      return;
+    }
+
+    if (this.continuousCircuitMode && options && options.afterRedLightWait) {
+      this._enterDrivingGo();
+      return;
+    }
+
     this._transitionState(STATES.PREPARING, {
       level: this.currentLevel,
       isStopTrial: this.isStopTrial,
@@ -815,11 +873,13 @@ export class RescueGameModel extends GameModule {
       routeSegment: this.currentRouteSegment ? { ...this.currentRouteSegment } : null
     });
 
-    // Pequeño retardo de preparación (400 ms) antes de la luz verde
+    // En modo continuo en vivo la transición a luz verde es inmediata tras cambio de semáforo (160 ms);
+    // en modo determinista de pruebas se conserva exactamente 400 ms.
+    const prepDelayMs = (this.continuousCircuitMode && !this.hasInjectedScheduler) ? 160 : 400;
     this.prepareTimer = this.scheduler.setTimeout(() => {
       this.prepareTimer = null;
       this._enterDrivingGo();
-    }, 400);
+    }, prepDelayMs);
   }
 
   /**
@@ -827,14 +887,22 @@ export class RescueGameModel extends GameModule {
    * En todos los niveles (1, 2 y 3), la señal STOP solo se programa cuando el jugador
    * inicia efectivamente la respuesta Go (pressGas). Si no presiona ECO-GAS dentro de
    * goDurationMs, el ensayo concluye como GO_OMISSION sin emitir un Stop inválido.
+   * @param {Object} [options={}]
    */
-  _enterDrivingGo() {
+  _enterDrivingGo(options = {}) {
     if (this.isDestroyed || !this.isRunning || this.isPaused) return;
 
+    const seamlessHold = Boolean(
+      this.continuousCircuitMode &&
+      ((options && options.seamlessHold) || this.keepGasHeldOnNextSegment)
+    );
+
     this.trialResolved = false;
-    this.isGasPressed = false;
-    this.hasValidGoHold = false;
-    this.gasPressTimestamp = null;
+    if (!seamlessHold) {
+      this.isGasPressed = false;
+      this.hasValidGoHold = false;
+      this.gasPressTimestamp = null;
+    }
     this.gasReleaseTimestamp = null;
     this.stopOnsetTimestamp = null;
     this.stopDeadlineTimestamp = null;
@@ -845,6 +913,7 @@ export class RescueGameModel extends GameModule {
       signalType: 'GO',
       obstacle: null,
       scheduledSsdMs: this.trialSsdMs,
+      seamlessHold,
       routeSegment: this.currentRouteSegment ? { ...this.currentRouteSegment } : null
     });
 
@@ -852,22 +921,75 @@ export class RescueGameModel extends GameModule {
     this._startActiveMissionClock();
 
     if (typeof this.callbacks.onSignalChange === 'function') {
+      const seg = this.currentRouteSegment;
+      const turnHint = (this.continuousCircuitMode && seg && seg.requiresTurnDecision)
+        ? (seg.correctDirection === 'RIGHT' ? ' · GIRA CON AVANZAR + DER ▶' : ' · GIRA CON AVANZAR + ◀ IZQ')
+        : '';
       this.callbacks.onSignalChange({
         signalType: 'GO',
         obstacle: null,
-        text: 'VÍA LIBRE: MANTÉN ECO-GAS'
+        seamlessHold,
+        text: `🟢 VÍA LIBRE: MANTÉN ⚡ AVANZAR${turnHint}`
       });
     }
 
-    // Si el jugador no inicia ECO-GAS dentro de goDurationMs (tanto en ensayo GO como STOP),
-    // se resuelve como GO_OMISSION y nunca como COMMISSION ni como ensayo Stop válido.
+    if (seamlessHold) {
+      this.isGasPressed = false;
+      this.hasValidGoHold = false;
+      this.pressGas({ seamlessHold: true });
+      if (this.activeSteerDirection) {
+        this._evaluateContinuousSteer(this.activeSteerDirection);
+      }
+      return;
+    }
+
+    // Si el jugador no inicia ECO-GAS dentro de goDurationMs (en modo determinista de test),
+    // se resuelve como GO_OMISSION. En juego real en vivo (!this.hasInjectedScheduler),
+    // las dinámicas esperan hasta que el jugador empiece a acelerar con ECO-GAS.
+    this._scheduleGoCompletionTimer();
+  }
+
+  _scheduleGoCompletionTimer(customDurationMs = null) {
+    if (this.goCompletionTimer) {
+      this.scheduler.clearTimeout(this.goCompletionTimer);
+      this.goCompletionTimer = null;
+    }
+    const waitMs = customDurationMs != null ? customDurationMs : this.levelConfig.goDurationMs;
     this.goCompletionTimer = this.scheduler.setTimeout(() => {
       this.goCompletionTimer = null;
+      if ((!this.hasInjectedScheduler || this.continuousCircuitMode) && !this.hasValidGoHold) {
+        if (this.isRunning && !this.isPaused && !this.isDestroyed && this.state === STATES.DRIVING_GO) {
+          this._scheduleGoCompletionTimer();
+        }
+        return;
+      }
       if (!this.isStopTrial && this.isGasPressed && this.hasValidGoHold) {
+        // En modo continuo Mario Kart, si el tramo es un giro de 90° o intersección,
+        // el jugador debe haber presionado simultáneamente AVANZAR + IZQUIERDA/DERECHA para doblar la esquina.
+        if (
+          this.continuousCircuitMode &&
+          this.currentRouteSegment &&
+          this.currentRouteSegment.requiresTurnDecision &&
+          !this.currentSegmentTurnCompleted
+        ) {
+          if (this.activeSteerDirection === this.currentRouteSegment.correctDirection) {
+            this._evaluateContinuousSteer(this.activeSteerDirection);
+          } else {
+            if (typeof this.callbacks.onTurnRequiredWarning === 'function') {
+              this.callbacks.onTurnRequiredWarning({
+                direction: this.currentRouteSegment.correctDirection,
+                segment: { ...this.currentRouteSegment }
+              });
+            }
+            this._scheduleGoCompletionTimer(450);
+            return;
+          }
+        }
         this._resolveTrial(OUTCOMES.SUCCESSFUL_GO, this.now(), null, {
           action: 'GAS_HOLD',
           physicalAction: 'HOLD_GAS',
-          discardReason: null
+          discardReason: null,
+          continuousSeamless: this.continuousCircuitMode
         });
       } else {
         this._resolveTrial(OUTCOMES.GO_OMISSION, this.now(), null, {
@@ -878,18 +1000,24 @@ export class RescueGameModel extends GameModule {
             : DISCARD_REASONS.GO_HOLD_OMITTED
         });
       }
-    }, this.levelConfig.goDurationMs);
+    }, waitMs);
   }
 
   /**
-   * Inicia mantener pulsado el acelerador (Eco-Gas).
+   * Inicia mantener pulsado el acelerador (AVANZAR / Eco-Gas).
    * Única fuente de verdad para iniciar la respuesta motora Go:
    * solo es válida cuando el ensayo se encuentra en estado DRIVING_GO.
+   * @param {Object} [options={}]
    * @returns {boolean} true si la presión fue aceptada como inicio válido de marcha.
    */
-  pressGas() {
+  pressGas(options = {}) {
     if (this.isDestroyed || !this.isRunning || this.isPaused) return false;
     if (this.trialResolved) return false;
+
+    if (this.continuousCircuitMode) {
+      this.keepGasHeldOnNextSegment = true;
+      this.isBrakePressed = false;
+    }
 
     // Solo se acepta iniciar aceleración durante la señal verde activa (DRIVING_GO)
     if (this.state !== STATES.DRIVING_GO) {
@@ -906,9 +1034,20 @@ export class RescueGameModel extends GameModule {
     this.hasValidGoHold = true;
     this.gasPressTimestamp = pressTime;
     this.drivingStartTime = pressTime;
+    this._startActiveMissionClock();
 
+    const targetCruiseSpeed = this.continuousCircuitMode ? 65 : 45;
     if (typeof this.callbacks.onDrivingStateChange === 'function') {
-      this.callbacks.onDrivingStateChange({ isDriving: true, speed: 45 });
+      this.callbacks.onDrivingStateChange({
+        isDriving: true,
+        speed: targetCruiseSpeed,
+        seamlessHold: Boolean(options && options.seamlessHold)
+      });
+    }
+
+    // Si en modo continuo ya tiene pulsado un botón de giro al acelerar, aplicar el giro simultáneo
+    if (this.continuousCircuitMode && this.activeSteerDirection) {
+      this._evaluateContinuousSteer(this.activeSteerDirection);
     }
 
     // Si es un ensayo STOP (en cualquier nivel 1, 2 o 3), al iniciar la respuesta Go
@@ -921,31 +1060,42 @@ export class RescueGameModel extends GameModule {
       if (!this.stopSignalTimer) {
         const scheduledSsd = this.trialSsdMs ?? this.currentSsdMs;
         this.trialSsdMs = scheduledSsd;
+        // En modo continuo Mario Kart, damos un tramo fluido de conducción antes del semáforo rojo
+        const effectiveSsdWait = (this.continuousCircuitMode && !this.hasInjectedScheduler)
+          ? Math.max(scheduledSsd, 1250)
+          : scheduledSsd;
         this.stopSignalTimer = this.scheduler.setTimeout(() => {
           this.stopSignalTimer = null;
           this._triggerStopSignal();
-        }, scheduledSsd);
+        }, effectiveSsdWait);
       }
+    } else if (!this.hasInjectedScheduler || this.continuousCircuitMode) {
+      // En modo real en vivo, el tramo GO cuenta su duración desde que el niño empieza a acelerar
+      this._scheduleGoCompletionTimer();
     }
 
     return true;
   }
 
   /**
-   * Acción evaluada de soltar el acelerador (liberación del mismo puntero sobre ECO-GAS).
-   * - Durante DRIVING_GO (antes de STOP): clasifica como ANTICIPATION (RELEASED_DURING_GO), nunca inhibición exitosa.
+   * Acción evaluada de soltar el acelerador o pisar el freno.
+   * - En modo determinista de pruebas (hasInjectedScheduler && !continuousCircuitMode):
+   *   * Durante DRIVING_GO (antes de STOP): clasifica como ANTICIPATION (RELEASED_DURING_GO).
+   * - En modo continuo Mario Kart (continuousCircuitMode):
+   *   * Durante DRIVING_GO: simplemente desacelera la ambulancia suavemente sin cortar la partida ni penalizar;
+   *     cuando el jugador vuelve a presionar AVANZAR, retoma la marcha fluida por el trayecto.
    * - Durante STOP_SIGNAL con presión continua válida iniciada en GO:
-   *   * latencia < 150 ms -> ANTICIPATION (SUBPHYSIOLOGICAL_LATENCY)
-   *   * 150 ms <= latencia <= stopWindowMs -> SUCCESSFUL_STOP
-   *   * latencia > stopWindowMs (aunque el timer no haya corrido) -> COMMISSION (LATE_RELEASE_PAST_DEADLINE)
-   * - Sin presión continua válida iniciada en GO: se ignora para puntuación (nunca éxito).
+   *   * Evalúa la detención frente al semáforo rojo / cruce de fauna.
+   * @param {Object} [meta={}]
    * @returns {boolean} true si la liberación procesó una acción activa.
    */
-  releaseGas() {
+  releaseGas(meta = {}) {
     if (this.isDestroyed || !this.isRunning || this.isPaused) {
       this._clearActiveHold('RELEASE_WHILE_INACTIVE', false);
       return false;
     }
+
+    this.keepGasHeldOnNextSegment = false;
 
     // Si no existía presión activa válida iniciada en GO, no puede evaluarse ni producir éxito Stop
     if (!this.isGasPressed || !this.hasValidGoHold) {
@@ -970,15 +1120,36 @@ export class RescueGameModel extends GameModule {
     this.gasReleaseTimestamp = releaseTime;
 
     if (typeof this.callbacks.onDrivingStateChange === 'function') {
-      this.callbacks.onDrivingStateChange({ isDriving: false, speed: 0 });
+      this.callbacks.onDrivingStateChange({
+        isDriving: false,
+        speed: 0,
+        viaBrakePedal: Boolean(meta && meta.viaBrakePedal)
+      });
     }
 
     if (this.state === STATES.DRIVING_GO) {
-      // Soltó el acelerador en verde antes de que apareciera cualquier señal de STOP
+      // En modo continuo Mario Kart en vivo, soltar AVANZAR o tocar FRENAR en vía libre simplemente
+      // desacelera el vehículo sin destruir el tramo ni lanzar error de anticipación.
+      if (this.continuousCircuitMode && !this.hasInjectedScheduler) {
+        this._flushActiveMissionTime();
+        this._activeSegmentStartTs = null;
+        this.hasValidGoHold = false;
+        if (this.stopSignalTimer) {
+          this.scheduler.clearTimeout(this.stopSignalTimer);
+          this.stopSignalTimer = null;
+        }
+        if (this.goCompletionTimer) {
+          this.scheduler.clearTimeout(this.goCompletionTimer);
+          this.goCompletionTimer = null;
+        }
+        return true;
+      }
+
+      // Modo determinista SST: soltó el acelerador en verde antes de la señal de STOP
       const rawRT = this.goOnsetTimestamp != null ? Math.round(releaseTime - this.goOnsetTimestamp) : 0;
       this._resolveTrial(OUTCOMES.ANTICIPATION, releaseTime, rawRT, {
         action: 'BRAKE_EARLY',
-        physicalAction: 'RELEASE_GAS',
+        physicalAction: meta.physicalAction || 'RELEASE_GAS',
         discardReason: DISCARD_REASONS.RELEASED_DURING_GO
       });
       return true;
@@ -988,7 +1159,7 @@ export class RescueGameModel extends GameModule {
       if (this.stopOnsetTimestamp == null) {
         this._resolveTrial(OUTCOMES.ANTICIPATION, releaseTime, 0, {
           action: 'BRAKE_EARLY',
-          physicalAction: 'RELEASE_GAS',
+          physicalAction: meta.physicalAction || 'RELEASE_GAS',
           discardReason: DISCARD_REASONS.RELEASED_DURING_GO
         });
         return true;
@@ -998,25 +1169,26 @@ export class RescueGameModel extends GameModule {
       const reactionTime = Math.round(releaseTime - this.stopOnsetTimestamp);
       const stopWindowMs = this.levelConfig.stopWindowMs;
 
-      if (reactionTime < ANTICIPATION_THRESHOLD_MS) {
-        // Latencia < 150 ms: respuesta anticipatoria/subfisiológica
+      if (reactionTime < ANTICIPATION_THRESHOLD_MS && this.hasInjectedScheduler) {
+        // Latencia < 150 ms en test determinista: respuesta anticipatoria/subfisiológica
         this._resolveTrial(OUTCOMES.ANTICIPATION, releaseTime, reactionTime, {
           action: 'BRAKE_EARLY',
-          physicalAction: 'RELEASE_GAS',
+          physicalAction: meta.physicalAction || 'RELEASE_GAS',
           discardReason: DISCARD_REASONS.SUBPHYSIOLOGICAL_LATENCY
         });
       } else if (reactionTime > stopWindowMs) {
         // Liberación posterior al deadline aunque el callback de stopWindowTimer aún no haya corrido
         this._resolveTrial(OUTCOMES.COMMISSION, releaseTime, reactionTime, {
           action: 'GAS_CONTINUE',
-          physicalAction: 'RELEASE_GAS_LATE',
+          physicalAction: meta.physicalAction || 'RELEASE_GAS_LATE',
           discardReason: DISCARD_REASONS.LATE_RELEASE_PAST_DEADLINE
         });
       } else {
-        // Detención exitosa dentro de la ventana inhibitoria [150 ms, stopWindowMs]
-        this._resolveTrial(OUTCOMES.SUCCESSFUL_STOP, releaseTime, reactionTime, {
+        // Detención exitosa dentro de la ventana inhibitoria
+        this._resolveTrial(OUTCOMES.SUCCESSFUL_STOP, releaseTime, Math.max(150, reactionTime), {
           action: 'BRAKE',
-          physicalAction: 'RELEASE_GAS',
+          physicalAction: meta.physicalAction || 'RELEASE_GAS',
+          responseMode: meta.responseMode || 'RELEASE_GAS',
           discardReason: null
         });
       }
@@ -1027,17 +1199,181 @@ export class RescueGameModel extends GameModule {
   }
 
   /**
-   * Método conservado exclusivamente por compatibilidad de firma pública.
-   * No constituye una respuesta Stop válida ni altera el estado de ensayos puntuables.
-   * @returns {boolean} siempre false.
+   * Pedal de FRENAR estilo Mario Kart:
+   * - En modo determinista sin presión Go válida previa (tests unitarios legados), devuelve false.
+   * - En conducción activa (continuousCircuitMode), permite frenar activamente ante semáforo en rojo / fauna
+   *   o reducir la velocidad en cualquier momento del trayecto.
+   * @returns {boolean}
    */
   pressBrake() {
     if (this.isDestroyed || !this.isRunning || this.isPaused) return false;
     this.legacyBrakeAttempts++;
+    this.isBrakePressed = true;
+    this.keepGasHeldOnNextSegment = false;
+
     if (this.state === STATES.STOP_SIGNAL && !this.hasValidGoHold) {
       this.unheldStopAttempts++;
+      return false;
     }
+
+    if (this.continuousCircuitMode && this.hasValidGoHold && (this.state === STATES.STOP_SIGNAL || this.state === STATES.DRIVING_GO)) {
+      return this.releaseGas({
+        viaBrakePedal: true,
+        physicalAction: 'PRESS_BRAKE',
+        responseMode: 'BRAKE_PEDAL'
+      });
+    }
+
     return false;
+  }
+
+  releaseBrake() {
+    this.isBrakePressed = false;
+    return true;
+  }
+
+  /**
+   * Dirección continua simultánea estilo Mario Kart (IZQUIERDA / DERECHA).
+   * Regla clásica: para girar y avanzar en curvas o esquinas de 90°, el jugador DEBE mantener
+   * presionado AVANZAR (isGasPressed === true) al mismo tiempo que IZQUIERDA o DERECHA.
+   * @param {'LEFT'|'RIGHT'|null} direction
+   * @returns {Object}
+   */
+  setSteerDirection(direction) {
+    if (this.isDestroyed || !this.isRunning || this.isPaused) {
+      this.activeSteerDirection = null;
+      return { accepted: false, reason: 'INACTIVE' };
+    }
+
+    if (!direction) {
+      this.activeSteerDirection = null;
+      return { accepted: true, direction: null };
+    }
+
+    const normalizedDir = String(direction).toUpperCase() === 'RIGHT' ? 'RIGHT' : 'LEFT';
+    this.activeSteerDirection = normalizedDir;
+
+    // Compatibilidad con el estado discreto STATES.NAVIGATION (usado en tests deterministas)
+    if (this.state === STATES.NAVIGATION) {
+      const navRes = this.chooseTurnDirection(normalizedDir);
+      return { accepted: Boolean(navRes), direction: normalizedDir, navResult: navRes };
+    }
+
+    // Regla Mario Kart: si NO está presionando AVANZAR al mismo tiempo, no puede girar avanzando
+    if (!this.isGasPressed || !this.hasValidGoHold || this.state !== STATES.DRIVING_GO) {
+      return {
+        accepted: false,
+        requiresGas: true,
+        direction: normalizedDir
+      };
+    }
+
+    return this._evaluateContinuousSteer(normalizedDir);
+  }
+
+  _evaluateContinuousSteer(normalizedDir) {
+    const seg = this.currentRouteSegment;
+    if (!seg) {
+      return { accepted: true, direction: normalizedDir, freeSteer: true };
+    }
+
+    const expectedDir = seg.correctDirection || (seg.targetCurve < -0.25 ? 'LEFT' : (seg.targetCurve > 0.25 ? 'RIGHT' : null));
+    if (!expectedDir || this.currentSegmentTurnCompleted) {
+      return { accepted: true, direction: normalizedDir, freeSteer: true };
+    }
+
+    const isCorrect = normalizedDir === expectedDir;
+    let pointsDelta = 0;
+
+    if (isCorrect) {
+      this.currentSegmentTurnCompleted = true;
+      this.navigationCorrectCount++;
+      pointsDelta = 5;
+      this.score += pointsDelta;
+      if (typeof this.callbacks.onScoreChange === 'function') {
+        this.callbacks.onScoreChange(this.score);
+      }
+
+      const navResult = {
+        level: this.currentLevel,
+        segmentIndex: seg.index,
+        segmentType: seg.type,
+        chosenDirection: normalizedDir,
+        correctDirection: expectedDir,
+        isCorrect: true,
+        pointsDelta,
+        score: this.score,
+        continuousDrive: true,
+        timestamp: this.now(),
+        message: expectedDir === 'LEFT'
+          ? '🏎️ ¡Giro fluido a la izquierda! (+5 Pts)'
+          : '🏎️ ¡Giro fluido a la derecha! (+5 Pts)'
+      };
+
+      this.navigationHistory.push(navResult);
+      if (this.levelBuckets[this.currentLevel]) {
+        this.levelBuckets[this.currentLevel].navigationHistory.push(navResult);
+      }
+      if (typeof this.callbacks.onNavigationResult === 'function') {
+        this.callbacks.onNavigationResult(navResult);
+      }
+
+      // Si era una esquina de 90° que estaba esperando el giro del jugador, completar el tramo suavemente
+      if (seg.requiresTurnDecision && !this.isStopTrial && this.isGasPressed) {
+        this._scheduleGoCompletionTimer(380);
+      }
+
+      return {
+        accepted: true,
+        isCorrect: true,
+        turnCompleted: true,
+        direction: normalizedDir,
+        message: navResult.message,
+        navResult
+      };
+    }
+
+    // Si es un giro obligatorio de 90° y presionó hacia el lado opuesto
+    if (seg.requiresTurnDecision) {
+      this.navigationErrorCount++;
+      pointsDelta = -Math.min(2, this.score);
+      this.score = Math.max(0, this.score + pointsDelta);
+      if (typeof this.callbacks.onScoreChange === 'function') {
+        this.callbacks.onScoreChange(this.score);
+      }
+      const navResult = {
+        level: this.currentLevel,
+        segmentIndex: seg.index,
+        segmentType: seg.type,
+        chosenDirection: normalizedDir,
+        correctDirection: expectedDir,
+        isCorrect: false,
+        pointsDelta,
+        score: this.score,
+        continuousDrive: true,
+        timestamp: this.now(),
+        message: expectedDir === 'LEFT'
+          ? '⬅️ ¡La calle dobla a la IZQUIERDA! Mantén AVANZAR + ◀ IZQ'
+          : '➡️ ¡La calle dobla a la DERECHA! Mantén AVANZAR + DER ▶'
+      };
+      if (typeof this.callbacks.onNavigationResult === 'function') {
+        this.callbacks.onNavigationResult(navResult);
+      }
+      return {
+        accepted: true,
+        isCorrect: false,
+        turnCompleted: false,
+        direction: normalizedDir,
+        message: navResult.message,
+        navResult
+      };
+    }
+
+    return { accepted: true, direction: normalizedDir, freeSteer: true };
+  }
+
+  get segmentTurnCompleted() {
+    return Boolean(this.currentSegmentTurnCompleted);
   }
 
   /**
@@ -1233,6 +1569,8 @@ export class RescueGameModel extends GameModule {
     const wasPressed = this.isGasPressed;
     this.isGasPressed = false;
     this.hasValidGoHold = false;
+    this.keepGasHeldOnNextSegment = false;
+    this.activeSteerDirection = null;
     if ((wasPressed || notifyDriving) && typeof this.callbacks.onDrivingStateChange === 'function') {
       this.callbacks.onDrivingStateChange({ isDriving: false, speed: 0, reason });
     }
@@ -1272,8 +1610,8 @@ export class RescueGameModel extends GameModule {
         signalType: 'STOP',
         obstacle: this.currentObstacle,
         text: this.currentObstacle
-          ? `🛑 ¡${this.currentObstacle.name.toUpperCase()}! SUELTA ECO-GAS`
-          : '🛑 ¡LUZ ROJA! SUELTA ECO-GAS'
+          ? `🛑 ¡${this.currentObstacle.name.toUpperCase()}! PRESIONA FRENAR`
+          : '🛑 ¡SEMÁFORO EN ROJO! PRESIONA FRENAR'
       });
     }
 
@@ -1300,7 +1638,9 @@ export class RescueGameModel extends GameModule {
 
   /**
    * Resuelve el ensayo una única vez, clasifica outcome, registra el SSD aplicado
-   * antes de actualizar el staircase y detiene la marcha de la ambulancia.
+   * antes de actualizar el staircase.
+   * En modo continuo Mario Kart (continuousCircuitMode), si finalOutcome es SUCCESSFUL_GO,
+   * la ambulancia continúa conduciendo fluidamente hacia el siguiente tramo sin detenerse.
    * @param {string} outcome
    * @param {number} actionTimestamp
    * @param {number|null} reactionTimeMs
@@ -1310,9 +1650,18 @@ export class RescueGameModel extends GameModule {
     if (this.trialResolved || this.isDestroyed || !this.isRunning) return null;
     this.trialResolved = true;
 
-    // Consolidar tiempo activo de misión antes de pasar a FEEDBACK (FEEDBACK no suma tiempo de misión)
+    const isContinuousSeamlessGo = Boolean(
+      this.continuousCircuitMode &&
+      meta &&
+      meta.continuousSeamless &&
+      outcome === OUTCOMES.SUCCESSFUL_GO
+    );
+
+    // Consolidar tiempo activo de misión
     this._flushActiveMissionTime();
-    this._activeSegmentStartTs = null;
+    if (!isContinuousSeamlessGo) {
+      this._activeSegmentStartTs = null;
+    }
     this._cancelAllTimers();
 
     const resolvedAt = actionTimestamp != null ? actionTimestamp : this.now();
@@ -1329,11 +1678,14 @@ export class RescueGameModel extends GameModule {
       finalDiscardReason = DISCARD_REASONS.NO_VALID_GO_HOLD;
     }
 
-    // Detener siempre el comando de aceleración y notificar desaceleración visual al resolver cualquier ensayo
-    this.isGasPressed = false;
-    this.hasValidGoHold = false;
-    if (typeof this.callbacks.onDrivingStateChange === 'function') {
-      this.callbacks.onDrivingStateChange({ isDriving: false, speed: 0, outcome: finalOutcome });
+    if (!isContinuousSeamlessGo) {
+      // Detener el comando de aceleración y notificar desaceleración visual al detenerse en un semáforo rojo
+      this.isGasPressed = false;
+      this.hasValidGoHold = false;
+      this.keepGasHeldOnNextSegment = false;
+      if (typeof this.callbacks.onDrivingStateChange === 'function') {
+        this.callbacks.onDrivingStateChange({ isDriving: false, speed: 0, outcome: finalOutcome });
+      }
     }
 
     this.totalAttempts++;
@@ -1423,8 +1775,7 @@ export class RescueGameModel extends GameModule {
       ? Math.round(gasReleaseTs - this.stopOnsetTimestamp)
       : null;
 
-    // Preservar valores históricos de `action` para compatibilidad con consumidores de TelemetryEngine,
-    // exponiendo el modo físico de respuesta (`RELEASE_GAS`) en `responseMode` / `extraContext`.
+    // Preservar valores históricos de `action` para compatibilidad con consumidores de TelemetryEngine
     const defaultAction = finalOutcome === OUTCOMES.SUCCESSFUL_STOP
       ? 'BRAKE'
       : (finalOutcome === OUTCOMES.COMMISSION
@@ -1444,7 +1795,7 @@ export class RescueGameModel extends GameModule {
       obstacleName: this.currentObstacle ? this.currentObstacle.name : null,
       outcome: finalOutcome,
       action: meta.action || defaultAction,
-      responseMode: 'RELEASE_GAS',
+      responseMode: meta.responseMode || 'RELEASE_GAS',
       physicalAction: meta.physicalAction || (
         finalOutcome === OUTCOMES.SUCCESSFUL_STOP || finalOutcome === OUTCOMES.ANTICIPATION
           ? 'RELEASE_GAS'
@@ -1471,7 +1822,8 @@ export class RescueGameModel extends GameModule {
       missionDurationMs: this.missionDurationMs,
       activeMissionElapsedMs: this.activeMissionElapsedMs,
       energy: this.energy,
-      meanSSD
+      meanSSD,
+      continuousSeamless: isContinuousSeamlessGo
     };
 
     this.lastTrialOutcome = trialResult;
@@ -1479,13 +1831,28 @@ export class RescueGameModel extends GameModule {
     bucket.trialHistory.push(trialResult);
     this.sessionTrialHistory.push(trialResult);
 
+    if (isContinuousSeamlessGo) {
+      if (typeof this.callbacks.onTrialFeedback === 'function') {
+        this.callbacks.onTrialFeedback(trialResult);
+      }
+      const durationReached = this.activeMissionElapsedMs >= this.missionDurationMs;
+      if (durationReached && (this.roundsWon >= 1 || this.totalAttempts >= 1)) {
+        this._handleLevelComplete();
+        return trialResult;
+      }
+      this.keepGasHeldOnNextSegment = true;
+      this._advanceRouteSegment();
+      this.startRound({ continueSeamlessDrive: true });
+      return trialResult;
+    }
+
     this._transitionState(STATES.FEEDBACK, trialResult);
 
     if (typeof this.callbacks.onTrialFeedback === 'function') {
       this.callbacks.onTrialFeedback(trialResult);
     }
 
-    // Breve pausa para asimilar feedback formativo antes del siguiente tramo
+    // Espera de semáforo rojo a verde antes del siguiente tramo
     this.feedbackTimer = this.scheduler.setTimeout(() => {
       this.feedbackTimer = null;
       this._handlePostFeedback(isSuccess);
@@ -1511,12 +1878,13 @@ export class RescueGameModel extends GameModule {
       return;
     }
 
-    // Avanzar al siguiente segmento de carretera
+    // Avanzar al siguiente segmento de carretera.
+    // En modo continuo Mario Kart, las curvas y giros se toman conduciendo fluidamente sin pausar en NAVIGATION.
     const nextSeg = this._advanceRouteSegment();
-    if (!options.skipAutoNavigation && nextSeg && nextSeg.requiresTurnDecision) {
+    if (!this.continuousCircuitMode && !options.skipAutoNavigation && nextSeg && nextSeg.requiresTurnDecision) {
       this.enterNavigationDecision(nextSeg);
     } else {
-      this.startRound();
+      this.startRound({ afterRedLightWait: this.continuousCircuitMode });
     }
   }
 

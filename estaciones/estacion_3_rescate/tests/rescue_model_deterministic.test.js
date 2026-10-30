@@ -343,6 +343,7 @@ function createMockRescueDOM() {
     'rescueObstacleSprite',
     'btnRescueTurnLeft',
     'btnRescueTurnRight',
+    'btnRescueBrake',
     'btnRescueGas',
     'rescueRoadContainer',
     'rescueVehicle',
@@ -1467,10 +1468,90 @@ test('ESTACIÓN 3 [ELIMINACIÓN DEL ESCUDO Y AUDITORÍA DE ARCHIVOS]: Cero refer
   assert.equal(html.includes('id="modalRescueSettings"'), true, 'index.html incluye modalRescueSettings (Panel de ajustes)');
   assert.equal(html.includes('Panel de ajustes'), true, 'index.html muestra el nombre Panel de ajustes');
   assert.equal(html.includes('Restablecer progreso del niño'), true, 'index.html incluye Restablecer progreso del niño');
-  assert.equal(html.includes('btnRescueBrake'), false, 'index.html no incluye el antiguo botón Freno');
+  assert.equal(html.includes('id="btnRescueBrake"'), true, 'index.html incluye el pedal FRENAR estilo Mario Kart');
 
   assert.equal(css.includes('.rescue-notification-rail'), true, 'CSS define .rescue-notification-rail');
   assert.equal(css.includes('prefers-reduced-motion: reduce'), true, 'CSS respeta prefers-reduced-motion: reduce');
+});
+
+test('ESTACIÓN 3 [MARIO KART CONTINUOUS CIRCUIT MODE]: Conducción continua sin cortes en verde, giro simultáneo (AVANZAR + IZQ/DER) y frenado en rojo', () => {
+  const dom = createMockRescueDOM();
+  const clock = new DeterministicClock(80000);
+  const rng = new DeterministicRNG([0.9, 0.1, 0.0, 0.9]); // Tramo 0 GO continuo -> Tramo 1 (CURVE_LEFT) con giro simultáneo + STOP
+  const scheduler = new DeterministicScheduler();
+
+  try {
+    initRescueGameControls();
+    startRescueGameSession(2, { clock, rng, scheduler, continuousCircuitMode: true });
+
+    const game = getRescueGame();
+    const canvasEngine = getRescueCanvasEngine();
+    const btnGas = dom.elements.get('btnRescueGas');
+    const btnBrake = dom.elements.get('btnRescueBrake');
+    const btnLeft = dom.elements.get('btnRescueTurnLeft');
+    const btnRight = dom.elements.get('btnRescueTurnRight');
+
+    assert.equal(game.continuousCircuitMode, true, 'Modo de circuito continuo activo');
+    assert.equal(btnLeft.disabled, false, 'Botón IZQUIERDA habilitado continuamente para conducción estilo Mario Kart');
+    assert.equal(btnRight.disabled, false, 'Botón DERECHA habilitado continuamente para conducción estilo Mario Kart');
+
+    // Arranca en DRIVING_GO tras preparación inicial
+    clock.advance(400);
+    scheduler.triggerTimer(game.prepareTimer);
+    assert.equal(game.state, STATES.DRIVING_GO);
+
+    // 1. Si presiona IZQUIERDA o DERECHA SIN presionar AVANZAR, no gira ni avanza
+    const steerNoGas = game.setSteerDirection('LEFT');
+    assert.equal(steerNoGas.requiresGas, true, 'Girar requiere mantener AVANZAR presionado al mismo tiempo');
+    assert.equal(game.qa.isGasPressed(), false);
+    game.setSteerDirection(null);
+
+    // 2. Presionar y mantener AVANZAR (pointerId=1)
+    btnGas.dispatchEvent('pointerdown', { pointerId: 1, pointerType: 'touch' });
+    assert.equal(game.qa.isGasPressed(), true);
+    assert.equal(canvasEngine.isDriving, true);
+
+    // 3. Al completarse un tramo GO en modo continuo, NO se detiene ni entra en FEEDBACK/PREPARING:
+    //    continúa conduciendo fluidamente hacia el siguiente segmento del circuito
+    const initialSegIdx = game.routeSegmentIndex;
+    clock.advance(game.levelConfig.goDurationMs);
+    scheduler.triggerTimer(game.goCompletionTimer);
+
+    assert.equal(game.state, STATES.DRIVING_GO, 'Sigue en DRIVING_GO sin cortes entre tramos verdes');
+    assert.equal(game.qa.isGasPressed(), true, 'Mantiene el acelerador activo entre segmentos continuos');
+    assert.equal(canvasEngine.isDriving, true, 'El motor visual no detiene la ambulancia entre segmentos verdes');
+    assert.equal(game.roundsWon, 1);
+    assert.equal(game.routeSegmentIndex, (initialSegIdx + 1) % game.routeSequence.length, 'Avanza fluidamente al siguiente segmento del mapa');
+
+    // 4. Girar simultáneamente manteniendo AVANZAR + botón de dirección correspondiente al segmento (CURVE_LEFT)
+    const currentSeg = game.currentRouteSegment;
+    const expectedDir = currentSeg.correctDirection || (currentSeg.targetCurve < -0.25 ? 'LEFT' : 'RIGHT');
+    const targetBtn = expectedDir === 'RIGHT' ? btnRight : btnLeft;
+    const scoreBeforeTurn = game.score;
+    targetBtn.dispatchEvent('pointerdown', { pointerId: 2, pointerType: 'touch' });
+    assert.equal(game.segmentTurnCompleted, true, 'Completa el giro en movimiento manteniendo AVANZAR + dirección');
+    assert.equal(game.score, scoreBeforeTurn + 5, 'Otorga +5 puntos por trazar la curva con AVANZAR + dirección');
+    targetBtn.dispatchEvent('pointerup', { pointerId: 2, pointerType: 'touch' });
+
+    // 5. En este mismo tramo aparece un semáforo en ROJO (STOP_SIGNAL) y frena con el pedal FRENAR
+    clock.advance(game.currentSsdMs);
+    scheduler.triggerTimer(game.stopSignalTimer);
+    assert.equal(game.state, STATES.STOP_SIGNAL);
+
+    clock.advance(240);
+    btnBrake.dispatchEvent('pointerdown', { pointerId: 3, pointerType: 'touch' });
+    assert.equal(game.qa.getLastOutcome().outcome, OUTCOMES.SUCCESSFUL_STOP, 'El pedal FRENAR detiene la ambulancia en luz roja');
+    assert.equal(canvasEngine.isDriving, false, 'La ambulancia se detiene frente al semáforo en rojo');
+    btnBrake.dispatchEvent('pointerup', { pointerId: 3, pointerType: 'touch' });
+
+    // 6. Tras esperar en el semáforo en rojo (feedbackTimer), cambia a VERDE y continúa el recorrido
+    clock.advance(1200);
+    scheduler.triggerTimer(game.feedbackTimer);
+    assert.equal(game.state, STATES.DRIVING_GO, 'Al cambiar el semáforo a verde, la vía vuelve a habilitarse sin reiniciar escena');
+  } finally {
+    destroyRescueGameSession();
+    dom.restore();
+  }
 });
 
 test('ESTACIÓN 3 [PROTOCOLO DE VERIFICACIÓN FUNCIONAL - SECCIÓN 23]: Recorrido completo de 10 s de Eco-Gas, toque en carretera ignorado, orientación, curvas/giros y duración mínima 1/3/5 min', () => {

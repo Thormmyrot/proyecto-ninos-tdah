@@ -715,7 +715,7 @@ test('E2E FLOW (V02 - CORREDOR Y PROXIMIDAD): Caminar cerca de los letreros NO a
 });
 
 test('E2E FLOW (V02 - RECURSOS): Existen las 5 fotografías en assets/fauna/, los 5 audios en assets/audio/ y FAUNA_MEDIA_LICENSES.md', () => {
-  const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app_estudiante');
   const licensePath = path.join(rootDir, 'assets/fauna/FAUNA_MEDIA_LICENSES.md');
   assert.equal(fs.existsSync(licensePath), true, 'Debe existir assets/fauna/FAUNA_MEDIA_LICENSES.md');
   const licenseText = fs.readFileSync(licensePath, 'utf-8');

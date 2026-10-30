@@ -32,6 +32,7 @@ import {
   getDefaultMissionForPedagogicalLevel
 } from './aquarium_game_model.js';
 import { AquariumCanvasEngine } from './aquarium_canvas_engine.js';
+import { requestPanelAjusteAccess } from './panel_ajuste_gate.js';
 
 const STATION4_CONFIG_STORAGE_KEY = 'neuroaventura_station4_config_v1';
 
@@ -1512,12 +1513,14 @@ export function initAquariumGameControls(options = {}) {
     });
   }
 
-  // Botones para abrir el Panel de Ajustes de Supervisor (barra superior y modal pausa)
+  // Botones para abrir el Panel de ajuste (barra superior y modal pausa, protegidos con contraseña admin1234)
   ['btnOpenAquariumSettings', 'btnOpenAquariumSettingsFromPause'].forEach((id) => {
     const btn = getEl(id);
     if (btn) {
       btn.addEventListener('click', () => {
-        openAquariumSettingsModal();
+        requestPanelAjusteAccess('Estación 4: Parque Acuario Marino', () => {
+          openAquariumSettingsModal();
+        });
       });
     }
   });

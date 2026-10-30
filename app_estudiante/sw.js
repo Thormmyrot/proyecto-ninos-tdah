@@ -1,16 +1,13 @@
 /**
- * Neuroaventura Service Worker - v1.0.5
+ * Neuroaventura Service Worker - v1.1.0
  *
  * ARQUITECTURA DE RECURSOS Y SEPARACIÓN DE ENTORNOS:
  * 1. Entorno PWA Web (Navegador móvil o de escritorio):
- *    - Gestiona el cacheo offline del Core Shell y assets opcionales.
+ *    - Gestiona el cacheo offline del Core Shell y assets bioacústicos/gráficos.
  *    - Invalidación atómica por CACHE_VERSION para garantizar que nunca se mezclen
  *      módulos ES obsoletos con versiones nuevas del código.
  * 2. Entorno Nativo Capacitor (Android APK / WebView local):
  *    - Los assets de dist/ se empaquetan dentro de la APK (android_asset/public).
- *    - La disponibilidad offline está garantizada de forma nativa por el empaquetado APK.
- *    - El Service Worker no es un requisito en Capacitor y no debe interferir con
- *      la carga local del WebViewAssetLoader nativo.
  */
 
 const CACHE_VERSION = 'neuroaventura-shell-v1.0.8';
@@ -32,7 +29,6 @@ const CORE_SHELL_ASSETS = [
   './js/whale_game_coordinator.js',
   './js/animals_fauna_catalog.js',
   './js/animals_game_model.js',
-  './js/animals_fauna_catalog.js',
   './js/animals_calibration_controller.js',
   './js/animals_game_coordinator.js',
   './js/jungle_canvas_engine.js',
@@ -46,13 +42,14 @@ const CORE_SHELL_ASSETS = [
   './js/aquarium_canvas_engine.js',
   './js/field_journal.js',
   './js/calibration_controller.js',
+  './js/panel_ajuste_gate.js',
   './js/platform_adapter.js',
   './js/app.js',
   './assets/icon-192.svg',
   './assets/icon-512.svg'
 ];
 
-// ASSETS OPCIONALES: Fondos e ilustraciones precargados de manera no bloqueante
+// ASSETS COMPLEMENTARIOS Y BIOACÚSTICOS REALES: Precargados de manera no bloqueante
 const OPTIONAL_ASSETS = [
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -61,16 +58,29 @@ const OPTIONAL_ASSETS = [
   './assets/whale_boat_open_sea_bg.svg',
   './assets/whale-humpback-sprite-v2.png',
   './assets/whale-humpback-fluke-v2.png',
-  './assets/whale-humpback-pectoral-v2.png'
+  './assets/whale-humpback-pectoral-v2.png',
+  './assets/audio/fauna_toucan.mp3',
+  './assets/audio/fauna_howler.mp3',
+  './assets/audio/fauna_macaw.mp3',
+  './assets/audio/fauna_frog.mp3',
+  './assets/audio/fauna_jaguar.mp3',
+  './assets/audio/fauna_toucan.ogg',
+  './assets/audio/fauna_howler.ogg',
+  './assets/audio/fauna_macaw.wav',
+  './assets/audio/fauna_frog.ogg',
+  './assets/audio/fauna_jaguar.flac',
+  './assets/fauna/toucan.png',
+  './assets/fauna/monkey.png',
+  './assets/fauna/macaw.png',
+  './assets/fauna/frog.png',
+  './assets/fauna/jaguar.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION).then(async (cache) => {
-      // 1. Precarga atómica del shell obligatorio
       await cache.addAll(CORE_SHELL_ASSETS);
 
-      // 2. Precarga oportunista de assets complementarios (sin bloquear instalacion si alguno falta)
       await Promise.allSettled(
         OPTIONAL_ASSETS.map((asset) =>
           cache.add(asset).catch((err) => {
@@ -98,26 +108,20 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Ignorar métodos no idempotentes
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
-
-  // Limitar exclusivamente a protocolo http/https
   if (!url.protocol.startsWith('http')) return;
 
-  // Limitar cache runtime a mismo origen (evitar contaminar con extensiones o CDNs externas)
   const isSameOrigin = url.origin === self.location.origin;
 
   event.respondWith(
     caches.open(CACHE_VERSION).then(async (cache) => {
-      // 1. Búsqueda estricta dentro de la versión de caché activa
       const cachedResponse = await cache.match(event.request);
       if (cachedResponse) {
         return cachedResponse;
       }
 
-      // 2. Si no está en caché, intentar red
       try {
         const networkResponse = await fetch(event.request);
         if (
@@ -130,13 +134,11 @@ self.addEventListener('fetch', (event) => {
         }
         return networkResponse;
       } catch (_err) {
-        // 3. Manejo de fallos en modo offline controlado
         if (event.request.mode === 'navigate') {
           const fallbackPage = await cache.match('./index.html') || await cache.match('./');
           if (fallbackPage) return fallbackPage;
         }
 
-        // Fallback gráfico para imágenes opcionales no cacheadas
         if (
           event.request.destination === 'image' ||
           /\.(png|jpg|jpeg|svg|webp|ico)$/i.test(url.pathname)
@@ -154,7 +156,6 @@ self.addEventListener('fetch', (event) => {
           );
         }
 
-        // Fallback genérico con código 503 controlado
         return new Response('Offline - recurso no disponible', {
           status: 503,
           statusText: 'Service Unavailable (Offline)',

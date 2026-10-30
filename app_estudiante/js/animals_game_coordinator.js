@@ -64,9 +64,9 @@ export const FAUNA_SPECIES = FAUNA_CATALOG;
 const SPECIES_ORDER = FAUNA_SPECIES_IDS;
 
 const ENCOUNTER_POSITIONS = [
-  { x: 1060, y: 420 },
-  { x: 1860, y: 410 },
-  { x: 2760, y: 430 }
+  { x: 1180, y: 420 },
+  { x: 2280, y: 410 },
+  { x: 3580, y: 430 }
 ];
 
 const MAX_STIMULUS_DURATION_MS = 1650; // Estrictamente < 2 segundos por estímulo
@@ -332,6 +332,10 @@ export async function playRealFaunaAudioStrict(animalId, spatialOpts = null, max
       buf = await ae.loadFaunaBuffer(animalId, sp.audioMp3Path);
     }
     if (!buf) {
+      if (!isAutomatedTest() && typeof Audio !== 'undefined' && typeof ae._playHtmlFaunaElement === 'function') {
+        await playBoundedAnimalSound(animalId, spatialOpts, maxDurationMs);
+        return true;
+      }
       console.warn(`[Estación 2] No se pudo decodificar el archivo de audio real (${sp.audioPath}) para ${animalId}`);
       return false;
     }
@@ -962,48 +966,64 @@ function injectStation2Styles() {
     }
 
     #screen-game-animals .hud-cluster-center {
+      position: fixed !important;
+      top: 52px !important;
+      left: 14px !important;
+      transform: none !important;
       width: auto !important;
-      max-width: min(680px, 86vw) !important;
+      max-width: min(350px, 46vw) !important;
+      align-items: flex-start !important;
+      z-index: 15 !important;
     }
 
     #screen-game-animals .hud-instruction {
       display: block !important;
       width: auto !important;
-      max-width: min(680px, 86vw) !important;
+      max-width: min(350px, 46vw) !important;
       height: auto !important;
-      min-height: 28px !important;
-      padding: 4px 14px !important;
-      font-size: clamp(11px, 1.25vw, 13px) !important;
-      line-height: 1.25 !important;
-      white-space: nowrap !important;
-      overflow: hidden !important;
-      text-overflow: ellipsis !important;
-      text-align: center !important;
-      background: rgba(255, 253, 247, 0.96) !important;
+      min-height: 24px !important;
+      padding: 4px 10px !important;
+      font-size: clamp(10.5px, 1.1vw, 12px) !important;
+      line-height: 1.22 !important;
+      white-space: normal !important;
+      text-align: left !important;
+      background: rgba(255, 253, 247, 0.92) !important;
       color: #064e3b !important;
-      border: 2px solid #10b981 !important;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25) !important;
+      border: 1.5px solid #10b981 !important;
+      border-radius: 10px !important;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22) !important;
     }
 
-    /* Indicador visual suave de Escucha Secuencial -> Retención -> Recuerdo */
+    #screen-game-animals .jungle-radio-transceiver {
+      left: auto !important;
+      right: 14px !important;
+      bottom: 10px !important;
+      transform: none !important;
+      width: auto !important;
+      max-width: min(330px, 44vw) !important;
+      padding: 5px 10px !important;
+      border-radius: 12px !important;
+    }
+
+    /* Indicador visual suave de Escucha Secuencial en costado izquierdo (nunca en el centro) */
     .listening-sequence-banner {
       position: absolute;
-      top: 56px;
-      left: 50%;
-      transform: translateX(-50%);
+      top: 96px;
+      left: 14px;
+      transform: none;
       z-index: 16;
       background: rgba(4, 47, 36, 0.92);
       border: 2px solid #34d399;
-      border-radius: 16px;
-      padding: 6px 14px;
+      border-radius: 12px;
+      padding: 5px 10px;
       display: none;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       color: #ecfdf5;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
       backdrop-filter: blur(6px);
       pointer-events: none;
-      max-width: min(560px, 92vw);
+      max-width: min(340px, 46vw);
     }
 
     .listening-sequence-banner.active {

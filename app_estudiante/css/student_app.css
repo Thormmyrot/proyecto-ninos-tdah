@@ -5372,8 +5372,8 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
 }
 
 .rescue-turn-btn {
-  min-width: clamp(104px, 14vw, 142px);
-  min-height: 56px;
+  min-width: clamp(98px, 13.5vw, 136px);
+  min-height: 58px;
   padding: 6px 12px;
   border-radius: 16px;
   border: 2.5px solid #38bdf8;
@@ -5381,7 +5381,7 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
   color: #ffffff;
   font-family: inherit;
   font-weight: 800;
-  font-size: clamp(12px, 1.4vw, 14px);
+  font-size: clamp(12px, 1.35vw, 14px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5392,7 +5392,12 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
   user-select: none;
   -webkit-user-select: none;
   box-shadow: 0 5px 0 #0c4a6e;
-  transition: transform 0.08s ease, opacity 0.15s ease, box-shadow 0.08s ease;
+  transition: transform 0.08s ease, opacity 0.15s ease, box-shadow 0.08s ease, border-color 0.15s ease;
+}
+
+.rescue-turn-btn .turn-arrow {
+  font-size: clamp(15px, 1.8vw, 18px);
+  line-height: 1;
 }
 
 .rescue-turn-btn.is-disabled,
@@ -5404,20 +5409,71 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
   border-color: #64748b;
 }
 
-.rescue-turn-btn.is-available {
+.rescue-turn-btn.is-available,
+.rescue-turn-btn.is-recommended-turn {
   opacity: 1;
   border-color: #fde047;
-  box-shadow: 0 5px 0 #0c4a6e, 0 0 16px rgba(250, 204, 21, 0.45);
+  background: linear-gradient(180deg, #0369a1 0%, #075985 100%);
+  box-shadow: 0 5px 0 #0c4a6e, 0 0 18px rgba(250, 204, 21, 0.65);
 }
 
 .rescue-turn-btn.is-pressed,
 .rescue-turn-btn.active {
   transform: translateY(3px) scale(0.97);
-  box-shadow: 0 2px 0 #0c4a6e;
+  border-color: #fde047;
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+  box-shadow: 0 2px 0 #0c4a6e, 0 0 16px rgba(56, 189, 248, 0.6);
+}
+
+.rescue-drive-pedals {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+#btnRescueBrake,
+.pedal-btn.pedal-brake {
+  min-width: clamp(104px, 14.5vw, 148px);
+  min-height: 58px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  border: 2.5px solid #fda4af;
+  background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: clamp(12.5px, 1.45vw, 15px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 5px 0 #881337;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.15s ease;
+}
+
+#btnRescueBrake.is-stop-alert,
+.pedal-btn.pedal-brake.is-stop-alert {
+  border-color: #fde047;
+  box-shadow: 0 5px 0 #881337, 0 0 22px rgba(244, 63, 94, 0.85);
+}
+
+#btnRescueBrake.is-pressed,
+#btnRescueBrake.active,
+.pedal-btn.pedal-brake.is-pressed,
+.pedal-btn.pedal-brake.active {
+  transform: translateY(3px) scale(0.97);
+  box-shadow: 0 2px 0 #881337;
+  border-color: #ffffff;
 }
 
 #btnRescueGas {
-  min-width: clamp(148px, 22vw, 220px);
+  min-width: clamp(132px, 18.5vw, 196px);
   min-height: 60px;
   padding: 8px 18px;
   pointer-events: auto;
@@ -5483,6 +5539,7 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
     padding: 5px 10px;
   }
   .rescue-turn-btn,
+  #btnRescueBrake,
   #btnRescueGas {
     min-height: 48px;
   }
@@ -6241,4 +6298,104 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
   font-size: 8px !important;
   line-height: 1.1 !important;
   margin: 0 !important;
+}
+
+/* ==========================================================================
+   SISTEMA GLOBAL DE VISIBILIDAD DESPEJADA Y CONSIGNAS LATERALES COMPACTAS
+   Garantiza que ninguna notificación, radio, aviso o instrucción ocupe el
+   centro de la pantalla ni tape la acción en las 4 estaciones.
+   ========================================================================== */
+.game-top-hud .hud-cluster-center {
+  position: fixed !important;
+  top: 48px !important;
+  left: 10px !important;
+  right: auto !important;
+  transform: none !important;
+  width: fit-content !important;
+  max-width: min(310px, 34vw) !important;
+  pointer-events: none !important;
+  z-index: 28 !important;
+  justify-content: flex-start !important;
+}
+
+.game-top-hud .hud-instruction {
+  font-size: 11px !important;
+  line-height: 1.25 !important;
+  padding: 4px 10px !important;
+  border-radius: 10px !important;
+  background: rgba(15, 23, 42, 0.82) !important;
+  border: 1px solid rgba(56, 189, 248, 0.45) !important;
+  color: #f8fafc !important;
+  text-align: left !important;
+  width: fit-content !important;
+  max-width: min(310px, 34vw) !important;
+  pointer-events: none !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28) !important;
+}
+
+/* Estación 2: Radio, avisos y toasts compactos al costado */
+#screen-game-animals .jungle-radio-transceiver {
+  position: absolute !important;
+  top: 86px !important;
+  left: 10px !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  width: fit-content !important;
+  max-width: min(280px, 32vw) !important;
+  padding: 6px 10px !important;
+  border-radius: 12px !important;
+  pointer-events: none !important;
+  z-index: 25 !important;
+}
+
+#screen-game-animals .animals-feedback-toast {
+  position: absolute !important;
+  bottom: 16px !important;
+  right: 12px !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+  width: fit-content !important;
+  max-width: min(290px, 34vw) !important;
+  padding: 8px 12px !important;
+  font-size: 12px !important;
+  pointer-events: none !important;
+}
+
+/* Estación 3: Estado del mundo y notificaciones anclados al costado izquierdo */
+#screen-game-rescue .rescue-world-status {
+  top: 86px !important;
+  left: 10px !important;
+  right: auto !important;
+  transform: none !important;
+  width: fit-content !important;
+  max-width: min(280px, 32vw) !important;
+  padding: 5px 10px !important;
+  font-size: 11.5px !important;
+  text-align: left !important;
+  pointer-events: none !important;
+}
+
+#screen-game-rescue .rescue-notification-rail {
+  position: absolute !important;
+  top: 124px !important;
+  left: 10px !important;
+  right: auto !important;
+  width: fit-content !important;
+  max-width: min(280px, 32vw) !important;
+  pointer-events: none !important;
+  z-index: 30 !important;
+}
+
+#screen-game-rescue .rescue-feedback-toast {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
+  width: fit-content !important;
+  max-width: min(280px, 32vw) !important;
+  padding: 8px 12px !important;
+  font-size: 12px !important;
+  pointer-events: none !important;
 }

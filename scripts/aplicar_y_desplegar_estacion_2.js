@@ -49,12 +49,12 @@ if (fs.existsSync(DROP_DIR)) {
   }
 }
 
-// 2. Importar a producción con scripts/sync_estaciones.js
-console.log('\n🔄 [PASO 1/5] Sincronizando con el núcleo productivo...');
+// 2. Sincronizar desde el núcleo productivo hacia estaciones/
+console.log('\n🔄 [PASO 1/5] Sincronizando estaciones con el núcleo productivo...');
 try {
-  execSync('node scripts/sync_estaciones.js import', { cwd: ROOT_DIR, stdio: 'inherit' });
+  execSync('node scripts/sync_estaciones.js export', { cwd: ROOT_DIR, stdio: 'inherit' });
 } catch (err) {
-  console.error('❌ Error al importar archivos:', err.message);
+  console.error('❌ Error al sincronizar archivos:', err.message);
   process.exit(1);
 }
 
