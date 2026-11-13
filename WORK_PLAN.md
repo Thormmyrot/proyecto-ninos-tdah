@@ -1,8 +1,17 @@
 # WORK PLAN — NEUROAVENTURA
 
-> Actualización operativa 21-09-2026: STATION_1..4, GLOBAL_INTEGRATION, WEB_QA y ANDROID_QA están verificados. En el único destino Android declarado (TECNO KJ6, Android 13/API 33), la APK debug final fue reinstalada y el circuito productivo 1→2→3→4 se completó mediante UI real en NINO_03, sin `unlockAllStations`. La revisión independiente Sol aprobó código, evidencia visual, 115/115 unitarias, E2E completo, build, APK, persistencia y rendimiento rAF. `FINAL_AUDIT=VERIFIED`; no se infiere compatibilidad para otros dispositivos.
+> **ACTUALIZACIÓN DE TRASPASO OPERATIVO (Noviembre 2026):**
+> - **Estado en GitHub:** Ramas `main` y `dev/integracion` sincronizadas y consolidadas en el commit `23e9873` (197/197 unit tests passing, build estático limpio sin CDNs ni dependencias externas).
+> - **Estaciones de Juego:** 
+>   - Estación 1 (Ballenas / CPT Go/No-Go): Funcional y validada.
+>   - Estación 2 (Selva / Memoria de Trabajo y Discriminación): Funcional y sincronizada con catálogo unificado.
+>   - Estación 3 (Rescate / Conducción y Tiempo de Reacción): Funcional con panel de ajustes y pedal único.
+>   - Estación 4 (Acuario / Updating y Flexibilidad Cognitiva): Funcional con catálogo de misiones jerárquicas y panel de ajustes.
+> - **Línea Base Tecnológica Actual:** Web-first PWA en HTML5/CSS/Vanilla JS + Canvas 2D, empaquetable con Capacitor (`android/`). Cero dependencias de framework en runtime.
+> - **Exploración 3D Futura (Evaluada en AI Studio / Argon):** Se exploró la arquitectura de "Desk Racer" (Three.js + Rapier + Shaders). Decisión estratégica tomada: **priorizar primero la compleción y pulido funcional completo de la versión Canvas 2D** antes de iniciar cualquier migración a WebGL/Three.js.
+> - **Pruebas y Verificación:** `npm test` ejecuta 11 suites independientes en Node.js real (197 pruebas unitarias). `npm run build` compila a `dist/`.
 
-**Estado del plan:** checkpoint estratégico del 17-09-2026
+**Estado del plan:** Consolidación de 4 estaciones funcionales y preparación para pulido final / futura evolución.
 
 **Fuente de verdad operativa:** este archivo para ejecución; `PROJECT_CONTEXT.md` para decisiones estables; código y Git prevalecen ante contradicciones.
 
