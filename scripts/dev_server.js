@@ -101,10 +101,16 @@ export function createDevServer(baseDir = STATIC_DIR) {
 
 // Ejecución directa desde CLI
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  const PORT = Number(process.env.PORT) || 8000;
-  const server = createDevServer();
+  const args = process.argv.slice(2);
+  const dirFlagIdx = args.indexOf('--dir');
+  const portFlagIdx = args.indexOf('--port');
+  const dirArg = dirFlagIdx >= 0 ? args[dirFlagIdx + 1] : null;
+  const portArg = portFlagIdx >= 0 ? Number(args[portFlagIdx + 1]) : null;
+  const targetDir = dirArg ? path.resolve(ROOT_DIR, dirArg) : STATIC_DIR;
+  const PORT = portArg || Number(process.env.PORT) || 8000;
+  const server = createDevServer(targetDir);
   server.listen(PORT, '127.0.0.1', () => {
-    console.log(`🌊 [DEV SERVER] Servidor local Neuroaventura activo en:`);
+    console.log(`🌊 [DEV SERVER] Servidor local activo (${path.relative(ROOT_DIR, targetDir) || '.'}):`);
     console.log(`   ➔ http://localhost:${PORT}/`);
     console.log(`   ➔ Presiona Ctrl+C para detener`);
   });

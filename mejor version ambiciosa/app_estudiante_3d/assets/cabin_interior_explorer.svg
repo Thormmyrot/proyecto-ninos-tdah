@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
+  <defs>
+    <!-- Degradados de pared y madera rústica -->
+    <linearGradient id="wallWood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#452714"/>
+      <stop offset="50%" stop-color="#5c381e"/>
+      <stop offset="100%" stop-color="#3d2110"/>
+    </linearGradient>
+    <linearGradient id="floorWood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#543319"/>
+      <stop offset="100%" stop-color="#2a1608"/>
+    </linearGradient>
+    <linearGradient id="jungleView" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="35%" stop-color="#4ade80"/>
+      <stop offset="70%" stop-color="#166534"/>
+      <stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+    <radialGradient id="lanternGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.9"/>
+      <stop offset="40%" stop-color="#f59e0b" stop-opacity="0.5"/>
+      <stop offset="80%" stop-color="#b45309" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#78350f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="doorSunbeam" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.45"/>
+      <stop offset="70%" stop-color="#86efac" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#22c55e" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="tableWood" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#693b1d"/>
+      <stop offset="50%" stop-color="#854d27"/>
+      <stop offset="100%" stop-color="#5a3116"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Paredes de troncos de madera de la cabaña -->
+  <rect width="1200" height="800" fill="url(#wallWood)"/>
+  
+  <!-- Tablones horizontales -->
+  <g stroke="#261408" stroke-width="3" opacity="0.4">
+    <line x1="0" y1="60" x2="1200" y2="60"/>
+    <line x1="0" y1="120" x2="1200" y2="120"/>
+    <line x1="0" y1="180" x2="1200" y2="180"/>
+    <line x1="0" y1="240" x2="1200" y2="240"/>
+    <line x1="0" y1="300" x2="1200" y2="300"/>
+    <line x1="0" y1="360" x2="1200" y2="360"/>
+    <line x1="0" y1="420" x2="1200" y2="420"/>
+    <line x1="0" y1="480" x2="1200" y2="480"/>
+  </g>
+
+  <!-- Ventana hacia la selva amazónica (izquierda) -->
+  <g id="windowLeft">
+    <!-- Marco de madera -->
+    <rect x="80" y="90" width="320" height="260" rx="8" fill="#2d170b" stroke="#1c0e06" stroke-width="6"/>
+    <!-- Vista exterior selva -->
+    <rect x="92" y="102" width="296" height="236" rx="4" fill="url(#jungleView)"/>
+    <!-- Hojas y enredaderas que asoman por la ventana -->
+    <path d="M 92 102 Q 160 160 210 130 T 320 180" stroke="#15803d" stroke-width="12" fill="none" opacity="0.85"/>
+    <path d="M 120 120 Q 180 200 240 180 T 350 240" stroke="#166534" stroke-width="9" fill="none" opacity="0.9"/>
+    <!-- Hojas de monstera y palmera -->
+    <path d="M 110 140 C 130 110, 190 120, 180 160 C 170 190, 120 180, 110 140 Z" fill="#22c55e" opacity="0.9"/>
+    <path d="M 270 130 C 310 110, 360 150, 330 180 C 300 200, 260 170, 270 130 Z" fill="#15803d" opacity="0.9"/>
+    <path d="M 160 210 C 200 190, 250 230, 230 270 C 200 290, 150 260, 160 210 Z" fill="#16a34a" opacity="0.85"/>
+    <!-- Cruceta de ventana -->
+    <rect x="236" y="102" width="8" height="236" fill="#3d2110"/>
+    <rect x="92" y="216" width="296" height="8" fill="#3d2110"/>
+    <!-- Resplandor solar suave -->
+    <circle cx="240" cy="120" r="140" fill="#fef08a" opacity="0.25"/>
+  </g>
+
+  <!-- Gran Puerta abierta hacia el Sendero de la Selva (derecha) -->
+  <g id="openDoorway">
+    <!-- Marco de puerta -->
+    <rect x="740" y="60" width="380" height="660" rx="6" fill="#261408" stroke="#170c05" stroke-width="8"/>
+    <!-- Fondo sendero exterior iluminado -->
+    <rect x="756" y="76" width="348" height="630" rx="3" fill="url(#jungleView)"/>
+    
+    <!-- Sendero de tierra húmeda y piedras que sale de la cabaña -->
+    <path d="M 830 706 Q 890 540 920 420 T 960 280 L 1020 280 Q 990 440 970 560 T 1030 706 Z" fill="#a16207" opacity="0.9"/>
+    <!-- Vegetación a los lados del sendero exterior -->
+    <path d="M 756 340 Q 820 420 860 550 L 756 650 Z" fill="#14532d"/>
+    <path d="M 1104 360 Q 1030 460 990 590 L 1104 680 Z" fill="#15803d"/>
+    
+    <!-- Rayo de sol diagonal que entra por la puerta -->
+    <polygon points="756,76 1104,76 1200,800 640,800" fill="url(#doorSunbeam)"/>
+    
+    <!-- Puerta de madera entreabierta a la derecha -->
+    <polygon points="1070,76 1120,90 1140,710 1090,700" fill="#452714" stroke="#261408" stroke-width="4"/>
+    <circle cx="1110" cy="400" r="8" fill="#d97706"/>
+  </g>
+
+  <!-- Suelo de madera rústico con perspectiva -->
+  <polygon points="0,520 1200,520 1200,800 0,800" fill="url(#floorWood)"/>
+  <g stroke="#1a0c04" stroke-width="2.5" opacity="0.45">
+    <line x1="0" y1="560" x2="1200" y2="560"/>
+    <line x1="0" y1="610" x2="1200" y2="610"/>
+    <line x1="0" y1="670" x2="1200" y2="670"/>
+    <line x1="0" y1="740" x2="1200" y2="740"/>
+    <!-- Líneas de junta vertical de tablones -->
+    <line x1="160" y1="520" x2="120" y2="800"/>
+    <line x1="340" y1="520" x2="280" y2="800"/>
+    <line x1="520" y1="520" x2="480" y2="800"/>
+    <line x1="700" y1="520" x2="680" y2="800"/>
+  </g>
+
+  <!-- Mesa de trabajo del explorador en primer plano (izquierda) -->
+  <g id="explorerTable">
+    <!-- Patas de la mesa -->
+    <rect x="70" y="560" width="28" height="210" rx="3" fill="#3b1f0d"/>
+    <rect x="420" y="560" width="28" height="210" rx="3" fill="#3b1f0d"/>
+    <!-- Tablero de madera gruesa -->
+    <polygon points="40,540 480,540 460,580 30,580" fill="url(#tableWood)" stroke="#261408" stroke-width="3"/>
+    
+    <!-- Mapa de la expedición extendido sobre la mesa -->
+    <polygon points="90,544 320,545 310,572 80,570" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+    <!-- Trazos de ríos y senderos en el mapa -->
+    <path d="M 110 556 Q 160 550 200 562 T 280 558" stroke="#0284c7" stroke-width="2" fill="none"/>
+    <path d="M 130 565 Q 180 558 220 568" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="3,3" fill="none"/>
+    <circle cx="210" cy="560" r="3" fill="#ef4444"/> <!-- Punto 'X' de la cabaña -->
+
+    <!-- Brújula de latón -->
+    <circle cx="340" cy="558" r="14" fill="#d97706" stroke="#78350f" stroke-width="2"/>
+    <circle cx="340" cy="558" r="11" fill="#fef3c7"/>
+    <polygon points="340,549 343,558 340,555 337,558" fill="#dc2626"/>
+    <polygon points="340,567 343,558 340,561 337,558" fill="#475569"/>
+
+    <!-- Binoculares de explorador -->
+    <g transform="translate(140, 526) scale(0.75)">
+      <rect x="0" y="8" width="22" height="28" rx="5" fill="#334155"/>
+      <rect x="28" y="8" width="22" height="28" rx="5" fill="#334155"/>
+      <rect x="18" y="16" width="14" height="12" fill="#64748b"/>
+      <circle cx="11" cy="8" r="9" fill="#0284c7" stroke="#1e293b" stroke-width="2"/>
+      <circle cx="39" cy="8" r="9" fill="#0284c7" stroke="#1e293b" stroke-width="2"/>
+    </g>
+
+    <!-- Frasco con espécimen vegetal botánico -->
+    <g transform="translate(370, 524) scale(0.8)">
+      <rect x="10" y="10" width="24" height="42" rx="4" fill="#a7f3d0" fill-opacity="0.6" stroke="#059669" stroke-width="2"/>
+      <rect x="14" y="6" width="16" height="6" fill="#78350f"/>
+      <path d="M 22 45 Q 20 25 24 18" stroke="#047857" stroke-width="3" fill="none"/>
+      <circle cx="24" cy="20" r="5" fill="#10b981"/>
+    </g>
+  </g>
+
+  <!-- Farol de bronce colgante con luz cálida -->
+  <g id="hangingLantern" transform="translate(560, 40)">
+    <!-- Cuerda y soporte -->
+    <line x1="0" y1="0" x2="0" y2="90" stroke="#78350f" stroke-width="4"/>
+    <!-- Caperuza de metal -->
+    <path d="M -26 90 L 26 90 L 18 80 L -18 80 Z" fill="#92400e" stroke="#451a03" stroke-width="2"/>
+    <!-- Cristal con llama viva -->
+    <rect x="-18" y="90" width="36" height="46" rx="4" fill="#fef08a" stroke="#b45309" stroke-width="2"/>
+    <ellipse cx="0" cy="112" rx="7" ry="12" fill="#f97316"/>
+    <ellipse cx="0" cy="114" rx="4" ry="7" fill="#fef08a"/>
+    <!-- Base farol -->
+    <rect x="-24" y="136" width="48" height="12" rx="3" fill="#78350f"/>
+    <!-- Gran halo de luz -->
+    <circle cx="0" cy="115" r="280" fill="url(#lanternGlow)"/>
+  </g>
+
+  <!-- Estante de madera en la pared trasera con libros y cuadernos de campo -->
+  <g id="wallShelf" transform="translate(430, 200)">
+    <rect x="0" y="40" width="250" height="16" rx="2" fill="#5c381e" stroke="#261408" stroke-width="2"/>
+    <!-- Libros de expedición -->
+    <rect x="20" y="2" width="16" height="40" rx="2" fill="#b91c1c"/>
+    <rect x="38" y="8" width="18" height="34" rx="2" fill="#047857"/>
+    <rect x="58" y="0" width="22" height="42" rx="2" fill="#1d4ed8"/>
+    <rect x="82" y="12" width="14" height="30" rx="2" fill="#d97706"/>
+    <!-- Cuaderno de notas botánicas inclinado -->
+    <g transform="translate(120, 10) rotate(15)">
+      <rect x="0" y="0" width="20" height="38" rx="2" fill="#a16207" stroke="#451a03"/>
+      <line x1="4" y1="10" x2="16" y2="10" stroke="#fef3c7" stroke-width="1.5"/>
+    </g>
+    <!-- Planta en maceta pequeña -->
+    <g transform="translate(185, 12)">
+      <polygon points="8,18 28,18 24,32 12,32" fill="#b45309"/>
+      <path d="M 18 18 Q 6 6 12 0 Q 22 8 18 18 Z" fill="#22c55e"/>
+      <path d="M 18 18 Q 30 4 24 -2 Q 18 8 18 18 Z" fill="#15803d"/>
+    </g>
+  </g>
+
+  <!-- Mochila de explorador recostada junto a la puerta -->
+  <g id="backpack" transform="translate(680, 580) scale(0.9)">
+    <rect x="0" y="20" width="70" height="90" rx="16" fill="#854d27" stroke="#451a03" stroke-width="3"/>
+    <!-- Bolsillos frontales -->
+    <rect x="12" y="55" width="46" height="45" rx="8" fill="#a16207" stroke="#451a03" stroke-width="2"/>
+    <rect x="18" y="28" width="34" height="22" rx="6" fill="#693b1d"/>
+    <!-- Hebillas doradas -->
+    <circle cx="20" cy="52" r="3.5" fill="#f59e0b"/>
+    <circle cx="50" cy="52" r="3.5" fill="#f59e0b"/>
+    <!-- Cantimplora sujeta -->
+    <ellipse cx="68" cy="70" rx="12" ry="24" fill="#0284c7" stroke="#0f172a" stroke-width="2"/>
+  </g>
+
+  <!-- Sombrero de explorador colgado en una percha de pared -->
+  <g id="explorerHat" transform="translate(480, 120)">
+    <circle cx="0" cy="0" r="6" fill="#78350f"/>
+    <!-- Sombrero safari -->
+    <ellipse cx="0" cy="18" rx="42" ry="16" fill="#ca8a04" stroke="#713f12" stroke-width="2.5"/>
+    <path d="M -22 18 C -22 0, 22 0, 22 18 Z" fill="#eab308" stroke="#713f12" stroke-width="2"/>
+    <rect x="-22" y="14" width="44" height="5" fill="#854d0e"/>
+  </g>
+</svg>

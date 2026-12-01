@@ -1,0 +1,2207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Neuroaventura 3D: Guardianes de la Isla de la Plata</title>
+  <meta name="theme-color" content="#0284c7">
+  <meta name="description" content="Entrenamiento neurocognitivo gamificado de atención sostenida y control inhibitorio en la Isla de la Plata.">
+  <meta property="og:title" content="Neuroaventura: Guardianes de la Isla de la Plata">
+  <meta property="og:description" content="Entrenamiento neurocognitivo gamificado de atención sostenida y control inhibitorio en la Isla de la Plata.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Neuroaventura">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="assets/icon-192.svg">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="stylesheet" href="css/student_app.css?v=2.4.0">
+  <link rel="stylesheet" href="css/aquarium_station4.css">
+</head>
+<body>
+
+  <!-- ========================================================== -->
+  <!-- BARRERA AMIGABLE DE ORIENTACIÓN (TABLET LANDSCAPE)         -->
+  <!-- ========================================================== -->
+  <div id="portrait-barrier" aria-live="polite">
+    <div class="portrait-barrier-card">
+      <div class="portrait-barrier-badge">🧭 ORIENTACIÓN RECOMENDADA</div>
+      <div class="portrait-barrier-icon-anim">
+        <span class="device-icon">📱</span>
+        <span class="arrow-rot">➔</span>
+        <span class="device-landscape">💻</span>
+      </div>
+      <h2 class="font-fun">¡Gira tu pantalla en horizontal!</h2>
+      <p>
+        Para navegar por la <b>Isla de la Plata</b> y fotografiar a las ballenas con la cámara del explorador, coloca tu tablet acostada (modo horizontal).
+      </p>
+      <div class="portrait-barrier-tip">
+        🌊 ¡La vista panorámica del océano te espera!
+      </div>
+    </div>
+  </div>
+
+  <div id="app-viewport">
+
+    <!-- ========================================================== -->
+    <!-- PANTALLA 1: SPLASH & PRESENTACIÓN INSTITUCIONAL            -->
+    <!-- ========================================================== -->
+    <div class="app-screen active" id="screen-splash">
+      <div class="splash-hero-badge">
+        <span>🌊</span>
+        <span>EDICIÓN 3D • PROYECTO TDAH • ECUADOR - COLOMBIA</span>
+      </div>
+
+      <h1 class="splash-title font-fun">
+        Neuroaventura 3D<br>
+        <span style="color: #38bdf8;">Guardianes de la Isla</span>
+      </h1>
+
+      <p class="splash-subtitle">
+        Entrenamiento neurocognitivo gamificado de atención sostenida, memoria de trabajo y control inhibitorio en la Isla de la Plata (Santa Elena, Ecuador).
+      </p>
+
+      <div class="splash-actions-cluster">
+        <button class="btn-splash-start" id="btnStartApp">
+          <span>¡COMENZAR AVENTURA!</span>
+          <span>➔</span>
+        </button>
+        <button type="button" class="btn-splash-map-jump" id="btnDirectToMap" onclick="showScreen('screen-map')" title="Acceso directo al mapa cartográfico de la Isla">
+          <span>🗺️ Ver Mapa Cartográfico de la Isla</span>
+        </button>
+        <button type="button" class="btn-splash-map-jump" id="btnSplashPanelAjuste" title="Abrir Panel de ajuste (Contraseña 1243)">
+          <span>⚙️ Panel de ajuste</span>
+        </button>
+        <button type="button" class="btn-splash-map-jump" id="btnSplashSyncTeacher" data-teacher-sync-btn title="Enviar progreso al dispositivo del docente por Wi-Fi o Hotspot">
+          <span class="teacher-sync-dot" aria-hidden="true">⚪</span>
+          <span class="teacher-sync-label">📡 Enviar al Docente</span>
+        </button>
+        <button type="button" class="btn-splash-map-jump" id="btnSplashExitApp" title="Salir del juego">
+          <span>🚪 Salir</span>
+        </button>
+      </div>
+
+      <div class="splash-logos">
+        <span>🏛️ Universidad Santo Tomás (Tunja)</span>
+        <span>•</span>
+        <span>🏫 Escuela Jacobo Rousseau (Santa Elena)</span>
+        <span>•</span>
+        <span>Funciona sin conexión • Datos guardados localmente</span>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- PANTALLA 2: LOGIN VISUAL POR CARNÉ (SIN CONTRASEÑAS)       -->
+    <!-- ========================================================== -->
+    <div class="app-screen" id="screen-login">
+      <div class="login-header">
+        <h2 class="font-fun">¡Crea tu Carné de Explorador!</h2>
+        <p id="loginStepSubtitle">Paso 1 de 2: Escribe tu nombre y apellidos usando el teclado en pantalla.</p>
+      </div>
+
+      <div class="device-profile-card">
+        <!-- Paso 1: Nombre y Apellidos con teclado propio en pantalla (readonly para no abrir teclado del teléfono) -->
+        <div id="profileStepName" class="profile-step-panel">
+          <div class="device-profile-fields-grid">
+            <div class="device-profile-name-row">
+              <label for="inputDeviceProfileName" class="device-profile-label">Nombre(s):</label>
+              <input
+                type="text"
+                id="inputDeviceProfileName"
+                class="device-profile-input is-focused-field"
+                maxlength="20"
+                readonly
+                autocomplete="off"
+                placeholder="Toca aquí para tu nombre..."
+              />
+            </div>
+            <div class="device-profile-name-row">
+              <label for="inputDeviceProfileLastName" class="device-profile-label">Apellidos:</label>
+              <input
+                type="text"
+                id="inputDeviceProfileLastName"
+                class="device-profile-input"
+                maxlength="30"
+                readonly
+                autocomplete="off"
+                placeholder="Toca aquí para tus apellidos..."
+              />
+            </div>
+          </div>
+          <div id="msgProfileDuplicateError" style="display: none; font-size: 12px; font-weight: 800; color: #fecaca; background: rgba(153, 27, 27, 0.72); border: 1px solid #f87171; border-radius: 8px; padding: 4px 10px;">
+            ⚠️ Ya existe un usuario registrado con ese nombre y apellidos. Escribe uno diferente.
+          </div>
+
+          <div class="onscreen-keyboard" id="deviceOnScreenKeyboard" role="group" aria-label="Teclado en pantalla para escribir tu nombre y apellidos"></div>
+
+          <div class="device-profile-actions">
+            <button type="button" class="btn-primary device-profile-start-btn" id="btnProfileNextToAnimal">
+              Continuar ➔
+            </button>
+          </div>
+        </div>
+
+        <!-- Paso 2: Selección de Animal Insignia -->
+        <div id="profileStepAnimal" class="profile-step-panel" style="display: none;">
+          <div class="device-profile-label" id="profileAnimalPrompt">Elige tu animal insignia:</div>
+          <div class="avatar-grid device-emblem-grid" id="avatarGridContainer">
+            <!-- Generado dinámicamente desde navigation.js -->
+          </div>
+
+          <div class="device-profile-actions" style="gap: 10px;">
+            <button type="button" class="btn-secondary" id="btnProfileBackToName">
+              ◀ Cambiar Nombre
+            </button>
+            <button type="button" class="btn-primary device-profile-start-btn" id="btnSaveDeviceProfile">
+              🚀 ¡Comenzar Aventura!
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- PANTALLA 3: ONBOARDING NARRATIVO CON EL CAPITÁN PELÍCANO  -->
+    <!-- ========================================================== -->
+    <div class="app-screen" id="screen-narrative">
+      <div class="narrative-overlay"></div>
+
+      <div class="narrative-breeze" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+
+      <figure class="captain-pelican-stage" id="captainPelicanStage" aria-label="Capitán Pelícano, vigía del mirador" title="¡Toca al Capitán para saludar!">
+        <span class="captain-tap-hint" aria-hidden="true">🪶 ¡Salúdame!</span>
+        <img src="assets/captain-pelican.svg" alt="Capitán Pelícano posado en el mirador" width="420" height="420">
+      </figure>
+
+      <div class="pelican-dialog-box">
+        <div class="pelican-text-area">
+          <p class="pelican-speaker"><span aria-hidden="true">🪶</span> Capitán Pelícano</p>
+          <h3 id="narrativeGreeting">¡Bienvenido a la Isla de la Plata, <span id="narrativeKidName">Explorador Ballena</span>!</h3>
+          <p>
+            Soy el <b>Capitán Pelícano</b>, vigía de las costas ecuatorianas. Hoy recorreremos los 4 biomas de la isla en un circuito guiado. Recuerda que no hay prisa y que equivocarse es parte de aprender. ¡Respira la brisa del mar y diviértete!
+          </p>
+
+          <div class="narrative-actions">
+            <button class="btn-secondary" id="btnSpeakPelican">
+              🔊 Escuchar al Capitán
+            </button>
+            <button class="btn-primary" id="btnNarrativeNext">
+              Ver el Mapa de la Isla ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- PANTALLA 4: MAPA DE LA ISLA & CIRCUITO OBLIGATORIO         -->
+    <!-- ========================================================== -->
+    <div class="app-screen" id="screen-map">
+      <!-- Fondo Cartográfico Escénico de Alta Fidelidad (Isla de la Plata) -->
+      <div class="map-scenic-backdrop" id="mapScenicBackdrop" aria-hidden="true">
+        <img src="assets/neuroaventura_island_map.svg" alt="Mapa Cartográfico Animado de la Isla de la Plata" class="map-scenic-svg" id="islandMapImg" />
+      </div>
+
+      <!-- Banner Superior del Circuito Cartográfico -->
+      <header class="map-banner-circuit" role="banner" aria-label="Circuito de exploración de la Isla de la Plata">
+        <div class="circuit-text">
+          <div class="circuit-compass-icon" aria-hidden="true">🧭</div>
+          <div class="circuit-info-block">
+            <div class="circuit-title-row">
+              <span class="circuit-badge-label">CARTA NÁUTICA</span>
+              <b>Circuito Guiado de la Isla de la Plata</b>
+            </div>
+            <div id="circuitProgressLabel" class="circuit-status-desc">
+              Ronda Obligatoria: Debes completar las 4 estaciones en orden (1 ➔ 2 ➔ 3 ➔ 4).
+            </div>
+          </div>
+        </div>
+
+        <!-- Acciones y Medallas del Explorador -->
+        <div class="circuit-actions-cluster">
+          <div id="mapStars" aria-live="polite" class="map-stars-badge" title="Estrellas recolectadas por el guardián">
+            ⭐ 0 Estrellas
+          </div>
+          <button class="btn-primary btn-journal-map" id="btnOpenJournalMap" title="Abrir diario de campo">
+            <span aria-hidden="true">📖</span> Diario de Campo
+          </button>
+          <button type="button" class="btn-secondary btn-change-student" id="btnMapSyncTeacher" data-teacher-sync-btn title="Enviar progreso al docente por Wi-Fi o Hotspot">
+            <span class="teacher-sync-dot" aria-hidden="true">⚪</span>
+            <span class="teacher-sync-label">📡 Enviar al Docente</span>
+          </button>
+          <button type="button" class="btn-secondary btn-change-student" id="btnMapPanelAjuste" title="Panel de ajuste (Contraseña 1243)">
+            ⚙️ Panel de ajuste
+          </button>
+        </div>
+      </header>
+
+      <!-- Estación 1: Mirador de Ballenas (Arriba Derecha - Bahía Oceánica) -->
+      <div class="station-node station-node-1" id="station-1">
+        <div class="station-card active-unlocked" data-station="1">
+          <div class="station-emblem emblem-whale" aria-hidden="true">
+            <span class="emblem-glyph">🐋</span>
+          </div>
+          <div class="station-details">
+            <span class="station-kicker kicker-whale">PARADA 1 • ATENCIÓN SOSTENIDA</span>
+            <h4 class="font-fun station-title-whale">1. Mirador de Ballenas</h4>
+            <span class="station-subtitle">Acantilados y Vigía del Océano</span>
+            <div id="station-1-status" class="station-status-text">
+              ✔ Desbloqueado • ¡Toca para jugar!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Estación 2: Selva de los Animales (Abajo Derecha - Bosque Seco) -->
+      <div class="station-node station-node-2" id="station-2">
+        <div class="station-card locked" data-station="2">
+          <div class="station-emblem emblem-animals" aria-hidden="true">
+            <span class="emblem-glyph">🦜</span>
+          </div>
+          <div class="station-details">
+            <span class="station-kicker kicker-animals">PARADA 2 • MEMORIA AUDITIVA</span>
+            <h4 class="font-fun station-title-animals">2. Selva de los Animales</h4>
+            <span class="station-subtitle">Bosque Seco y Huellas Nativas</span>
+            <div id="station-2-status" class="station-status-text">
+              🔒 Paso 2 • Completa la parada 1
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Estación 3: Ruta de Rescate (Arriba Izquierda - Cañón y Cordillera) -->
+      <div class="station-node station-node-3" id="station-3">
+        <div class="station-card locked" data-station="3">
+          <div class="station-emblem emblem-rescue" aria-hidden="true">
+            <span class="emblem-glyph">🚑</span>
+          </div>
+          <div class="station-details">
+            <span class="station-kicker kicker-rescue">PARADA 3 • CONTROL INHIBITORIO</span>
+            <h4 class="font-fun station-title-rescue">3. Ruta de Rescate</h4>
+            <span class="station-subtitle">Cañón y Patrulla Veterinaria</span>
+            <div id="station-3-status" class="station-status-text">
+              🔒 Paso 3 • Completa la parada 2
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Estación 4: Acuario Marino (Abajo Izquierda - Laguna Submarina) -->
+      <div class="station-node station-node-4" id="station-4">
+        <div class="station-card locked" data-station="4">
+          <div class="station-emblem emblem-aquarium" aria-hidden="true">
+            <span class="emblem-glyph">🐬</span>
+          </div>
+          <div class="station-details">
+            <span class="station-kicker kicker-aquarium">PARADA 4 • FLEXIBILIDAD COGNITIVA</span>
+            <h4 class="font-fun station-title-aquarium">4. Acuario Marino</h4>
+            <span class="station-subtitle">Parque Marino, Hábitats y Cuidados</span>
+            <div id="station-4-status" class="station-status-text">
+              🔒 Paso 4 • Completa la parada 3
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- PANTALLA 5: MINIJUEGO 1 - AVISTAMIENTO DE BALLENAS (CANVAS) -->
+    <!-- ========================================================== -->
+    <div class="app-screen" id="screen-game-whale">
+      <canvas id="whale-game-canvas"></canvas>
+
+      <!-- HUD Superior del Juego: Rediseñado para baja carga cognitiva TDAH (A-112) -->
+      <div class="game-top-hud" role="region" aria-label="Panel de estado de expedición">
+        <!-- Grupo Izquierdo: Misión y Progreso Lúdico Infantil -->
+        <div class="hud-cluster hud-cluster-mission">
+          <!-- Carné de Explorador -->
+          <div class="hud-pill hud-pill-player" title="Carné de explorador activo">
+            <span class="hud-icon" id="hudKidAvatar">🐋</span>
+            <span class="hud-player-name" id="hudKidName">EXPLORADOR BALLENA</span>
+          </div>
+
+          <!-- Nivel de Expedición (Informativo, no selector interactivo) -->
+          <div class="hud-pill hud-level-pill" id="hudWhaleLevelBadge" title="Nivel de expedición actual">
+            🌊 Nivel 1: Aguas Mansas
+          </div>
+
+          <!-- Meta de Fotos -->
+          <div class="hud-pill hud-pill-goal" id="hudWhaleGoalProgress" title="Fotos obtenidas / Meta del nivel">
+            📸 0 / 5 Fotos
+          </div>
+
+          <!-- Puntos Lúdicos -->
+          <div class="hud-pill hud-pill-score" id="hudWhaleScore" title="Puntuación acumulada">
+            ⭐ 0 Pts
+          </div>
+
+          <!-- Racha de Calma (se activa con combo >= 2) -->
+          <div class="hud-pill hud-pill-streak" id="hudCalmStreak" title="Racha de calma sostenida" style="display: none;">
+            ⭐ Calma: x0
+          </div>
+        </div>
+
+        <!-- Grupo Central: Consigna TDAH Compacta y No Intrusiva -->
+        <div class="hud-cluster hud-cluster-center">
+          <div class="hud-instruction" id="hudWhaleInstruction" role="status" aria-live="polite">
+            💡 <b>Misión:</b> ¡Toca la ballena cuando salte! Evita otros animales.
+          </div>
+        </div>
+
+        <!-- Grupo Derecho: Controles y Temporizador con Touch Targets >= 44px -->
+        <div class="hud-cluster hud-cluster-actions">
+          <button type="button" class="hud-pill hud-btn" id="btnWhaleCamera3D" title="Cambiar ángulo de cámara 3D" aria-label="Cambiar cámara 3D">🎥 Proa</button>
+          <!-- Botón de Pausa -->
+          <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseGame" title="Pausar Expedición (P)" aria-label="Pausar expedición">
+            <span>⏸️</span>
+            <span class="hud-btn-text">Pausa</span>
+          </button>
+
+          <!-- Temporizador -->
+          <div class="hud-pill hud-pill-timer" title="Tiempo restante" role="timer" aria-live="off">
+            <span>⏳</span>
+            <span id="hudGameTimer">1:30</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bandeja de Fotos Polaroid en la Esquina Inferior Izquierda -->
+      <div class="polaroid-tray">
+        <span style="font-size: 12px; font-weight: 700; color: #94a3b8;">Carrete:</span>
+        <div id="polaroidTrayThumbnails" style="display: flex; gap: 6px;">
+          <button type="button" class="polaroid-thumbnail" title="Foto de expedición aún no disponible" aria-label="Foto de expedición aún no disponible" disabled>🐋</button>
+          <button type="button" class="polaroid-thumbnail" title="Foto de expedición aún no disponible" aria-label="Foto de expedición aún no disponible" disabled>🐋</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- PANTALLA 6: MINIJUEGO 2 - SELVA DE LOS ANIMALES            -->
+    <!-- Memoria de Trabajo Auditiva Secuencial                    -->
+    <!-- ========================================================== -->
+    <div class="app-screen" id="screen-game-animals">
+      <!-- HUD Superior del Juego -->
+      <div class="game-top-hud" role="region" aria-label="Panel de expedición Selva de los Animales">
+        <!-- Grupo Izquierdo: Misión y Progreso -->
+        <div class="hud-cluster hud-cluster-mission">
+          <div class="hud-pill hud-pill-player" title="Carné de explorador activo">
+            <span class="hud-icon" id="hudKidAvatarAnimals">🦜</span>
+            <span class="hud-player-name" id="hudKidNameAnimals">EXPLORADOR</span>
+          </div>
+          <div class="hud-pill hud-level-pill" id="hudAnimalsLevelBadge" title="Expedición">
+            🌿 Expedición: Selva 2.5D
+          </div>
+          <div class="hud-pill hud-pill-goal" id="hudAnimalsGoalProgress" title="Animales descubiertos">
+            🐾 Animales: 0 / 5
+          </div>
+          <div class="hud-pill hud-pill-score" id="hudAnimalsScore" title="Puntuación acumulada">
+            ⭐ 0 Pts
+          </div>
+        </div>
+
+        <!-- Grupo Central: Consigna Compacta y Amable (oculta en sendero para evitar mensajes permanentes) -->
+        <div class="hud-cluster hud-cluster-center" style="display: none;">
+          <div class="hud-instruction" id="hudAnimalsInstruction" role="status" aria-live="polite"></div>
+        </div>
+
+        <!-- Grupo Derecho: Botones Cabaña y Pausa -->
+        <div class="hud-cluster hud-cluster-actions">
+          <button type="button" class="hud-pill hud-btn" id="btnOpenAnimalsCabin" title="Visitar la Cabaña del Guía Guardaparque" aria-label="Abrir cabaña del guía">
+            <span>🏕️</span>
+            <span class="hud-btn-text">Cabaña</span>
+          </button>
+          <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseAnimalsGame" title="Pausar Expedición (P)" aria-label="Pausar expedición">
+            <span>⏸️</span>
+            <span class="hud-btn-text">Pausa</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Contenedor Principal del Minijuego (Pantalla Completa) -->
+      <div class="animals-game-viewport">
+        <!-- Capa ambiental 2D legacy desactivada para dar prioridad al Canvas 2.5D -->
+        <div class="jungle-ambient-layer" aria-hidden="true" style="display: none !important;"></div>
+        <!-- Fase 1: Escucha y Exploración a Pantalla Completa -->
+        <div class="animals-stage-container listening-stage" id="animalsListeningStage">
+          <div class="jungle-expedition-scene" id="animalsExpeditionScene" aria-label="Explorador recorriendo la selva en perspectiva 2.5D">
+            <!-- Canvas 2.5D principal a pantalla completa -->
+            <canvas id="animals-game-canvas" class="animals-3d-canvas" width="960" height="540"></canvas>
+
+            <div class="jungle-lagoon" aria-hidden="true" style="display: none !important;"></div>
+            <div class="jungle-explorer" id="animalsExplorer" aria-hidden="true" style="display: none !important;">
+              <span class="jungle-sprite jungle-sprite-explorer"></span>
+            </div>
+          </div>
+
+          <!-- Aviso Transitorio del Guía Guardaparque (filo inferior central, se desvanece a los 4s) -->
+          <div class="jungle-radio-transceiver" id="jungleRadioTransceiver" aria-live="polite">
+            <div class="radio-avatar">🧭</div>
+            <div class="radio-content">
+              <div class="radio-message" id="jungleRadioMessage"></div>
+            </div>
+          </div>
+
+          <!-- Botón de Interacción Táctil (Lado Derecho) -->
+          <button
+            type="button"
+            class="animals-interact-btn"
+            id="btnAnimalsInteract"
+            disabled
+            aria-label="Interactuar con elemento o desafío cercano"
+          >
+            <span class="animals-interact-icon" id="animalsInteractIcon">🖐️</span>
+            <span class="animals-interact-label" id="animalsInteractLabel">Interactuar</span>
+          </button>
+
+          <!-- Joystick Táctil Dinámico Flotante (Solo visible al tocar la mitad izquierda de la pantalla) -->
+          <div class="virtual-joystick-dynamic" id="animalsJoystickDynamic" aria-label="Control táctil dinámico" style="display: none;">
+            <div class="joystick-base" id="animalsJoystickBase">
+              <div class="joystick-stick" id="animalsJoystickStick"></div>
+            </div>
+          </div>
+
+          <!-- Contenedor de compatibilidad legacy -->
+          <div class="virtual-joystick-zone" id="animalsJoystickZone" style="display: none !important;"></div>
+
+          <div class="animals-narrative-copy" style="display: none;">
+            <p class="animals-scene-kicker">EXPEDICIÓN SELVÁTICA</p>
+            <h2 class="font-fun animals-listening-title" id="animalsListeningHeading">Camina y escucha la selva</h2>
+            <div class="animals-listening-status" id="animalsListeningText">Los sonidos llegan desde la vegetación...</div>
+          </div>
+        </div>
+
+        <!-- Fase 2: Recuerdo y Selección Táctil Ordenada (Desafío de 3 Animales) -->
+        <div class="animals-stage-container recall-stage" id="animalsRecallStage" style="display: none;">
+          <div class="jungle-discovery-banner" aria-hidden="true"><span>🌿</span> ¡Encuentro con la Fauna Selvática! <span>🌿</span></div>
+          <div class="recall-header-bar">
+            <span class="recall-prompt font-fun">¿En qué orden cantaron los 3 animales?</span>
+            <div class="recall-tools">
+              <button type="button" class="btn-secondary recall-tool-btn" id="btnAnimalsReplay" title="Escuchar la secuencia de nuevo">
+                <span>🔊 Repetir</span> <span id="lblAnimalsReplayCount" class="replay-badge">(2)</span>
+              </button>
+              <button type="button" class="btn-secondary recall-tool-btn" id="btnAnimalsClear" title="Limpiar casillas de respuesta">
+                🔄 Borrar
+              </button>
+            </div>
+          </div>
+
+          <!-- Casillas de Orden Secuencial (Slots: 1º, 2º, 3º) -->
+          <div class="animals-slots-container" id="animalsSlotsContainer" role="region" aria-label="Casillas de secuencia"></div>
+
+          <!-- Bandeja de Selección de los 3 Animales del Encuentro -->
+          <div class="animals-choice-tray" id="animalsChoiceTray" role="region" aria-label="Opciones de animales"></div>
+
+          <!-- Botón de Confirmación de Respuesta -->
+          <div class="recall-confirm-bar">
+            <button type="button" class="btn-primary" id="btnAnimalsConfirmOrder" disabled>
+              <span>✅ Confirmar Orden</span> ➔
+            </button>
+          </div>
+        </div>
+
+        <!-- Toast de Retroalimentación Inmediata y Amable -->
+        <div class="animals-feedback-toast" id="animalsFeedbackToast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- PANTALLA 7: MINIJUEGO 3 - RUTA DE RESCATE (STOP-SIGNAL)     -->
+    <!-- Control Inhibitorio Motor con Ambulancia Ecológica          -->
+    <!-- ========================================================== -->
+    <div class="app-screen" id="screen-game-rescue">
+      <!-- HUD Superior del Juego -->
+      <div class="game-top-hud" role="region" aria-label="Panel de misión Ruta de Rescate">
+        <!-- Grupo Izquierdo: Carné, Nivel y Progreso -->
+        <div class="hud-cluster hud-cluster-mission">
+          <div class="hud-pill hud-pill-player" title="Carné de explorador activo">
+            <span class="hud-icon" id="hudKidAvatarRescue">🚑</span>
+            <span class="hud-player-name" id="hudKidNameRescue">EXPLORADOR</span>
+          </div>
+          <div class="hud-pill hud-level-pill" id="hudRescueLevelBadge" title="Nivel de rescate actual">
+            🚑 Nivel 1: Semáforo de Rescate
+          </div>
+          <div class="hud-pill hud-pill-goal" id="hudRescueGoalProgress" title="Tramo actual / Meta">
+            🛣️ Tramo 1 / 3
+          </div>
+          <div class="hud-pill hud-pill-score" id="hudRescueScore" title="Puntuación acumulada">
+            ⭐ 0 Pts
+          </div>
+          <div class="hud-pill hud-pill-energy" id="hudRescueEnergy" title="Eco-Energía de la ambulancia" style="color: #38bdf8;">
+            🔋 Eco-Energía: 100%
+          </div>
+          <div class="hud-pill hud-pill-timer" id="hudRescueMissionTimer" title="Tiempo límite del objetivo de emergencia">
+            ⏸️ En espera de ECO-GAS
+          </div>
+        </div>
+
+        <!-- Grupo Central: Consigna Amable TDAH -->
+        <div class="hud-cluster hud-cluster-center">
+          <div class="hud-instruction" id="hudRescueInstruction" role="status" aria-live="polite">
+            ⚡ <b>Vía libre:</b> Mantén presionado <b>ECO-GAS</b> y suéltalo al ver <b>STOP</b>.
+          </div>
+        </div>
+
+        <!-- Grupo Derecho: Velocímetro, Ajustes y Botón Pausa -->
+        <div class="hud-cluster hud-cluster-actions">
+          <div class="hud-pill hud-pill-speed" id="hudRescueSpeed" title="Velocidad actual">
+            ⚡ 0 km/h
+          </div>
+          <button type="button" class="hud-pill hud-btn" id="btnRescueCamera3D" title="Cambiar cámara 3D (Persecución / Cabina / Panorámica / Drone)" aria-label="Cambiar cámara 3D">🎥 Persecución</button>
+          <button type="button" class="hud-pill hud-btn" id="btnOpenRescueSettings" style="display: none;" title="Panel de ajuste (Contraseña 1243)" aria-label="Abrir Panel de ajuste">
+            <span>⚙️</span>
+            <span class="hud-btn-text">Panel de ajuste</span>
+          </button>
+          <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseRescueGame" title="Pausar Misión (P)" aria-label="Pausar misión de rescate">
+            <span>⏸️</span>
+            <span class="hud-btn-text">Pausa</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Contenedor Principal de la Ruta de Rescate -->
+      <div class="rescue-game-viewport">
+        <!-- Canvas 2.5D Principal para Conducción y Rescate -->
+        <canvas id="rescue-game-canvas" class="rescue-3d-canvas" width="960" height="540"></canvas>
+
+        <!-- Carril Lateral Izquierdo de Notificaciones (fuera de la carretera central, pointer-events: none) -->
+        <aside class="rescue-notification-rail" id="rescueNotificationRail" aria-live="polite">
+          <div class="rescue-feedback-toast" id="rescueFeedbackToast" role="status" aria-live="polite"></div>
+        </aside>
+
+        <div class="rescue-world-status font-fun" id="rescueWorldStatus" role="status" aria-live="polite">
+          Ambulancia ecológica lista: lleva el botiquín al mirador.
+        </div>
+
+        <!-- Semáforo Inteligente de Señal Go / Stop -->
+        <div class="rescue-signal-box" id="rescueSignalBox">
+          <div class="signal-housing">
+            <div class="signal-lamp red" id="rescueSignalLight"></div>
+          </div>
+          <div class="signal-text-badge font-fun" id="rescueSignalText">PREPARADO</div>
+        </div>
+
+        <!-- Contenedor de Obstáculo de Fauna de la Isla -->
+        <div class="rescue-obstacle-layer" id="rescueObstacleLayer">
+          <div class="rescue-obstacle-sprite" id="rescueObstacleSprite" aria-hidden="true"></div>
+        </div>
+
+        <!-- Capa Superior Independiente de Controles Táctiles -->
+        <div class="rescue-pedals-bar" role="group" aria-label="Controles de conducción">
+          <!-- Joystick Horizontal (Solo Izquierda - Derecha) -->
+          <div class="rescue-steer-joystick" id="rescueSteerJoystick" role="slider" aria-label="Joystick de dirección izquierda y derecha" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0">
+            <div class="rescue-steer-track" id="rescueSteerTrack">
+              <span class="rescue-steer-arrow left" aria-hidden="true">◀</span>
+              <span class="rescue-steer-arrow right" aria-hidden="true">▶</span>
+              <div class="rescue-steer-knob" id="rescueSteerKnob"></div>
+            </div>
+          </div>
+          <div class="rescue-turn-controls" style="display: none;" aria-hidden="true">
+            <button type="button" class="rescue-turn-btn" id="btnRescueTurnLeft"></button>
+            <button type="button" class="rescue-turn-btn" id="btnRescueTurnRight"></button>
+          </div>
+
+          <div class="pedal-rule-hint" style="color: #e2e8f0; pointer-events: none;">
+            <span>🏎️ Girar = <b style="color: #fde047;">AVANZAR + ◀ / ▶</b></span>
+            <span>🚦 Rojo / Fauna = <b style="color: #fb7185;">FRENAR</b> y esperar Verde</span>
+          </div>
+
+          <div class="rescue-drive-pedals" role="group" aria-label="Pedales de freno y acelerador">
+            <button type="button" class="pedal-btn pedal-brake" id="btnRescueBrake" aria-label="Frenar ambulancia en semáforo rojo o cruce de fauna">
+              <span class="pedal-icon">🛑</span>
+              <span class="pedal-label">FRENAR</span>
+            </button>
+            <button type="button" class="pedal-btn pedal-gas" id="btnRescueGas" aria-label="Avanzar: mantén presionado en luz verde y combínalo con izquierda o derecha para girar">
+              <span class="pedal-icon">⚡</span>
+              <span class="pedal-label">AVANZAR</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODALES: RUTA DE RESCATE (ESTACIÓN 3)                     -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalRescueLevelComplete">
+      <div class="modal-card result-modal-card">
+        <div style="font-size: 56px; margin-bottom: 6px;">⭐🛑⭐</div>
+        <h3 class="font-fun" id="rescueLevelCompleteTitle" style="font-size: 28px; color: #f43f5e; margin-bottom: 8px;">¡Tramo superado!</h3>
+        <p id="rescueLevelCompleteSubtitle" style="font-size: 15.5px; color: #475569; line-height: 1.5; margin-bottom: 22px;">¡Tus reflejos protegieron a la fauna!</p>
+        <div style="display: flex; justify-content: center; gap: 16px; margin-bottom: 24px;">
+          <div style="background: #fff1f2; border: 2px solid #fecdd3; border-radius: 14px; padding: 12px 24px;">
+            <div style="font-size: 12px; color: #9f1239; font-weight: 700;">Puntos Ganados</div>
+            <div id="rescueLevelCompleteScore" style="font-size: 24px; font-weight: 900; color: #e11d48;">+15 Pts</div>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:center; align-items:center; gap:12px; flex-wrap:wrap;">
+          <button class="btn-primary" id="btnNextRescueLevel" style="font-size: 16px; padding: 12px 28px;">¡Siguiente tramo! ➜</button>
+          <button class="btn-secondary" id="btnRescueLevelExitToMap" style="font-size: 15px; padding: 12px 22px;">Volver al Mapa 🗺️</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalRescueVictory">
+      <div class="modal-card result-modal-card">
+        <div style="font-size: 56px; margin-bottom: 8px;">🏆🚑 ⭐⭐⭐</div>
+        <h3 class="font-fun" style="font-size: 28px; color: #f43f5e; margin-bottom: 8px;">¡Ruta de Rescate completada!</h3>
+        <p style="font-size: 15.5px; color: #475569; line-height: 1.5; margin-bottom: 20px;">¡Completaste los tres niveles y abriste el camino al Acuario Marino!</p>
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 14px; margin-bottom: 22px;">
+          <div><div style="font-size: 11.5px; color: #64748b; font-weight: 700;">Paradas seguras</div><div id="rescueVictoryStops" style="font-size: 22px; font-weight: 800; color: #10b981;">0</div></div>
+          <div><div style="font-size: 11.5px; color: #64748b; font-weight: 700;">Puntaje Total</div><div id="rescueVictoryScore" style="font-size: 22px; font-weight: 800; color: #f59e0b;">0 Pts</div></div>
+        </div>
+        <button class="btn-primary" id="btnRescueVictoryNext" style="font-size: 18px; padding: 14px 34px;">¡Regresar al Mapa! 🗺️</button>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalRescuePause">
+      <div class="modal-card pause-modal-card" style="max-width: 440px; text-align: center;">
+        <div style="font-size: 52px; margin-bottom: 8px;">⏸️ 🚑</div>
+        <h3 class="font-fun" style="font-size: 26px; color: #f43f5e; margin-bottom: 8px;">Ruta en Calma</h3>
+        <p style="font-size: 15px; color: #64748b; line-height: 1.5; margin-bottom: 24px;">La ambulancia ecológica está descansando.</p>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <button class="btn-primary" id="btnResumeRescuePause" style="justify-content: center; font-size: 17px; padding: 14px;">▶️ Continuar Misión</button>
+          <button class="btn-secondary" id="btnOpenRescueSettingsFromPause" style="justify-content: center; font-size: 15px; padding: 12px;">⚙️ Panel de ajuste</button>
+          <button class="btn-secondary" id="btnRestartRescuePause" style="justify-content: center; font-size: 15px; padding: 12px;">🔄 Reiniciar este Nivel</button>
+          <button class="btn-secondary" id="btnExitRescuePauseToMap" style="justify-content: center; font-size: 15px; padding: 12px; background: #fee2e2; color: #b91c1c; border-color: #fca5a5;">🗺️ Regresar al Mapa</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalRescueTimeout">
+      <div class="modal-card result-modal-card" style="max-width: 440px; text-align: center;">
+        <div style="font-size: 52px; margin-bottom: 8px;">⏳ 🚑</div>
+        <h3 class="font-fun" style="font-size: 26px; color: #e11d48; margin-bottom: 8px;">¡Tiempo de Emergencia Agotado!</h3>
+        <p style="font-size: 15px; color: #475569; line-height: 1.5; margin-bottom: 22px;">
+          La ambulancia no llegó a tiempo al objetivo de rescate. ¡Acelera con ECO-GAS en luz verde y vuelve a intentarlo!
+        </p>
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+          <button type="button" class="btn-primary" id="btnRescueTimeoutRetry" style="font-size: 16px; padding: 12px 26px;">🔄 Reintentar Misión</button>
+          <button type="button" class="btn-secondary" id="btnRescueTimeoutExit" style="font-size: 15px; padding: 12px 22px;">🗺️ Volver al Mapa</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Panel de ajustes (Duración mínima por nivel y Restablecer progreso del niño) -->
+    <div class="modal-backdrop" id="modalRescueSettings">
+      <div class="modal-card rescue-settings-card">
+        <h3 class="font-fun" style="margin-top: 0; margin-bottom: 6px;">⚙️ Panel de ajuste (Panel de ajustes)</h3>
+        <p style="font-size: 12px; color: #475569; margin: 0 0 8px 0;">
+          Configura la duración mínima de cada misión (se aplica en la siguiente ejecución sin borrar el progreso).
+        </p>
+
+        <div id="difficultyHostStation3" data-difficulty-host="3"></div>
+
+        <div class="station-level-jump-bar" data-station-level-jump="3">
+          <span class="level-jump-label">🎯 Selector de Nivel (Ir al Nivel):</span>
+          <div class="station-level-jump-btns">
+            <button type="button" class="station-level-jump-btn" data-station3-play-level="1">Nivel 1</button>
+            <button type="button" class="station-level-jump-btn" data-station3-play-level="2">Nivel 2</button>
+            <button type="button" class="station-level-jump-btn" data-station3-play-level="3">Nivel 3</button>
+          </div>
+        </div>
+
+        <details class="advanced-config-details">
+          <summary class="advanced-config-summary">🔧 Configuración Avanzada (duración, ritmo y velocidad)</summary>
+          <div style="margin-top: 8px;">
+            <div class="rescue-settings-row">
+              <label for="inputRescueDurationLvl1">Duración mínima Nivel 1 (0.5–45 min):</label>
+              <div class="slider-number-pair">
+                <input type="range" class="paired-range-slider" data-pair-target="inputRescueDurationLvl1" min="0.5" max="45" step="0.5" value="1">
+                <input type="number" id="inputRescueDurationLvl1" min="0.5" max="45" step="0.5" value="1">
+              </div>
+            </div>
+            <div class="rescue-settings-row">
+              <label for="inputRescueDurationLvl2">Duración mínima Nivel 2 (0.5–45 min):</label>
+              <div class="slider-number-pair">
+                <input type="range" class="paired-range-slider" data-pair-target="inputRescueDurationLvl2" min="0.5" max="45" step="0.5" value="3">
+                <input type="number" id="inputRescueDurationLvl2" min="0.5" max="45" step="0.5" value="3">
+              </div>
+            </div>
+            <div class="rescue-settings-row">
+              <label for="inputRescueDurationLvl3">Duración mínima Nivel 3 (0.5–45 min):</label>
+              <div class="slider-number-pair">
+                <input type="range" class="paired-range-slider" data-pair-target="inputRescueDurationLvl3" min="0.5" max="45" step="0.5" value="5">
+                <input type="number" id="inputRescueDurationLvl3" min="0.5" max="45" step="0.5" value="5">
+              </div>
+            </div>
+            <div class="rescue-settings-row">
+              <label for="inputRescueSpeedMult">Velocidad de marcha (0.4x–2.2x):</label>
+              <div class="slider-number-pair">
+                <input type="range" class="paired-range-slider" data-pair-target="inputRescueSpeedMult" min="0.4" max="2.2" step="0.1" value="1.0">
+                <input type="number" id="inputRescueSpeedMult" min="0.4" max="2.2" step="0.1" value="1.0">
+              </div>
+            </div>
+            <div class="rescue-settings-row">
+              <label for="inputRescueStopProb">Frecuencia de señal ALTO (15%–75%):</label>
+              <div class="slider-number-pair">
+                <input type="range" class="paired-range-slider" data-pair-target="inputRescueStopProb" min="15" max="75" step="5" value="50">
+                <input type="number" id="inputRescueStopProb" min="15" max="75" step="5" value="50">
+              </div>
+            </div>
+            <div class="rescue-settings-row">
+              <label for="inputRescueStopWindow">Tiempo de reacción ALTO (500–2000 ms):</label>
+              <div class="slider-number-pair">
+                <input type="range" class="paired-range-slider" data-pair-target="inputRescueStopWindow" min="500" max="2000" step="50" value="900">
+                <input type="number" id="inputRescueStopWindow" min="500" max="2000" step="50" value="900">
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 10px;">
+          <button type="button" class="btn-secondary btn-open-metrics-dashboard" data-open-metrics-dashboard>📊 Métricas</button>
+          <button type="button" class="btn-primary" id="btnSaveRescueSettings">💾 Guardar ajustes</button>
+          <button type="button" class="btn-secondary" id="btnCloseRescueSettings">Cerrar</button>
+        </div>
+
+        <div class="supervisor-gate-container" style="margin-top: 12px; padding-top: 10px;">
+          <button type="button" class="btn-supervisor-gate" id="btnRequestResetRescueProgress">
+            🔄 Restablecer progreso del niño
+          </button>
+
+          <div class="rescue-reset-confirm-box" id="rescueResetConfirmBox" role="alertdialog" aria-label="Confirmar restablecimiento de progreso de Estación 3">
+            <div style="font-weight: 800; margin-bottom: 6px;">
+              ¿Confirmas restablecer únicamente el progreso de Estación 3 al Nivel 1?
+            </div>
+            <div style="font-size: 11.5px; margin-bottom: 8px;">
+              Se conservarán los datos de las Estaciones 1, 2 y 4, la telemetría histórica y estos ajustes.
+            </div>
+            <div style="display: flex; gap: 8px; justify-content: center;">
+              <button type="button" class="btn-primary" id="btnConfirmResetRescueProgress" style="background: #dc2626;">Sí, restablecer Estación 3</button>
+              <button type="button" class="btn-secondary" id="btnCancelResetRescueProgress">Cancelar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- PANTALLA 8: MINIJUEGO 4 - ACUARIO MARINO (UPDATING)         -->
+    <!-- Memoria de Trabajo y Flexibilidad Cognitiva                -->
+    <!-- ========================================================== -->
+    <div class="app-screen" id="screen-game-aquarium">
+      <!-- HUD Superior del Juego: Acuario y Parque Marino estilo Simulación -->
+      <div class="game-top-hud" role="region" aria-label="Panel del Acuario Marino de la Isla">
+        <div class="hud-cluster hud-cluster-mission">
+          <div class="hud-pill hud-pill-player" title="Carné de acuarista activo">
+            <span class="hud-icon" id="hudKidAvatarAquarium">🐬</span>
+            <span class="hud-player-name" id="hudKidNameAquarium">ACUARISTA</span>
+          </div>
+          <div class="hud-pill hud-level-pill" id="hudAquariumPhaseBadge" title="Nivel o fase activa">
+            🎯 Misión Nivel 1: Preparar y alimentar el Arrecife de Peces Payaso
+          </div>
+          <div class="hud-pill hud-pill-goal" id="hudAquariumGoalProgress" title="Progreso de tareas o rondas">
+            🎯 Tareas 0 / 3
+          </div>
+          <div class="hud-pill hud-pill-step" id="hudAquariumStepProgress" title="Micropaso o paso actual">
+            Micropaso 1 / 4
+          </div>
+          <div class="hud-pill hud-pill-score" id="hudAquariumScore" title="Puntuación acumulada">
+            ⭐ 0 Pts
+          </div>
+          <div class="hud-pill hud-pill-welfare" title="Salud y bienestar del acuario">
+            <span id="hudAquariumWelfare">💚 Acuario: 100%</span>
+            <div class="hud-welfare-bar" aria-hidden="true">
+              <div class="hud-welfare-bar-fill" id="hudAquariumWelfareBarFill" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-cluster hud-cluster-actions">
+          <button type="button" class="hud-pill hud-btn" id="btnAquariumHelp" title="Solicitar pista formativa" aria-label="Solicitar pista del biólogo marino">
+            <span>💡</span>
+            <span class="hud-btn-text">Ayuda</span>
+          </button>
+          <button type="button" class="hud-pill hud-btn" id="btnOpenAquariumSettings" style="display: none;" title="Panel de ajuste (Contraseña 1243)" aria-label="Abrir Panel de ajuste">
+            <span>⚙️</span>
+            <span class="hud-btn-text">Panel de ajuste</span>
+          </button>
+          <button type="button" class="hud-pill hud-btn hud-btn-pause" id="btnPauseAquariumGame" title="Pausar Acuario" aria-label="Pausar tareas del acuario">
+            <span>⏸️</span>
+            <span class="hud-btn-text">Pausa</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Contenedor Principal del Acuario -->
+      <div class="aquarium-game-viewport orders-visible">
+        <canvas id="aquarium-game-canvas" class="aquarium-3d-canvas" width="960" height="540"></canvas>
+
+        <!-- Instrucciones legibles debajo del encabezado superior (lado derecho) -->
+        <div class="hud-instruction aquarium-instruction-panel" id="hudAquariumInstruction" role="status" aria-live="polite">
+          🐬 <b>Misión:</b> Selecciona la herramienta adecuada y toca el recinto marino con notificación activa.
+        </div>
+
+        <div class="aquarium-world-header" aria-hidden="true">
+          <span class="aquarium-world-kicker">PARQUE ACUARIO MARINO • ISLA DE LA PLATA</span>
+          <strong id="aquariumWorldMessage">Cuida los hábitats marinos antes de la visita del Capitán</strong>
+        </div>
+        <div class="aquarium-reef-silhouette" aria-hidden="true"></div>
+
+        <!-- Banner de Alarma en el Acuario (Updating) -->
+        <div class="aquarium-alarm-banner" id="aquariumAlarmBanner" role="alert" aria-live="assertive">
+          <span class="alarm-icon">🚨</span>
+          <span id="aquariumAlarmText" class="alarm-text">¡Aviso por Megafonía del Acuario!</span>
+        </div>
+
+        <!-- Panel de Misión Jerárquica y Tablero de Órdenes -->
+        <div class="aquarium-orders-board" id="aquariumMissionBoard" role="region" aria-label="Misión y tareas del acuario">
+          <div class="orders-board-header">
+            <img src="assets/captain-pelican.svg" alt="Capitán Pelícano" class="orders-captain-avatar" width="32" height="32">
+            <div class="orders-board-label font-fun">
+              <span>🎯</span>
+              <span>Misión Activa:</span>
+            </div>
+          </div>
+          <div class="aquarium-orders-container" id="aquariumOrdersContainer"></div>
+        </div>
+
+        <!-- Rejilla de Hábitats Marinos (Sincronizada con Canvas) -->
+        <div class="aquarium-species-grid" id="aquariumSpeciesGrid" role="region" aria-label="Hábitats de especies marinas del acuario"></div>
+
+        <!-- Menú Contextual Auxiliar de Cuidado -->
+        <div class="aquarium-care-menu" id="aquariumCareMenu" role="group" aria-label="Cuidados del hábitat" hidden>
+          <strong class="care-menu-title">Hábitat</strong>
+          <small class="care-menu-timers" aria-live="off"></small>
+          <div class="care-menu-actions">
+            <button type="button" data-care-tool="scan">📋 Revisar</button>
+            <button type="button" data-care-tool="brush">🧽 Limpiar</button>
+            <button type="button" data-care-tool="feed">🐟 Alimentar</button>
+            <button type="button" data-care-tool="medicine">🩺 Medicar</button>
+            <button type="button" data-care-tool="net">🎯 Entrenar</button>
+          </div>
+        </div>
+
+        <!-- Caja de Herramientas Desplegable (Esquina Inferior Derecha) -->
+        <div class="aquarium-toolbox-dock" id="aquariumToolboxDock">
+          <div class="aquarium-tools-tray" id="aquariumToolsTray" role="group" aria-label="Herramientas del acuarista"></div>
+          <button
+            type="button"
+            class="aquarium-toolbox-toggle"
+            id="btnAquariumToolboxToggle"
+            aria-expanded="false"
+            aria-controls="aquariumToolsTray"
+            aria-label="Abrir caja de herramientas de cuidado"
+            title="Caja de herramientas"
+          >
+            <span class="toolbox-icon">🧰</span>
+          </button>
+        </div>
+
+        <!-- Toast de Retroalimentación Formativa -->
+        <div class="aquarium-feedback-toast" id="aquariumFeedbackToast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- Modal de Fase / Misión Completada -->
+    <div class="modal-backdrop" id="modalAquariumPhaseComplete" role="dialog" aria-modal="true" aria-labelledby="aquariumPhaseCompleteTitle">
+      <div class="modal-card result-modal-card">
+        <div style="font-size: 40px; margin-bottom: 4px;">🌟🐠</div>
+        <h3 class="font-fun" id="aquariumPhaseCompleteTitle">¡Misión del Nivel 1 Completada!</h3>
+        <p id="aquariumPhaseCompleteSubtitle">El Arrecife de Peces Payaso está limpio, alimentado y verificado al 100%.</p>
+        <div style="display: flex; justify-content: center; gap: 14px; margin: 10px 0;">
+          <div class="hud-pill hud-pill-score" id="aquariumPhaseCompleteScore">80 Pts</div>
+          <div class="hud-pill hud-pill-welfare" id="aquariumPhaseCompleteWelfare">100% Eco-Salud</div>
+        </div>
+        <div style="display: flex; justify-content: center; gap: 10px; margin-top: 8px;">
+          <button type="button" class="btn-nav-secondary" id="btnReplayAquariumMission">🔄 Repetir Misión</button>
+          <button type="button" class="btn-nav-primary" id="btnNextAquariumPhase">▶️ Siguiente Nivel</button>
+          <button type="button" class="btn-nav-secondary" id="btnAquariumPhaseExitToMap">🗺️ Mapa</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Victoria Final de la Estación 4 -->
+    <div class="modal-backdrop" id="modalAquariumVictory" role="dialog" aria-modal="true" aria-labelledby="aquariumVictoryTitle">
+      <div class="modal-card result-modal-card">
+        <div style="font-size: 42px; margin-bottom: 4px;">🎉🐬</div>
+        <h3 class="font-fun" id="aquariumVictoryTitle">¡Acuario Marino Próspero y Feliz!</h3>
+        <p>¡Has dominado el cuidado de todos los hábitats marinos y completado la Estación 4!</p>
+        <div style="display: flex; justify-content: center; gap: 14px; margin: 10px 0;">
+          <div class="hud-pill hud-pill-score" id="aquariumVictoryScore">0 Pts</div>
+          <div class="hud-pill hud-pill-welfare" id="aquariumVictoryWelfare">100% Eco-Salud</div>
+        </div>
+        <div style="display: flex; justify-content: center; gap: 10px; margin-top: 8px;">
+          <button type="button" class="btn-nav-primary" id="btnAquariumVictoryNext">¡Celebrar el Acuario Marino! 🗺️</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Pausa -->
+    <div class="modal-backdrop" id="modalAquariumPause" role="dialog" aria-modal="true" aria-labelledby="aquariumPauseTitle">
+      <div class="modal-card pause-modal-card">
+        <div style="font-size: 36px; margin-bottom: 4px;">⏸️🐬</div>
+        <h3 class="font-fun" id="aquariumPauseTitle">Acuario en Pausa</h3>
+        <p style="font-size: 13.5px; color: #334155; margin-bottom: 12px;">Tómate un respiro tranquilo. Las especies marinas te esperan en calma.</p>
+        <div class="pause-secondary-actions" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;">
+          <button type="button" class="btn-nav-primary" id="btnResumeAquariumPause">▶️ Continuar</button>
+          <button type="button" class="btn-nav-secondary" id="btnRestartAquariumPause">🔄 Reiniciar</button>
+          <button type="button" class="btn-nav-secondary" id="btnOpenAquariumSettingsFromPause">⚙️ Panel de ajuste</button>
+          <button type="button" class="btn-nav-secondary" id="btnExitAquariumPauseToMap">🗺️ Salir al Mapa</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Panel de Ajustes (Supervisor / Evaluador) -->
+    <div class="modal-backdrop" id="modalAquariumSettings" role="dialog" aria-modal="true" aria-labelledby="aquariumSettingsTitle">
+      <div class="modal-card aquarium-settings-modal-card">
+        <div class="aquarium-settings-header">
+          <h3 id="aquariumSettingsTitle">⚙️ Panel de ajuste — Estación 4: Parque Acuario Marino</h3>
+          <button type="button" class="btn-nav-secondary" id="btnCloseAquariumSettings" style="min-height: 36px; padding: 4px 10px;">✖ Cerrar</button>
+        </div>
+
+        <div id="difficultyHostStation4" data-difficulty-host="4"></div>
+
+        <div class="station-level-jump-bar" data-station-level-jump="4">
+          <span class="level-jump-label">🎯 Selector de Nivel (Ir al Nivel):</span>
+          <div class="station-level-jump-btns">
+            <button type="button" class="station-level-jump-btn" data-station4-play-level="1">Nivel 1</button>
+            <button type="button" class="station-level-jump-btn" data-station4-play-level="2">Nivel 2</button>
+            <button type="button" class="station-level-jump-btn" data-station4-play-level="3">Nivel 3</button>
+          </div>
+        </div>
+
+        <details class="advanced-config-details">
+          <summary class="advanced-config-summary">🔧 Configuración Avanzada (parámetros detallados por nivel)</summary>
+          <div class="aquarium-settings-sections" style="margin-top: 8px;">
+          <!-- Sección 1: Nivel y Hábitats -->
+          <div class="aquarium-settings-card">
+            <h4 class="aquarium-settings-card-title">🎯 Nivel y Hábitats</h4>
+            <div class="aquarium-settings-grid">
+              <div class="aquarium-setting-field">
+                <label for="settingPedagogicalLevel">Nivel de dificultad <button type="button" class="calib-info-btn aquarium-info-btn" data-param="pedagogicalLevel" title="Ver explicación">ℹ️</button></label>
+                <select id="settingPedagogicalLevel">
+                  <option value="1">Nivel 1 — Guiado</option>
+                  <option value="2">Nivel 2 — Intermedio</option>
+                  <option value="3">Nivel 3 — Avanzado</option>
+                </select>
+              </div>
+
+              <div class="aquarium-setting-field">
+                <label for="settingTrainingEvalMode">Modo de sesión <button type="button" class="calib-info-btn aquarium-info-btn" data-param="trainingEvalMode" title="Ver explicación">ℹ️</button></label>
+                <select id="settingTrainingEvalMode">
+                  <option value="training">Entrenamiento (con pistas)</option>
+                  <option value="evaluation">Evaluación (sin pistas)</option>
+                </select>
+              </div>
+
+              <div class="aquarium-setting-field">
+                <label for="settingInstructionVisibility">Pistas en hábitats <button type="button" class="calib-info-btn aquarium-info-btn" data-param="instructionVisibility" title="Ver explicación">ℹ️</button></label>
+                <select id="settingInstructionVisibility">
+                  <option value="FULL">Completas (Icono + Acción)</option>
+                  <option value="PARTIAL">Parciales (Acción corta)</option>
+                  <option value="MINIMAL">Mínimas (Solo icono)</option>
+                </select>
+              </div>
+
+              <div class="aquarium-setting-field" style="grid-column: 1 / -1;">
+                <label>Hábitats activos y distractores <button type="button" class="calib-info-btn aquarium-info-btn" data-param="activeSpecies" title="Ver explicación">ℹ️</button></label>
+                <div class="aquarium-species-checkboxes">
+                  <label><input type="checkbox" class="setting-active-species" value="turtle" checked> 🐢 Tortugas</label>
+                  <label><input type="checkbox" class="setting-active-species" value="clownfish" checked> 🐠 Payaso</label>
+                  <label><input type="checkbox" class="setting-active-species" value="dolphin"> 🐬 Delfines</label>
+                  <label><input type="checkbox" class="setting-active-species" value="octopus"> 🐙 Pulpo</label>
+                  <label><input type="checkbox" id="settingHasDistractors"> 🦀🪼 Cangrejos y Medusas (distractores)</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sección 2: Ritmo y Bienestar del Acuario -->
+          <div class="aquarium-settings-card">
+            <h4 class="aquarium-settings-card-title">⏱️ Ritmo y Bienestar del Acuario</h4>
+            <div class="aquarium-settings-grid">
+              <div class="aquarium-setting-field">
+                <label for="settingObjectivesCount">Objetivos por ronda (1–4) <button type="button" class="calib-info-btn aquarium-info-btn" data-param="objectivesCount" title="Ver explicación">ℹ️</button></label>
+                <div class="slider-number-pair">
+                  <input type="range" class="paired-range-slider" data-pair-target="settingObjectivesCount" min="1" max="4" step="1" value="1">
+                  <input type="number" id="settingObjectivesCount" min="1" max="4" value="1">
+                </div>
+              </div>
+
+              <div class="aquarium-setting-field">
+                <label for="settingStepsPerTask">Pasos por tarea (1–5) <button type="button" class="calib-info-btn aquarium-info-btn" data-param="stepsPerTask" title="Ver explicación">ℹ️</button></label>
+                <div class="slider-number-pair">
+                  <input type="range" class="paired-range-slider" data-pair-target="settingStepsPerTask" min="1" max="5" step="1" value="2">
+                  <input type="number" id="settingStepsPerTask" min="1" max="5" value="2">
+                </div>
+              </div>
+
+              <div class="aquarium-setting-field">
+                <label for="settingMicrostepsPerStep">Micropasos (1–4) <button type="button" class="calib-info-btn aquarium-info-btn" data-param="microstepsPerStep" title="Ver explicación">ℹ️</button></label>
+                <div class="slider-number-pair">
+                  <input type="range" class="paired-range-slider" data-pair-target="settingMicrostepsPerStep" min="1" max="4" step="1" value="1">
+                  <input type="number" id="settingMicrostepsPerStep" min="1" max="4" value="1">
+                </div>
+              </div>
+
+              <div class="aquarium-setting-field">
+                <label for="settingSimultaneousNeeds">Cuidados simultáneos (1–4) <button type="button" class="calib-info-btn aquarium-info-btn" data-param="simultaneousNeeds" title="Ver explicación">ℹ️</button></label>
+                <div class="slider-number-pair">
+                  <input type="range" class="paired-range-slider" data-pair-target="settingSimultaneousNeeds" min="1" max="4" step="1" value="1">
+                  <input type="number" id="settingSimultaneousNeeds" min="1" max="4" value="1">
+                </div>
+              </div>
+
+              <div class="aquarium-setting-field">
+                <label for="settingStepDurationSec">Tiempo límite por paso (3–60s) <button type="button" class="calib-info-btn aquarium-info-btn" data-param="stepDurationSec" title="Ver explicación">ℹ️</button></label>
+                <div class="slider-number-pair">
+                  <input type="range" class="paired-range-slider" data-pair-target="settingStepDurationSec" min="3" max="60" step="1" value="12">
+                  <input type="number" id="settingStepDurationSec" min="3" max="60" value="12">
+                </div>
+              </div>
+
+              <div class="aquarium-setting-field">
+                <label for="settingBaseCareTimeSec">Tiempo base antes de bajar bienestar (2–60s) <button type="button" class="calib-info-btn aquarium-info-btn" data-param="baseCareTimeSec" title="Ver explicación">ℹ️</button></label>
+                <div class="slider-number-pair">
+                  <input type="range" class="paired-range-slider" data-pair-target="settingBaseCareTimeSec" min="2" max="60" step="1" value="5">
+                  <input type="number" id="settingBaseCareTimeSec" min="2" max="60" value="5">
+                </div>
+              </div>
+
+              <div class="aquarium-setting-field">
+                <label for="settingWelfareDecayPerSec">Bajada de bienestar por seg (0–25%/s) <button type="button" class="calib-info-btn aquarium-info-btn" data-param="welfareDecayPerSec" title="Ver explicación">ℹ️</button></label>
+                <div class="slider-number-pair">
+                  <input type="range" class="paired-range-slider" data-pair-target="settingWelfareDecayPerSec" min="0" max="25" step="1" value="4">
+                  <input type="number" id="settingWelfareDecayPerSec" min="0" max="25" value="4">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sección 3: Reglas de Prioridad y Puntos -->
+          <div class="aquarium-settings-card">
+            <h4 class="aquarium-settings-card-title">🚨 Reglas de Prioridad y Puntos</h4>
+            <div class="aquarium-settings-grid">
+              <div class="aquarium-setting-field" style="grid-column: 1 / -1;">
+                <label>Opciones activas <button type="button" class="calib-info-btn aquarium-info-btn" data-param="cognitiveOptions" title="Ver explicación">ℹ️</button></label>
+                <div class="aquarium-species-checkboxes">
+                  <label><input type="checkbox" id="settingPriorityChangeEnabled"> 🚨 Cambio de prioridad (megafonía)</label>
+                  <label><input type="checkbox" id="settingHelpEnabled" checked> 💡 Botón de ayuda</label>
+                </div>
+              </div>
+
+              <div class="aquarium-setting-field">
+                <label for="settingPriorityChangeAfterStep">Momento del cambio <button type="button" class="calib-info-btn aquarium-info-btn" data-param="priorityChangeAfterStep" title="Ver explicación">ℹ️</button></label>
+                <select id="settingPriorityChangeAfterStep">
+                  <option value="1">Tras completar el Paso 1</option>
+                  <option value="2">Tras completar el Paso 2</option>
+                </select>
+              </div>
+
+              <div class="aquarium-setting-field">
+                <label for="settingPriorityChangeStrategy">Cómo cambia la prioridad <button type="button" class="calib-info-btn aquarium-info-btn" data-param="priorityChangeStrategy" title="Ver explicación">ℹ️</button></label>
+                <select id="settingPriorityChangeStrategy">
+                  <option value="MOVE_TO_FRONT">Urgencia pasa al frente</option>
+                  <option value="NEW_PRIORITY">Nueva tarea prioritaria</option>
+                  <option value="REORDER">Reordenar pendientes</option>
+                  <option value="REPLACE_PENDING_TASK">Sustituir tarea pendiente</option>
+                  <option value="REVERSE">Invertir orden</option>
+                </select>
+              </div>
+
+              <div class="aquarium-setting-field" style="grid-column: 1 / -1;">
+                <label>Descuento de puntos por error <button type="button" class="calib-info-btn aquarium-info-btn" data-param="penalties" title="Ver explicación">ℹ️</button></label>
+                <div class="aquarium-penalties-row">
+                  <div>
+                    <span>Incorrecto</span>
+                    <input type="number" id="settingPenaltyIncorrect" min="0" max="30" value="5">
+                  </div>
+                  <div>
+                    <span>Repetición</span>
+                    <input type="number" id="settingPenaltyRepetition" min="0" max="30" value="4">
+                  </div>
+                  <div>
+                    <span>Cambio prioridad</span>
+                    <input type="number" id="settingPenaltyUpdating" min="0" max="30" value="5">
+                  </div>
+                  <div>
+                    <span>Omisión</span>
+                    <input type="number" id="settingPenaltyOmission" min="0" max="30" value="4">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        </details>
+
+        <div id="aquariumInfoPopover" class="calib-info-popover" style="display: none; margin: 10px 0;"></div>
+
+        <!-- Sección de Gestión del Progreso y Restablecimiento Exclusivo de Estación 4 -->
+        <div class="aquarium-progress-reset-section" role="region" aria-label="Gestión del progreso de Estación 4">
+          <div class="aquarium-progress-reset-header">
+            <div>
+              <strong>Gestión del progreso</strong>
+              <p>Reinicia exclusivamente el progreso de la Estación 4 sin alterar las Estaciones 1, 2 ni 3.</p>
+            </div>
+            <button type="button" class="btn-reset-station4" id="btnResetChildProgress">
+              🗑️ Restablecer progreso del niño
+            </button>
+          </div>
+
+          <div class="aquarium-reset-confirm-box" id="aquariumResetConfirmBox" hidden>
+            <h4>¿Restablecer el progreso del niño en Parque Acuario Marino?</h4>
+            <p>
+              Esta acción reiniciará únicamente el progreso de la Estación 4 y devolverá al niño al mapa para comenzar esta estación desde el inicio. El progreso de las demás estaciones se conservará.
+            </p>
+            <div class="aquarium-reset-confirm-actions">
+              <button type="button" class="btn-nav-secondary" id="btnCancelResetAquarium">Cancelar</button>
+              <button type="button" class="btn-reset-station4" id="btnConfirmResetAquarium">Restablecer Estación 4</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="aquarium-reset-confirm-box" id="aquariumResetDefaultsConfirmBox" hidden role="alertdialog" aria-label="Confirmar restablecimiento de ajustes de Estación 4">
+          <h4>¿Restablecer los ajustes a sus valores predeterminados?</h4>
+          <p>
+            Se restaurarán los parámetros predeterminados del modo de dificultad actual en la Estación 4 y se aplicarán de inmediato sin borrar el progreso ni la telemetría del niño.
+          </p>
+          <div class="aquarium-reset-confirm-actions">
+            <button type="button" class="btn-nav-secondary" id="btnCancelResetAquariumDefaults">Cancelar</button>
+            <button type="button" class="btn-reset-station4" id="btnConfirmResetAquariumDefaults">Sí, restablecer</button>
+          </div>
+        </div>
+
+        <div class="aquarium-settings-footer">
+          <span id="aquariumLiveSavedBadge" style="font-size: 11.5px; font-weight: 800; color: #38bdf8; margin-right: auto; align-self: center;">⚡ Todos los cambios se guardan y aplican de inmediato</span>
+          <button type="button" class="btn-nav-secondary btn-open-metrics-dashboard" data-open-metrics-dashboard>📊 Métricas</button>
+          <button type="button" class="btn-nav-secondary" id="btnResetAquariumDefaults" style="border-color: #f59e0b; color: #fde68a;">🔄 Restablecer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: ESTACIÓN BLOQUEADA POR CIRCUITO                     -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalLocked">
+      <div class="modal-card locked-modal-card">
+        <div id="lockedStationIcon" style="font-size: 52px; margin-bottom: 8px;">🔒 🦆</div>
+        <h3 class="font-fun" id="lockedStationTitle" style="font-size: 24px; color: #f59e0b; margin-bottom: 10px;">
+          Estación Bloqueada
+        </h3>
+        <p id="lockedStationMsg" style="font-size: 15px; color: #cbd5e1; line-height: 1.5; margin-bottom: 24px;">
+          ¡Poco a poco, Guardián! La regla del circuito requiere completar las estaciones en orden (1 ➔ 2 ➔ 3 ➔ 4).
+        </p>
+        <div class="locked-modal-actions">
+          <button class="btn-primary" id="btnBackToCurrentStation" onclick="closeLockedModal()">
+            Entendido, ¡volveré a mi estación actual!
+          </button>
+          <button class="btn-secondary" id="btnUnlockForTesting" data-action="btnQuickTestAquarium" onclick="if(window.sessionState){window.sessionState.unlockAllStations();} if(window.refreshMapCircuit){window.refreshMapCircuit();} closeLockedModal(); if(window.showScreen){window.showScreen('screen-game-aquarium');}">
+            🐬 Probar Acuario Marino (Desbloquear Todo)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: ÁLBUM DEL EXPLORADOR - INSPECTOR DE FOTO POLAROID  -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalPolaroidView">
+      <div class="polaroid-inspect-card">
+        <div class="polaroid-inspect-img-box">
+          <img id="polaroidInspectImg" class="polaroid-inspect-img" src="" alt="Foto Ballena">
+        </div>
+        <h3 class="polaroid-inspect-caption" id="polaroidInspectCaption">¡Foto de Ballena Jorobada!</h3>
+        <div id="polaroidInspectQuality" style="font-size: 15px; font-weight: 800; color: #10b981;">⭐⭐⭐ ¡Excelente Encuadre!</div>
+        <div class="polaroid-inspect-meta">
+          <span>⚡ Reflejo: <b id="polaroidInspectReflex" style="color: #0284c7;">¡Ojo de Lince!</b></span>
+          <span>📅 Hora: <b id="polaroidInspectTime">10:30</b></span>
+          <span>📸 Álbum: <b style="color: #10b981;">Coleccionada</b></span>
+        </div>
+        <button class="btn-primary" style="font-size: 15px; padding: 10px 26px;" onclick="closePolaroidModal()">
+          Guardar en mi Álbum ✔
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: NIVEL DE BALLENAS SUPERADO (NIVELES 1 A 5)         -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalLevelComplete">
+      <div class="modal-card result-modal-card">
+        <div style="font-size: 56px; margin-bottom: 6px;">⭐⭐⭐</div>
+        <h3 class="font-fun" id="levelCompleteTitle" style="font-size: 28px; color: #0284c7; margin-bottom: 8px;">
+          ¡Nivel 1 Superado!
+        </h3>
+        <p id="levelCompleteSubtitle" style="font-size: 15.5px; color: #475569; line-height: 1.5; margin-bottom: 22px;">
+          ¡Has capturado todas las fotos requeridas con una atención excelente!
+        </p>
+
+        <div style="display: flex; justify-content: center; gap: 16px; margin-bottom: 24px;">
+          <div style="background: #f0fdf4; border: 2px solid #a7f3d0; border-radius: 14px; padding: 12px 24px;">
+            <div style="font-size: 12px; color: #065f46; font-weight: 700;">Puntos Ganados</div>
+            <div id="levelCompleteScore" style="font-size: 24px; font-weight: 900; color: #10b981;">+125 Pts</div>
+          </div>
+          <div style="background: #e0f2fe; border: 2px solid #bae6fd; border-radius: 14px; padding: 12px 24px;">
+            <div style="font-size: 12px; color: #0369a1; font-weight: 700;">Fotos del Nivel</div>
+            <div id="levelCompletePhotos" style="font-size: 24px; font-weight: 900; color: #0284c7;">5 / 5</div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 14px; justify-content: center;">
+          <button class="btn-primary" id="btnNextWhaleLevel" style="font-size: 16px; padding: 12px 28px;">
+            ¡Avanzar al Siguiente Nivel! ➔
+          </button>
+          <button class="btn-secondary" id="btnLevelExitToMap" style="font-size: 15px; padding: 12px 22px;">
+            Volver al Mapa 🗺️
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: VICTORIA & AVANCE DE CIRCUITO (MINIJUEGO 1)          -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalWhaleVictory">
+      <div class="modal-card result-modal-card">
+        <div style="font-size: 56px; margin-bottom: 8px;">🏆 ⭐⭐⭐</div>
+        <h3 class="font-fun" style="font-size: 28px; color: #0284c7; margin-bottom: 8px;">
+          ¡Excelente Observación, Guardián!
+        </h3>
+        <p style="font-size: 15.5px; color: #475569; line-height: 1.5; margin-bottom: 20px;">
+          Completaste el Mirador de Ballenas y ganaste la primera llave de la Isla de la Plata.
+        </p>
+
+        <!-- Métricas Resumen Infantiles (Sin Latencia Clínica Visible) -->
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 14px; margin-bottom: 22px;">
+          <div>
+            <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">Insignia</div>
+            <div style="font-size: 18px; font-weight: 800; color: #0284c7;">🦅 Halcón</div>
+          </div>
+          <div>
+            <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">Fotos Totales</div>
+            <div id="victoryHits" style="font-size: 22px; font-weight: 800; color: #10b981;">15</div>
+          </div>
+          <div>
+            <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">Puntaje Total</div>
+            <div id="victoryScore" style="font-size: 22px; font-weight: 800; color: #f59e0b;">160 Pts</div>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="btnWhaleVictoryNext" style="font-size: 18px; padding: 14px 34px;">
+          ¡Avanzar a la Estación 2: Selva de los Animales! ➔
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: NIVEL DE ANIMALES SUPERADO (ESTACIÓN 2)             -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalAnimalsLevelComplete">
+      <div class="modal-card result-modal-card">
+        <div style="font-size: 56px; margin-bottom: 6px;">⭐⭐⭐</div>
+        <h3 class="font-fun" id="animalsLevelCompleteTitle" style="font-size: 28px; color: #059669; margin-bottom: 8px;">
+          ¡Nivel 1 Superado!
+        </h3>
+        <p id="animalsLevelCompleteSubtitle" style="font-size: 15.5px; color: #475569; line-height: 1.5; margin-bottom: 22px;">
+          ¡Has demostrado una memoria auditiva excelente reteniendo secuencias de sonidos!
+        </p>
+
+        <div style="display: flex; justify-content: center; gap: 16px; margin-bottom: 24px;">
+          <div style="background: #ecfdf5; border: 2px solid #a7f3d0; border-radius: 14px; padding: 12px 24px;">
+            <div style="font-size: 12px; color: #065f46; font-weight: 700;">Puntos Ganados</div>
+            <div id="animalsLevelCompleteScore" style="font-size: 24px; font-weight: 900; color: #059669;">30 Pts</div>
+          </div>
+          <div style="background: #fef3c7; border: 2px solid #fde68a; border-radius: 14px; padding: 12px 24px;">
+            <div style="font-size: 12px; color: #92400e; font-weight: 700;">Memoria de Trabajo</div>
+            <div id="animalsLevelCompleteSpan" style="font-size: 24px; font-weight: 900; color: #d97706;">2 Cantos</div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 14px; justify-content: center;">
+          <button class="btn-primary" id="btnNextAnimalsLevel" style="font-size: 16px; padding: 12px 28px;">
+            ¡Avanzar al Siguiente Nivel! ➔
+          </button>
+          <button class="btn-secondary" id="btnAnimalsLevelExitToMap" style="font-size: 15px; padding: 12px 22px;">
+            Volver al Mapa 🗺️
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: VICTORIA ESTACIÓN 2 - SELVA DE LOS ANIMALES         -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalAnimalsVictory">
+      <div class="modal-card result-modal-card">
+        <div style="font-size: 56px; margin-bottom: 8px;">🏆 🦜 ⭐⭐⭐</div>
+        <h3 class="font-fun" style="font-size: 28px; color: #059669; margin-bottom: 8px;">
+          ¡Gran Guardián de la Selva!
+        </h3>
+        <p style="font-size: 15.5px; color: #475569; line-height: 1.5; margin-bottom: 20px;">
+          ¡Completaste los 3 niveles de la Selva de los Animales y desbloqueaste el paso hacia la Ruta de Rescate!
+        </p>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 16px; padding: 14px; margin-bottom: 22px;">
+          <div>
+            <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">Insignia</div>
+            <div style="font-size: 18px; font-weight: 800; color: #059669;">🦜 Oído Mágico</div>
+          </div>
+          <div>
+            <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">Capacidad Span</div>
+            <div style="font-size: 22px; font-weight: 800; color: #0284c7;">Span 4-5</div>
+          </div>
+          <div>
+            <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">Puntaje Total</div>
+            <div id="animalsVictoryScore" style="font-size: 22px; font-weight: 800; color: #f59e0b;">90 Pts</div>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="btnAnimalsVictoryNext" style="font-size: 18px; padding: 14px 34px;">
+          ¡Regresar al Mapa de la Isla! 🗺️
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: PAUSA SELVA DE LOS ANIMALES                        -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalAnimalsPause">
+      <div class="modal-card pause-modal-card" style="max-width: 440px; text-align: center;">
+        <div style="font-size: 52px; margin-bottom: 8px;">⏸️ 🌿</div>
+        <h3 class="font-fun" style="font-size: 26px; color: #059669; margin-bottom: 8px;">
+          Selva en Calma
+        </h3>
+        <p style="font-size: 15px; color: #64748b; line-height: 1.5; margin-bottom: 24px;">
+          Los animalitos están descansando. Tómate un respiro, Guardián.
+        </p>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <button class="btn-primary" id="btnResumeAnimalsPause" style="justify-content: center; font-size: 17px; padding: 14px;">
+            ▶️ Continuar Aventura
+          </button>
+          <button class="btn-secondary" id="btnPauseAnimalsCalibration" type="button">⚙️ Panel de ajuste</button>
+          <button class="btn-secondary" id="btnRestartAnimalsPause" style="justify-content: center; font-size: 15px; padding: 12px; background: #ecfdf5; color: #047857; border-color: #a7f3d0;">
+            🔄 Reiniciar este Nivel
+          </button>
+          <button class="btn-secondary" id="btnExitAnimalsPauseToMap" style="justify-content: center; font-size: 15px; padding: 12px; background: #fee2e2; color: #b91c1c; border-color: #fca5a5;">
+            🗺️ Regresar al Mapa de la Isla
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: CABAÑA DEL GUÍA EXPLORADOR (INICIO ESTACIÓN 2)      -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalAnimalsCalibrationPanel" role="dialog" aria-modal="true" aria-labelledby="animalsCalibrationTitle">
+      <div class="modal-card animals-calibration-card">
+        <h3 id="animalsCalibrationTitle">⚙️ Panel de ajuste — Selva de los Animales</h3>
+        <p>Panel de ajuste (Contraseña 1243) · Memoria auditiva secuencial</p>
+        <div id="difficultyHostStation2" data-difficulty-host="2"></div>
+        <div class="station-level-jump-bar" data-station-level-jump="2">
+          <span class="level-jump-label">🎯 Selector de Nivel (Ir al Nivel):</span>
+          <div class="station-level-jump-btns">
+            <button type="button" class="station-level-jump-btn" data-station2-play-level="1">Nivel 1</button>
+            <button type="button" class="station-level-jump-btn" data-station2-play-level="2">Nivel 2</button>
+            <button type="button" class="station-level-jump-btn" data-station2-play-level="3">Nivel 3</button>
+          </div>
+        </div>
+        <details class="advanced-config-details">
+          <summary class="advanced-config-summary">🔧 Configuración Avanzada (ajuste individual por nivel)</summary>
+          <div class="animals-calibration-tabs" data-calibration-tabs role="tablist" aria-label="Nivel a calibrar"></div>
+          <div class="animals-calibration-fields" data-calibration-fields></div>
+        </details>
+        <p data-calibration-status role="status" aria-live="polite"></p>
+        <div class="animals-calibration-actions">
+          <button type="button" data-open-metrics-dashboard>📊 Métricas</button>
+          <button type="button" data-calibration-apply>⚡ Aplicar en Vivo</button>
+          <button type="button" data-calibration-save>💾 Guardar Calibración</button>
+          <button type="button" data-calibration-test>▶️ Probar este nivel</button>
+          <button type="button" data-calibration-reset>🔄 Restaurar Predeterminados</button>
+          <button type="button" data-calibration-close>Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalAnimalsCabin">
+      <div class="modal-card cabin-modal-card">
+        <h3 class="font-fun">🏕️ Cabaña del Guía Guardaparque</h3>
+        <p>Recorre el corredor cercado, consulta los 5 letreros y escucha sus sonidos reales para abrir la puerta del sendero.</p>
+        <button class="btn-primary" id="btnCloseAnimalsCabin">🎒 Salir al Sendero</button>
+      </div>
+    </div>
+
+    <!-- Modal de Letrero Educativo de Fauna Real (#modalAnimalsRealFauna) -->
+    <div class="modal-backdrop" id="modalAnimalsRealFauna" role="dialog" aria-modal="true" aria-labelledby="faunaModalName">
+      <div class="modal-card fauna-real-modal-card">
+        <div class="fauna-real-modal-media">
+          <span class="cabin-step-pill" id="faunaModalBadge">📖 Letrero de Campo</span>
+          <img id="faunaModalPhoto" src="assets/fauna/toucan.png" alt="Fotografía de especie" />
+        </div>
+        <div class="fauna-real-modal-body">
+          <div class="fauna-real-title-row">
+            <h3 class="font-fun" id="faunaModalName">Tucán</h3>
+            <span class="fauna-real-scientific" id="faunaModalScientific">Ramphastos ambiguus</span>
+          </div>
+          <p class="fauna-real-description" id="faunaModalDescription"></p>
+          <p class="fauna-real-fact" id="faunaModalFact"></p>
+          <div class="fauna-real-status" id="faunaModalStatus">📖 Información consultada · Falta escuchar sonido</div>
+          <div class="fauna-real-error" id="faunaModalAudioError" style="display: none;" role="alert"></div>
+          <div class="station2-modal-nav-bar">
+            <button type="button" class="btn-nav-secondary" id="btnFaunaModalClose">Cerrar</button>
+            <button type="button" class="btn-nav-primary" id="btnFaunaModalListen">🔊 Escuchar sonido</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: TUTORIAL COMPLETADO (TRANSICIÓN AL NIVEL 1)         -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalAnimalsTutorialComplete">
+      <div class="modal-card result-modal-card" style="max-width: 520px;">
+        <div style="font-size: 56px; margin-bottom: 6px;">🎒 🦜 ⭐⭐⭐</div>
+        <h3 class="font-fun" style="font-size: 26px; color: #059669; margin-bottom: 8px;">
+          ¡Tutorial de la Selva Completado!
+        </h3>
+        <p style="font-size: 15px; color: #475569; line-height: 1.5; margin-bottom: 20px;">
+          ¡Felicitaciones, Explorador! Has conocido a los 5 animales reales de la selva y escuchado cómo canta cada uno. ¡Ahora estás listo para poner a prueba tu memoria auditiva en el <b>Nivel 1</b>!
+        </p>
+
+        <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; background: #ecfdf5; border: 1.5px solid #a7f3d0; border-radius: 14px; padding: 12px; margin-bottom: 22px;">
+          <div style="text-align: center;"><div style="font-size: 24px;">🦜</div><div style="font-size: 10px; font-weight: 700; color: #047857;">Tucán</div></div>
+          <div style="text-align: center;"><div style="font-size: 24px;">🐒</div><div style="font-size: 10px; font-weight: 700; color: #047857;">Mono</div></div>
+          <div style="text-align: center;"><div style="font-size: 24px;">🦜</div><div style="font-size: 10px; font-weight: 700; color: #047857;">Guacamayo</div></div>
+          <div style="text-align: center;"><div style="font-size: 24px;">🐸</div><div style="font-size: 10px; font-weight: 700; color: #047857;">Rana</div></div>
+          <div style="text-align: center;"><div style="font-size: 24px;">🐆</div><div style="font-size: 10px; font-weight: 700; color: #047857;">Jaguar</div></div>
+        </div>
+
+        <div style="display: flex; gap: 12px; justify-content: center;">
+          <button type="button" class="btn-primary" id="btnStartAnimalsLevel1" style="font-size: 16px; padding: 14px 28px;">
+            ⭐ Comenzar Nivel 1 ➔
+          </button>
+          <button type="button" class="btn-secondary" id="btnExploreJungleFreely" style="font-size: 15px; padding: 12px 20px;">
+            🌿 Explorar Sendero Libremente
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: PAUSA DE EXPEDICIÓN                                 -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalGamePause">
+      <div class="modal-card pause-modal-card" style="max-width: 440px; text-align: center;">
+        <div style="font-size: 52px; margin-bottom: 8px;">⏸️ 🚢</div>
+        <h3 class="font-fun" style="font-size: 26px; color: #0284c7; margin-bottom: 8px;">
+          Expedición en Pausa
+        </h3>
+        <p style="font-size: 15px; color: #64748b; line-height: 1.5; margin-bottom: 24px;">
+          El barco ha bajado la marcha. Tómate un respiro, Guardián.
+        </p>
+        <div class="pause-action-list" style="display: flex; flex-direction: column; gap: 12px;">
+          <button class="btn-primary" id="btnResumePause" style="justify-content: center; font-size: 17px; padding: 14px;">
+            ▶️ Continuar Expedición
+          </button>
+          <div class="pause-level-actions" aria-label="Controles del nivel">
+            <button class="btn-secondary" id="btnRestartLevelPause" style="justify-content: center; font-size: 15px; padding: 12px; background: #e0f2fe; color: #0369a1; border-color: #bae6fd;">
+              🔄 Reiniciar este Nivel
+            </button>
+            <button class="btn-secondary" id="btnExitPauseToMap" style="justify-content: center; font-size: 15px; padding: 12px; background: #fee2e2; color: #b91c1c; border-color: #fca5a5;">
+              🗺️ Regresar al Mapa
+            </button>
+          </div>
+          <div class="pause-secondary-actions" aria-label="Opciones de la expedición">
+            <button type="button" class="btn-secondary pause-secondary-btn" id="btnOpenJournalHUD" title="Abrir Diario de Campo" aria-label="Abrir diario de campo">
+              📖 Diario
+            </button>
+            <button type="button" class="btn-secondary pause-secondary-btn" id="btnToggleAudio" title="Activar o silenciar sonido" aria-label="Alternar sonido">
+              🔊 Audio
+            </button>
+          </div>
+        </div>
+
+        <!-- Portal Supervisor / Docente (A-111: Protegido contra toques infantiles accidentales) -->
+        <div class="supervisor-gate-container" id="supervisorGateContainer">
+          <button class="btn-supervisor-gate" id="btnSupervisorGate" type="button" title="Acceso protegido para docentes e investigadores">
+            <span id="supervisorGateIcon">🔒</span>
+            <span id="supervisorGateText">Zona Docente (Clave 1243)</span>
+          </button>
+          <div class="supervisor-actions-panel" id="supervisorActionsPanel">
+            <button class="btn-secondary" id="btnOpenCalibration" style="font-size: 13px; padding: 10px 16px; background: #ede9fe; border-color: #c4b5fd; color: #6d28d9; font-weight: 700; gap: 6px;">
+              ⚙️ Panel de ajuste
+            </button>
+            <button class="btn-secondary" id="btnOpenLevelSelect" style="font-size: 13px; padding: 10px 16px; background: #f0f9ff; border-color: #bae6fd; color: #0369a1; font-weight: 700; gap: 6px;">
+              🗺️ Selector de Nivel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: SELECTOR DE NIVELES (LIBRE ELECCIÓN POST-NIVEL 5)   -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalSelectLevel">
+      <div class="modal-card" style="max-width: 860px; text-align: center;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <h3 class="font-fun" style="font-size: 24px; color: #0284c7; margin: 0;">
+            🗺️ Selecciona tu Nivel de Expedición
+          </h3>
+          <button class="hud-pill" id="btnCloseLevelSelect" style="cursor: pointer; padding: 6px 12px;">✖</button>
+        </div>
+        <p style="font-size: 14.5px; color: #64748b; margin-bottom: 20px;">
+          Elige en qué aguas deseas navegar con tu barco de expedición:
+        </p>
+        <div class="level-cards-grid" id="levelCardsContainer" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 12px;">
+          <!-- Nivel 1 -->
+          <div class="level-select-card" data-level="1" style="background: #f0f9ff; border: 2px solid #bae6fd; border-radius: 14px; padding: 14px; cursor: pointer;">
+            <div style="font-size: 28px; margin-bottom: 4px;">🌊</div>
+            <div style="font-weight: 800; color: #0284c7; font-size: 15px;">Nivel 1</div>
+            <div style="font-size: 12px; font-weight: 700; color: #1e293b;">Aguas Mansas</div>
+            <div style="font-size: 11px; color: #64748b; margin-top: 4px;">Meta: 5 Fotos</div>
+            <button class="btn-primary btn-select-lvl" data-level="1" style="margin-top: 10px; font-size: 12px; padding: 6px 10px; width: 100%; justify-content: center;">Navegar</button>
+          </div>
+          <!-- Nivel 2 -->
+          <div class="level-select-card" data-level="2" style="background: #f0f9ff; border: 2px solid #bae6fd; border-radius: 14px; padding: 14px; cursor: pointer;">
+            <div style="font-size: 28px; margin-bottom: 4px;">💨</div>
+            <div style="font-weight: 800; color: #0284c7; font-size: 15px;">Nivel 2</div>
+            <div style="font-size: 12px; font-weight: 700; color: #1e293b;">Brisa Marina</div>
+            <div style="font-size: 11px; color: #64748b; margin-top: 4px;">Meta: 6 Fotos</div>
+            <button class="btn-primary btn-select-lvl" data-level="2" style="margin-top: 10px; font-size: 12px; padding: 6px 10px; width: 100%; justify-content: center;">Navegar</button>
+          </div>
+          <!-- Nivel 3 -->
+          <div class="level-select-card" data-level="3" style="background: #f0f9ff; border: 2px solid #bae6fd; border-radius: 14px; padding: 14px; cursor: pointer;">
+            <div style="font-size: 28px; margin-bottom: 4px;">🐢</div>
+            <div style="font-weight: 800; color: #0284c7; font-size: 15px;">Nivel 3</div>
+            <div style="font-size: 12px; font-weight: 700; color: #1e293b;">Arrecife Costero</div>
+            <div style="font-size: 11px; color: #64748b; margin-top: 4px;">Meta: 7 Fotos</div>
+            <button class="btn-primary btn-select-lvl" data-level="3" style="margin-top: 10px; font-size: 12px; padding: 6px 10px; width: 100%; justify-content: center;">Navegar</button>
+          </div>
+          <!-- Nivel 4 -->
+          <div class="level-select-card" data-level="4" style="background: #f0f9ff; border: 2px solid #bae6fd; border-radius: 14px; padding: 14px; cursor: pointer;">
+            <div style="font-size: 28px; margin-bottom: 4px;">🐬</div>
+            <div style="font-weight: 800; color: #0284c7; font-size: 15px;">Nivel 4</div>
+            <div style="font-size: 12px; font-weight: 700; color: #1e293b;">Mar Abierto</div>
+            <div style="font-size: 11px; color: #64748b; margin-top: 4px;">Meta: 8 Fotos</div>
+            <button class="btn-primary btn-select-lvl" data-level="4" style="margin-top: 10px; font-size: 12px; padding: 6px 10px; width: 100%; justify-content: center;">Navegar</button>
+          </div>
+          <!-- Nivel 5 -->
+          <div class="level-select-card" data-level="5" style="background: #fef3c7; border: 2px solid #fde047; border-radius: 14px; padding: 14px; cursor: pointer;">
+            <div style="font-size: 28px; margin-bottom: 4px;">⚡</div>
+            <div style="font-weight: 800; color: #b45309; font-size: 15px;">Nivel 5</div>
+            <div style="font-size: 12px; font-weight: 700; color: #1e293b;">Gran Desafío</div>
+            <div style="font-size: 11px; color: #78350f; margin-top: 4px;">Meta: 10 Fotos</div>
+            <button class="btn-primary btn-select-lvl" data-level="5" style="margin-top: 10px; font-size: 12px; padding: 6px 10px; width: 100%; justify-content: center;">Navegar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: PANEL DE CALIBRACIÓN DE PARÁMETROS DOCENTE/INVESTIGADOR -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalCalibrationPanel">
+      <div class="modal-card calibration-modal-card" style="max-width: 880px; width: 95%; max-height: 92vh; overflow-y: auto; text-align: left; padding: 12px 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1.5px solid #e2e8f0; padding-bottom: 6px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="font-size: 20px;">🎛️</span>
+            <h3 class="font-fun" style="font-size: 18px; color: #4338ca; margin: 0;">
+              Panel de Ajuste General y Estación 1
+            </h3>
+          </div>
+          <button class="hud-pill" id="btnCloseCalibration" style="cursor: pointer; padding: 4px 12px; font-size: 14px;">✖</button>
+        </div>
+
+        <!-- Gestión de Usuarios del Dispositivo -->
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; background: #eff6ff; padding: 6px 10px; border-radius: 10px; border: 1.5px solid #93c5fd;">
+          <button type="button" class="btn-secondary" id="btnHubEditProfile" onclick="const m=document.getElementById('modalCalibrationPanel');if(m)m.classList.remove('show');if(window.openProfileRegistrationScreen){window.openProfileRegistrationScreen('edit');}else if(window.showScreen){window.showScreen('screen-login');}" style="font-size: 11.5px; padding: 4px 8px; min-height: 28px; background: #e0f2fe; border-color: #38bdf8; color: #0369a1;" title="Editar nombre o animal insignia">✏️ Mi Perfil</button>
+          <button type="button" class="btn-primary" id="btnHubNewUser" style="font-size: 11.5px; padding: 4px 8px; min-height: 28px; background: #0284c7; border-color: #0369a1;" title="Registrar un nuevo explorador sin borrar los anteriores">➕ Nuevo Usuario</button>
+          <div style="display:flex; align-items:center; gap:5px; margin-left: auto; flex-wrap: wrap;">
+            <label for="selectHubRegisteredUser" style="font-size:11.5px; font-weight:800; color:#1e3a8a;">Usuario:</label>
+            <select id="selectHubRegisteredUser" style="padding:3px 6px; border-radius:6px; border:1.5px solid #60a5fa; font-size:11.5px; font-weight:700; background:#fff; color:#0f172a;"></select>
+          </div>
+        </div>
+
+        <div id="difficultyHostStation1" data-difficulty-host="1"></div>
+
+        <div class="station-level-jump-bar" data-station-level-jump="1">
+          <span class="level-jump-label">🎯 Selector de Nivel (Ir al Nivel):</span>
+          <div class="station-level-jump-btns">
+            <button type="button" class="station-level-jump-btn" data-station1-play-level="1">Nivel 1</button>
+            <button type="button" class="station-level-jump-btn" data-station1-play-level="2">Nivel 2</button>
+            <button type="button" class="station-level-jump-btn" data-station1-play-level="3">Nivel 3</button>
+            <button type="button" class="station-level-jump-btn" data-station1-play-level="4">Nivel 4</button>
+            <button type="button" class="station-level-jump-btn" data-station1-play-level="5">Nivel 5</button>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; background: #f0fdfa; padding: 6px 10px; border-radius: 10px; border: 1.5px solid #99f6e4;">
+          <span style="font-size: 11.5px; font-weight: 800; color: #0f766e;">Otras Estaciones:</span>
+          <button type="button" class="btn-secondary" id="btnHubOpenAnimalsCalib" style="font-size: 11.5px; padding: 4px 8px; min-height: 28px;">🦜 Estación 2 (Selva)</button>
+          <button type="button" class="btn-secondary" id="btnHubOpenRescueCalib" style="font-size: 11.5px; padding: 4px 8px; min-height: 28px;">🚑 Estación 3 (Rescate)</button>
+          <button type="button" class="btn-secondary" id="btnHubOpenAquariumCalib" style="font-size: 11.5px; padding: 4px 8px; min-height: 28px;">🐬 Estación 4 (Acuario)</button>
+          <button type="button" class="btn-secondary" id="btnHubUnlockAllStations" style="font-size: 11.5px; padding: 4px 8px; min-height: 28px; background: #fef3c7; border-color: #fcd34d; color: #92400e;">🔓 Desbloquear 4</button>
+          <button type="button" class="btn-primary" id="btnSyncDashboardCompanion" style="font-size: 11.5px; padding: 4px 10px; min-height: 28px; background: #0d9488; border-color: #0f766e; margin-left: auto;">📲 Enviar Datos</button>
+        </div>
+
+        <details class="advanced-config-details">
+          <summary class="advanced-config-summary">🔧 Configuración Avanzada (parámetros individuales por nivel)</summary>
+          <!-- Selector de Nivel a Calibrar -->
+          <div style="display: flex; align-items: center; gap: 8px; margin: 10px 0 14px; background: #f8fafc; padding: 8px 12px; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <span style="font-size: 13px; font-weight: 700; color: #475569;">Nivel a Calibrar:</span>
+          <div style="display: flex; gap: 6px;" id="calibLevelTabsContainer">
+            <button class="calib-lvl-tab active" data-level="1">Nivel 1</button>
+            <button class="calib-lvl-tab" data-level="2">Nivel 2</button>
+            <button class="calib-lvl-tab" data-level="3">Nivel 3</button>
+            <button class="calib-lvl-tab" data-level="4">Nivel 4</button>
+            <button class="calib-lvl-tab" data-level="5">Nivel 5</button>
+          </div>
+          <span id="calibActiveLevelBadge" style="margin-left: auto; font-size: 12.5px; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 4px 10px; border-radius: 8px;">
+            Aguas Mansas
+          </span>
+        </div>
+
+        <!-- Rejilla de Parámetros -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 20px;">
+          
+          <!-- Bloque 1: Ballena Jorobada (Estímulo Objetivo / Go) -->
+          <div class="calib-card-section" style="background: #f0f9ff; border: 1.5px solid #bae6fd; border-radius: 14px; padding: 14px;">
+            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 12px;">
+              <span style="font-size: 20px;">🐋</span>
+              <h4 style="margin: 0; font-size: 15px; color: #0369a1; font-weight: 800;">Ballena Jorobada (Estímulo Target)</h4>
+            </div>
+
+            <!-- Frecuencia Mínima -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Frecuencia Mínima:</span>
+                  <button type="button" class="calib-info-btn" data-param="whaleIntervalMin" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_whaleIntervalMin">4.5s</b>
+              </div>
+              <input type="range" id="input_whaleIntervalMin" min="0.3" max="15.0" step="0.1" value="4.5">
+            </div>
+
+            <!-- Frecuencia Máxima -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Frecuencia Máxima:</span>
+                  <button type="button" class="calib-info-btn" data-param="whaleIntervalMax" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_whaleIntervalMax">6.5s</b>
+              </div>
+              <input type="range" id="input_whaleIntervalMax" min="0.5" max="20.0" step="0.2" value="6.5">
+            </div>
+
+            <!-- Tiempo de Aparición en Pantalla (whaleDuration) -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Tiempo en Pantalla:</span>
+                  <button type="button" class="calib-info-btn" data-param="whaleDuration" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_whaleDuration">3.2s</b>
+              </div>
+              <input type="range" id="input_whaleDuration" min="0.4" max="12.0" step="0.1" value="3.2">
+            </div>
+
+            <!-- Tamaño / Escala -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Tamaño de Ballena:</span>
+                  <button type="button" class="calib-info-btn" data-param="whaleScale" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_whaleScale">1.00x</b>
+              </div>
+              <input type="range" id="input_whaleScale" min="0.25" max="3.50" step="0.05" value="1.0">
+            </div>
+
+            <!-- Distancia Mínima Z (Lejanía) -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Distancia Mín (Z lejos):</span>
+                  <button type="button" class="calib-info-btn" data-param="whaleZMin" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_whaleZMin">0.45</b>
+              </div>
+              <input type="range" id="input_whaleZMin" min="0.20" max="0.90" step="0.05" value="0.45">
+            </div>
+
+            <!-- Distancia Máxima Z (Cercanía) -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Distancia Máx (Z cerca):</span>
+                  <button type="button" class="calib-info-btn" data-param="whaleZMax" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_whaleZMax">1.15</b>
+              </div>
+              <input type="range" id="input_whaleZMax" min="0.60" max="1.55" step="0.05" value="1.15">
+            </div>
+
+            <!-- Meta de Fotos del Nivel -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Fotos Meta por Nivel:</span>
+                  <button type="button" class="calib-info-btn" data-param="targetGoal" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_targetGoal">5 Fotos</b>
+              </div>
+              <input type="range" id="input_targetGoal" min="1" max="40" step="1" value="5">
+            </div>
+          </div>
+
+          <!-- Bloque 2: Distractores y Fauna Galápagos (Estímulo No-Go) -->
+          <div class="calib-card-section" style="background: #fdf4ff; border: 1.5px solid #f0abfc; border-radius: 14px; padding: 14px;">
+            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
+              <span style="font-size: 20px;">🦎</span>
+              <h4 style="margin: 0; font-size: 15px; color: #a21caf; font-weight: 800;">Fauna No-Go (Distractores)</h4>
+            </div>
+
+            <!-- Selector de Especies Activas -->
+            <div style="margin-bottom: 8px;">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span style="font-size: 11.5px; color: #701a75;">Especies Activas en este Nivel:</span>
+                  <button type="button" class="calib-info-btn" data-param="speciesSelector" title="Ver explicación clínica">ℹ️</button>
+                </div>
+              </div>
+              <div class="calib-species-chips" id="calibSpeciesChipsContainer">
+                <span class="calib-chip active" data-species="booby">🐦 Piqueros</span>
+                <span class="calib-chip active" data-species="turtle">🐢 Tortugas</span>
+                <span class="calib-chip active" data-species="iguana">🦎 Iguanas</span>
+                <span class="calib-chip active" data-species="crab">🦀 Cangrejos</span>
+                <span class="calib-chip active" data-species="dolphin">🐬 Delfines</span>
+              </div>
+            </div>
+
+            <!-- Intervalo entre Distractores -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Intervalo Distractores:</span>
+                  <button type="button" class="calib-info-btn" data-param="distractorInterval" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_distractorInterval">2.5s</b>
+              </div>
+              <input type="range" id="input_distractorInterval" min="0.2" max="15.0" step="0.1" value="2.5">
+            </div>
+
+            <!-- Máx Concurrentes -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Máx Concurrentes:</span>
+                  <button type="button" class="calib-info-btn" data-param="maxDistractors" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_maxDistractors">6</b>
+              </div>
+              <input type="range" id="input_maxDistractors" min="0" max="25" step="1" value="6">
+            </div>
+
+            <!-- Velocidad de Fauna (actorSpeed) -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Velocidad de Nado/Vuelo:</span>
+                  <button type="button" class="calib-info-btn" data-param="actorSpeed" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_actorSpeed">1.0x</b>
+              </div>
+              <input type="range" id="input_actorSpeed" min="0.2" max="4.0" step="0.1" value="1.0">
+            </div>
+
+            <!-- Penalización por Clic No-Go -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Penalización por Error No-Go:</span>
+                  <button type="button" class="calib-info-btn" data-param="penaltyPoints" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_penaltyPoints">-2 Pts</b>
+              </div>
+              <input type="range" id="input_penaltyPoints" min="0" max="15" step="1" value="2">
+            </div>
+
+            <!-- Tamaño Tortuga -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Tamaño Tortuga Carey:</span>
+                  <button type="button" class="calib-info-btn" data-param="scaleTurtle" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_scaleTurtle">1.00x</b>
+              </div>
+              <input type="range" id="input_scaleTurtle" min="0.25" max="3.0" step="0.05" value="1.0">
+            </div>
+
+            <!-- Tamaño Iguana Marina -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Tamaño Iguana Marina:</span>
+                  <button type="button" class="calib-info-btn" data-param="scaleIguana" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_scaleIguana">1.00x</b>
+              </div>
+              <input type="range" id="input_scaleIguana" min="0.25" max="3.0" step="0.05" value="1.0">
+            </div>
+          </div>
+
+          <!-- Bloque 3: Aves, Bandadas y Oleaje Marino -->
+          <div class="calib-card-section" style="background: #fefce8; border: 1.5px solid #fef08a; border-radius: 14px; padding: 14px;">
+            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 12px;">
+              <span style="font-size: 20px;">🪶</span>
+              <h4 style="margin: 0; font-size: 15px; color: #a16207; font-weight: 800;">Océano, Vuelo y Bandadas</h4>
+            </div>
+
+            <!-- Tamaño Piquero Patas Azules -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Tamaño Piquero:</span>
+                  <button type="button" class="calib-info-btn" data-param="scaleBooby" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_scaleBooby">1.00x</b>
+              </div>
+              <input type="range" id="input_scaleBooby" min="0.25" max="3.0" step="0.05" value="1.0">
+            </div>
+
+            <!-- Tamaño Cangrejo Zayapa -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Tamaño Cangrejo:</span>
+                  <button type="button" class="calib-info-btn" data-param="scaleCrab" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_scaleCrab">1.00x</b>
+              </div>
+              <input type="range" id="input_scaleCrab" min="0.25" max="3.0" step="0.05" value="1.0">
+            </div>
+
+            <!-- Tamaño de Bandada -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Aves por Bandada:</span>
+                  <button type="button" class="calib-info-btn" data-param="birdFlockSize" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_birdFlockSize">3 Aves</b>
+              </div>
+              <input type="range" id="input_birdFlockSize" min="0" max="10" step="1" value="3">
+            </div>
+
+            <!-- Altitud Mínima Vuelo -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Altitud Mín Vuelo (% cielo):</span>
+                  <button type="button" class="calib-info-btn" data-param="birdAltMin" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_birdAltMin">8%</b>
+              </div>
+              <input type="range" id="input_birdAltMin" min="5" max="35" step="1" value="8">
+            </div>
+
+            <!-- Altitud Máxima Vuelo -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Altitud Máx Vuelo (% cielo):</span>
+                  <button type="button" class="calib-info-btn" data-param="birdAltMax" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_birdAltMax">32%</b>
+              </div>
+              <input type="range" id="input_birdAltMax" min="20" max="60" step="1" value="32">
+            </div>
+
+            <!-- Rango Profundidad Z Aves -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Profundidad Z Aves:</span>
+                  <button type="button" class="calib-info-btn" data-param="birdZRange" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_birdZRange">0.55 - 1.00</b>
+              </div>
+              <input type="range" id="input_birdZRange" min="0.30" max="1.30" step="0.05" value="0.75">
+            </div>
+
+            <!-- Velocidad de Oleaje -->
+            <div class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Oleaje y Marejada:</span>
+                  <button type="button" class="calib-info-btn" data-param="waveSpeed" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_waveSpeed">1.2x</b>
+              </div>
+              <input type="range" id="input_waveSpeed" min="0.1" max="4.0" step="0.1" value="1.2">
+            </div>
+          </div>
+
+          <!-- Bloque 4: Cronómetro y Presión Temporal (Cuenta Regresiva) -->
+          <div class="calib-card-section" style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 14px; padding: 14px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="font-size: 20px;">⏱️</span>
+                <h4 style="margin: 0; font-size: 15px; color: #166534; font-weight: 800;">Cronómetro y Cuenta Regresiva</h4>
+              </div>
+              <button type="button" class="calib-info-btn" data-param="countdownEnabled" title="Ver explicación clínica">ℹ️</button>
+            </div>
+
+            <!-- Switch Habilitar / Deshabilitar -->
+            <div style="background: #ffffff; border: 1.5px solid #bbf7d0; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <span style="font-size: 12.5px; font-weight: 700; color: #1e293b; display: block;">Cuenta Regresiva Activa:</span>
+                <span id="label_countdownStatus" style="font-size: 11px; color: #16a34a; font-weight: 600;">⏱️ Activa (Con límite de tiempo)</span>
+              </div>
+              <label class="calib-toggle-switch" title="Activar/Desactivar límite de tiempo">
+                <input type="checkbox" id="input_countdownEnabled" checked>
+                <span class="calib-slider-toggle"></span>
+              </label>
+            </div>
+
+            <!-- Duración de la Cuenta Regresiva -->
+            <div id="wrap_countdownTime" class="calib-param-row">
+              <div class="calib-label-row">
+                <div class="calib-title-wrap">
+                  <span>Tiempo del Cronómetro:</span>
+                  <button type="button" class="calib-info-btn" data-param="countdownTime" title="Ver explicación clínica">ℹ️</button>
+                </div>
+                <b id="val_countdownTime">2:00 (120s)</b>
+              </div>
+              <input type="range" id="input_countdownTime" min="10" max="900" step="5" value="120">
+
+              <!-- Presets Rápidos -->
+              <div style="margin-top: 8px;">
+                <span style="font-size: 11px; color: #166534; font-weight: 600; display: block; margin-bottom: 4px;">Atajos de Duración:</span>
+                <div style="display: flex; flex-wrap: wrap; gap: 5px;" id="calibTimePresetsContainer">
+                  <button type="button" class="calib-time-preset" data-seconds="30">30s</button>
+                  <button type="button" class="calib-time-preset" data-seconds="60">1 min</button>
+                  <button type="button" class="calib-time-preset" data-seconds="90">1:30</button>
+                  <button type="button" class="calib-time-preset" data-seconds="120">2 min</button>
+                  <button type="button" class="calib-time-preset" data-seconds="180">3 min</button>
+                  <button type="button" class="calib-time-preset" data-seconds="300">5 min</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="countdownDisabledNotice" style="display: none; background: #ecfdf5; border: 1px dashed #059669; border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 11px; color: #065f46; line-height: 1.35;">
+              <b>♾️ Modo Libre Activo:</b> La sesión continuará sin presión temporal hasta que el estudiante capture las fotos requeridas o el docente pause/salga.
+            </div>
+          </div>
+        </div>
+        </details>
+
+        <!-- Popover Informativo Flotante de Consecuencias Clínicas -->
+        <div id="calibInfoPopover" class="calib-info-popover" style="display: none;">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+            <h5 id="popoverTitle" style="margin: 0; font-size: 13.5px; color: #38bdf8; font-weight: 800; display: flex; align-items: center; gap: 6px;">ℹ️ Parámetro</h5>
+            <button id="btnClosePopover" type="button" style="background: none; border: none; color: #94a3b8; font-size: 14px; cursor: pointer; padding: 0;">✖</button>
+          </div>
+          <div id="popoverDesc" class="calib-info-desc"></div>
+          <div class="calib-info-impact">
+            <div id="popoverImpactUp" class="calib-impact-item calib-impact-up"></div>
+            <div id="popoverImpactDown" class="calib-impact-item calib-impact-down"></div>
+          </div>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-top: 1.5px solid #e2e8f0; padding-top: 14px;">
+          <button class="btn-secondary" id="btnResetCalibration" style="font-size: 13.5px; padding: 10px 18px;">
+            🔄 Restablecer Predeterminados
+          </button>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="button" class="btn-secondary btn-open-metrics-dashboard" data-open-metrics-dashboard style="font-size: 14px; padding: 10px 18px;">
+              📊 Métricas
+            </button>
+            <button class="btn-primary" id="btnApplyCalibration" style="font-size: 14px; padding: 10px 22px; background: #4f46e5; border-color: #4338ca;">
+              ⚡ Aplicar en Vivo
+            </button>
+            <button class="btn-primary" id="btnSaveCalibration" style="font-size: 14px; padding: 10px 22px; background: #059669; border-color: #047857;">
+              💾 Guardar para este Nivel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL: DIARIO DE CAMPO DEL GUARDIÁN (ÁLBUM & SELLOS)       -->
+    <!-- ========================================================== -->
+    <div class="modal-backdrop" id="modalFieldJournal">
+      <div class="field-journal-card">
+        <!-- Barra de Título y Cierre -->
+        <div class="journal-header">
+          <div style="display: flex; align-items: center; gap: 14px;">
+            <div class="journal-badge-icon">📖</div>
+            <div>
+              <h2 class="font-fun" style="font-size: 26px; color: #b45309; margin-bottom: 2px;">
+                Diario de Campo del Guardián
+              </h2>
+              <div style="font-size: 13.5px; color: #78350f; font-weight: 600;">
+                Bitácora de Expedición • Isla de la Plata • <span id="journalKidName" style="color: #0284c7; font-weight: 800;">EXPLORADOR BALLENA</span>
+              </div>
+            </div>
+          </div>
+          <button class="journal-close-btn" id="btnCloseFieldJournal" title="Cerrar Diario">✖</button>
+        </div>
+
+        <!-- Pestañas de los 5 Niveles -->
+        <div class="journal-tabs" id="journalLevelTabs">
+          <button class="journal-tab active" data-level="1">🌊 Nivel 1: Ballenas</button>
+          <button class="journal-tab" data-level="2">🕊️ Nivel 2: Gaviotas</button>
+          <button class="journal-tab" data-level="3">🐢 Nivel 3: Tortugas</button>
+          <button class="journal-tab" data-level="4">🐬 Nivel 4: Delfines</button>
+          <button class="journal-tab" data-level="5">⚡ Nivel 5: Tormenta</button>
+        </div>
+
+        <!-- Contenido Dinámico del Nivel Seleccionado -->
+        <div class="journal-body">
+          <!-- Columna Izquierda: Polaroid Destacada -->
+          <div class="journal-polaroid-col">
+            <div class="journal-polaroid-frame" id="journalPolaroidBox">
+              <div class="journal-polaroid-img-wrapper">
+                <img id="journalPolaroidImg" src="" alt="Foto de Expedición" style="display: none; width: 100%; height: 100%; object-fit: cover;">
+                <div id="journalPolaroidPlaceholder" class="journal-polaroid-empty">
+                  <span style="font-size: 48px; display: block; margin-bottom: 8px;">📸</span>
+                  <p style="font-weight: 600; color: #64748b;">¡Aún no has tomado fotos en este nivel!</p>
+                  <p style="font-size: 11.5px; color: #94a3b8; margin-top: 4px;">Juega la misión marina para plasmar tu mejor captura aquí.</p>
+                </div>
+              </div>
+              <div class="journal-polaroid-footer">
+                <div class="font-fun" id="journalPolaroidCaption" style="font-size: 16px; color: #0f172a;">Ballena Jorobada</div>
+                <div id="journalPolaroidStars" style="font-size: 14px; color: #f59e0b; margin-top: 2px;">⭐⭐⭐</div>
+                <div id="journalPolaroidReflex" style="font-size: 11.5px; color: #0284c7; font-weight: 700; margin-top: 4px;">⚡ ¡Reflejo Ojo de Lince!</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna Derecha: Sellos & Notas del Capitán Pelícano -->
+          <div class="journal-details-col">
+            <!-- Título del Nivel y Especie -->
+            <div class="journal-level-info">
+              <div>
+                <h3 class="font-fun" id="journalLevelTitle" style="font-size: 22px; color: #0284c7; margin-bottom: 2px;">
+                  Nivel 1: Aguas Mansas
+                </h3>
+                <div id="journalLevelSubtitle" style="font-size: 12.5px; color: #64748b; font-weight: 600;">
+                  Iniciación de Vigía Marino
+                </div>
+              </div>
+              <div id="journalSpeciesBadge" class="journal-species-pill">
+                🐋 Ballena Jorobada (Megaptera novaeangliae)
+              </div>
+            </div>
+
+            <!-- Grilla de Sellos Coleccionables -->
+            <div>
+              <div class="journal-stamps-header">
+                <span>🏅 Sellos Coleccionables del Nivel</span>
+                <span id="journalLevelStampProgress" style="font-size: 12.5px; color: #b45309; font-weight: 800;">4 / 4 Sellos</span>
+              </div>
+              <div class="journal-stamps-grid" id="journalStampsGrid">
+                <!-- Se llena dinámicamente con app.js -->
+              </div>
+            </div>
+
+            <!-- Bitácora del Capitán Pelícano -->
+            <div class="journal-pelican-note">
+              <div style="font-size: 38px; flex-shrink: 0;">🦤</div>
+              <div>
+                <b style="color: #92400e; font-size: 13.5px;">Bitácora del Capitán Pelícano:</b>
+                <p id="journalPelicanText" style="font-size: 13px; color: #78350f; margin-top: 4px; line-height: 1.45;">
+                  ¡Excelente inicio, Guardián! Las ballenas jorobadas suben a la superficie para respirar aire puro y jugar con las olas. ¡Un aplauso para este explorador marino!
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra Inferior de Progreso General y Acción -->
+        <div class="journal-footer">
+          <div class="journal-overall-progress">
+            <span style="font-size: 24px;">🏆</span>
+            <div>
+              <div style="font-size: 11.5px; color: #64748b; font-weight: 700;">Colección Total de Sellos:</div>
+              <div id="journalTotalStampsLabel" style="font-size: 15px; font-weight: 900; color: #10b981;">
+                ⭐ 12 de 20 Sellos de Oro Obtenidos
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 10px;">
+            <button class="btn-secondary" id="btnJournalCloseBottom" style="font-size: 14px; padding: 10px 20px;">
+              Cerrar Diario ✔
+            </button>
+            <button class="btn-primary" id="btnJournalActionPlay" style="font-size: 14px; padding: 10px 24px;">
+              ¡Jugar Este Nivel! ➔
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Confirmar Salida del Juego (Botón Regresar en Portada o Salir) -->
+    <div class="modal-backdrop" id="modalConfirmExitApp" role="dialog" aria-modal="true" aria-labelledby="confirmExitTitle">
+      <div class="modal-card" style="max-width: 440px; text-align: center; border: 3px solid #0284c7; padding: 18px 20px;">
+        <div style="font-size: 36px; margin-bottom: 4px;">🏝️</div>
+        <h3 class="font-fun" id="confirmExitTitle" style="margin: 0 0 6px 0; color: #0f172a; font-size: 20px;">
+          ¿Deseas salir del juego?
+        </h3>
+        <p style="font-size: 13px; color: #475569; margin: 0 0 10px 0; line-height: 1.4;">
+          Todo tu progreso está guardado en este dispositivo. Si estás conectado a la red del docente, puedes enviárselo antes de salir.
+        </p>
+        <div id="exitSyncStatusBadge" style="font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 10px; background: #f1f5f9; color: #334155; margin-bottom: 10px;">
+          ⚪ Buscando dispositivo del docente en la red…
+        </div>
+        <button type="button" class="btn-primary" id="btnSendProgressFromExit" style="width: 100%; justify-content: center; margin-bottom: 8px; background: #0284c7; min-height: 44px;">
+          📡 Enviar Progreso al Docente
+        </button>
+        <div id="exitSyncFeedback" style="display: none; font-size: 12px; font-weight: 700; margin-bottom: 10px; padding: 6px 10px; border-radius: 8px;"></div>
+        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+          <button type="button" class="btn-secondary" id="btnCancelExitApp" style="flex: 1; min-width: 120px; justify-content: center;">
+            Seguir Jugando
+          </button>
+          <button type="button" class="btn-primary" id="btnConfirmExitApp" style="flex: 1; min-width: 120px; justify-content: center; background: #dc2626; border-color: #b91c1c;">
+            Salir del Juego
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Conexión / Envío Manual al Docente -->
+    <div class="modal-backdrop" id="modalTeacherSync" role="dialog" aria-modal="true" aria-labelledby="teacherSyncModalTitle">
+      <div class="modal-card" style="max-width: 440px; border: 3px solid #0284c7; padding: 18px 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <h3 class="font-fun" id="teacherSyncModalTitle" style="margin: 0; font-size: 18px; color: #0f172a;">
+            📡 Enviar Progreso al Docente
+          </h3>
+          <button type="button" class="btn-secondary" id="btnCloseTeacherSyncModal" style="min-height: 32px; padding: 4px 10px;">✖</button>
+        </div>
+        <div id="teacherSyncModalState" style="font-size: 12.5px; font-weight: 700; padding: 8px 10px; border-radius: 10px; background: #f1f5f9; color: #334155; margin-bottom: 10px;">
+          Buscando app del docente en Hotspot o Wi-Fi…
+        </div>
+        <label style="display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px;">
+          IP del docente (opcional si no se detecta automáticamente):
+        </label>
+        <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+          <input type="text" id="inputManualTeacherIp" placeholder="Ej. 192.168.43.1" style="flex: 1; padding: 8px 10px; border-radius: 8px; border: 1.5px solid #94a3b8; font-size: 13.5px;">
+          <button type="button" class="btn-secondary" id="btnRetryTeacherDiscover" style="min-height: 38px; padding: 6px 12px;">🔍 Buscar</button>
+        </div>
+        <div id="teacherSyncModalFeedback" style="display: none; font-size: 12.5px; font-weight: 700; margin-bottom: 10px; padding: 8px 10px; border-radius: 8px;"></div>
+        <button type="button" class="btn-primary" id="btnSendTeacherSyncNow" style="width: 100%; justify-content: center; min-height: 44px; background: #059669;">
+          📤 Enviar Progreso Ahora
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Scripts en Orden Modular -->
+  <script src="js/storage_repository.js"></script>
+  <script src="js/telemetry_engine.js"></script>
+  <script src="js/audio_engine.js"></script>
+  <script src="js/session_state.js"></script>
+  <script type="module" src="js/whale_canvas_engine.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

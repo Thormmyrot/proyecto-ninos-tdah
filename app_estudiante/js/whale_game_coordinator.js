@@ -278,7 +278,9 @@ export function initWhaleGameControls(options = {}) {
         whaleGame.resume({ supervisor: true });
       } else {
         if (whaleGame.currentLevel < 5) {
-          whaleGame.setLevel(whaleGame.currentLevel + 1);
+          const nextLvl = whaleGame.currentLevel + 1;
+          window.sessionState?.setStationLastLevel?.(1, nextLvl);
+          whaleGame.setLevel(nextLvl);
           whaleGame.resume({ supervisor: true });
         } else {
           openWhaleVictoryModal();
@@ -381,9 +383,15 @@ export function selectWhaleLevel(levelNum) {
   if (typeof window !== 'undefined' && typeof window.resetSupervisorGate === 'function') {
     window.resetSupervisorGate();
   }
+  const normalizedLevel = Math.max(1, Math.min(5, Number(levelNum) || 1));
+  if (typeof window !== 'undefined') {
+    window.sessionState?.setStationLastLevel?.(1, normalizedLevel);
+  }
   if (whaleGame) {
-    whaleGame.setLevel(levelNum);
+    whaleGame.setLevel(normalizedLevel);
     whaleGame.resume({ supervisor: true });
+    const cfg = whaleGame.getEffectiveLevelConfig(normalizedLevel);
+    syncGameTimerWithConfig(cfg);
   }
   if (window.audioEngine) window.audioEngine.playPositiveReward();
 }
@@ -564,24 +572,23 @@ export function startWhaleGameSession(options = {}) {
     // Adaptador transitorio global para compatibilidad con suites E2E y scripts QA
     window.whaleGame = whaleGame;
     window.getWhaleGameQA = getWhaleGameQA;
+    window.selectWhaleLevel = selectWhaleLevel;
   }
 
-  // Si el nivel ya fue ganado anteriormente o quedo en victoria, reiniciar limpiamente el nivel
-  if (whaleGame.isLevelWon) {
-    whaleGame.setLevel(whaleGame.currentLevel || 1);
+  const desiredResumeLevel = (options && Number(options.level) >= 1)
+    ? Math.max(1, Math.min(5, Number(options.level)))
+    : (window.sessionState?.getStationLastLevel?.(1) || whaleGame.currentLevel || 1);
+
+  // Si el nivel ya fue ganado anteriormente, o si el usuario tenia avance en otro nivel (ej. Nivel 4), abrir ahi directamente
+  if (whaleGame.isLevelWon || whaleGame.currentLevel !== desiredResumeLevel) {
+    whaleGame.setLevel(desiredResumeLevel);
   }
+  window.sessionState?.setStationLastLevel?.(1, whaleGame.currentLevel || desiredResumeLevel);
   const modalLC = document.getElementById('modalLevelComplete');
   if (modalLC) modalLC.classList.remove('show');
 
   whaleGame.resize();
   whaleGame.start();
-
-  // Si el nino ya completo el Nivel 5 anteriormente, abrir selector para que elija nivel
-  if (window.sessionState && window.sessionState.hasCompletedWhaleLevel5 && window.sessionState.hasCompletedWhaleLevel5()) {
-    setTimeout(() => {
-      openLevelSelectorModal();
-    }, 350);
-  }
 
   // Sincronizar temporizador de cuenta regresiva segun el nivel actual
   const currentLvlCfg = whaleGame.getEffectiveLevelConfig(whaleGame.currentLevel || 1);

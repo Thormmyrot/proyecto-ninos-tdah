@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Neuroaventura 3D</string>
+    <string name="title_activity_main">Neuroaventura 3D</string>
+    <string name="package_name">ec.gob.neuroaventura.estudiante3d</string>
+    <string name="custom_url_scheme">ec.gob.neuroaventura.estudiante3d</string>
+</resources>

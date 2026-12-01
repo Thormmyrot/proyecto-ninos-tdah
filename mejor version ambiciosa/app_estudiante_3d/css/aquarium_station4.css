@@ -1,0 +1,505 @@
+/**
+ * Neuroaventura — Estación 4: Parque Acuario Marino
+ * Hoja de estilos específica de Estación 4 (estilos/aquarium_station4.css)
+ *
+ * Garantiza:
+ * 1. Compatibilidad total sin modificar estilos/student_app.css compartido.
+ * 2. Anulación local de las reglas `display: none !important` heredadas de student_app.css
+ *    para `.aquarium-tools-tray` y `.aquarium-orders-board`.
+ * 3. Áreas táctiles >= 48x48 px para Android / Capacitor en orientación horizontal.
+ * 4. Visibilidad permanente del tablero de misión/órdenes, barra de herramientas y HUD
+ *    sin cubrir los recintos ni el centro de la escena del Canvas 2D.
+ * 5. Diseño limpio para el Panel de Ajustes de supervisor y confirmación de restablecimiento.
+ */
+
+/* Panel de órdenes e instrucciones centrado verticalmente a la izquierda (sin taparse con el encabezado superior) */
+#screen-game-aquarium .aquarium-game-viewport.orders-visible .aquarium-orders-board,
+#screen-game-aquarium .aquarium-orders-board {
+  position: absolute !important;
+  top: 50% !important;
+  left: 12px !important;
+  right: auto !important;
+  bottom: auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translateY(-50%) scale(1) !important;
+  pointer-events: none !important;
+  width: fit-content !important;
+  max-width: min(310px, 32vw) !important;
+  max-height: 62% !important;
+  overflow-y: auto;
+  padding: 7px 10px !important;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1.5px solid rgba(56, 189, 248, 0.6);
+  backdrop-filter: blur(6px);
+  z-index: 24;
+}
+
+.aquarium-mission-hierarchy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+}
+
+.mission-task-group {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 8px;
+  padding: 4px 8px;
+  text-align: left;
+}
+
+.mission-task-group.status-completed {
+  border-color: rgba(16, 185, 129, 0.65);
+  background: rgba(6, 78, 59, 0.52);
+}
+
+.mission-task-group.status-in_progress {
+  border-color: #fde047;
+  background: rgba(12, 74, 110, 0.82);
+}
+
+.mission-task-header {
+  font-size: 11px;
+  font-weight: 800;
+  color: #e0f2fe;
+  margin-bottom: 3px;
+  letter-spacing: 0.2px;
+  white-space: normal !important;
+  line-height: 1.25 !important;
+}
+
+.mission-microsteps-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mission-step-pill {
+  padding: 3px 8px !important;
+  font-size: 11px !important;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: normal !important;
+  line-height: 1.25 !important;
+  text-align: left !important;
+}
+
+.mission-step-pill.locked {
+  opacity: 0.55;
+  filter: grayscale(0.35);
+}
+
+.mission-step-pill.current {
+  outline: 2px solid #fde047;
+  background: rgba(254, 240, 138, 0.2);
+}
+
+.mission-step-pill.completed {
+  background: rgba(16, 185, 129, 0.25);
+  border-color: #10b981;
+}
+
+/* Rejilla accesible de especies oculta visualmente para no tapar el Canvas 2D */
+#screen-game-aquarium .aquarium-species-grid {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Caja de herramientas desplegable horizontal en esquina inferior derecha */
+#screen-game-aquarium .aquarium-toolbox-dock {
+  position: absolute !important;
+  right: 14px !important;
+  bottom: 12px !important;
+  left: auto !important;
+  top: auto !important;
+  transform: none !important;
+  z-index: 34 !important;
+  display: flex !important;
+  flex-direction: row-reverse !important;
+  align-items: center !important;
+  gap: 8px !important;
+  pointer-events: none !important;
+}
+
+#screen-game-aquarium .aquarium-toolbox-toggle {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2.5px solid #38bdf8;
+  background: linear-gradient(145deg, #0284c7, #0369a1);
+  color: #ffffff;
+  font-size: 24px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto !important;
+  box-shadow: 0 6px 16px rgba(2, 6, 23, 0.45);
+  transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#screen-game-aquarium .aquarium-toolbox-toggle.has-tool {
+  border-color: #fde047;
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.35), 0 6px 16px rgba(2, 6, 23, 0.45);
+}
+
+#screen-game-aquarium .aquarium-toolbox-toggle:active {
+  transform: scale(0.93);
+}
+
+#screen-game-aquarium .aquarium-tools-tray {
+  display: none !important;
+  position: static !important;
+  transform: none !important;
+  left: auto !important;
+  bottom: auto !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 5px 8px !important;
+  max-width: calc(100vw - 96px) !important;
+  overflow-x: auto !important;
+  border-radius: 999px !important;
+  background: rgba(15, 23, 42, 0.92) !important;
+  border: 2px solid rgba(56, 189, 248, 0.65) !important;
+  box-shadow: 0 8px 22px rgba(2, 6, 23, 0.5) !important;
+  pointer-events: auto !important;
+}
+
+#screen-game-aquarium .aquarium-tools-tray.is-open {
+  display: flex !important;
+}
+
+#screen-game-aquarium .aquarium-tool-btn {
+  display: inline-flex !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 19px !important;
+  line-height: 1 !important;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+#screen-game-aquarium .aquarium-tools-tray[data-tool-count="4"] .aquarium-tool-btn {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  font-size: 16px !important;
+}
+
+#screen-game-aquarium .aquarium-tools-tray[data-tool-count="5"] .aquarium-tool-btn,
+#screen-game-aquarium .aquarium-tools-tray[data-tool-count="6"] .aquarium-tool-btn {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  font-size: 14px !important;
+}
+
+#screen-game-aquarium .aquarium-tool-btn.selected,
+#screen-game-aquarium .aquarium-tool-btn.active {
+  transform: translateY(-3px) scale(1.04);
+  border-color: #fde047 !important;
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.35), 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+
+#screen-game-aquarium .aquarium-tool-btn.hint-highlight {
+  animation: aquariumHintPulse 1.1s ease-in-out 2;
+  border-color: #38bdf8 !important;
+}
+
+@keyframes aquariumHintPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.55); }
+}
+
+/* Botones de acción en HUD con área táctil >= 48x48 px */
+#screen-game-aquarium .hud-btn {
+  min-width: 48px !important;
+  min-height: 48px !important;
+  padding: 6px 12px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#btnAquariumHelp[disabled],
+#btnAquariumHelp.help-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Cabecera del mundo marino y megafonía compactas en los costados sin cubrir tanques */
+#screen-game-aquarium .aquarium-world-header {
+  pointer-events: none;
+  z-index: 15;
+  position: absolute !important;
+  top: 8px !important;
+  right: 10px !important;
+  left: auto !important;
+  width: fit-content !important;
+  max-width: min(270px, 30vw) !important;
+}
+
+#screen-game-aquarium #aquariumAlarmBanner,
+#screen-game-aquarium .aquarium-alarm-banner {
+  position: absolute !important;
+  top: 44px !important;
+  right: 10px !important;
+  left: auto !important;
+  transform: none !important;
+  width: fit-content !important;
+  max-width: min(280px, 32vw) !important;
+  padding: 6px 10px !important;
+  font-size: 11.5px !important;
+  pointer-events: none !important;
+}
+
+/* Toast de retroalimentación formativa compacto en costado izquierdo inferior sin cubrir tanques ni instrucciones */
+#screen-game-aquarium .aquarium-feedback-toast {
+  position: absolute !important;
+  left: 12px !important;
+  right: auto !important;
+  bottom: 16px !important;
+  top: auto !important;
+  transform: none !important;
+  z-index: 45;
+  width: fit-content !important;
+  max-width: min(300px, 36vw) !important;
+  padding: 7px 11px !important;
+  font-size: 12px !important;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   PANEL DE AJUSTES DE SUPERVISOR (Interfaz sobria y clara para evaluador/padre)
+   ========================================================================== */
+.aquarium-settings-modal-card {
+  width: min(760px, 94vw) !important;
+  max-height: min(88dvh, 840px) !important;
+  overflow-y: auto !important;
+  text-align: left !important;
+  padding: 18px 22px !important;
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border: 2px solid #38bdf8 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65) !important;
+  scrollbar-width: auto;
+  scrollbar-color: #38bdf8 #1e293b;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.aquarium-settings-modal-card::-webkit-scrollbar {
+  width: 16px;
+}
+
+.aquarium-settings-modal-card::-webkit-scrollbar-track {
+  background: #1e293b;
+  border-radius: 999px;
+}
+
+.aquarium-settings-modal-card::-webkit-scrollbar-thumb {
+  background: #38bdf8;
+  border: 3px solid #1e293b;
+  border-radius: 999px;
+}
+
+.aquarium-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #334155;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.aquarium-settings-header h3 {
+  margin: 0;
+  font-size: 18px;
+  color: #e0f2fe;
+}
+
+.aquarium-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.aquarium-setting-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: rgba(30, 41, 59, 0.78);
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #334155;
+}
+
+.aquarium-setting-field label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #bae6fd;
+}
+
+.aquarium-setting-field select,
+.aquarium-setting-field input[type="number"] {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12.5px;
+  min-height: 36px;
+}
+
+.aquarium-species-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.aquarium-species-checkboxes label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #0f172a;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid #475569;
+  font-size: 11.5px;
+  color: #f1f5f9;
+  cursor: pointer;
+}
+
+.aquarium-penalties-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.aquarium-penalties-row div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aquarium-penalties-row span {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+/* Sección de Gestión del Progreso y Restablecimiento Exclusivo de Estación 4 */
+.aquarium-progress-reset-section {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(127, 29, 29, 0.22);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aquarium-progress-reset-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.aquarium-progress-reset-header strong {
+  color: #fecaca;
+  font-size: 13.5px;
+}
+
+.aquarium-progress-reset-header p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+
+.btn-reset-station4 {
+  background: #dc2626;
+  color: #ffffff;
+  border: 1px solid #f87171;
+  border-radius: 8px;
+  padding: 8px 14px;
+  min-height: 44px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-reset-station4:hover {
+  background: #b91c1c;
+}
+
+.aquarium-reset-confirm-box {
+  background: rgba(15, 23, 42, 0.95);
+  border: 1.5px solid #f87171;
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 6px;
+}
+
+.aquarium-reset-confirm-box h4 {
+  margin: 0 0 6px;
+  color: #fef2f2;
+  font-size: 14px;
+}
+
+.aquarium-reset-confirm-box p {
+  margin: 0 0 10px;
+  color: #e2e8f0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.aquarium-reset-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.aquarium-settings-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #334155;
+}

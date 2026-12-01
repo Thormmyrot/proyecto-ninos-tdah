@@ -1,0 +1,41 @@
+{
+  "name": "Neuroaventura 3D: Guardianes de la Isla",
+  "short_name": "Neuroaventura 3D",
+  "description": "Entrenamiento neurocognitivo gamificado 3D de atención sostenida y control inhibitorio en la Isla de la Plata.",
+  "id": "neuroaventura.estudiante3d.tdah",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#bae6fd",
+  "theme_color": "#0284c7",
+  "lang": "es",
+  "dir": "ltr",
+  "categories": ["education", "games"],
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

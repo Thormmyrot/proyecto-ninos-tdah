@@ -36,7 +36,7 @@ test('Tocar un tanque mueve al acuarista y comunica la llegada al finalizar', ()
     onHabitatArrive: (id) => arrived.push(id)
   });
   engine.isRunning = true;
-  listeners.pointerdown({ clientX: 960 * .17, clientY: 540 * .38 });
+  listeners.pointerdown({ clientX: 960 * 0.36, clientY: 540 * 0.44 });
   assert.deepEqual(selected, ['turtle']);
   assert.deepEqual(arrived, []);
   assert.ok(engine.destination);

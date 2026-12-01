@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0369a1">
+  <title>Neuroaventura Docente — Dashboard y Reportes</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="assets/icon-docente.svg">
+  <link rel="stylesheet" href="css/teacher_app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegación principal">
+      <div class="brand-block">
+        <img src="assets/icon-docente.svg" alt="Neuroaventura Docente" class="brand-logo">
+        <div>
+          <h1 class="brand-title">Neuroaventura</h1>
+          <div class="brand-sub">Panel Docente</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="mainNav">
+        <button type="button" class="nav-btn active" data-view="overview">
+          <span class="nav-icon">📊</span><span>Resumen Grupal</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="students">
+          <span class="nav-icon">🧒</span><span>Estudiantes</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="sessions">
+          <span class="nav-icon">📝</span><span>Sesiones y Notas</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="reports">
+          <span class="nav-icon">📄</span><span>Reportes PDF</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="sync">
+          <span class="nav-icon">📡</span><span>Sincronización</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-pill" id="sidebarSyncStatus">
+          <span class="dot-offline"></span>
+          <span>Almacenamiento local listo</span>
+        </div>
+        <button type="button" class="btn-ghost-sm" id="btnQuickSettings">⚙️ Datos del Docente</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div>
+          <h2 id="viewTitle">Resumen Grupal</h2>
+          <p id="viewSubtitle" class="topbar-sub">Supervisión longitudinal de progreso en las 4 estaciones</p>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn-secondary" id="btnTopDemo" aria-pressed="false">🧪 Demo: OFF</button>
+        </div>
+      </header>
+
+      <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+      <section id="viewContent" class="view-content" aria-live="polite">
+        <div class="loading-box">Cargando base de datos docente…</div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Input oculto para importación rápida de paquetes JSON -->
+  <input type="file" id="hiddenBundleInput" accept=".json,application/json" multiple hidden>
+  <input type="file" id="hiddenBackupInput" accept=".json,application/json" hidden>
+
+  <!-- Modal: Configuración Docente / Institución -->
+  <div id="modalTeacherSettings" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalSettingsTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalSettingsTitle">⚙️ Configuración de Reportes y Docente</h3>
+        <button type="button" class="btn-icon-close" data-close-modal="modalTeacherSettings" aria-label="Cerrar">✖</button>
+      </div>
+      <form id="formTeacherSettings" class="form-stack">
+        <label>
+          <span>Nombre del Docente / Evaluador</span>
+          <input type="text" id="inputTeacherName" maxlength="60" required placeholder="Ej. Lic. Diana Gutiérrez">
+        </label>
+        <label>
+          <span>Institución Educativa</span>
+          <input type="text" id="inputInstitutionName" maxlength="80" required placeholder="Ej. Escuela Particular Jacobo Rousseau">
+        </label>
+        <label>
+          <span>Grupo / Cohorte por defecto</span>
+          <input type="text" id="inputDefaultGroup" maxlength="60" placeholder="Ej. Cohorte TDAH 2026">
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" data-close-modal="modalTeacherSettings">Cancelar</button>
+          <button type="submit" class="btn-primary">💾 Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Etiqueta de Tablet de Estudiante (Registro proveniente de app estudiante) -->
+  <div id="modalStudentEditor" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalStudentTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalStudentTitle">🧒 Ficha de Estudiante</h3>
+        <button type="button" class="btn-icon-close" data-close-modal="modalStudentEditor" aria-label="Cerrar">✖</button>
+      </div>
+      <form id="formStudentEditor" class="form-stack">
+        <label>
+          <span>ID de Registro (desde App del Estudiante)</span>
+          <input type="text" id="inputStudentId" maxlength="32" readonly>
+        </label>
+        <label>
+          <span>Nombre y Apellidos (registrados en el juego)</span>
+          <input type="text" id="inputStudentName" maxlength="60" readonly>
+        </label>
+        <div class="form-row-2">
+          <label>
+            <span>Avatar</span>
+            <select id="inputStudentAvatar" disabled>
+              <option value="🐋">🐋 Ballena</option>
+              <option value="🦜">🦜 Tucán</option>
+              <option value="🐢">🐢 Tortuga</option>
+              <option value="🐬">🐬 Delfín</option>
+              <option value="🐆">🐆 Jaguar</option>
+              <option value="🦥">🦥 Perezoso</option>
+              <option value="🦭">🦭 Lobo Marino</option>
+              <option value="🦉">🦉 Búho</option>
+            </select>
+          </label>
+          <label>
+            <span>Tablet / Dispositivo</span>
+            <input type="text" id="inputStudentTablet" maxlength="30" placeholder="Ej. Tablet 01">
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" data-close-modal="modalStudentEditor">Cancelar</button>
+          <button type="submit" class="btn-primary">💾 Guardar Etiqueta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Agregar / Editar Anotación de Sesión -->
+  <div id="modalAnnotationEditor" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalAnnotationTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalAnnotationTitle">📝 Anotación de Sesión</h3>
+        <button type="button" class="btn-icon-close" data-close-modal="modalAnnotationEditor" aria-label="Cerrar">✖</button>
+      </div>
+      <form id="formAnnotationEditor" class="form-stack">
+        <input type="hidden" id="inputNoteId">
+        <div class="form-row-2">
+          <label>
+            <span>Estudiante</span>
+            <select id="inputNoteChildId" required></select>
+          </label>
+          <label>
+            <span>Sesión asociada</span>
+            <select id="inputNoteSessionId"></select>
+          </label>
+        </div>
+        <div class="form-row-2">
+          <label>
+            <span>Fecha de sesión</span>
+            <input type="date" id="inputNoteDate" required>
+          </label>
+          <label>
+            <span>Categoría</span>
+            <select id="inputNoteCategory"></select>
+          </label>
+        </div>
+        <label>
+          <span>Comentario / Observación Pedagógica</span>
+          <textarea id="inputNoteText" rows="4" required placeholder="Describe conducta, foco atencional, fatiga, estrategia aplicada o logros observados durante la sesión..."></textarea>
+        </label>
+        <label>
+          <span>Etiquetas (separadas por coma, opcional)</span>
+          <input type="text" id="inputNoteTags" placeholder="Ej. atencion, pausa-activa, mejora">
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" data-close-modal="modalAnnotationEditor">Cancelar</button>
+          <button type="submit" class="btn-primary">💾 Guardar Anotación</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

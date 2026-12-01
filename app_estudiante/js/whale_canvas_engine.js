@@ -15,7 +15,7 @@
  * - Sistema de Pausa completo (Pausa / Reanudar / Reiniciar).
  */
 
-const WHALE_LEVELS = [
+export const WHALE_LEVELS = [
   {
     level: 1,
     name: "Aguas Mansas",

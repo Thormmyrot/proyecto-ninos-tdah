@@ -619,7 +619,7 @@ test('E2E FLOW (V02 - PUERTA): Bloqueo estricto de desafíos antes de cruzar la 
   assert.equal(crossed, true);
   assert.equal(isGateCrossed(), true);
   assert.equal(getCurrentFlowStage(), FLOW_STAGES.LEVEL1_EXPLORATION);
-  assert.equal(document.getElementById('hudAnimalsGoalProgress').textContent, '🎵 Desafío 1 / 2');
+  assert.equal(document.getElementById('hudAnimalsGoalProgress').textContent, '🎵 Desafíos: 0 / 2');
 
   // Ahora sí permite abrir y aceptar un desafío de 3 animales en Nivel 1
   openVoluntaryChallengePrompt({
@@ -737,5 +737,65 @@ test('E2E FLOW (V02 - RECURSOS): Existen las 5 fotografías en assets/fauna/, lo
 
     assert.ok(licenseText.includes(sp.scientific), `FAUNA_MEDIA_LICENSES.md debe documentar ${sp.scientific}`);
   }
+});
+
+test('E2E FLOW (UX SENDEROS): Solo joystick, botón derecho de interacción y sendero sobre estanque caminable', async () => {
+  const { JungleCanvasEngine } = await import('../app_estudiante/js/jungle_canvas_engine.js');
+  const fakeCanvas = {
+    width: 960,
+    height: 540,
+    style: {},
+    getContext: () => ({
+      save() {}, restore() {}, translate() {}, scale() {}, rotate() {},
+      clearRect() {}, fillRect() {}, strokeRect() {}, beginPath() {}, closePath() {},
+      moveTo() {}, lineTo() {}, bezierCurveTo() {}, quadraticCurveTo() {}, arc() {}, ellipse() {}, roundRect() {},
+      fill() {}, stroke() {}, clip() {}, fillText() {}, drawImage() {}, setLineDash() {},
+      createLinearGradient: () => ({ addColorStop() {} }),
+      createRadialGradient: () => ({ addColorStop() {} })
+    }),
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 960, height: 540 }),
+    addEventListener() {},
+    removeEventListener() {}
+  };
+
+  let triggeredSign = null;
+  let triggeredEnc = null;
+  const engine = new JungleCanvasEngine(fakeCanvas, {
+    onSignSelect: (s) => { triggeredSign = s; },
+    onEncounterTrigger: (e) => { triggeredEnc = e; }
+  });
+  engine.isRunning = true;
+
+  // 1. Movimiento por click/tap en pantalla deshabilitado
+  assert.equal(engine.onCanvasClick, undefined, 'No debe existir onCanvasClick para tap-to-move');
+
+  // 2. Sendero sobre el estanque/laguna es caminable, mientras el agua fuera del sendero bloquea
+  engine.setGateOpen(true, 5);
+  engine.setGateCrossed(true);
+  assert.equal(engine.isObstacleAt(2320, 1120, 12), false, 'El sendero dibujado sobre el estanque debe ser caminable');
+  assert.equal(engine.isObstacleAt(2150, 1050, 12), true, 'El agua del estanque fuera del sendero debe seguir bloqueando');
+  assert.equal(engine.isObstacleAt(1248, 220, 12), false, 'La entrada izquierda del puente debe ser caminable');
+  assert.equal(engine.isObstacleAt(1522, 220, 12), false, 'La salida derecha del puente debe ser caminable');
+
+  // 3. Interacción mediante botón derecho (triggerNearestInteraction) en letrero y desafío
+  const sign0 = engine.fieldSigns[0];
+  engine.player.x = sign0.x;
+  engine.player.y = sign0.y;
+  engine.update(0.016);
+  assert.equal(engine.getNearInteractable()?.type, 'sign');
+  assert.equal(engine.triggerNearestInteraction(), true);
+  assert.equal(triggeredSign, sign0);
+
+  const enc = { id: 'enc_test', x: 2280, y: 410, animals: ['toucan', 'monkey', 'frog'], completed: false };
+  engine.setEncounters([enc]);
+  engine.player.x = enc.x;
+  engine.player.y = enc.y;
+  engine.update(0.016);
+  assert.equal(triggeredEnc, null, 'Acercarse al desafío NO lo abre automáticamente sin pulsar interactuar');
+  assert.equal(engine.getNearInteractable()?.type, 'encounter');
+  assert.equal(engine.triggerNearestInteraction(), true);
+  assert.equal(triggeredEnc, enc);
+
+  engine.destroy();
 });
 

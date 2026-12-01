@@ -84,7 +84,15 @@ export function initScreenNavigation() {
   const btnStartApp = document.getElementById('btnStartApp');
   if (btnStartApp) {
     btnStartApp.addEventListener('click', () => {
-      showScreen('screen-login');
+      if (window.sessionState && typeof window.sessionState.hasRegisteredDeviceUser === 'function' && window.sessionState.hasRegisteredDeviceUser()) {
+        syncAllProfileHUDs();
+        refreshMapCircuit();
+        showScreen('screen-map');
+      } else if (typeof window.openProfileRegistrationScreen === 'function') {
+        window.openProfileRegistrationScreen('create');
+      } else {
+        showScreen('screen-login');
+      }
     });
   }
 
@@ -99,9 +107,11 @@ export function initScreenNavigation() {
   if (btnSpeakPelican) {
     btnSpeakPelican.addEventListener('click', () => {
       if (window.audioEngine) {
-        const explorerName = (window.sessionState && window.sessionState.currentStudent)
-          ? window.sessionState.currentStudent.name
-          : 'Explorador de la Isla';
+        const explorerName = window.sessionState?.getFirstName
+          ? window.sessionState.getFirstName()
+          : ((window.sessionState && window.sessionState.currentStudent)
+              ? String(window.sessionState.currentStudent.firstName || window.sessionState.currentStudent.name || 'Explorador').split(/\s+/)[0]
+              : 'Explorador de la Isla');
         window.audioEngine.speakPelican(
           `¡Hola, ${explorerName}! Qué alegría que seas Guardián de la Isla de la Plata. Hoy empezaremos en el Mirador de las Ballenas. Recuerda que equivocarse es parte de explorar. ¡Acompáñame!`
         );
@@ -140,46 +150,305 @@ export function initScreenNavigation() {
   }
 }
 
+const DEVICE_EMBLEM_ANIMALS = [
+  { avatar: '🐋', label: 'Ballena' },
+  { avatar: '🦜', label: 'Tucán' },
+  { avatar: '🐢', label: 'Tortuga' },
+  { avatar: '🐬', label: 'Delfín' },
+  { avatar: '🐆', label: 'Jaguar' },
+  { avatar: '🐒', label: 'Mono' },
+  { avatar: '🦭', label: 'Lobo Marino' },
+  { avatar: '🐙', label: 'Pulpo' }
+];
+
+export function syncAllProfileHUDs() {
+  if (typeof document === 'undefined' || !window.sessionState) return;
+  const student = window.sessionState.currentStudent || { name: 'Explorador', avatar: '🐋' };
+  const firstName = typeof window.sessionState.getFirstName === 'function'
+    ? window.sessionState.getFirstName(student)
+    : (String(student.firstName || student.name || 'Explorador').trim().split(/\s+/)[0] || 'Explorador');
+  const displayName = firstName.toUpperCase();
+  const avatar = student.avatar || '🐋';
+
+  const pairs = [
+    ['hudKidAvatar', 'hudKidName'],
+    ['hudKidAvatarAnimals', 'hudKidNameAnimals'],
+    ['hudKidAvatarRescue', 'hudKidNameRescue'],
+    ['hudKidAvatarAquarium', 'hudKidNameAquarium']
+  ];
+  pairs.forEach(([avatarId, nameId]) => {
+    const aEl = document.getElementById(avatarId);
+    const nEl = document.getElementById(nameId);
+    if (aEl) aEl.textContent = avatar;
+    if (nEl) nEl.textContent = displayName;
+  });
+
+  const narrativeKidName = document.getElementById('narrativeKidName');
+  if (narrativeKidName) narrativeKidName.textContent = firstName;
+
+  const journalKidName = document.getElementById('journalKidName');
+  if (journalKidName) journalKidName.textContent = displayName;
+}
+
 /**
- * Genera dinamicamente la cuadricula de carnes anonimos de explorador.
+ * Configura la pantalla de perfil por dispositivo (Nombre + Apellidos separados + animal insignia).
  */
 export function initLoginScreen(options = {}) {
   const container = document.getElementById('avatarGridContainer');
+  const nameInput = document.getElementById('inputDeviceProfileName');
+  const lastNameInput = document.getElementById('inputDeviceProfileLastName');
+  const saveBtn = document.getElementById('btnSaveDeviceProfile');
+  const nextBtn = document.getElementById('btnProfileNextToAnimal');
+  const backBtn = document.getElementById('btnProfileBackToName');
+  const stepName = document.getElementById('profileStepName');
+  const stepAnimal = document.getElementById('profileStepAnimal');
+  const subtitleEl = document.getElementById('loginStepSubtitle');
+  const animalPromptEl = document.getElementById('profileAnimalPrompt');
+  const keyboardEl = document.getElementById('deviceOnScreenKeyboard');
+  const dupErrorEl = document.getElementById('msgProfileDuplicateError');
   if (!container || !window.sessionState) return;
 
+  let profileFlowMode = (typeof window.sessionState.hasRegisteredDeviceUser === 'function' && window.sessionState.hasRegisteredDeviceUser())
+    ? 'edit'
+    : 'create';
+
+  const savedProfile = typeof window.sessionState.loadDeviceProfile === 'function'
+    ? window.sessionState.loadDeviceProfile()
+    : null;
+
+  let selectedAvatar = savedProfile?.avatar || window.sessionState?.currentStudent?.avatar || '🐋';
+  let activeTextField = nameInput;
+
+  const setActiveTextField = (fieldEl) => {
+    activeTextField = fieldEl || nameInput;
+    if (nameInput) nameInput.classList.toggle('is-focused-field', activeTextField === nameInput);
+    if (lastNameInput) lastNameInput.classList.toggle('is-focused-field', activeTextField === lastNameInput);
+  };
+
+  if (nameInput) {
+    nameInput.value = savedProfile?.firstName || (profileFlowMode === 'edit' ? (window.sessionState?.currentStudent?.firstName || '') : '');
+    if (!nameInput.__boundFieldFocus) {
+      nameInput.__boundFieldFocus = true;
+      nameInput.addEventListener('click', () => setActiveTextField(nameInput));
+      nameInput.addEventListener('focus', () => setActiveTextField(nameInput));
+    }
+  }
+  if (lastNameInput) {
+    lastNameInput.value = savedProfile?.lastName || (profileFlowMode === 'edit' ? (window.sessionState?.currentStudent?.lastName || '') : '');
+    if (!lastNameInput.__boundFieldFocus) {
+      lastNameInput.__boundFieldFocus = true;
+      lastNameInput.addEventListener('click', () => setActiveTextField(lastNameInput));
+      lastNameInput.addEventListener('focus', () => setActiveTextField(lastNameInput));
+    }
+  }
+  setActiveTextField(nameInput);
+
+  syncAllProfileHUDs();
+
+  const isCurrentNameDuplicate = () => {
+    const firstVal = (nameInput?.value || '').trim();
+    const lastVal = (lastNameInput?.value || '').trim();
+    if (!firstVal || typeof window.sessionState?.isDuplicateDeviceUserName !== 'function') return false;
+    const excludeId = profileFlowMode === 'edit' ? window.sessionState?.currentStudent?.id : null;
+    return window.sessionState.isDuplicateDeviceUserName(firstVal, lastVal, excludeId);
+  };
+
+  const syncNextButtonState = () => {
+    const firstVal = (nameInput?.value || '').trim();
+    const lastVal = (lastNameInput?.value || '').trim();
+    const hasFullIdentity = Boolean(firstVal.length) && Boolean(lastVal.length);
+    const isDup = hasFullIdentity && isCurrentNameDuplicate();
+    if (dupErrorEl) {
+      dupErrorEl.style.display = isDup ? 'block' : 'none';
+    }
+    if (nextBtn) {
+      const allowed = hasFullIdentity && !isDup;
+      nextBtn.disabled = !allowed;
+      nextBtn.setAttribute('aria-disabled', allowed ? 'false' : 'true');
+    }
+  };
+
+  const syncAvatarSelectionUI = () => {
+    container.querySelectorAll('.device-emblem-btn').forEach((btn) => {
+      const btnAvatar = btn.getAttribute('data-avatar');
+      const active = btnAvatar === selectedAvatar;
+      btn.classList.toggle('is-selected', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  };
+
+  const showStep = (step) => {
+    const isName = step === 'name';
+    if (stepName) stepName.style.display = isName ? 'flex' : 'none';
+    if (stepAnimal) stepAnimal.style.display = isName ? 'none' : 'flex';
+    if (subtitleEl) {
+      subtitleEl.textContent = isName
+        ? 'Paso 1 de 2: Toca cada casilla para escribir tu nombre y apellidos.'
+        : 'Paso 2 de 2: Elige tu animal insignia.';
+    }
+    if (!isName && animalPromptEl) {
+      const firstOnly = ((nameInput?.value || '').trim().split(/\s+/)[0] || 'Explorador').slice(0, 20);
+      animalPromptEl.textContent = `¡Hola, ${firstOnly}! Elige tu animal insignia:`;
+    }
+    if (isName) syncNextButtonState();
+  };
+
+  if (keyboardEl) {
+    keyboardEl.innerHTML = '';
+    const rows = [
+      ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+      ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Ñ'],
+      ['Z', 'X', 'C', 'V', 'B', 'N', 'M', '⌫'],
+      ['ESPACIO', 'CAMBIAR CAMPO', 'LIMPIAR']
+    ];
+    rows.forEach((keys) => {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'osk-row';
+      keys.forEach((key) => {
+        const keyBtn = document.createElement('button');
+        keyBtn.type = 'button';
+        const isAction = key === '⌫' || key === 'LIMPIAR' || key === 'CAMBIAR CAMPO';
+        keyBtn.className = 'osk-key' + (key === 'ESPACIO' ? ' osk-space' : (isAction ? ' osk-action' : ''));
+        keyBtn.textContent = key === 'ESPACIO' ? 'Espacio'
+          : (key === 'LIMPIAR' ? 'Limpiar'
+          : (key === 'CAMBIAR CAMPO' ? '⇄ Apellidos/Nombre' : key));
+        keyBtn.addEventListener('click', () => {
+          if (key === 'CAMBIAR CAMPO') {
+            setActiveTextField(activeTextField === nameInput && lastNameInput ? lastNameInput : nameInput);
+            return;
+          }
+          const targetEl = activeTextField || nameInput;
+          if (!targetEl) return;
+          const maxLen = Number(targetEl.getAttribute('maxlength')) || 20;
+          const cur = targetEl.value || '';
+          if (key === '⌫') {
+            targetEl.value = cur.slice(0, -1);
+          } else if (key === 'LIMPIAR') {
+            targetEl.value = '';
+          } else if (key === 'ESPACIO') {
+            if (cur.length > 0 && cur.length < maxLen && !cur.endsWith(' ')) {
+              targetEl.value = cur + ' ';
+            }
+          } else if (cur.length < maxLen) {
+            const ch = cur.length === 0 || cur.endsWith(' ') ? key.toUpperCase() : key.toLowerCase();
+            targetEl.value = cur + ch;
+          }
+          syncNextButtonState();
+        });
+        rowEl.appendChild(keyBtn);
+      });
+      keyboardEl.appendChild(rowEl);
+    });
+  }
+
+  syncNextButtonState();
+
   container.innerHTML = '';
-  window.sessionState.students.forEach(student => {
-    const card = document.createElement('div');
-    card.className = 'avatar-card';
+  DEVICE_EMBLEM_ANIMALS.forEach((emblem) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `avatar-card device-emblem-btn${emblem.avatar === selectedAvatar ? ' is-selected' : ''}`;
+    card.setAttribute('data-avatar', emblem.avatar);
+    card.setAttribute('aria-pressed', emblem.avatar === selectedAvatar ? 'true' : 'false');
     card.innerHTML = `
-      <div class="avatar-icon-bubble" style="border-color: ${student.color};">
-        ${student.avatar}
-      </div>
-      <div class="avatar-info">
-        <h3>${student.name}</h3>
-        <span>${student.title}</span>
-      </div>
+      <div class="avatar-icon-bubble">${emblem.avatar}</div>
+      <div class="avatar-info"><h3>${emblem.label}</h3></div>
     `;
 
-    bindAccessibleActivation(card, () => {
-      window.sessionState.setStudent(student.id);
-      if (typeof options.onStudentChange === 'function') {
-        options.onStudentChange(student.id);
-      }
-      const narrativeKidName = document.getElementById('narrativeKidName');
-      if (narrativeKidName) narrativeKidName.innerText = student.name;
-
-      const hudKidName = document.getElementById('hudKidName');
-      if (hudKidName) hudKidName.innerText = student.name;
-
-      const hudKidAvatar = document.getElementById('hudKidAvatar');
-      if (hudKidAvatar) hudKidAvatar.innerText = student.avatar;
-
-      showScreen('screen-narrative');
-    }, `Seleccionar perfil ${student.name}`);
+    card.addEventListener('click', () => {
+      selectedAvatar = emblem.avatar;
+      syncAvatarSelectionUI();
+    });
 
     container.appendChild(card);
   });
+
+  if (nextBtn && !nextBtn.__boundProfile) {
+    nextBtn.__boundProfile = true;
+    nextBtn.addEventListener('click', () => {
+      if (!(nameInput?.value || '').trim().length || !(lastNameInput?.value || '').trim().length || isCurrentNameDuplicate()) {
+        if ((nameInput?.value || '').trim().length && !(lastNameInput?.value || '').trim().length && lastNameInput) {
+          setActiveTextField(lastNameInput);
+        }
+        syncNextButtonState();
+        return;
+      }
+      showStep('animal');
+    });
+  }
+  if (backBtn && !backBtn.__boundProfile) {
+    backBtn.__boundProfile = true;
+    backBtn.addEventListener('click', () => {
+      showStep('name');
+    });
+  }
+
+  const commitProfileAndContinue = () => {
+    const cleanFirst = (nameInput ? nameInput.value : '').trim().slice(0, 20);
+    const cleanLast = (lastNameInput ? lastNameInput.value : '').trim().slice(0, 30);
+    if (!cleanFirst || !cleanLast || isCurrentNameDuplicate()) {
+      syncNextButtonState();
+      showStep('name');
+      return;
+    }
+
+    const shouldCreateNew = profileFlowMode === 'create' ||
+      !(typeof window.sessionState.hasRegisteredDeviceUser === 'function' && window.sessionState.hasRegisteredDeviceUser());
+
+    let savedUser = null;
+    if (shouldCreateNew && typeof window.sessionState.registerDeviceUser === 'function') {
+      const res = window.sessionState.registerDeviceUser({ firstName: cleanFirst, lastName: cleanLast, avatar: selectedAvatar });
+      if (!res?.ok) {
+        syncNextButtonState();
+        showStep('name');
+        return;
+      }
+      savedUser = res.profile;
+    } else if (typeof window.sessionState.setDeviceProfile === 'function') {
+      savedUser = window.sessionState.setDeviceProfile({ firstName: cleanFirst, lastName: cleanLast, avatar: selectedAvatar });
+    }
+
+    if (typeof options.onStudentChange === 'function') {
+      options.onStudentChange(savedUser?.id || window.sessionState?.currentStudent?.id || 'device_player');
+    }
+    syncAllProfileHUDs();
+    refreshMapCircuit();
+    showStep('name');
+    showScreen(shouldCreateNew ? 'screen-narrative' : 'screen-map');
+  };
+
+  if (saveBtn && !saveBtn.__boundProfile) {
+    saveBtn.__boundProfile = true;
+    saveBtn.addEventListener('click', commitProfileAndContinue);
+  }
+
+  window.openProfileRegistrationScreen = (mode = 'edit') => {
+    profileFlowMode = mode === 'create' ? 'create' : 'edit';
+    if (profileFlowMode === 'create') {
+      if (nameInput) nameInput.value = '';
+      if (lastNameInput) lastNameInput.value = '';
+      selectedAvatar = '🐋';
+    } else {
+      const cur = window.sessionState?.currentStudent || window.sessionState?.loadDeviceProfile?.();
+      if (nameInput) nameInput.value = cur?.firstName || cur?.name || '';
+      if (lastNameInput) lastNameInput.value = cur?.lastName || '';
+      selectedAvatar = cur?.avatar || '🐋';
+    }
+    setActiveTextField(nameInput);
+    syncAvatarSelectionUI();
+    syncNextButtonState();
+    showStep('name');
+    showScreen('screen-login');
+  };
+
+  showStep('name');
+}
+
+const ALL_STATIONS_UNLOCKED_FOR_TESTING = true;
+
+function isStationAccessibleForMap(num) {
+  if (ALL_STATIONS_UNLOCKED_FOR_TESTING) return true;
+  return Boolean(window.sessionState && window.sessionState.canAccessGame(num));
 }
 
 /**
@@ -198,7 +467,7 @@ export function initMapStations() {
   const st2 = document.getElementById('station-2');
   if (st2) {
     bindAccessibleActivation(st2, () => {
-      if (window.sessionState && window.sessionState.canAccessGame(2)) {
+      if (isStationAccessibleForMap(2)) {
         showScreen('screen-game-animals');
       } else {
         showLockedStationModal(2);
@@ -210,7 +479,7 @@ export function initMapStations() {
   const st3 = document.getElementById('station-3');
   if (st3) {
     bindAccessibleActivation(st3, () => {
-      if (window.sessionState && window.sessionState.canAccessGame(3)) {
+      if (isStationAccessibleForMap(3)) {
         showScreen('screen-game-rescue');
       } else {
         showLockedStationModal(3);
@@ -222,7 +491,7 @@ export function initMapStations() {
   const st4 = document.getElementById('station-4');
   if (st4) {
     bindAccessibleActivation(st4, () => {
-      if (window.sessionState && window.sessionState.canAccessGame(4)) {
+      if (isStationAccessibleForMap(4)) {
         showScreen('screen-game-aquarium');
       } else {
         showLockedStationModal(4);
@@ -249,7 +518,7 @@ export function refreshMapCircuit() {
     const statusText = document.getElementById(`station-${num}-status`);
     if (!card) return;
 
-    if (window.sessionState.canAccessGame(num)) {
+    if (isStationAccessibleForMap(num)) {
       card.classList.remove('locked');
       card.classList.add('active-unlocked');
       if (statusText) statusText.innerHTML = `<span style="color: #34d399;">✔ Desbloqueado • ¡Toca para jugar!</span>`;

@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" width="420" height="420" role="img" aria-labelledby="title desc">
+  <title id="title">Capitán Pelícano</title>
+  <desc id="desc">Capitán Pelícano rediseñado con uniforme de capitán marino, charreteras doradas, gorra con ancla, brújula y bolsa gular cálida sobre un pilote del muelle.</desc>
+  <defs>
+    <radialGradient id="oceanHalo" cx="0.5" cy="0.42" r="0.48">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="plumageCream" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#fffbeb"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+
+    <linearGradient id="coatNavy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e3a5f"/>
+      <stop offset="55%" stop-color="#0f2942"/>
+      <stop offset="100%" stop-color="#081626"/>
+    </linearGradient>
+
+    <linearGradient id="wingSlate" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="50%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+
+    <linearGradient id="beakAmber" x1="0" y1="0" x2="1" y2="0.25">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="35%" stop-color="#fbbf24"/>
+      <stop offset="80%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#9a3412"/>
+    </linearGradient>
+
+    <linearGradient id="pouchCoral" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="45%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+
+    <linearGradient id="goldTrim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="40%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#ca8a04"/>
+    </linearGradient>
+
+    <linearGradient id="capCrown" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="75%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+
+    <linearGradient id="woodPiling" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#92400e"/>
+      <stop offset="45%" stop-color="#b45309"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </linearGradient>
+
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#082f49" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+
+  <!-- Fondo luminoso -->
+  <circle cx="210" cy="200" r="188" fill="url(#oceanHalo)"/>
+
+  <g filter="url(#softShadow)">
+    <!-- Pilote y muelle de madera -->
+    <ellipse cx="210" cy="390" rx="135" ry="16" fill="#082f49" opacity="0.32"/>
+    <path d="M 62,360 L 358,360 C 362,380 352,396 336,400 L 84,400 C 68,396 58,380 62,360 Z"
+          fill="url(#woodPiling)" stroke="#2b1002" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 80,372 Q 210,368 340,372" stroke="#fde68a" stroke-width="2" opacity="0.35" fill="none"/>
+    <path d="M 88,385 Q 210,382 332,385" stroke="#451a03" stroke-width="2.5" opacity="0.65" fill="none"/>
+
+    <!-- Cuerda marinera enrollada -->
+    <g stroke="#451a03" stroke-width="2.5" fill="#fde68a">
+      <rect x="74" y="352" width="14" height="50" rx="7"/>
+      <rect x="86" y="353" width="13" height="48" rx="6.5" fill="#f59e0b"/>
+      <rect x="97" y="354" width="12" height="46" rx="6"/>
+    </g>
+
+    <!-- Patas palmeadas -->
+    <g fill="#f59e0b" stroke="#78350f" stroke-width="3.2" stroke-linejoin="round">
+      <path d="M 164,334 L 154,360 L 130,366 C 142,374 166,374 182,366 L 176,334 Z"/>
+      <path d="M 238,334 L 244,360 L 222,366 C 238,374 262,374 274,366 L 252,334 Z"/>
+    </g>
+
+    <!-- Ala izquierda (saludando amigablemente) -->
+    <path d="M 136,222 C 92,202 68,176 78,154 C 86,138 110,148 128,172 C 140,188 148,204 150,218 Z"
+          fill="url(#wingSlate)" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 90,162 C 102,168 118,184 132,202" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" fill="none"/>
+
+    <!-- Cuerpo con chaqueta de capitán marino -->
+    <path d="M 132,206 C 122,260 128,324 166,342 C 194,352 232,352 256,338 C 288,318 290,256 274,204 Z"
+          fill="url(#coatNavy)" stroke="#06101e" stroke-width="4.2" stroke-linejoin="round"/>
+
+    <!-- Pechera blanca de plumaje -->
+    <path d="M 176,192 L 230,192 L 222,318 C 210,330 194,330 184,318 Z"
+          fill="url(#plumageCream)" stroke="#0f172a" stroke-width="3.2" stroke-linejoin="round"/>
+
+    <!-- Solapas y botones dorados -->
+    <path d="M 174,194 L 152,226 L 178,246 L 184,218 Z" fill="#0f2942" stroke="#06101e" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M 232,194 L 254,226 L 228,246 L 222,218 Z" fill="#0f2942" stroke="#06101e" stroke-width="2.8" stroke-linejoin="round"/>
+    <circle cx="170" cy="264" r="5" fill="url(#goldTrim)" stroke="#78350f" stroke-width="1.8"/>
+    <circle cx="236" cy="264" r="5" fill="url(#goldTrim)" stroke="#78350f" stroke-width="1.8"/>
+    <circle cx="172" cy="292" r="5" fill="url(#goldTrim)" stroke="#78350f" stroke-width="1.8"/>
+    <circle cx="234" cy="292" r="5" fill="url(#goldTrim)" stroke="#78350f" stroke-width="1.8"/>
+
+    <!-- Medalla de brújula dorada en el pecho -->
+    <g transform="translate(203, 252)">
+      <circle cx="0" cy="0" r="18" fill="url(#goldTrim)" stroke="#78350f" stroke-width="2.8"/>
+      <circle cx="0" cy="0" r="12" fill="#0284c7" stroke="#fef9c3" stroke-width="1.5"/>
+      <polygon points="0,-9 3,0 0,9 -3,0" fill="#fef08a"/>
+      <polygon points="-9,0 0,-3 9,0 0,3" fill="#ffffff" opacity="0.85"/>
+    </g>
+
+    <!-- Charreteras doradas en los hombros -->
+    <rect x="122" y="196" width="38" height="14" rx="7" transform="rotate(-14 141 203)"
+          fill="url(#goldTrim)" stroke="#78350f" stroke-width="2.8"/>
+    <rect x="246" y="196" width="38" height="14" rx="7" transform="rotate(14 265 203)"
+          fill="url(#goldTrim)" stroke="#78350f" stroke-width="2.8"/>
+
+    <!-- Ala derecha reposando -->
+    <path d="M 272,212 C 304,234 306,294 274,328 C 260,334 252,320 256,294 C 260,266 264,238 272,212 Z"
+          fill="url(#wingSlate)" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+
+    <!-- Cuello y Cabeza de Pelícano -->
+    <path d="M 164,196 C 156,154 162,102 204,98 C 244,96 254,148 242,196 Z"
+          fill="url(#plumageCream)" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+
+    <!-- Pico largo y Bolsa Gular cálida -->
+    <g id="beak-and-pouch">
+      <!-- Bolsa gular -->
+      <path d="M 218,162 C 266,162 326,166 344,180 C 334,218 286,236 236,220 C 216,214 206,192 218,162 Z"
+            fill="url(#pouchCoral)" stroke="#7c2d12" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M 234,188 Q 280,210 322,190" stroke="#fef08a" stroke-width="2.5" opacity="0.55" fill="none" stroke-linecap="round"/>
+
+      <!-- Pico superior -->
+      <path d="M 214,142 C 254,138 322,144 360,162 C 368,166 368,176 356,184 C 350,188 344,180 342,174 C 304,166 250,166 212,164 Z"
+            fill="url(#beakAmber)" stroke="#7c2d12" stroke-width="3.8" stroke-linejoin="round"/>
+      <path d="M 226,150 Q 290,148 346,162" stroke="#fef9c3" stroke-width="3" opacity="0.7" fill="none" stroke-linecap="round"/>
+    </g>
+
+    <!-- Ojos expresivos y amigables -->
+    <g>
+      <circle cx="192" cy="134" r="11" fill="#ffffff" stroke="#0f172a" stroke-width="2.8"/>
+      <circle cx="195" cy="134" r="6" fill="#0f172a"/>
+      <circle cx="197" cy="131.5" r="2.2" fill="#ffffff"/>
+
+      <circle cx="222" cy="134" r="10.5" fill="#ffffff" stroke="#0f172a" stroke-width="2.8"/>
+      <circle cx="225" cy="134" r="5.8" fill="#0f172a"/>
+      <circle cx="227" cy="131.5" r="2.1" fill="#ffffff"/>
+
+      <!-- Mejilla cálida -->
+      <ellipse cx="182" cy="149" rx="7" ry="4" fill="#fb7185" opacity="0.45"/>
+    </g>
+
+    <!-- Gorra Oficial de Capitán con Ancla -->
+    <g transform="translate(204, 96) rotate(-5)">
+      <!-- Copa blanca -->
+      <path d="M -52,-8 C -58,-34 -34,-50 0,-50 C 34,-50 58,-34 52,-8 Z"
+            fill="url(#capCrown)" stroke="#0f172a" stroke-width="3.8" stroke-linejoin="round"/>
+      <!-- Cinta azul marino y galón dorado -->
+      <rect x="-48" y="-12" width="96" height="14" rx="4" fill="#0f2942" stroke="#06101e" stroke-width="2.8"/>
+      <rect x="-46" y="-2" width="92" height="5" rx="2" fill="url(#goldTrim)"/>
+      <!-- Visera curva -->
+      <path d="M -46,2 C -18,16 26,16 52,2 C 36,20 -20,20 -46,2 Z"
+            fill="#0f172a" stroke="#020617" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Emblema de Ancla Dorada -->
+      <g transform="translate(0, -24)">
+        <circle cx="0" cy="0" r="12" fill="#0f2942" stroke="url(#goldTrim)" stroke-width="2.4"/>
+        <path d="M 0,-7 L 0,7 M -4,-3 L 4,-3 M -6,3 C -4,8 4,8 6,3" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+      </g>
+    </g>
+  </g>
+</svg>

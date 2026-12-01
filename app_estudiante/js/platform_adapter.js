@@ -64,6 +64,7 @@ export class PlatformAdapter {
     this._boundCapacitorBack = null;
     this._boundCapacitorState = null;
     this._boundWebKeydown = null;
+    this._boundAndroidBack = null;
   }
 
   /**
@@ -126,6 +127,10 @@ export class PlatformAdapter {
       if (this._boundOnResize) this._window.removeEventListener('resize', this._boundOnResize);
       if (this._boundOnOrientationChange) this._window.removeEventListener('orientationchange', this._boundOnOrientationChange);
       if (this._boundWebKeydown) this._window.removeEventListener('keydown', this._boundWebKeydown);
+      if (this._boundAndroidBack) this._window.removeEventListener('neuroaventura:android-back', this._boundAndroidBack);
+      if (this._window.__neuroHandleAndroidBack) {
+        try { delete this._window.__neuroHandleAndroidBack; } catch (_) { this._window.__neuroHandleAndroidBack = undefined; }
+      }
     }
 
     // Desregistrar listeners Capacitor
@@ -195,8 +200,31 @@ export class PlatformAdapter {
     return false;
   }
 
+  exitApplication() {
+    try {
+      if (this._window && this._window.NeuroAndroidBridge && typeof this._window.NeuroAndroidBridge.exitApp === 'function') {
+        this._window.NeuroAndroidBridge.exitApp();
+        return true;
+      }
+      const appPlugin = this._capacitorApp || this._window?.Capacitor?.Plugins?.App;
+      if (appPlugin && typeof appPlugin.exitApp === 'function') {
+        appPlugin.exitApp();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   _setupBackButton() {
-    // 1. Capacitor native app listener
+    // 1. Capacitor native app listener & bridge nativo Android
+    if (this._window && typeof this._window.addEventListener === 'function') {
+      this._boundAndroidBack = () => {
+        this.triggerBack();
+      };
+      this._window.addEventListener('neuroaventura:android-back', this._boundAndroidBack);
+      this._window.__neuroHandleAndroidBack = () => this.triggerBack();
+    }
+
     const appPlugin = this._capacitorApp || this._window?.Capacitor?.Plugins?.App;
     if (appPlugin && typeof appPlugin.addListener === 'function') {
       try {

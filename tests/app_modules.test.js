@@ -161,17 +161,24 @@ test('Estación 4: el Acuario ocurre dentro de un santuario vivo y reacciona a c
   assert.match(coordinator, /alarm-active/, 'el coordinador debe sincronizar la alarma con el entorno');
 });
 
-test('A-117B: portal supervisor expone exportacion y borrado local protegidos', () => {
+test('A-117B: portal supervisor simplificado conserva Panel de ajuste y selector de nivel en todas las estaciones', () => {
   const html = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/index.html'), 'utf8');
-  const controller = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/js/calibration_controller.js'), 'utf8');
-  assert.match(html, /id=["']btnExportDataJson["']/);
-  assert.match(html, /id=["']btnExportDataCsv["']/);
-  assert.match(html, /id=["']btnClearLocalData["']/);
-  assert.match(controller, /exportData/);
-  assert.match(controller, /clearLocalData/);
+  const gateJs = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/js/panel_ajuste_gate.js'), 'utf8');
+  assert.doesNotMatch(html, /id=["']btnExportDataJson["']/);
+  assert.doesNotMatch(html, /id=["']btnExportDataCsv["']/);
+  assert.doesNotMatch(html, /id=["']btnClearLocalData["']/);
+  assert.doesNotMatch(html, /id=["']btnSaveAquariumSettings["']/);
+  assert.doesNotMatch(html, /id=["']btnSaveAndRestartAquariumSettings["']/);
+  assert.doesNotMatch(gateJs, /id=["']btnSubmitAdminPasswordGate["']/);
+  assert.match(html, /id=["']btnResetAquariumDefaults["']/);
+  assert.match(html, /id=["']aquariumResetDefaultsConfirmBox["']/);
+  assert.match(html, /data-station1-play-level=["']1["']/);
+  assert.match(html, /data-station2-play-level=["']1["']/);
+  assert.match(html, /data-station3-play-level=["']1["']/);
+  assert.match(html, /data-station4-play-level=["']1["']/);
 });
 
-test('A-117C: portal supervisor - gesto protegido, temporizador 2s, descarga controlada y reset', () => {
+test('A-117C: portal supervisor - desbloqueo directo con clave (sin mantener 2s) y reset', () => {
   const html = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/index.html'), 'utf8');
   const controller = fs.readFileSync(path.join(ROOT_DIR, 'app_estudiante/js/calibration_controller.js'), 'utf8');
 
@@ -179,25 +186,18 @@ test('A-117C: portal supervisor - gesto protegido, temporizador 2s, descarga con
   assert.match(html, /id=["']btnSupervisorGate["']/);
   assert.match(html, /id=["']supervisorActionsPanel["']/);
   assert.match(html, /id=["']supervisorGateText["']/);
-  assert.match(html, /id=["']btnExportDataJson["']/);
-  assert.match(html, /id=["']btnExportDataCsv["']/);
+  assert.match(html, /id=["']btnOpenCalibration["']/);
+  assert.match(html, /id=["']btnOpenLevelSelect["']/);
 
-  // 2. Gesto protegido: eventos pointer y temporizador de 2 segundos
-  assert.match(controller, /pointerdown/);
-  assert.match(controller, /pointerup/);
-  assert.match(controller, /pointerleave/);
-  assert.match(controller, /pointercancel/);
-  assert.match(controller, /setTimeout\([^,]+,\s*2000\)/);
+  // 2. Desbloqueo directo por clic con requestPanelAjusteAccess (sin temporizador de 2s)
+  assert.match(controller, /requestPanelAjusteAccess/);
+  assert.doesNotMatch(controller, /setTimeout\([^,]+,\s*2000\)/);
 
-  // 3. Descarga segura: appendChild y revocación diferida
-  assert.match(controller, /document\.body\.appendChild\(link\)/);
-  assert.match(controller, /setTimeout\([^}]*revokeObjectURL/);
-
-  // 4. Contrato de reseteo: resetSupervisorGate restaura display y remueve unlocked
+  // 3. Contrato de reseteo: resetSupervisorGate restaura display y remueve unlocked
   let gateDisplay = 'none';
   let gateClasses = new Set(['holding']);
   let panelClasses = new Set(['unlocked']);
-  let text = 'Mantén presionado... ⏳';
+  let text = 'Zona Docente...';
 
   globalThis.document = {
     getElementById: (id) => {
@@ -899,7 +899,7 @@ test('A-201 / A-201A / A-201B: Contratos de Capacitor 8 y AndroidManifest (Offli
   assert.ok(/compileSdkVersion\s*=\s*36/.test(variablesContent), 'compileSdkVersion debe ser 36 (Android 16)');
   assert.ok(/targetSdkVersion\s*=\s*36/.test(variablesContent), 'targetSdkVersion debe ser 36 (Android 16)');
 
-  // 3. AndroidManifest: Orientación sensorLandscape y ausencia total de permisos
+  // 3. AndroidManifest: Orientación sensorLandscape y permisos acotados exclusivamente a red LAN/Hotspot
   const manifestPath = path.resolve(ROOT_DIR, 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
   assert.ok(fs.existsSync(manifestPath), 'AndroidManifest.xml debe existir');
   const manifestContent = fs.readFileSync(manifestPath, 'utf8');
@@ -907,10 +907,12 @@ test('A-201 / A-201A / A-201B: Contratos de Capacitor 8 y AndroidManifest (Offli
     'MainActivity debe especificar android:screenOrientation="sensorLandscape"');
   assert.ok(manifestContent.includes('android:allowBackup="false"'),
     'La aplicacion no debe permitir backup automatico de datos infantiles');
-  assert.equal(manifestContent.includes('android.permission.INTERNET'), false,
-    'AndroidManifest NO debe declarar android.permission.INTERNET (operación offline estricta)');
-  assert.equal(/<uses-permission/.test(manifestContent), false,
-    'AndroidManifest NO debe declarar permisos de runtime innecesarios');
+  assert.ok(manifestContent.includes('android.permission.INTERNET'),
+    'AndroidManifest debe declarar android.permission.INTERNET para sincronización LAN/Hotspot con la App Docente');
+  assert.ok(manifestContent.includes('android:usesCleartextTraffic="true"'),
+    'AndroidManifest debe permitir tráfico local HTTP en Hotspot/LAN');
+  assert.equal(/ACCESS_FINE_LOCATION|READ_CONTACTS|RECORD_AUDIO|CAMERA/.test(manifestContent), false,
+    'AndroidManifest NO debe declarar permisos invasivos de ubicación, contactos, audio o cámara');
 
   // 4. package.json: Capacitor fijado a 8.5.2 exacto
   const pkgPath = path.resolve(ROOT_DIR, 'package.json');

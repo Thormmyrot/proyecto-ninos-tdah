@@ -159,7 +159,9 @@ export class AquariumGameModel extends GameModule {
 
     // Métricas globales acumuladas (puntuación cognitiva separada del bienestar ecológico)
     this.score = 0;
-    this.welfare = 100; // Bienestar ecológico marino (rango saludable 60 - 100%)
+    this.welfare = 100; // Bienestar ecológico marino (promedio de hábitats activos, 0 - 100%)
+    this.habitatWelfare = { turtle: 100, clownfish: 100, dolphin: 100, octopus: 100 };
+    this.habitatPendingSince = { turtle: null, clownfish: null, dolphin: null, octopus: null };
     this.roundsWon = 0;
     this.roundsGoal = this.phaseConfig.roundsGoal;
     this.totalAttempts = 0;
@@ -544,6 +546,24 @@ export class AquariumGameModel extends GameModule {
       ? this.targetOrders[this.currentStepIndex]
       : null;
 
+    const baseCareTimeSec = Math.max(3, Number(this.config?.baseCareTimeSec ?? 12));
+    const elapsedStepSec = isCognitiveOrderPhase && this.stepOnsetTimestamp != null
+      ? Math.max(0, (this.now() - this.stepOnsetTimestamp) / 1000)
+      : 0;
+    const queuedOrderBySpecies = {};
+    if (isCognitiveOrderPhase && Array.isArray(this.targetOrders)) {
+      for (let i = this.currentStepIndex + 1; i < this.targetOrders.length; i++) {
+        const k = i - this.currentStepIndex;
+        // La siguiente instrucción (k === 1) ya aparece sobre su hábitat; las siguientes se acumulan conforme pasa el tiempo base
+        if (k === 1 || elapsedStepSec >= (k - 1) * baseCareTimeSec) {
+          const ord = this.targetOrders[i];
+          if (ord && ord.species && (!currentOrder || currentOrder.species !== ord.species) && !queuedOrderBySpecies[ord.species]) {
+            queuedOrderBySpecies[ord.species] = { order: ord, queuePosition: k + 1 };
+          }
+        }
+      }
+    }
+
     Object.entries(AQUARIUM_SPECIES).forEach(([speciesId, sp]) => {
       const prev = this.enclosureStates[speciesId] || {};
       const prevVisual = prev.visualCondition || {
@@ -630,7 +650,8 @@ export class AquariumGameModel extends GameModule {
         }
       }
 
-      const notification = activeNeed
+      const queuedEntry = !activeNeed ? queuedOrderBySpecies[speciesId] : null;
+      let notification = activeNeed
         ? {
           visible: true,
           needId: activeNeed.needId,
@@ -642,9 +663,41 @@ export class AquariumGameModel extends GameModule {
           icon: activeNeed.icon,
           origin: activeNeed.origin,
           anchor: sp.notificationAnchor || 'top-right',
+          isQueued: false,
+          queuePosition: 1,
           isUrgent: Boolean(this.alarmFired && activeNeed.origin !== 'environmental')
         }
         : null;
+
+      if (!notification && queuedEntry && AQUARIUM_NEED_TYPES[queuedEntry.order.tool]) {
+        const qNeed = AQUARIUM_NEED_TYPES[queuedEntry.order.tool];
+        notification = {
+          visible: true,
+          needId: qNeed.needId,
+          toolId: qNeed.toolId,
+          action: qNeed.action,
+          text: qNeed.badgeText,
+          compactBadge: qNeed.compactBadge,
+          pillText: qNeed.pillText,
+          icon: qNeed.icon,
+          origin: 'queued_order',
+          anchor: sp.notificationAnchor || 'top-right',
+          isQueued: true,
+          queuePosition: queuedEntry.queuePosition,
+          isUrgent: false
+        };
+      }
+
+      const habWelfare = Math.max(0, Math.min(100, Math.round(this.habitatWelfare?.[speciesId] ?? 100)));
+      if (this.habitatPendingSince) {
+        if ((activeNeed || queuedEntry) && this.state === STATES.EXECUTING_ORDERS) {
+          if (this.habitatPendingSince[speciesId] == null) {
+            this.habitatPendingSince[speciesId] = this.now();
+          }
+        } else if (!activeNeed && !queuedEntry && this.state === STATES.IDLE) {
+          this.habitatPendingSince[speciesId] = null;
+        }
+      }
 
       this.enclosureStates[speciesId] = {
         speciesId,
@@ -655,8 +708,10 @@ export class AquariumGameModel extends GameModule {
         isDistractor: false,
         validCares: Array.isArray(sp.validCares) ? [...sp.validCares] : [],
         activeInPhase: activeSet.has(speciesId),
-        status: activeNeed ? 'NEEDS_CARE' : 'SATISFIED',
+        status: activeNeed ? 'NEEDS_CARE' : (queuedEntry ? 'QUEUED_CARE' : 'SATISFIED'),
+        welfare: habWelfare,
         activeNeed,
+        queuedNeed: queuedEntry ? queuedEntry.order : null,
         notification,
         visualCondition: { ...prevVisual }
       };
@@ -856,6 +911,58 @@ export class AquariumGameModel extends GameModule {
     this.welfare = Math.max(60, Math.min(100, Math.round(this.welfare + numDelta)));
     if (typeof this.callbacks.onWelfareChange === 'function') {
       this.callbacks.onWelfareChange(this.welfare, { reason, delta: numDelta });
+    }
+    return this.welfare;
+  }
+
+  _recomputeOverallWelfare() {
+    const activeList = (this.activeMission?.config?.activeSpecies || this.phaseConfig?.activeSpecies || ['turtle', 'clownfish'])
+      .filter((id) => AQUARIUM_SPECIES[id] && !AQUARIUM_SPECIES[id].isDistractor);
+    if (!activeList.length) return this.welfare;
+    const sum = activeList.reduce((acc, id) => acc + (this.habitatWelfare?.[id] ?? 100), 0);
+    this.welfare = Math.max(0, Math.min(100, Math.round(sum / activeList.length)));
+    return this.welfare;
+  }
+
+  /**
+   * Reduce el bienestar de cada hábitat con cuidado pendiente acumulado una vez vencido el tiempo base.
+   * @param {number} dtSec
+   * @returns {number}
+   */
+  tickHabitatWelfare(dtSec = 1) {
+    if (this.state !== STATES.EXECUTING_ORDERS) return this.welfare;
+    const safeDt = Math.max(0, Number(dtSec) || 0);
+    if (safeDt <= 0) return this.welfare;
+
+    const baseCareTimeSec = Math.max(3, Number(this.config?.baseCareTimeSec ?? 5));
+    const decayPerSec = Math.max(1, Number(this.config?.welfareDecayPerSec ?? 4));
+    const nowTs = this.now();
+
+    // Sincronizar primero para registrar nuevas necesidades acumuladas si pasó el tiempo base
+    this._syncEnclosureStates();
+
+    let changed = false;
+    Object.keys(this.habitatWelfare || {}).forEach((spId) => {
+      const pendingTs = this.habitatPendingSince?.[spId];
+      if (pendingTs != null) {
+        const waitSec = Math.max(0, (nowTs - pendingTs) / 1000);
+        if (waitSec >= baseCareTimeSec) {
+          const prevVal = this.habitatWelfare[spId];
+          const nextVal = Math.max(0, prevVal - decayPerSec * safeDt);
+          if (nextVal !== prevVal) {
+            this.habitatWelfare[spId] = nextVal;
+            changed = true;
+          }
+        }
+      }
+    });
+
+    if (changed) {
+      this._recomputeOverallWelfare();
+      this._syncEnclosureStates();
+      if (typeof this.callbacks.onWelfareChange === 'function') {
+        this.callbacks.onWelfareChange(this.welfare, { reason: 'HABITAT_CARE_DELAY' });
+      }
     }
     return this.welfare;
   }
@@ -1403,6 +1510,21 @@ export class AquariumGameModel extends GameModule {
     }, this.phaseConfig.previewDurationMs);
   }
 
+  skipPreviewToExecution() {
+    if (this.isDestroyed || !this.isRunning || this.isPaused) return false;
+    if (this.state !== STATES.PREVIEW_ORDERS) return false;
+    if (this.previewTimer) {
+      this.scheduler.clearTimeout(this.previewTimer);
+      this.previewTimer = null;
+    }
+    if (this._shouldTriggerPreExecutionAlarm()) {
+      this._scheduleOrTriggerAlarm();
+    } else {
+      this._enterExecutingOrders();
+    }
+    return true;
+  }
+
   _shouldTriggerPreExecutionAlarm() {
     if (this.activeMission) return false;
     if (!this.phaseConfig.hasAlarm) return false;
@@ -1695,7 +1817,13 @@ export class AquariumGameModel extends GameModule {
    */
   selectTool(toolId) {
     if (this.isDestroyed || !this.isRunning || this.isPaused) return false;
-    if (this.state !== STATES.EXECUTING_ORDERS && this.interactionMode !== INTERACTION_MODES.FREE_CARE) return false;
+    if (
+      this.state !== STATES.EXECUTING_ORDERS &&
+      this.state !== STATES.PREVIEW_ORDERS &&
+      this.interactionMode !== INTERACTION_MODES.FREE_CARE
+    ) {
+      return false;
+    }
 
     if (!toolId || !AQUARIUM_TOOLS[toolId]) {
       this._recordError('INVALID_TOOL_SELECTION', `Herramienta desconocida: "${String(toolId)}"`, { toolId });
@@ -1951,6 +2079,13 @@ export class AquariumGameModel extends GameModule {
       }
 
       if (targetSpeciesId && targetToolId) {
+        if (this.habitatPendingSince && this.habitatPendingSince[targetSpeciesId] !== undefined) {
+          this.habitatPendingSince[targetSpeciesId] = null;
+        }
+        if (this.habitatWelfare && this.habitatWelfare[targetSpeciesId] !== undefined) {
+          this.habitatWelfare[targetSpeciesId] = Math.min(100, this.habitatWelfare[targetSpeciesId] + 18);
+          this._recomputeOverallWelfare();
+        }
         this._resetHabitatTimerForTool(targetSpeciesId, targetToolId);
         this._applyEnclosureVisualUpdate(
           targetSpeciesId,

@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <!-- Fondo de dosel amazónico iluminado -->
+    <linearGradient id="canopyBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="35%" stop-color="#047857"/>
+      <stop offset="70%" stop-color="#14532d"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <radialGradient id="canopySun" cx="70%" cy="20%" r="50%">
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.4"/>
+      <stop offset="60%" stop-color="#86efac" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#064e3b" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Pelaje rojizo cobrizo espeso del mono aullador -->
+    <linearGradient id="howlerFur" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ea580c"/>
+      <stop offset="40%" stop-color="#c2410c"/>
+      <stop offset="75%" stop-color="#9a3412"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </linearGradient>
+    <!-- Piel oscura facial -->
+    <linearGradient id="faceSkin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#27272a"/>
+      <stop offset="60%" stop-color="#18181b"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+    <radialGradient id="howlerEye" cx="35%" cy="35%" r="55%">
+      <stop offset="0%" stop-color="#ca8a04"/>
+      <stop offset="60%" stop-color="#854d0e"/>
+      <stop offset="100%" stop-color="#3b1904"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Fondo de dosel arbóreo -->
+  <rect width="800" height="600" fill="url(#canopyBg)"/>
+  <circle cx="560" cy="120" r="280" fill="url(#canopySun)"/>
+
+  <!-- Hojas de ceibo y lianas tropicales -->
+  <g opacity="0.35">
+    <path d="M 0 80 Q 240 180 380 40 T 780 140" stroke="#15803d" stroke-width="14" fill="none"/>
+    <circle cx="160" cy="140" r="90" fill="#22c55e"/>
+    <circle cx="680" cy="220" r="130" fill="#16a34a"/>
+    <circle cx="720" cy="480" r="110" fill="#14532d"/>
+  </g>
+
+  <!-- Rama masiva del dosel donde se sienta -->
+  <path d="M 120 460 Q 360 420 580 440 T 800 410 L 800 520 Q 520 540 260 550 T 120 560 Z" fill="#3b2010"/>
+  <ellipse cx="380" cy="435" rx="70" ry="12" fill="#65a30d" opacity="0.7"/>
+
+  <!-- COLA PRENSIL caracteristica -->
+  <path d="M 520 410 Q 640 440 680 500 T 640 560 Q 600 560 610 520 T 560 470" stroke="url(#howlerFur)" stroke-width="32" stroke-linecap="round" fill="none"/>
+  <!-- Punta táctil desnuda de la cola -->
+  <path d="M 640 545 Q 630 555 625 540" stroke="#27272a" stroke-width="22" stroke-linecap="round" fill="none"/>
+
+  <!-- CUERPO ROBUSTO DEL MONO AULLADOR -->
+  <path d="M 280 470 C 270 340, 340 260, 430 250 C 510 240, 560 330, 540 460 C 500 480, 360 490, 280 470 Z" fill="url(#howlerFur)"/>
+  
+  <!-- Textura de pelaje largo y denso en la espalda -->
+  <g stroke="#9a3412" stroke-width="2.5" opacity="0.75">
+    <path d="M 440 270 Q 480 320 490 380" fill="none"/>
+    <path d="M 460 290 Q 500 350 510 410" fill="none"/>
+    <path d="M 420 310 Q 450 380 460 440" fill="none"/>
+  </g>
+
+  <!-- Brazo robusto apoyado en la rama -->
+  <path d="M 330 330 Q 280 390 270 455 Q 310 470 330 435 Z" fill="url(#howlerFur)"/>
+  <!-- Mano con dedos fuertes -->
+  <ellipse cx="270" cy="455" rx="18" ry="12" fill="#18181b"/>
+
+  <!-- CUELLO ANCHO Y BUCHE HIOMORFO (Garganta ensanchada para aullar) -->
+  <path d="M 330 240 C 310 270, 330 340, 390 345 C 430 345, 450 310, 440 260 Z" fill="url(#howlerFur)"/>
+  <!-- Barba cobriza prominente -->
+  <path d="M 340 265 Q 370 335 410 295" stroke="#7c2d12" stroke-width="8" stroke-linecap="round" fill="none"/>
+
+  <!-- CABEZA EXPRESIVA DEL MONO AULLADOR -->
+  <g transform="translate(390, 210)">
+    <!-- Cráneo con pelo hacia atrás -->
+    <circle cx="0" cy="0" r="75" fill="url(#howlerFur)"/>
+    <!-- Cara de piel negra desnuda -->
+    <ellipse cx="-15" cy="15" rx="52" ry="48" fill="url(#faceSkin)"/>
+
+    <!-- Oreja redondeada cubierta de pelo -->
+    <circle cx="58" cy="8" r="16" fill="#7c2d12"/>
+    <circle cx="56" cy="8" r="9" fill="#18181b"/>
+
+    <!-- Nariz ancha platirrina con fosas nasales laterales -->
+    <ellipse cx="-22" cy="22" rx="14" ry="10" fill="#18181b"/>
+    <ellipse cx="-28" cy="24" rx="4" ry="5" fill="#09090b"/>
+    <ellipse cx="-16" cy="24" rx="4" ry="5" fill="#09090b"/>
+
+    <!-- Boca abriéndose en vocalización / aullido característico -->
+    <ellipse cx="-20" cy="45" rx="20" ry="14" fill="#09090b"/>
+    <path d="M -35 45 Q -20 54 -5 45" stroke="#71717a" stroke-width="2" fill="none"/>
+
+    <!-- OJOS INTENSOS MARRÓN DORADO -->
+    <!-- Ojo izquierdo -->
+    <g transform="translate(-36, -2)">
+      <ellipse cx="0" cy="0" rx="15" ry="12" fill="#09090b"/>
+      <ellipse cx="0" cy="0" rx="10" ry="8" fill="url(#howlerEye)"/>
+      <circle cx="0" cy="0" rx="5" ry="5" fill="#09090b"/>
+      <circle cx="-3" cy="-2" r="2" fill="#ffffff"/>
+    </g>
+    <!-- Ojo derecho -->
+    <g transform="translate(6, -2)">
+      <ellipse cx="0" cy="0" rx="15" ry="12" fill="#09090b"/>
+      <ellipse cx="0" cy="0" rx="10" ry="8" fill="url(#howlerEye)"/>
+      <circle cx="0" cy="0" rx="5" ry="5" fill="#09090b"/>
+      <circle cx="-3" cy="-2" r="2" fill="#ffffff"/>
+    </g>
+
+    <!-- Ceño marcado y cejas pronunciadas -->
+    <path d="M -50 -12 Q -35 -18 -20 -10 Q 0 -18 20 -10" stroke="#3f3f46" stroke-width="3" fill="none"/>
+  </g>
+
+  <!-- Ondas acústicas sutiles de aullido resonante -->
+  <g stroke="#f59e0b" stroke-width="2.5" opacity="0.45" fill="none">
+    <path d="M 330 260 A 60 60 0 0 0 310 230"/>
+    <path d="M 315 270 A 90 90 0 0 0 285 220"/>
+    <path d="M 300 280 A 120 120 0 0 0 260 210"/>
+  </g>
+
+  <!-- Etiqueta biológica -->
+  <g transform="translate(40, 530)">
+    <rect x="0" y="0" width="310" height="42" rx="8" fill="#022c22" fill-opacity="0.85" stroke="#ea580c" stroke-width="1.5"/>
+    <text x="14" y="20" fill="#f8fafc" font-size="14" font-family="system-ui, sans-serif" font-weight="700">Mono Aullador Rojo</text>
+    <text x="14" y="34" fill="#fdba74" font-size="11" font-family="system-ui, sans-serif" font-style="italic">Alouatta seniculus · Gran Resonador del Dosel</text>
+  </g>
+</svg>

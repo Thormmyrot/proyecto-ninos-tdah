@@ -99,11 +99,18 @@ import {
 } from './panel_ajuste_gate.js';
 
 import {
+  initMetricsDashboard,
+  openMetricsDashboard
+} from './metrics_dashboard.js';
+
+import {
   initPlatformAdapter,
   getPlatformAdapter,
   isCapacitorNativePlatform as detectCapacitorNative,
   PlatformAdapter
 } from './platform_adapter.js';
+
+import { teacherSyncClient } from './teacher_sync_client.js';
 
 let isInitialized = false;
 
@@ -113,6 +120,21 @@ let isInitialized = false;
  */
 function setupBackButtonCascade(platform) {
   platform.registerBackAction(() => {
+    const modalTeacherSync = document.getElementById('modalTeacherSync');
+    if (modalTeacherSync && modalTeacherSync.classList.contains('show')) {
+      modalTeacherSync.classList.remove('show');
+      return true;
+    }
+    const modalConfirmExit = document.getElementById('modalConfirmExitApp');
+    if (modalConfirmExit && modalConfirmExit.classList.contains('show')) {
+      modalConfirmExit.classList.remove('show');
+      return true;
+    }
+    const modalMetricsDash = document.getElementById('modalMetricsDashboard');
+    if (modalMetricsDash && modalMetricsDash.classList.contains('show')) {
+      modalMetricsDash.classList.remove('show');
+      return true;
+    }
     const modalAdminGate = document.getElementById('modalAdminPasswordGate');
     if (modalAdminGate && (modalAdminGate.classList.contains('active') || modalAdminGate.classList.contains('show'))) {
       modalAdminGate.classList.remove('active', 'show');
@@ -311,22 +333,53 @@ function setupBackButtonCascade(platform) {
     }
 
     if (screenId === 'screen-map') {
-      showScreen('screen-login');
-      return true;
-    }
-
-    if (screenId === 'screen-narrative') {
-      showScreen('screen-login');
-      return true;
-    }
-
-    if (screenId === 'screen-login') {
       showScreen('screen-splash');
       return true;
     }
 
+    if (screenId === 'screen-narrative') {
+      showScreen('screen-map');
+      return true;
+    }
+
+    if (screenId === 'screen-login') {
+      if (window.sessionState?.hasRegisteredDeviceUser?.()) {
+        showScreen('screen-map');
+      } else {
+        showScreen('screen-splash');
+      }
+      return true;
+    }
+
+    if (screenId === 'screen-splash') {
+      const exitModal = document.getElementById('modalConfirmExitApp');
+      if (exitModal) {
+        teacherSyncClient.discoverTeacher();
+        exitModal.classList.add('show');
+        return true;
+      }
+    }
+
     return false;
   }, 50);
+
+  const btnCancelExit = document.getElementById('btnCancelExitApp');
+  if (btnCancelExit && !btnCancelExit.__boundExit) {
+    btnCancelExit.__boundExit = true;
+    btnCancelExit.addEventListener('click', () => {
+      document.getElementById('modalConfirmExitApp')?.classList.remove('show');
+    });
+  }
+  const btnConfirmExit = document.getElementById('btnConfirmExitApp');
+  if (btnConfirmExit && !btnConfirmExit.__boundExit) {
+    btnConfirmExit.__boundExit = true;
+    btnConfirmExit.addEventListener('click', () => {
+      document.getElementById('modalConfirmExitApp')?.classList.remove('show');
+      if (typeof platform.exitApplication === 'function') {
+        platform.exitApplication();
+      }
+    });
+  }
 }
 
 function setupProcessRecreation(platform) {
@@ -357,7 +410,11 @@ function setupProcessRecreation(platform) {
 
   const restored = platform.restoreProcessState();
   if (restored && restored.studentId && window.sessionState) {
-    window.sessionState.setStudent(restored.studentId);
+    const isDeviceUser = window.sessionState.hasRegisteredDeviceUser?.()
+      && window.sessionState.getDeviceUsers?.().some((u) => u.id === restored.studentId);
+    if (isDeviceUser) {
+      window.sessionState.setStudent(restored.studentId);
+    }
     if (restored.screenId === 'screen-map' || restored.screenId === 'screen-narrative') {
       showScreen(restored.screenId);
     }
@@ -427,9 +484,157 @@ export function initApp() {
     getWhaleGame,
     syncGameTimerWithConfig
   });
+  initMetricsDashboard();
+  initTeacherSyncUI();
 
   registerServiceWorker();
   setupTransientGlobalAdapters();
+}
+
+function initTeacherSyncUI() {
+  if (typeof document === 'undefined') return;
+
+  const renderSyncStatus = (st) => {
+    document.querySelectorAll('[data-teacher-sync-btn]').forEach((btn) => {
+      const dot = btn.querySelector('.teacher-sync-dot');
+      const lbl = btn.querySelector('.teacher-sync-label');
+      if (dot) {
+        dot.textContent = st.sending ? '⏳' : (st.connected ? '🟢' : (st.checking ? '🟡' : '⚪'));
+      }
+      if (lbl) {
+        if (st.sending) lbl.textContent = 'Enviando…';
+        else if (st.connected) lbl.textContent = `Enviar al Docente (${st.ip || 'Red'})`;
+        else lbl.textContent = '📡 Enviar al Docente';
+      }
+    });
+
+    const exitBadge = document.getElementById('exitSyncStatusBadge');
+    if (exitBadge) {
+      if (st.connected) {
+        exitBadge.style.background = '#d1fae5';
+        exitBadge.style.color = '#065f46';
+        exitBadge.textContent = `🟢 Conectado con ${st.teacherName || 'Docente'} (${st.ip})`;
+      } else if (st.checking) {
+        exitBadge.style.background = '#fef3c7';
+        exitBadge.style.color = '#92400e';
+        exitBadge.textContent = '🟡 Buscando dispositivo del docente en la red…';
+      } else {
+        exitBadge.style.background = '#f1f5f9';
+        exitBadge.style.color = '#475569';
+        exitBadge.textContent = '⚪ Conéctate al Hotspot o Wi-Fi del docente para enviar';
+      }
+    }
+
+    const modalState = document.getElementById('teacherSyncModalState');
+    if (modalState) {
+      if (st.connected) {
+        modalState.style.background = '#d1fae5';
+        modalState.style.color = '#065f46';
+        modalState.textContent = `🟢 Listo para enviar a ${st.teacherName || 'Docente'} (${st.ip}:${st.port})`;
+      } else if (st.checking) {
+        modalState.style.background = '#fef3c7';
+        modalState.style.color = '#92400e';
+        modalState.textContent = '🟡 Buscando dispositivo del docente…';
+      } else {
+        modalState.style.background = '#fee2e2';
+        modalState.style.color = '#991b1b';
+        modalState.textContent = '⚪ No se detectó automáticamente al docente en la red actual.';
+      }
+    }
+  };
+
+  teacherSyncClient.subscribe(renderSyncStatus);
+  renderSyncStatus(teacherSyncClient.getStatus());
+
+  const showFeedback = (elId, ok, msg) => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.style.display = 'block';
+    el.style.background = ok ? '#d1fae5' : '#fee2e2';
+    el.style.color = ok ? '#065f46' : '#991b1b';
+    el.textContent = msg;
+  };
+
+  const openSyncModal = async () => {
+    const modal = document.getElementById('modalTeacherSync');
+    if (!modal) return;
+    const ipInput = document.getElementById('inputManualTeacherIp');
+    if (ipInput && !ipInput.value) {
+      ipInput.value = teacherSyncClient.getSavedTeacherIp() || '';
+    }
+    const fb = document.getElementById('teacherSyncModalFeedback');
+    if (fb) fb.style.display = 'none';
+    modal.classList.add('show');
+    await teacherSyncClient.discoverTeacher();
+  };
+
+  document.querySelectorAll('[data-teacher-sync-btn]').forEach((btn) => {
+    if (btn.__boundTeacherSync) return;
+    btn.__boundTeacherSync = true;
+    btn.addEventListener('click', async () => {
+      const st = teacherSyncClient.getStatus();
+      if (!st.connected) {
+        await openSyncModal();
+        return;
+      }
+      const res = await teacherSyncClient.sendProgressToTeacher();
+      const modal = document.getElementById('modalTeacherSync');
+      if (modal) modal.classList.add('show');
+      if (res.ok) {
+        if (window.audioEngine?.playButtonTap) window.audioEngine.playButtonTap();
+        showFeedback('teacherSyncModalFeedback', true, `✅ Progreso enviado al docente (${res.sessionsCount} sesiones, ${res.eventsCount} registros).`);
+      } else {
+        showFeedback('teacherSyncModalFeedback', false, `⚠️ ${res.error || 'No se pudo enviar.'}`);
+      }
+    });
+  });
+
+  document.getElementById('btnSplashExitApp')?.addEventListener('click', () => {
+    const exitModal = document.getElementById('modalConfirmExitApp');
+    if (exitModal) {
+      const fb = document.getElementById('exitSyncFeedback');
+      if (fb) fb.style.display = 'none';
+      teacherSyncClient.discoverTeacher();
+      exitModal.classList.add('show');
+    }
+  });
+
+  document.getElementById('btnSendProgressFromExit')?.addEventListener('click', async () => {
+    const res = await teacherSyncClient.sendProgressToTeacher();
+    if (res.ok) {
+      if (window.audioEngine?.playButtonTap) window.audioEngine.playButtonTap();
+      showFeedback('exitSyncFeedback', true, `✅ Progreso enviado a ${res.teacherName} (${res.sessionsCount} sesiones, ${res.eventsCount} registros).`);
+    } else {
+      showFeedback('exitSyncFeedback', false, `⚠️ ${res.error || 'Verifica la conexión con el docente.'}`);
+    }
+  });
+
+  document.getElementById('btnCloseTeacherSyncModal')?.addEventListener('click', () => {
+    document.getElementById('modalTeacherSync')?.classList.remove('show');
+  });
+
+  document.getElementById('btnRetryTeacherDiscover')?.addEventListener('click', async () => {
+    const manualIp = document.getElementById('inputManualTeacherIp')?.value?.trim() || null;
+    const st = await teacherSyncClient.discoverTeacher({ manualIp });
+    if (st.connected) {
+      showFeedback('teacherSyncModalFeedback', true, `🟢 Docente encontrado en ${st.ip}:${st.port}`);
+    } else {
+      showFeedback('teacherSyncModalFeedback', false, 'No se encontró respuesta. Verifica que el Hotspot/Wi-Fi y la App Docente estén activos.');
+    }
+  });
+
+  document.getElementById('btnSendTeacherSyncNow')?.addEventListener('click', async () => {
+    const manualIp = document.getElementById('inputManualTeacherIp')?.value?.trim() || null;
+    const res = await teacherSyncClient.sendProgressToTeacher({ manualIp });
+    if (res.ok) {
+      if (window.audioEngine?.playButtonTap) window.audioEngine.playButtonTap();
+      showFeedback('teacherSyncModalFeedback', true, `✅ Progreso enviado al docente (${res.sessionsCount} sesiones, ${res.eventsCount} registros).`);
+    } else {
+      showFeedback('teacherSyncModalFeedback', false, `⚠️ ${res.error || 'No se pudo enviar.'}`);
+    }
+  });
+
+  teacherSyncClient.startAutoDiscovery(12000);
 }
 
 function isCapacitorNativePlatform() {
@@ -477,6 +682,7 @@ function setupTransientGlobalAdapters() {
   window.requestPanelAjusteAccess = requestPanelAjusteAccess;
   window.verifyPanelAjustePassword = verifyPanelAjustePassword;
   window.PANEL_AJUSTE_PASSWORD = PANEL_AJUSTE_PASSWORD;
+  window.teacherSyncClient = teacherSyncClient;
   window.initApp = initApp;
 
   window.getWhaleGame = getWhaleGame;

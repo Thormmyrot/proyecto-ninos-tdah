@@ -29,6 +29,11 @@ import {
 } from './rescue_game_model.js';
 import { RescueCanvasEngine } from './rescue_canvas_engine.js';
 import { requestPanelAjusteAccess } from './panel_ajuste_gate.js';
+import {
+  mountDifficultyModeControl,
+  buildStation3PresetForMode,
+  recordDifficultyAuditEvent
+} from './difficulty_profiles.js';
 
 let rescueGame = null;
 let rescueCanvasEngine = null;
@@ -102,6 +107,8 @@ function resetPedalVisualAndPointerState() {
     if (btnLeft) btnLeft.classList.remove('active', 'is-pressed', 'is-recommended-turn');
     const btnRight = document.getElementById('btnRescueTurnRight');
     if (btnRight) btnRight.classList.remove('active', 'is-pressed', 'is-recommended-turn');
+    const steerKnob = document.getElementById('rescueSteerKnob');
+    if (steerKnob) steerKnob.style.transform = 'translate(-50%, -50%)';
   }
   if (rescueCanvasEngine) {
     rescueCanvasEngine.setSteerInput(null, false);
@@ -245,10 +252,20 @@ export function getRescueCanvasEngine() {
  * @param {number} [level=1]
  * @param {Object} [modelOptions={}] Seams opcionales (clock, rng, scheduler, routeSeed, missionSettings)
  */
-export function startRescueGameSession(level = 1, modelOptions = {}) {
+export function startRescueGameSession(level = null, modelOptions = {}) {
   clearAllUiTimers();
   resetPedalVisualAndPointerState();
   syncNavigationButtonsState(false);
+
+  const resolvedLevel = (level === null || level === undefined)
+    ? ((typeof window !== 'undefined' && window.sessionState?.getStationLastLevel)
+      ? window.sessionState.getStationLastLevel(3)
+      : 1)
+    : Math.max(1, Math.min(3, Number(level) || 1));
+  level = resolvedLevel;
+  if (typeof window !== 'undefined' && window.sessionState?.setStationLastLevel) {
+    window.sessionState.setStationLastLevel(3, level);
+  }
 
   if (rescueGame && !rescueGame.isDestroyed) {
     rescueGame.destroy();
@@ -459,6 +476,16 @@ export function openRescueSettingsPanel() {
 
     const settingsModal = document.getElementById('modalRescueSettings');
     if (settingsModal) settingsModal.classList.add('show');
+    if (typeof document.querySelectorAll === 'function') {
+      const activeLvl = Math.max(1, Math.min(3, Number(rescueGame?.currentLevel || window.sessionState?.getStationLastLevel?.(3) || 1)));
+      document.querySelectorAll('[data-station3-play-level]').forEach((btn) => {
+        btn.classList.toggle('active', parseInt(btn.getAttribute('data-station3-play-level'), 10) === activeLvl);
+      });
+    }
+    const diffHost = document.getElementById('difficultyHostStation3');
+    if (diffHost && typeof diffHost.__syncDifficultyModeUI === 'function') {
+      diffHost.__syncDifficultyModeUI(window.sessionState?.getStationDifficultyMode?.(3) || 'normal');
+    }
   }
 }
 
@@ -759,10 +786,8 @@ function handleSignalChange({ signalType, obstacle, text }) {
   if (signalType === 'STOP') {
     showRescueNotification({
       icon: obstacle ? (obstacle.emoji || '🛑') : '🛑',
-      title: '¡ALTO EN LA RUTA!',
-      message: obstacle
-        ? `¡${obstacle.name}! Presiona FRENAR o suelta AVANZAR.`
-        : '¡Luz roja! Presiona FRENAR y espera luz verde.',
+      title: '¡ALTO!',
+      message: obstacle ? `${obstacle.name} en la vía.` : 'Frena y espera luz verde.',
       tone: 'stop-alert',
       isImportant: true,
       isStopAlert: true,
@@ -804,22 +829,10 @@ function handleRouteSegmentChange(segment) {
 }
 
 function handleTurnRequiredWarning(payload = {}) {
-  const isRight = payload.requiredDirection === 'RIGHT';
   if (rescueCanvasEngine) {
     rescueCanvasEngine.setSteerInput(activeSteerDirection, true);
   }
   syncNavigationButtonsState(false);
-  showRescueNotification({
-    icon: isRight ? '➡️' : '⬅️',
-    title: '¡Curva / Giro de 90°!',
-    message: isRight
-      ? 'Mantén AVANZAR + DERECHA ▶ al mismo tiempo para doblar.'
-      : 'Mantén AVANZAR + ◀ IZQUIERDA al mismo tiempo para doblar.',
-    tone: 'nav-alert',
-    isImportant: true,
-    isStopAlert: false,
-    autoHideMs: 1400
-  });
 }
 
 function handleNavigationChange(navPayload = {}) {
@@ -828,19 +841,6 @@ function handleNavigationChange(navPayload = {}) {
 
   if (rescueCanvasEngine) {
     rescueCanvasEngine.setNavigationState(navPayload);
-  }
-
-  if (isActive && navPayload.segment) {
-    const isRight = navPayload.correctDirection === 'RIGHT';
-    showRescueNotification({
-      icon: isRight ? '➡️' : '⬅️',
-      title: 'Decisión de ruta',
-      message: isRight ? 'Toca GIRAR DERECHA' : 'Toca GIRAR IZQUIERDA',
-      tone: 'nav-alert',
-      isImportant: true,
-      isStopAlert: false,
-      autoHideMs: 2400
-    });
   }
 }
 
@@ -860,15 +860,17 @@ function handleNavigationResult(navResult) {
     }
   }
 
-  showRescueNotification({
-    icon: navResult.isCorrect ? '🧭' : '🔄',
-    title: navResult.isCorrect ? '¡Buen giro!' : 'Ruta corregida',
-    message: navResult.message,
-    tone: navResult.isCorrect ? 'success' : 'gentle-error',
-    isImportant: true,
-    isStopAlert: false,
-    autoHideMs: 1200
-  });
+  if (!navResult.isCorrect) {
+    showRescueNotification({
+      icon: '🔄',
+      title: 'Ruta corregida',
+      message: navResult.message,
+      tone: 'gentle-error',
+      isImportant: true,
+      isStopAlert: false,
+      autoHideMs: 1200
+    });
+  }
 }
 
 function handleStateChange(state, info) {
@@ -961,11 +963,9 @@ function handleTrialFeedback(trialResult) {
   const isSeamless = Boolean(trialResult.continuousSeamless);
   const isContinuous = Boolean(rescueGame && rescueGame.continuousCircuitMode);
 
-  if (!isSeamless) {
+  if (!isSeamless && !isContinuous) {
     handleDrivingStateChange({ isDriving: false, speed: 0 });
-    if (!isContinuous) {
-      resetPedalVisualAndPointerState();
-    }
+    resetPedalVisualAndPointerState();
   }
 
   const { outcome, isSuccess, obstacleName, discardReason } = trialResult;
@@ -983,48 +983,32 @@ function handleTrialFeedback(trialResult) {
 
   if (isSuccess) {
     ambulanceStretchDeadlineMs = AMBULANCE_STRETCH_TIME_LIMIT_MS;
-    const msg = outcome === OUTCOMES.SUCCESSFUL_STOP
-      ? (obstacleName
-          ? `¡Frenaste a tiempo! ${obstacleName} cruza a salvo (+15). Espera luz verde.`
-          : '¡Frenado en rojo perfecto! (+15). Espera luz verde para avanzar.')
-      : (isSeamless ? '¡Ruta continua a toda marcha! (+10)' : '¡Tramo completado con buen ritmo! (+10)');
-    showRescueNotification({
-      icon: outcome === OUTCOMES.SUCCESSFUL_STOP ? '🚦' : '🏎️',
-      title: outcome === OUTCOMES.SUCCESSFUL_STOP ? '¡Alto respetado!' : '¡Ritmo continuo!',
-      message: msg,
-      tone: 'success',
-      isImportant: !isSeamless,
-      isStopAlert: false,
-      autoHideMs: isSeamless ? 950 : 1250
-    });
     if (!isSeamless && typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playEmergencyRescueChime === 'function') {
       window.audioEngine.playEmergencyRescueChime();
     }
   } else {
-    let title = 'Intento formativo';
-    let msg = 'Respira con calma y sigue adelante.';
+    let title = 'Error de manejo (-10 pts)';
+    let msg = 'Sigue conduciendo con atención.';
 
     if (outcome === OUTCOMES.COMMISSION) {
-      title = 'Señal roja superada';
-      msg = 'Presiona FRENAR apenas veas luz roja o fauna.';
+      title = 'Señal roja (-10 pts)';
+      msg = 'Frena ante luz roja o fauna.';
     } else if (outcome === OUTCOMES.ANTICIPATION) {
-      title = 'Soltaste antes';
-      msg = discardReason === DISCARD_REASONS.RELEASED_DURING_GO
-        ? 'Mantén AVANZAR mientras siga en verde.'
-        : 'Espera a ver la luz roja antes de frenar.';
+      title = 'Antes de tiempo (-10 pts)';
+      msg = 'Espera la señal antes de cambiar.';
     } else if (outcome === OUTCOMES.GO_OMISSION) {
-      title = 'Luz verde sin avance';
-      msg = 'Mantén presionado AVANZAR en luz verde.';
+      title = 'Sin avance (-10 pts)';
+      msg = 'Mantén AVANZAR en luz verde.';
     }
 
     showRescueNotification({
-      icon: '🚦',
+      icon: '⚠️',
       title,
       message: msg,
       tone: 'gentle-error',
       isImportant: true,
       isStopAlert: false,
-      autoHideMs: 1400
+      autoHideMs: 2200
     });
     if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playMildAlert === 'function') {
       window.audioEngine.playMildAlert();
@@ -1215,16 +1199,6 @@ export function initRescueGameControls(options = {}) {
       if (rescueCanvasEngine) {
         rescueCanvasEngine.setSteerInput(null, Boolean(rescueGame.currentRouteSegment?.correctDirection && !rescueGame.segmentTurnCompleted));
       }
-      showRescueNotification({
-        icon: '🏎️',
-        title: 'Control simultáneo Mario Kart',
-        message: direction === 'RIGHT'
-          ? 'Mantén presionado ⚡ AVANZAR al mismo tiempo que DERECHA ▶.'
-          : 'Mantén presionado ⚡ AVANZAR al mismo tiempo que ◀ IZQUIERDA.',
-        tone: 'nav-alert',
-        isImportant: false,
-        autoHideMs: 1200
-      });
       return;
     }
 
@@ -1238,22 +1212,17 @@ export function initRescueGameControls(options = {}) {
       if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playSequenceStep === 'function') {
         window.audioEngine.playSequenceStep();
       }
+    } else if (res.isCorrect === false && res.pointsDelta < 0) {
+      if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.playMildAlert === 'function') {
+        window.audioEngine.playMildAlert();
+      }
       showRescueNotification({
-        icon: direction === 'RIGHT' ? '↗️' : '↖️',
-        title: '¡Curva trazada! (+5)',
-        message: res.message || '¡Excelente giro en movimiento!',
-        tone: 'success',
-        isImportant: false,
-        autoHideMs: 950
-      });
-    } else if (res.isCorrect === false && res.message) {
-      showRescueNotification({
-        icon: '🧭',
-        title: 'Corrige dirección',
-        message: res.message,
+        icon: '⚠️',
+        title: 'Error de giro (-10 pts)',
+        message: 'Gira hacia la flecha.',
         tone: 'gentle-error',
-        isImportant: false,
-        autoHideMs: 1100
+        isImportant: true,
+        autoHideMs: 1400
       });
     }
   };
@@ -1531,6 +1500,74 @@ export function initRescueGameControls(options = {}) {
   bindTurnButton(btnTurnRight, 'RIGHT');
   syncNavigationButtonsState(false);
 
+  // 3B. Joystick Horizontal (Solo Izquierda - Derecha)
+  const steerJoy = document.getElementById('rescueSteerJoystick');
+  const steerTrack = document.getElementById('rescueSteerTrack');
+  const steerKnob = document.getElementById('rescueSteerKnob');
+  if (steerJoy && steerTrack && steerKnob) {
+    let joyPointerId = null;
+    const maxOffset = 52;
+    const deadzone = 12;
+
+    const updateSteerJoystick = (clientX) => {
+      if (!rescueGame || !rescueGame.isRunning || rescueGame.isPaused) return;
+      const rect = steerTrack.getBoundingClientRect ? steerTrack.getBoundingClientRect() : { left: 0, width: 170 };
+      const centerX = rect.left + rect.width * 0.5;
+      const dx = Math.max(-maxOffset, Math.min(maxOffset, clientX - centerX));
+      steerKnob.style.transform = `translate(calc(-50% + ${dx}px), -50%)`;
+
+      const dir = dx < -deadzone ? 'LEFT' : (dx > deadzone ? 'RIGHT' : null);
+      if (dir !== activeSteerDirection) {
+        activeSteerDirection = dir;
+        if (dir) {
+          if (rescueGame.state === STATES.NAVIGATION) {
+            rescueGame.chooseTurnDirection(dir);
+          } else {
+            applySimultaneousSteer(dir);
+          }
+        } else {
+          if (typeof rescueGame.setSteerDirection === 'function') {
+            rescueGame.setSteerDirection(null);
+          }
+          if (rescueCanvasEngine) {
+            const needsTurn = Boolean(rescueGame?.currentRouteSegment?.correctDirection && !rescueGame?.segmentTurnCompleted);
+            rescueCanvasEngine.setSteerInput(null, needsTurn);
+          }
+        }
+      }
+    };
+
+    const releaseSteerJoystick = () => {
+      joyPointerId = null;
+      steerKnob.style.transform = 'translate(-50%, -50%)';
+      if (activeSteerDirection !== null) {
+        activeSteerDirection = null;
+        if (rescueGame && typeof rescueGame.setSteerDirection === 'function') {
+          rescueGame.setSteerDirection(null);
+        }
+        if (rescueCanvasEngine) {
+          const needsTurn = Boolean(rescueGame?.currentRouteSegment?.correctDirection && !rescueGame?.segmentTurnCompleted);
+          rescueCanvasEngine.setSteerInput(null, needsTurn);
+        }
+      }
+    };
+
+    addManagedListener(steerJoy, 'pointerdown', (e) => {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      joyPointerId = e.pointerId != null ? e.pointerId : 'joy';
+      if (typeof steerJoy.setPointerCapture === 'function' && e.pointerId != null) {
+        try { steerJoy.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      updateSteerJoystick(e.clientX);
+    });
+    addManagedListener(steerJoy, 'pointermove', (e) => {
+      if (joyPointerId !== null) updateSteerJoystick(e.clientX);
+    });
+    addManagedListener(steerJoy, 'pointerup', releaseSteerJoystick);
+    addManagedListener(steerJoy, 'pointercancel', releaseSteerJoystick);
+    addManagedListener(steerJoy, 'lostpointercapture', releaseSteerJoystick);
+  }
+
   // 4. Soporte de teclado (Space / KeyG / ArrowUp / KeyW para AVANZAR; ArrowDown / KeyS para FRENAR; ArrowLeft/KeyA y ArrowRight/KeyD para GIRAR)
   if (typeof window !== 'undefined') {
     const handleKeyDown = (e) => {
@@ -1693,6 +1730,80 @@ export function initRescueGameControls(options = {}) {
   }
 
   // Controles del Panel de ajustes
+  const hasQSA = typeof document !== 'undefined' && typeof document.querySelectorAll === 'function';
+  const diffHost3 = (typeof document !== 'undefined' && typeof document.getElementById === 'function')
+    ? document.getElementById('difficultyHostStation3')
+    : null;
+  if (diffHost3) {
+    mountDifficultyModeControl(diffHost3, {
+      station: 3,
+      stationName: 'Ruta de Rescate',
+      onApplyMode: (mode) => {
+        const preset = buildStation3PresetForMode(mode);
+        const saved = saveRescueSettingsFromUI(preset);
+        if (hasQSA) {
+          document.querySelectorAll('#modalRescueSettings .paired-range-slider').forEach((slider) => {
+            const targetId = slider.getAttribute('data-pair-target');
+            const targetEl = targetId ? document.getElementById(targetId) : null;
+            if (targetEl) slider.value = targetEl.value;
+          });
+        }
+        return saved;
+      }
+    });
+  }
+
+  if (hasQSA) {
+    document.querySelectorAll('[data-station3-play-level]').forEach((btn) => {
+      addManagedListener(btn, 'click', () => {
+        const lvl = Math.max(1, Math.min(3, parseInt(btn.getAttribute('data-station3-play-level'), 10) || 1));
+        window.sessionState?.setStationLastLevel?.(3, lvl);
+        document.querySelectorAll('[data-station3-play-level]').forEach((b) => {
+          b.classList.toggle('active', parseInt(b.getAttribute('data-station3-play-level'), 10) === lvl);
+        });
+        const inRescueScreen = document.getElementById('screen-game-rescue')?.classList.contains('active');
+        if (inRescueScreen) {
+          document.getElementById('modalRescueSettings')?.classList.remove('show');
+          document.getElementById('modalRescuePause')?.classList.remove('show');
+          startRescueGameSession(lvl);
+        } else {
+          showRescueNotification({
+            icon: '🎯',
+            title: `Nivel ${lvl} seleccionado`,
+            subtitle: 'Se abrirá en este nivel al iniciar la Estación 3.',
+            durationMs: 2200
+          });
+        }
+      });
+    });
+
+    document.querySelectorAll('#modalRescueSettings .paired-range-slider').forEach((slider) => {
+      const targetId = slider.getAttribute('data-pair-target');
+      const targetEl = targetId ? document.getElementById(targetId) : null;
+      if (!targetEl) return;
+      slider.value = targetEl.value;
+      addManagedListener(slider, 'input', () => {
+        targetEl.value = slider.value;
+        saveRescueSettingsFromUI();
+      });
+      addManagedListener(targetEl, 'input', () => {
+        slider.value = targetEl.value;
+        saveRescueSettingsFromUI();
+      });
+      addManagedListener(slider, 'change', () => {
+        recordDifficultyAuditEvent({
+          station: 3,
+          stationName: 'Ruta de Rescate',
+          previousMode: window.sessionState?.getStationDifficultyMode?.(3) || 'normal',
+          newMode: window.sessionState?.getStationDifficultyMode?.(3) || 'normal',
+          changeType: 'CUSTOM_PARAM',
+          changedParams: { [targetId]: Number(targetEl.value) },
+          configSnapshot: { [targetId]: Number(targetEl.value) }
+        });
+      });
+    });
+  }
+
   const btnSaveSettings = document.getElementById('btnSaveRescueSettings');
   if (btnSaveSettings) {
     addManagedListener(btnSaveSettings, 'click', () => {

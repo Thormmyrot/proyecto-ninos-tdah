@@ -349,6 +349,9 @@ export class JungleCanvasEngine {
 
     // Grupos de encuentros activos de 3 animales en el Nivel 1
     this.activeEncounters = [];
+    this._nearInteractable = null;
+    this._lastInteractableKey = '';
+    this._trailSegments = null;
 
     // Hitos acústicos del entorno selvático (laguna marina/estuario y cascada)
     this.waterLandmarks = [
@@ -639,10 +642,8 @@ export class JungleCanvasEngine {
       if (key === 'arrowleft' || key === 'a') { this.input.keys.left = true; if (typeof e.preventDefault === 'function') e.preventDefault(); }
       if (key === 'arrowright' || key === 'd') { this.input.keys.right = true; if (typeof e.preventDefault === 'function') e.preventDefault(); }
       if (key === 'enter' || key === ' ') {
-        const nearSign = (this.fieldSigns || []).find((s) => s.isPlayerNear);
-        if (nearSign) {
+        if (this.triggerNearestInteraction()) {
           if (typeof e.preventDefault === 'function') e.preventDefault();
-          this._inspectBeacon(nearSign);
           return;
         }
       }
@@ -659,75 +660,9 @@ export class JungleCanvasEngine {
       this._updateKeyboardVector();
     };
 
-    this.onCanvasClick = (e) => {
-      if (this.isPaused || !this.isRunning) return;
-      if (this.joystickActive && (Math.abs(this.input.moveX) > 0.05 || Math.abs(this.input.moveY) > 0.05)) return;
-
-      const rect = this.canvas.getBoundingClientRect();
-      const clickScreenX = (e.clientX - rect.left) * (this.width / (rect.width || this.width));
-      const clickScreenY = (e.clientY - rect.top) * (this.height / (rect.height || this.height));
-
-      // Convertir coordenada de pantalla a coordenada de mundo
-      const worldX = clickScreenX + (this.camera.x - this.width / 2);
-      const worldY = clickScreenY + (this.camera.y - this.height / 2);
-
-      // 1. Comprobar si pulsó explícitamente sobre uno de los 5 letreros (fieldSigns)
-      let clickedSign = null;
-      let minSignDist = 78;
-      for (const s of (this.fieldSigns || [])) {
-        const sdx = worldX - s.x;
-        const sdy = worldY - (s.y - 34);
-        const d = Math.hypot(sdx, sdy);
-        if (d < minSignDist) {
-          minSignDist = d;
-          clickedSign = s;
-        }
-      }
-
-      if (clickedSign) {
-        this._inspectBeacon(clickedSign);
-        this.player.targetPoint = null;
-        this.targetBeaconToInspect = null;
-        return;
-      }
-
-      this.targetBeaconToInspect = null;
-
-      // 2. Movimiento por toque en el sendero respetando el corredor cercado y la puerta cerrada
-      let maxAllowedX = this.worldWidth - 100;
-      let minAllowedY = 160;
-      let maxAllowedY = this.worldHeight - 160;
-      if (this.gate && !this.gate.isOpen) {
-        maxAllowedX = this.gate.x - 18;
-      }
-      if (!this.gate || !this.gate.crossed) {
-        minAllowedY = this.corridor.yMin + 14;
-        maxAllowedY = this.corridor.yMax - 14;
-      }
-
-      const clampedX = Math.max(this.corridor.xMin + 12, Math.min(maxAllowedX, worldX));
-      const clampedY = Math.max(minAllowedY, Math.min(maxAllowedY, worldY));
-      this.player.targetPoint = { x: clampedX, y: clampedY };
-    };
-
-    this.onCanvasTouchStart = (e) => {
-      if (e && e.touches && e.touches[0]) {
-        const t = e.touches[0];
-        this.onCanvasClick({
-          clientX: t.clientX,
-          clientY: t.clientY,
-          target: e.target
-        });
-      }
-    };
-
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('keydown', this.onKeyDown);
       window.addEventListener('keyup', this.onKeyUp);
-    }
-    if (this.canvas && typeof this.canvas.addEventListener === 'function') {
-      this.canvas.addEventListener('pointerdown', this.onCanvasClick);
-      this.canvas.addEventListener('touchstart', this.onCanvasTouchStart, { passive: true });
     }
   }
 
@@ -799,10 +734,8 @@ export class JungleCanvasEngine {
       window.removeEventListener('keyup', this.onKeyUp);
     }
     if (this.canvas && typeof this.canvas.removeEventListener === 'function') {
-      this.canvas.removeEventListener('pointerdown', this.onCanvasClick);
-      if (this.onCanvasTouchStart) {
-        this.canvas.removeEventListener('touchstart', this.onCanvasTouchStart);
-      }
+      if (this.onCanvasClick) this.canvas.removeEventListener('pointerdown', this.onCanvasClick);
+      if (this.onCanvasTouchStart) this.canvas.removeEventListener('touchstart', this.onCanvasTouchStart);
     }
   }
 
@@ -838,6 +771,68 @@ export class JungleCanvasEngine {
     }
   }
 
+  _ensureTrailSegments() {
+    if (this._trailSegments) return this._trailSegments;
+    const segments = [];
+    const sampleBezier = (x0, y0, cx1, cy1, cx2, cy2, x3, y3, steps = 28) => {
+      let prevX = x0;
+      let prevY = y0;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const u = 1 - t;
+        const x = u * u * u * x0 + 3 * u * u * t * cx1 + 3 * u * t * t * cx2 + t * t * t * x3;
+        const y = u * u * u * y0 + 3 * u * u * t * cy1 + 3 * u * t * t * cy2 + t * t * t * y3;
+        segments.push({ x1: prevX, y1: prevY, x2: x, y2: y });
+        prevX = x;
+        prevY = y;
+      }
+    };
+
+    // A. Sendero Principal
+    sampleBezier(120, 430, 340, 400, 480, 410, 780, 420);
+    sampleBezier(780, 420, 1040, 430, 1380, 390, 1680, 410);
+    sampleBezier(1680, 410, 1980, 430, 2260, 395, 2560, 415);
+    sampleBezier(2560, 415, 2840, 435, 3080, 410, 3320, 430);
+    sampleBezier(3320, 430, 3780, 445, 4320, 395, 5020, 430);
+
+    // B. Sendero Norte
+    sampleBezier(880, 415, 920, 320, 1100, 230, 1245, 220);
+    sampleBezier(1520, 220, 1740, 210, 2050, 240, 2350, 215);
+    sampleBezier(2350, 215, 2850, 195, 3550, 235, 4450, 215);
+
+    // C. Sendero Sur (incluye cruce sobre la laguna / estanque)
+    sampleBezier(1450, 410, 1520, 580, 1680, 840, 1850, 960);
+    sampleBezier(1850, 960, 2100, 1180, 2520, 1180, 2780, 960);
+    sampleBezier(2780, 960, 2940, 820, 3080, 560, 3180, 430);
+    sampleBezier(2320, 1120, 2650, 1480, 3450, 1680, 4250, 1360);
+    sampleBezier(4250, 1360, 4650, 1140, 4880, 740, 5020, 430);
+
+    this._trailSegments = segments;
+    return segments;
+  }
+
+  isOnTrailPath(x, y, halfWidth = 42) {
+    const segments = this._ensureTrailSegments();
+    const maxDistSq = halfWidth * halfWidth;
+    for (let i = 0; i < segments.length; i++) {
+      const s = segments[i];
+      const dx = s.x2 - s.x1;
+      const dy = s.y2 - s.y1;
+      const lenSq = dx * dx + dy * dy;
+      let t = 0;
+      if (lenSq > 0) {
+        t = Math.max(0, Math.min(1, ((x - s.x1) * dx + (y - s.y1) * dy) / lenSq));
+      }
+      const projX = s.x1 + t * dx;
+      const projY = s.y1 + t * dy;
+      const distSq = (x - projX) * (x - projX) + (y - projY) * (y - projY);
+      if (distSq <= maxDistSq) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   isObstacleAt(x, y, radius = 12) {
     // 1. Límites estrictos del mundo explorable ampliado (5400 x 2400)
     if (x - radius < 80 || x + radius > this.worldWidth - 80 || y - radius < 130 || y + radius > this.worldHeight - 140) {
@@ -861,13 +856,13 @@ export class JungleCanvasEngine {
     // 3. Río Amazonas y Puente Colgante Funcional (x: 1250 a 1520)
     if (x >= 450 - radius && x <= 3400 + radius) {
       const ry = this.getRiverCenterY(x);
-      // El puente permite cruzar exclusivamente sobre su superficie transitable
-      const onBridgeDeck = (x >= 1255 && x <= 1515 && y >= 195 && y <= 245);
+      // El puente permite cruzar exclusivamente sobre su superficie transitable (incluyendo accesos)
+      const onBridgeDeck = (x >= 1240 && x <= 1530 && y >= 195 && y <= 245);
       if (onBridgeDeck) {
         return false;
       }
-      // Barandillas laterales del puente
-      if (x >= 1240 && x <= 1530 && (x < 1255 || x > 1515) && y >= 190 && y <= 250) {
+      // Barandillas superior e inferior del puente (sin bloquear entrada izquierda ni salida derecha)
+      if (x >= 1240 && x <= 1530 && ((y >= 180 && y < 195) || (y > 245 && y <= 260))) {
         return true;
       }
       // Agua profunda del río fuera del puente (infranqueable)
@@ -876,15 +871,20 @@ export class JungleCanvasEngine {
       }
     }
 
+    // Todo lugar donde esté dibujado el sendero es caminable (incluyendo el camino sobre el estanque/laguna)
+    const onTrail = this.isOnTrailPath(x, y, 42);
+
     // 4. Laguna profunda de los Humedales (Sector Sur)
-    const ldx = x - 2150;
-    const ldy = y - 1050;
-    if ((ldx * ldx) / (380 * 380) + (ldy * ldy) / (170 * 170) <= 1.0) {
-      return true;
+    if (!onTrail) {
+      const ldx = x - 2150;
+      const ldy = y - 1050;
+      if ((ldx * ldx) / (380 * 380) + (ldy * ldy) / (170 * 170) <= 1.0) {
+        return true;
+      }
     }
 
-    // 5. Troncos de árboles sólidos
-    if (this.collisionTrees) {
+    // 5. Troncos de árboles sólidos (sin bloquear el sendero)
+    if (!onTrail && this.collisionTrees) {
       for (let i = 0; i < this.collisionTrees.length; i++) {
         const t = this.collisionTrees[i];
         if (Math.hypot(x - t.x, y - t.y) < t.r + radius) {
@@ -893,8 +893,8 @@ export class JungleCanvasEngine {
       }
     }
 
-    // 6. Rocas y peñascos sólidos
-    if (this.collisionBoulders) {
+    // 6. Rocas y peñascos sólidos (sin bloquear el sendero)
+    if (!onTrail && this.collisionBoulders) {
       for (let i = 0; i < this.collisionBoulders.length; i++) {
         const b = this.collisionBoulders[i];
         if (Math.hypot(x - b.x, y - b.y) < b.r + radius) {
@@ -934,21 +934,6 @@ export class JungleCanvasEngine {
     // 1. Movimiento del jugador con inercia física y aceleración suave
     let moveX = this.input.moveX;
     let moveY = this.input.moveY;
-
-    // Si tiene un destino por click/tap
-    if (this.player.targetPoint) {
-      const dx = this.player.targetPoint.x - this.player.x;
-      const dy = this.player.targetPoint.y - this.player.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist > 8) {
-        moveX = dx / dist;
-        moveY = dy / dist;
-      } else {
-        this.player.targetPoint = null;
-        moveX = 0;
-        moveY = 0;
-      }
-    }
 
     const isMoving = Math.abs(moveX) > 0.04 || Math.abs(moveY) > 0.04;
     this.player.isMoving = isMoving;
@@ -1245,23 +1230,61 @@ export class JungleCanvasEngine {
       this._updateEnvironmentalSpatialAudio(px, py);
     }
 
-    // 3.5. Comprobar encuentros activos en claros del sendero (SOLO después de haber cruzado la puerta física)
-    if (this.gate && this.gate.crossed && this.options.onEncounterTrigger && this.activeEncounters && this.activeEncounters.length > 0) {
+    // 3.5. Calcular elemento o desafío interactuable más cercano para el botón derecho de interacción
+    let nextInteractable = null;
+    if (this.gate && this.gate.crossed && this.activeEncounters && this.activeEncounters.length > 0) {
+      let bestEncDist = Infinity;
       for (let i = 0; i < this.activeEncounters.length; i++) {
         const enc = this.activeEncounters[i];
+        if (enc.completed) continue;
         const dist = Math.hypot(px - enc.x, py - enc.y);
-        if (enc.declinedWaitLeave && dist > 185) {
-          enc.declinedWaitLeave = false;
-          enc.triggered = false;
+        if (dist <= 155 && dist < bestEncDist) {
+          bestEncDist = dist;
+          nextInteractable = {
+            key: `encounter:${enc.id}`,
+            type: 'encounter',
+            label: 'Desafío',
+            icon: '🎵',
+            encounter: enc
+          };
         }
-        const encCooldownReady = !enc.promptCooldownUntil || now >= enc.promptCooldownUntil;
-        if (!enc.triggered && !enc.completed && encCooldownReady) {
-          if (dist <= 140) {
-            enc.triggered = true;
-            this.options.onEncounterTrigger(enc);
-            break;
-          }
+      }
+    }
+
+    if (!nextInteractable) {
+      let bestSignDist = Infinity;
+      for (let i = 0; i < (this.fieldSigns || []).length; i++) {
+        const s = this.fieldSigns[i];
+        if (!s.isPlayerNear) continue;
+        const dist = Math.hypot(s.x - px, (s.y - py) * 1.15);
+        if (dist < bestSignDist) {
+          bestSignDist = dist;
+          nextInteractable = {
+            key: `sign:${s.id || s.animalId}`,
+            type: 'sign',
+            label: 'Consultar',
+            icon: '📖',
+            sign: s
+          };
         }
+      }
+    }
+
+    if (!nextInteractable && Math.hypot(px - 140, py - 415) < 115) {
+      nextInteractable = {
+        key: 'cabin:guide',
+        type: 'cabin',
+        label: 'Cabaña',
+        icon: '🏕️'
+      };
+    }
+
+    this._nearInteractable = nextInteractable;
+    const nextKey = nextInteractable ? nextInteractable.key : '';
+    if (nextKey !== this._lastInteractableKey) {
+      this._lastInteractableKey = nextKey;
+      if (this.options && typeof this.options.onInteractableChange === 'function') {
+        this.options.onInteractableChange(nextInteractable);
       }
     }
 
@@ -1553,11 +1576,6 @@ export class JungleCanvasEngine {
 
     // 3.5 Huellas dinámicas de botas de explorador sobre el sendero
     this._renderDynamicFootprints(ctx);
-
-    // Indicador táctil de destino en el sendero (Tap-to-Move)
-    if (this.player.targetPoint) {
-      this._renderTapTargetMarker(ctx, this.player.targetPoint);
-    }
 
     // 4. Balizas acústicas y ondas de sonido en el mundo
     this._renderSoundBeacons(ctx);
@@ -2404,28 +2422,31 @@ export class JungleCanvasEngine {
         ctx.fillText(statusTxt, 0, boardY - 5);
       }
 
-      // Aviso discreto al acercarse al letrero (sin abrir modal automáticamente)
-      if (sign.isPlayerNear) {
-        const pulse = Math.sin(time * 4.5) * 0.04 + 1.0;
-        ctx.save();
-        ctx.translate(0, boardY - 22);
-        ctx.scale(pulse, pulse);
-        ctx.fillStyle = sign.completed ? 'rgba(6, 78, 59, 0.94)' : 'rgba(15, 23, 42, 0.94)';
-        ctx.strokeStyle = sign.completed ? '#34d399' : '#fde047';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.roundRect(-62, -11, 124, 20, 7);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#fef9c3';
-        ctx.font = 'bold 9.5px "Fredoka", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(sign.completed ? '✔ Completado · Pulsa ℹ️' : 'ℹ️ Pulsa para consultar', 0, 2.5);
-        ctx.restore();
-      }
-
       ctx.restore();
     });
+  }
+
+  getNearInteractable() {
+    return this._nearInteractable || null;
+  }
+
+  triggerNearestInteraction() {
+    if (this.isPaused || !this.isRunning) return false;
+    const item = this._nearInteractable;
+    if (!item) return false;
+    if (item.type === 'encounter' && item.encounter && this.options && typeof this.options.onEncounterTrigger === 'function') {
+      this.options.onEncounterTrigger(item.encounter);
+      return true;
+    }
+    if (item.type === 'sign' && item.sign) {
+      this._inspectBeacon(item.sign);
+      return true;
+    }
+    if (item.type === 'cabin' && this.options && typeof this.options.onCabinInteract === 'function') {
+      this.options.onCabinInteract();
+      return true;
+    }
+    return false;
   }
 
   _renderDiscoveryCorridorAndGate(ctx, time) {
@@ -3929,10 +3950,7 @@ export class JungleCanvasEngine {
       }
     }
 
-    // Si algún árbol u objeto está frente al jugador, dibujar silueta guía sutil para visibilidad 100%
-    if (this.player && this.player.isOccluded) {
-      this._renderPlayerOcclusionBeacon(ctx, this.player);
-    }
+    // El óvalo punteado celeste de oclusión permanece oculto por solicitud de diseño
   }
 
   setEncounters(encounters) {

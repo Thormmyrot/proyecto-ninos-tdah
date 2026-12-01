@@ -334,6 +334,8 @@ export const AQUARIUM_PEDAGOGICAL_LEVELS = Object.freeze({
     helpEnabled: true,
     previewDurationMs: 2600,
     stepDurationMs: 12000,
+    baseCareTimeSec: 5,
+    welfareDecayPerSec: 4,
     penalties: DEFAULT_AQUARIUM_PENALTIES,
     trainingEvaluationMode: TRAINING_EVALUATION_MODES.TRAINING
   }),
@@ -350,7 +352,7 @@ export const AQUARIUM_PEDAGOGICAL_LEVELS = Object.freeze({
     activeSpecies: Object.freeze(['turtle', 'clownfish', 'dolphin']),
     activeTools: Object.freeze(['feed', 'brush', 'scan', 'medicine']),
     objectivesCount: 2,
-    stepsPerTask: 2,
+    stepsPerTask: 3,
     microstepsPerStep: 1,
     microstepsCount: 4,
     roundsGoal: 3,
@@ -365,6 +367,8 @@ export const AQUARIUM_PEDAGOGICAL_LEVELS = Object.freeze({
     helpEnabled: true,
     previewDurationMs: 3200,
     stepDurationMs: 9500,
+    baseCareTimeSec: 4,
+    welfareDecayPerSec: 6,
     penalties: DEFAULT_AQUARIUM_PENALTIES,
     trainingEvaluationMode: TRAINING_EVALUATION_MODES.TRAINING
   }),
@@ -381,7 +385,7 @@ export const AQUARIUM_PEDAGOGICAL_LEVELS = Object.freeze({
     activeSpecies: Object.freeze(['turtle', 'clownfish', 'dolphin', 'octopus', 'crab', 'jellyfish']),
     activeTools: Object.freeze(['feed', 'brush', 'medicine', 'scan', 'net']),
     objectivesCount: 2,
-    stepsPerTask: 2,
+    stepsPerTask: 3,
     microstepsPerStep: 1,
     microstepsCount: 4,
     roundsGoal: 3,
@@ -396,6 +400,8 @@ export const AQUARIUM_PEDAGOGICAL_LEVELS = Object.freeze({
     helpEnabled: false,
     previewDurationMs: 3600,
     stepDurationMs: 8500,
+    baseCareTimeSec: 3,
+    welfareDecayPerSec: 8,
     penalties: DEFAULT_AQUARIUM_PENALTIES,
     trainingEvaluationMode: TRAINING_EVALUATION_MODES.TRAINING
   })
@@ -518,6 +524,8 @@ export const STATION4_SETTINGS_BOUNDS = Object.freeze({
   simultaneousNeeds: Object.freeze({ min: 1, max: 3, default: 1 }),
   priorityChangeAfterStep: Object.freeze({ min: 1, max: 3, default: 1 }),
   stepDurationMs: Object.freeze({ min: 4000, max: 30000, default: 12000 }),
+  baseCareTimeSec: Object.freeze({ min: 3, max: 30, default: 12 }),
+  welfareDecayPerSec: Object.freeze({ min: 1, max: 20, default: 3 }),
   previewDurationMs: Object.freeze({ min: 500, max: 10000, default: 2600 }),
   penaltyValue: Object.freeze({ min: 0, max: 25, default: 5 })
 });
@@ -628,6 +636,22 @@ export function normalizeStation4Config(rawConfig = {}) {
     )
   );
 
+  const baseCareTimeSec = Math.max(
+    STATION4_SETTINGS_BOUNDS.baseCareTimeSec.min,
+    Math.min(
+      STATION4_SETTINGS_BOUNDS.baseCareTimeSec.max,
+      Math.round(Number(safeRaw.baseCareTimeSec ?? basePreset.baseCareTimeSec) || basePreset.baseCareTimeSec || 12)
+    )
+  );
+
+  const welfareDecayPerSec = Math.max(
+    STATION4_SETTINGS_BOUNDS.welfareDecayPerSec.min,
+    Math.min(
+      STATION4_SETTINGS_BOUNDS.welfareDecayPerSec.max,
+      Math.round(Number(safeRaw.welfareDecayPerSec ?? basePreset.welfareDecayPerSec) || basePreset.welfareDecayPerSec || 3)
+    )
+  );
+
   let selectedMainHabitats = Array.isArray(safeRaw.activeSpecies)
     ? safeRaw.activeSpecies.filter((s) => NON_DISTRACTOR_HABITATS.includes(s))
     : [];
@@ -705,6 +729,8 @@ export function normalizeStation4Config(rawConfig = {}) {
     allowHelpInEvaluation,
     previewDurationMs,
     stepDurationMs,
+    baseCareTimeSec,
+    welfareDecayPerSec,
     penalties,
     trainingEvaluationMode
   });

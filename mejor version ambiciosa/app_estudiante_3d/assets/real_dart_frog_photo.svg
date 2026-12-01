@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <defs>
+    <!-- Fondo selvático húmedo y oscuro con sotobosque -->
+    <linearGradient id="understoryBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#022c22"/>
+      <stop offset="40%" stop-color="#064e3b"/>
+      <stop offset="80%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <radialGradient id="leafGlow" cx="45%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#4ade80" stop-opacity="0.35"/>
+      <stop offset="60%" stop-color="#15803d" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#022c22" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Hoja tropical húmeda gigante (Monstera / Heliconia) -->
+    <linearGradient id="wetLeaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22c55e"/>
+      <stop offset="40%" stop-color="#16a34a"/>
+      <stop offset="80%" stop-color="#15803d"/>
+      <stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+    <!-- Piel amarilla brillante de advertencia (aposematismo) -->
+    <linearGradient id="neonYellow" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="40%" stop-color="#fde047"/>
+      <stop offset="80%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#ca8a04"/>
+    </linearGradient>
+    <!-- Patas azul eléctrico con moteado -->
+    <linearGradient id="electricBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="45%" stop-color="#0284c7"/>
+      <stop offset="80%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <!-- Gotas de agua relucientes -->
+    <radialGradient id="waterDrop" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="40%" stop-color="#bae6fd" stop-opacity="0.6"/>
+      <stop offset="80%" stop-color="#0284c7" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.4"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Fondo de sotobosque amazónico -->
+  <rect width="800" height="600" fill="url(#understoryBg)"/>
+  <circle cx="360" cy="280" r="320" fill="url(#leafGlow)"/>
+
+  <!-- GRAN HOJA TROPICAL HÚMEDA CON GOTAS DE LLUVIA -->
+  <path d="M 60 480 C 140 220, 420 160, 740 260 C 780 440, 560 560, 240 560 Z" fill="url(#wetLeaf)"/>
+  <!-- Nervadura central de la hoja -->
+  <path d="M 120 450 Q 380 340 680 270" stroke="#86efac" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.8"/>
+  <path d="M 280 380 Q 240 440 200 480" stroke="#86efac" stroke-width="3" fill="none" opacity="0.6"/>
+  <path d="M 400 340 Q 380 420 360 470" stroke="#86efac" stroke-width="3" fill="none" opacity="0.6"/>
+  <path d="M 520 300 Q 520 380 520 440" stroke="#86efac" stroke-width="3" fill="none" opacity="0.6"/>
+
+  <!-- Gotas de agua relucientes en la hoja -->
+  <g>
+    <!-- Gota 1 -->
+    <ellipse cx="210" cy="420" rx="14" ry="10" fill="url(#waterDrop)"/>
+    <ellipse cx="207" cy="417" rx="4" ry="2.5" fill="#ffffff"/>
+    <!-- Gota 2 -->
+    <ellipse cx="580" cy="380" rx="20" ry="14" fill="url(#waterDrop)"/>
+    <ellipse cx="575" cy="375" rx="6" ry="3.5" fill="#ffffff"/>
+    <!-- Gota 3 -->
+    <ellipse cx="640" cy="320" rx="12" ry="8" fill="url(#waterDrop)"/>
+    <ellipse cx="637" cy="318" rx="3.5" ry="2" fill="#ffffff"/>
+  </g>
+
+  <!-- RANA DARDO VENENOSA (Dendrobatidae / Ranitomeya) -->
+  <!-- Sombra orgánica de la rana proyectada en la hoja -->
+  <ellipse cx="400" cy="370" rx="160" ry="60" fill="#064e3b" opacity="0.6"/>
+
+  <!-- PATA TRASERA DERECHA EXTENDIDA (Azul eléctrico) -->
+  <path d="M 460 350 Q 560 360 610 390 Q 570 420 500 380 Z" fill="url(#electricBlue)"/>
+  <path d="M 590 385 Q 640 410 650 435" stroke="url(#electricBlue)" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <!-- Dedos con ventosas adhesivas -->
+  <circle cx="652" cy="440" r="7" fill="#38bdf8"/>
+  <circle cx="664" cy="430" r="6" fill="#38bdf8"/>
+  <circle cx="640" cy="448" r="6" fill="#38bdf8"/>
+
+  <!-- PATA TRASERA IZQUIERDA -->
+  <path d="M 330 360 Q 240 370 200 400 Q 240 430 300 390 Z" fill="url(#electricBlue)"/>
+  <path d="M 215 395 Q 170 415 155 440" stroke="url(#electricBlue)" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <circle cx="150" cy="445" r="7" fill="#38bdf8"/>
+  <circle cx="140" cy="435" r="6" fill="#38bdf8"/>
+  <circle cx="165" cy="452" r="6" fill="#38bdf8"/>
+
+  <!-- PATAS DELANTERAS PEQUEÑAS APOYADAS -->
+  <path d="M 320 320 Q 260 325 240 345" stroke="url(#electricBlue)" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <circle cx="235" cy="348" r="6" fill="#38bdf8"/>
+  <path d="M 470 320 Q 520 325 540 345" stroke="url(#electricBlue)" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <circle cx="545" cy="348" r="6" fill="#38bdf8"/>
+
+  <!-- Moteado negro característico en patas azules -->
+  <g fill="#09090b" opacity="0.85">
+    <circle cx="560" cy="375" r="5"/>
+    <circle cx="530" cy="365" r="6"/>
+    <circle cx="590" cy="400" r="4.5"/>
+    <circle cx="260" cy="380" r="5.5"/>
+    <circle cx="230" cy="405" r="5"/>
+    <circle cx="280" cy="370" r="4"/>
+  </g>
+
+  <!-- CUERPO BRILLANTE Y COMPACTO DE LA RANA -->
+  <ellipse cx="400" cy="330" rx="90" ry="60" fill="#09090b"/>
+  <!-- Franja dorsal central amarilla brillante -->
+  <path d="M 330 330 C 350 285, 450 285, 470 330 C 450 375, 350 375, 330 330 Z" fill="url(#neonYellow)"/>
+  <!-- Franjas negras longitudinales -->
+  <ellipse cx="400" cy="330" rx="35" ry="40" fill="#09090b"/>
+  <!-- Raya amarilla fina en el centro exacto de la espalda -->
+  <ellipse cx="400" cy="330" rx="10" ry="34" fill="url(#neonYellow)"/>
+
+  <!-- Brillo especular de piel húmeda (Cutícula húmeda) -->
+  <ellipse cx="375" cy="310" rx="45" ry="12" fill="#ffffff" opacity="0.55" transform="rotate(-15, 375, 310)"/>
+  <ellipse cx="430" cy="345" rx="30" ry="8" fill="#ffffff" opacity="0.4" transform="rotate(20, 430, 345)"/>
+
+  <!-- CABEZA DE LA RANA DARDO -->
+  <ellipse cx="390" cy="275" rx="55" ry="40" fill="#09090b"/>
+  <ellipse cx="390" cy="275" rx="40" ry="32" fill="url(#neonYellow)"/>
+  <!-- Hocico puntiagudo -->
+  <ellipse cx="388" cy="252" rx="20" ry="14" fill="#09090b"/>
+  <ellipse cx="388" cy="250" rx="8" ry="8" fill="url(#neonYellow)"/>
+
+  <!-- OJOS SALTONES REALISTAS DE ANFIBIO -->
+  <!-- Ojo izquierdo -->
+  <g transform="translate(345, 260)">
+    <circle cx="0" cy="0" r="18" fill="#09090b"/>
+    <circle cx="0" cy="0" r="13" fill="#ca8a04"/>
+    <circle cx="0" cy="0" r="9" fill="#09090b"/>
+    <!-- Brillo en el ojo -->
+    <circle cx="-3" cy="-3" r="3" fill="#ffffff"/>
+  </g>
+  <!-- Ojo derecho -->
+  <g transform="translate(435, 260)">
+    <circle cx="0" cy="0" r="18" fill="#09090b"/>
+    <circle cx="0" cy="0" r="13" fill="#ca8a04"/>
+    <circle cx="0" cy="0" r="9" fill="#09090b"/>
+    <circle cx="-3" cy="-3" r="3" fill="#ffffff"/>
+  </g>
+
+  <!-- Etiqueta biológica -->
+  <g transform="translate(40, 530)">
+    <rect x="0" y="0" width="310" height="42" rx="8" fill="#022c22" fill-opacity="0.85" stroke="#facc15" stroke-width="1.5"/>
+    <text x="14" y="20" fill="#f8fafc" font-size="14" font-family="system-ui, sans-serif" font-weight="700">Rana Dardo Venenosa</text>
+    <text x="14" y="34" fill="#fef08a" font-size="11" font-family="system-ui, sans-serif" font-style="italic">Dendrobatidae · Joya Tóxica del Sotobosque</text>
+  </g>
+</svg>

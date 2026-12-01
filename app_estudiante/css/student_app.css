@@ -257,9 +257,16 @@ body,
     gap: 4px;
   }
 
-  .hud-pill-player .hud-player-name,
   .hud-level-pill {
     display: none;
+  }
+
+  .hud-pill-player .hud-player-name {
+    display: inline-block;
+    max-width: 105px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .game-top-hud .hud-pill {
@@ -2838,9 +2845,16 @@ body,
     gap: 4px;
   }
 
-  .hud-pill-player .hud-player-name,
   .hud-level-pill {
     display: none;
+  }
+
+  .hud-pill-player .hud-player-name {
+    display: inline-block;
+    max-width: 105px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .game-top-hud .hud-pill {
@@ -4540,8 +4554,12 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
 .aquarium-alarm-banner {
   display: none;
   position: absolute;
-  top: clamp(65px, 10vh, 88px);
-  z-index: 50;
+  top: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 65;
+  pointer-events: none;
+  max-width: min(560px, 78vw);
   background: linear-gradient(135deg, #ef4444, #dc2626);
   color: #ffffff;
   padding: 8px 22px;
@@ -4967,8 +4985,7 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
 .aquarium-game-viewport.alarm-active::before { opacity: .78; background-color: rgba(244, 63, 94, .18); }
 .aquarium-game-viewport[data-selected-tool="medicine"] .aquarium-water-glow { background: radial-gradient(ellipse, rgba(167, 243, 208, .48), transparent 67%); }
 .aquarium-game-viewport[data-aquarium-state="PREVIEW_ORDERS"] .aquarium-species-card { filter: saturate(.72) brightness(.78); transform: scale(.94); }
-.aquarium-game-viewport[data-aquarium-state="PREVIEW_ORDERS"] .aquarium-tools-tray { opacity: .34; transform: translateY(14px); filter: blur(.6px); }
-.aquarium-game-viewport[data-aquarium-state="PREVIEW_ORDERS"] .aquarium-orders-board { transform: scale(1.05); box-shadow: 0 0 0 3px rgba(103, 232, 249, .16), 0 14px 35px rgba(2, 44, 65, .42); }
+.aquarium-game-viewport[data-aquarium-state="PREVIEW_ORDERS"] .aquarium-orders-board { box-shadow: 0 0 0 3px rgba(103, 232, 249, .16), 0 14px 35px rgba(2, 44, 65, .42); }
 .aquarium-game-viewport[data-aquarium-state="EXECUTING_ORDERS"] .aquarium-world-header { background: rgba(6, 78, 59, .72); border-color: rgba(110, 231, 183, .72); }
 .aquarium-game-viewport.world-care-success .aquarium-reef-silhouette { filter: saturate(1.6) brightness(1.45); transform: translateY(-5px); }
 .aquarium-game-viewport.world-care-success::before { opacity: .7; background-color: rgba(45, 212, 191, .2); }
@@ -5640,21 +5657,30 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
   pointer-events: none !important;
 }
 
-#screen-game-aquarium .hud-instruction {
-  width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  padding: 4px 12px;
-  font-size: 11.5px;
-  min-height: 30px;
-  height: 30px;
-  line-height: 1.3;
-  border-radius: 12px;
-  background: rgba(5, 40, 56, 0.92);
-  color: #f0fcff;
-  border: 1.5px solid rgba(103, 232, 249, 0.65);
-  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.35);
+#screen-game-aquarium .hud-instruction,
+#screen-game-aquarium .aquarium-instruction-panel {
+  position: absolute !important;
+  bottom: 14px !important;
+  left: 12px !important;
+  top: auto !important;
+  right: auto !important;
+  width: fit-content !important;
+  max-width: min(260px, 28vw) !important;
+  overflow: visible !important;
+  white-space: normal !important;
+  text-overflow: clip !important;
+  padding: 7px 12px !important;
+  font-size: 11.5px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  line-height: 1.32 !important;
+  border-radius: 12px !important;
+  background: rgba(5, 40, 56, 0.92) !important;
+  color: #f0fcff !important;
+  border: 1.5px solid rgba(103, 232, 249, 0.65) !important;
+  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.35) !important;
+  z-index: 26 !important;
+  pointer-events: none !important;
 }
 
 #screen-game-aquarium .hud-instruction b {
@@ -5788,23 +5814,22 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
 
 /* Bandeja de Herramientas Ergonómica de Acuarista (Visible y con áreas táctiles >= 48x48px) */
 #screen-game-aquarium .aquarium-tools-tray {
-  display: flex !important;
-  position: absolute !important;
-  left: 50% !important;
-  bottom: max(8px, env(safe-area-inset-bottom, 0px)) !important;
-  transform: translateX(-50%) !important;
+  display: none;
   z-index: 16 !important;
-  background: rgba(15, 23, 42, 0.88) !important;
+  background: rgba(15, 23, 42, 0.94) !important;
   backdrop-filter: blur(12px) !important;
   -webkit-backdrop-filter: blur(12px) !important;
   border: 2px solid rgba(56, 189, 248, 0.55) !important;
-  border-radius: 24px !important;
+  border-radius: 16px !important;
   box-shadow: 0 8px 28px rgba(2, 6, 23, 0.55), 0 0 14px rgba(56, 189, 248, 0.2) !important;
-  padding: 6px 14px !important;
-  gap: clamp(8px, 1.6vw, 14px) !important;
-  max-width: 92vw !important;
+  padding: 8px !important;
+  gap: 6px !important;
   margin: 0 !important;
   pointer-events: auto !important;
+}
+
+#screen-game-aquarium .aquarium-tools-tray.is-open {
+  display: flex !important;
 }
 
 #screen-game-aquarium .aquarium-tool-btn {
@@ -6333,59 +6358,581 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28) !important;
 }
 
-/* Estación 2: Radio, avisos y toasts compactos al costado */
+/* Estación 2: Aviso transitorio en el filo inferior central (4s) y botón derecho de interacción */
+#screen-game-animals .hud-cluster-center,
+#screen-game-animals .hud-instruction {
+  display: none !important;
+}
+
 #screen-game-animals .jungle-radio-transceiver {
   position: absolute !important;
-  top: 86px !important;
-  left: 10px !important;
+  bottom: 14px !important;
+  left: 50% !important;
   right: auto !important;
-  bottom: auto !important;
-  transform: none !important;
+  top: auto !important;
+  transform: translateX(-50%) !important;
   width: fit-content !important;
-  max-width: min(280px, 32vw) !important;
-  padding: 6px 10px !important;
-  border-radius: 12px !important;
+  max-width: min(460px, 68vw) !important;
+  padding: 8px 14px !important;
+  border-radius: 999px !important;
+  background: rgba(15, 23, 42, 0.9) !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.55) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35) !important;
   pointer-events: none !important;
-  z-index: 25 !important;
+  z-index: 26 !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition: opacity 0.45s ease, visibility 0.45s ease !important;
+}
+
+#screen-game-animals .jungle-radio-transceiver.is-visible {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+#screen-game-animals .jungle-radio-transceiver .radio-message {
+  font-size: 12.5px !important;
+  line-height: 1.3 !important;
+  color: #f8fafc !important;
+}
+
+#screen-game-animals .animals-interact-btn {
+  position: absolute;
+  right: 22px;
+  bottom: 26px;
+  z-index: 30;
+  min-width: 96px;
+  height: 96px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 3px solid rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.55);
+  color: rgba(226, 232, 240, 0.65);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+  transition: transform 0.16s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  opacity: 0.58;
+}
+
+#screen-game-animals .animals-interact-btn:disabled {
+  cursor: default;
+  pointer-events: none;
+}
+
+#screen-game-animals .animals-interact-btn.is-available:not(:disabled) {
+  opacity: 1;
+  background: linear-gradient(145deg, #f59e0b, #d97706);
+  border-color: #fef08a;
+  color: #ffffff;
+  box-shadow: 0 0 0 5px rgba(251, 191, 36, 0.28), 0 10px 24px rgba(0, 0, 0, 0.42);
+}
+
+#screen-game-animals .animals-interact-btn.is-available:not(:disabled):active {
+  transform: scale(0.93);
+}
+
+#screen-game-animals .animals-interact-icon {
+  font-size: 28px;
+  line-height: 1;
+}
+
+#screen-game-animals .animals-interact-label {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-align: center;
 }
 
 #screen-game-animals .animals-feedback-toast {
   position: absolute !important;
-  bottom: 16px !important;
-  right: 12px !important;
-  left: auto !important;
+  bottom: 14px !important;
+  left: 50% !important;
+  right: auto !important;
   top: auto !important;
-  transform: none !important;
+  transform: translateX(-50%) !important;
   width: fit-content !important;
-  max-width: min(290px, 34vw) !important;
-  padding: 8px 12px !important;
+  max-width: min(420px, 64vw) !important;
+  padding: 8px 14px !important;
   font-size: 12px !important;
   pointer-events: none !important;
+  z-index: 35 !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition: opacity 0.35s ease, visibility 0.35s ease !important;
 }
 
-/* Estación 3: Estado del mundo y notificaciones anclados al costado izquierdo */
-#screen-game-rescue .rescue-world-status {
-  top: 86px !important;
-  left: 10px !important;
-  right: auto !important;
-  transform: none !important;
-  width: fit-content !important;
-  max-width: min(280px, 32vw) !important;
-  padding: 5px 10px !important;
-  font-size: 11.5px !important;
-  text-align: left !important;
-  pointer-events: none !important;
+#screen-game-animals .animals-feedback-toast.show {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+/* Estación 3: Ocultar instrucciones extensas; notificaciones compactas en el centro inferior */
+#screen-game-rescue .hud-cluster-center,
+#screen-game-rescue .hud-instruction,
+#screen-game-rescue .rescue-world-status,
+#screen-game-rescue .pedal-rule-hint {
+  display: none !important;
 }
 
 #screen-game-rescue .rescue-notification-rail {
   position: absolute !important;
-  top: 124px !important;
-  left: 10px !important;
+  top: 66px !important;
+  left: 50% !important;
   right: auto !important;
+  bottom: auto !important;
+  transform: translateX(-50%) !important;
   width: fit-content !important;
-  max-width: min(280px, 32vw) !important;
+  max-width: min(320px, 56vw) !important;
   pointer-events: none !important;
-  z-index: 30 !important;
+  z-index: 32 !important;
+}
+
+#screen-game-rescue .rescue-pedals-bar {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: space-between !important;
+  width: calc(100% - 28px) !important;
+  max-width: 100% !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+
+#screen-game-rescue .rescue-drive-pedals {
+  margin-left: auto !important;
+}
+
+#screen-game-rescue .rescue-steer-joystick {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#screen-game-rescue .rescue-steer-track {
+  position: relative;
+  width: 170px;
+  height: 62px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 2.5px solid rgba(56, 189, 248, 0.7);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 2px 8px rgba(2, 6, 23, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+}
+
+#screen-game-rescue .rescue-steer-arrow {
+  font-size: 16px;
+  color: rgba(186, 230, 253, 0.8);
+  pointer-events: none;
+}
+
+#screen-game-rescue .rescue-steer-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #38bdf8, #0284c7);
+  border: 3px solid #e0f2fe;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.55);
+  pointer-events: none;
+  transition: transform 0.08s ease-out;
+}
+
+/* Perfil único por dispositivo y Dashboard local de métricas */
+#screen-login {
+  padding: 4px 10px !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  overflow: hidden !important;
+}
+
+#screen-login .login-header {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#screen-login .login-header h2 {
+  font-size: clamp(0.92rem, 2.2vw, 1.25rem) !important;
+  margin: 0 !important;
+  line-height: 1.1 !important;
+}
+
+#screen-login .login-header p {
+  font-size: clamp(0.7rem, 1.6vw, 0.84rem) !important;
+  margin: 1px 0 0 !important;
+}
+
+#screen-login .device-profile-card {
+  width: min(620px, 94vw);
+  max-height: calc(100vh - 46px);
+  overflow: hidden;
+  margin: 2px auto 0;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 2px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#screen-login .device-profile-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  width: 100%;
+}
+
+#screen-login .device-profile-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+#screen-login .device-profile-input.is-focused-field {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+}
+
+#screen-login .device-profile-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #bae6fd;
+  text-align: left;
+  white-space: nowrap;
+}
+
+#screen-login .device-profile-input {
+  flex: 1 1 200px;
+  margin-top: 0;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 2px solid #38bdf8;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+
+#screen-login .device-emblem-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+#screen-login .device-emblem-btn {
+  padding: 8px 6px;
+  border-radius: 14px;
+  border: 2px solid rgba(148, 163, 184, 0.35);
+  background: rgba(30, 41, 59, 0.85);
+  color: #f8fafc;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+#screen-login .device-emblem-btn.is-selected {
+  border-color: #fde047;
+  background: linear-gradient(145deg, #0284c7, #0369a1);
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.3);
+  transform: scale(1.03);
+}
+
+#screen-login .device-emblem-btn .avatar-icon-bubble {
+  font-size: 26px;
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  margin: 0;
+}
+
+#screen-login .device-emblem-btn .avatar-info h3 {
+  font-size: 11.5px;
+  margin: 0;
+  color: #f8fafc;
+}
+
+#screen-login .device-profile-actions {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 2px;
+}
+
+#screen-login .device-profile-start-btn {
+  padding: 5px 18px;
+  min-height: 32px !important;
+  height: 34px;
+  font-size: 14px;
+}
+
+#screen-login .device-profile-start-btn:disabled {
+  opacity: 0.42;
+  filter: grayscale(0.75);
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Rediseño vivo y compacto de nodos en Mapa Principal */
+#screen-map .station-node-1 { top: 14%; right: 3%; }
+#screen-map .station-node-2 { bottom: 6%; right: 3%; }
+#screen-map .station-node-3 { top: 14%; left: 3%; }
+#screen-map .station-node-4 { bottom: 6%; left: 3%; }
+
+#screen-map .station-card {
+  background: rgba(255, 253, 247, 0.94) !important;
+  border: 3px solid #0284c7 !important;
+  box-shadow: 0 6px 0 rgba(15, 23, 42, 0.25), 0 10px 24px rgba(2, 6, 23, 0.35) !important;
+  border-radius: 18px !important;
+  padding: 9px 14px !important;
+  min-width: 220px !important;
+  max-width: 280px !important;
+  gap: 10px !important;
+}
+
+#screen-map .station-card.active-unlocked {
+  background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%) !important;
+  border-color: #10b981 !important;
+  box-shadow: 0 6px 0 #047857, 0 0 22px rgba(16, 185, 129, 0.55) !important;
+}
+
+#screen-map .station-card.locked {
+  background: rgba(241, 245, 249, 0.9) !important;
+  border-color: #94a3b8 !important;
+  box-shadow: 0 4px 0 #475569 !important;
+}
+
+#screen-map .station-card.active-unlocked:hover {
+  transform: translateY(-3px) scale(1.03);
+  border-color: #f59e0b !important;
+}
+
+/* Modal Dashboard Local de Métricas */
+.metrics-dashboard-card {
+  width: min(94vw, 880px) !important;
+  max-height: min(90vh, 620px) !important;
+  overflow-y: auto !important;
+  padding: 18px 20px !important;
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  text-align: left !important;
+}
+
+.metrics-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 12px;
+}
+
+.metrics-tab-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.metrics-tab-btn.active {
+  background: #0284c7;
+  border-color: #0369a1;
+  color: #ffffff;
+}
+
+.metrics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.metrics-kpi-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.metrics-kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.metrics-kpi-val {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-top: 2px;
+}
+
+.metrics-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.metrics-chart-panel {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.metrics-chart-panel h4 {
+  margin: 0 0 8px 0;
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.metrics-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  background: #ffffff;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.metrics-table th,
+.metrics-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.metrics-table th {
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 800;
+}
+
+/* =========================================================
+   TECLADO EN PANTALLA Y PASOS DE PERFIL ÚNICO
+   ========================================================= */
+.profile-step-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.profile-step-panel.hidden {
+  display: none !important;
+}
+
+.onscreen-keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  max-width: 520px;
+  background: rgba(241, 245, 249, 0.94);
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 4px 5px;
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.06);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.osk-row {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+}
+
+.osk-key {
+  flex: 1 1 0;
+  min-width: 24px;
+  min-height: 0 !important;
+  max-width: 44px;
+  height: clamp(26px, 6.8vh, 34px) !important;
+  border: 1px solid #cbd5e1;
+  border-bottom: 2px solid #94a3b8;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: clamp(0.76rem, 1.8vw, 0.9rem);
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.06s ease, background-color 0.1s ease;
+  touch-action: manipulation;
+  padding: 0 3px;
+}
+
+.osk-key:active {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+  background: #e0f2fe;
+}
+
+.osk-key.osk-space {
+  flex: 3 1 0;
+  max-width: 200px;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  background: #f8fafc;
+}
+
+.osk-key.osk-action {
+  flex: 1.5 1 0;
+  max-width: 96px;
+  font-size: 0.78rem;
+  background: #fee2e2;
+  border-color: #fca5a5;
+  border-bottom-color: #f87171;
+  color: #991b1b;
+}
+
+.osk-key.osk-action:active {
+  background: #fecaca;
+}
+
+.profile-step-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin-top: 4px;
 }
 
 #screen-game-rescue .rescue-feedback-toast {
@@ -6398,4 +6945,236 @@ html.capture-freeze .animal-world-choice { animation-play-state: paused !importa
   padding: 8px 12px !important;
   font-size: 12px !important;
   pointer-events: none !important;
+}
+
+/* Secciones intuitivas del Panel de Ajustes de Estación 4 */
+.aquarium-settings-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.aquarium-settings-card {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.aquarium-settings-card-title {
+  margin: 0 0 10px 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0369a1;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 6px;
+}
+
+.slider-number-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.slider-number-pair input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 80px;
+  accent-color: #0284c7;
+  cursor: pointer;
+}
+
+.slider-number-pair input[type="number"] {
+  width: 60px !important;
+  flex: 0 0 60px;
+  text-align: center;
+  font-weight: 800;
+}
+
+/* Selector unificado de Modo de Dificultad (Normal / Avanzada / Superior) y Configuración Avanzada */
+.difficulty-mode-card {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+  border: 2px solid #38bdf8;
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.difficulty-mode-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.difficulty-mode-header h4 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #0369a1;
+}
+
+.difficulty-mode-badge {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.difficulty-slider-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.difficulty-mode-range {
+  width: 100%;
+  accent-color: #0284c7;
+  height: 8px;
+  cursor: pointer;
+}
+
+.difficulty-mode-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.difficulty-pill-btn {
+  border: 1.5px solid #93c5fd;
+  background: #ffffff;
+  color: #1e293b;
+  border-radius: 10px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.difficulty-pill-btn.active {
+  background: #0284c7;
+  border-color: #0369a1;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.3);
+}
+
+.difficulty-mode-desc {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  color: #334155;
+  line-height: 1.3;
+}
+
+.advanced-config-details {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px;
+  background: #f8fafc;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.advanced-config-summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 800;
+  color: #334155;
+  padding: 4px 2px;
+  user-select: none;
+}
+
+.station-level-jump-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #f0f9ff;
+  border: 1.5px solid #bae6fd;
+}
+
+.station-level-jump-bar .level-jump-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #0369a1;
+}
+
+.station-level-jump-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.station-level-jump-btn {
+  border: 1.5px solid #7dd3fc;
+  background: #ffffff;
+  color: #0369a1;
+  border-radius: 8px;
+  padding: 5px 10px;
+  min-height: 32px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.station-level-jump-btn.active {
+  background: #0284c7;
+  border-color: #0369a1;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.3);
+}
+
+#modalAquariumSettings .station-level-jump-bar {
+  background: rgba(15, 23, 42, 0.85);
+  border-color: #38bdf8;
+}
+
+#modalAquariumSettings .station-level-jump-bar .level-jump-label {
+  color: #bae6fd;
+}
+
+#modalAquariumSettings .station-level-jump-btn {
+  background: #1e293b;
+  border-color: #475569;
+  color: #e0f2fe;
+}
+
+#modalAquariumSettings .station-level-jump-btn.active {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.animals-calibration-card,
+.rescue-settings-card {
+  scrollbar-width: auto;
+  scrollbar-color: #0284c7 #dbeafe;
+  overscroll-behavior: contain;
+}
+
+.animals-calibration-card::-webkit-scrollbar,
+.rescue-settings-card::-webkit-scrollbar {
+  width: 14px;
+}
+
+.animals-calibration-card::-webkit-scrollbar-track,
+.rescue-settings-card::-webkit-scrollbar-track {
+  background: #dbeafe;
+  border-radius: 999px;
+}
+
+.animals-calibration-card::-webkit-scrollbar-thumb,
+.rescue-settings-card::-webkit-scrollbar-thumb {
+  background: #0284c7;
+  border: 3px solid #dbeafe;
+  border-radius: 999px;
 }

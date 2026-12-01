@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+    <linearGradient id="seaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#075985"/>
+    </linearGradient>
+  </defs>
+  <!-- Background Circle / Squircle -->
+  <rect width="192" height="192" rx="40" fill="url(#bgGrad)"/>
+
+  <!-- Ocean Waves -->
+  <path d="M 0,130 Q 30,120 60,130 T 120,130 T 192,130 L 192,192 L 0,192 Z" fill="url(#seaGrad)" opacity="0.9"/>
+  <path d="M 0,145 Q 40,138 80,145 T 160,145 T 192,145 L 192,192 L 0,192 Z" fill="#0369a1"/>
+
+  <!-- Golden Sun / Island -->
+  <circle cx="146" cy="46" r="22" fill="#fbbf24" opacity="0.95"/>
+  <circle cx="146" cy="46" r="28" fill="#fef08a" opacity="0.25"/>
+
+  <!-- Humpback Whale body (breaching) -->
+  <g transform="translate(24, 48)">
+    <!-- Whale Body -->
+    <path d="M 16,70 C 20,40 55,22 92,26 C 112,28 128,40 134,54 C 130,52 118,50 102,54 C 76,60 52,78 36,86 C 24,92 18,84 16,70 Z" fill="#1e293b"/>
+    <!-- Whale Belly (white grooves) -->
+    <path d="M 28,76 C 45,66 70,55 98,54 C 88,68 70,82 46,84 C 36,85 30,82 28,76 Z" fill="#e2e8f0"/>
+    <!-- Eye -->
+    <circle cx="94" cy="42" r="3.5" fill="#f8fafc"/>
+    <circle cx="95" cy="42" r="1.8" fill="#0f172a"/>
+    <!-- Pectoral Fin -->
+    <path d="M 64,68 C 60,82 52,95 44,102 C 42,100 46,86 54,72 Z" fill="#334155"/>
+    <!-- Water Blow / Spout -->
+    <path d="M 98,24 C 98,12 92,4 86,0 C 94,4 104,2 108,-4 C 108,6 104,14 100,24 Z" fill="#e0f2fe" opacity="0.9"/>
+    <circle cx="84" cy="-1" r="3" fill="#bae6fd"/>
+    <circle cx="110" cy="-6" r="3.5" fill="#bae6fd"/>
+    <circle cx="98" cy="-8" r="2.5" fill="#ffffff"/>
+  </g>
+
+  <!-- Sparkles / Stars -->
+  <polygon points="36,36 39,44 47,47 39,50 36,58 33,50 25,47 33,44" fill="#fef08a"/>
+  <polygon points="155,115 157,120 162,122 157,124 155,129 153,124 148,122 153,120" fill="#fef08a"/>
+</svg>

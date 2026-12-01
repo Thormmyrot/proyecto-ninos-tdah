@@ -1,276 +1,176 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" width="420" height="420" role="img" aria-labelledby="title desc">
   <title id="title">Capitán Pelícano</title>
-  <desc id="desc">Capitán Pelícano con gorra de oficial de marina, medalla de brújula dorada y bolsa gular, posado sobre un poste de madera del muelle.</desc>
+  <desc id="desc">Capitán Pelícano rediseñado con uniforme de capitán marino, charreteras doradas, gorra con ancla, brújula y bolsa gular cálida sobre un pilote del muelle.</desc>
   <defs>
-    <!-- Gradientes de Plumaje y Textura Estilo Indie Storybook -->
-    <linearGradient id="bodyPlumage" x1="0.1" y1="0.1" x2="0.9" y2="0.9">
-      <stop offset="0%" stop-color="#fffdf7"/>
-      <stop offset="25%" stop-color="#fef3c7"/>
-      <stop offset="65%" stop-color="#fde68a"/>
-      <stop offset="90%" stop-color="#f59e0b"/>
-      <stop offset="100%" stop-color="#b45309"/>
-    </linearGradient>
-
-    <linearGradient id="neckFeathers" x1="0" y1="0" x2="0.8" y2="1">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="45%" stop-color="#fffbeb"/>
-      <stop offset="85%" stop-color="#fef3c7"/>
-      <stop offset="100%" stop-color="#fcd34d"/>
-    </linearGradient>
-
-    <linearGradient id="wingSlateNavy" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#64748b"/>
-      <stop offset="25%" stop-color="#475569"/>
-      <stop offset="60%" stop-color="#334155"/>
-      <stop offset="85%" stop-color="#1e293b"/>
-      <stop offset="100%" stop-color="#0f172a"/>
-    </linearGradient>
-
-    <linearGradient id="wingCoverts" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#94a3b8"/>
-      <stop offset="50%" stop-color="#64748b"/>
-      <stop offset="100%" stop-color="#334155"/>
-    </linearGradient>
-
-    <linearGradient id="gularPouch" x1="0" y1="0" x2="0.2" y2="1">
-      <stop offset="0%" stop-color="#fef9c3"/>
-      <stop offset="20%" stop-color="#fef08a"/>
-      <stop offset="50%" stop-color="#f59e0b"/>
-      <stop offset="80%" stop-color="#ea580c"/>
-      <stop offset="100%" stop-color="#c2410c"/>
-    </linearGradient>
-
-    <linearGradient id="beakHorn" x1="0" y1="0" x2="1" y2="0.3">
-      <stop offset="0%" stop-color="#fef08a"/>
-      <stop offset="30%" stop-color="#f59e0b"/>
-      <stop offset="70%" stop-color="#d97706"/>
-      <stop offset="100%" stop-color="#9a3412"/>
-    </linearGradient>
-
-    <!-- Gorra Náutica Oficial del Capitán -->
-    <linearGradient id="captainCapCrown" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="65%" stop-color="#f8fafc"/>
-      <stop offset="90%" stop-color="#e2e8f0"/>
-      <stop offset="100%" stop-color="#cbd5e1"/>
-    </linearGradient>
-
-    <linearGradient id="captainCapBrim" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#334155"/>
-      <stop offset="40%" stop-color="#1e293b"/>
-      <stop offset="80%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#020617"/>
-    </linearGradient>
-
-    <linearGradient id="captainGoldBraid" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#fef9c3"/>
-      <stop offset="25%" stop-color="#fde047"/>
-      <stop offset="55%" stop-color="#eab308"/>
-      <stop offset="85%" stop-color="#ca8a04"/>
-      <stop offset="100%" stop-color="#854d0e"/>
-    </linearGradient>
-
-    <!-- Poste de Muelle y Amarra Marinera -->
-    <linearGradient id="dockPostWood" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#92400e"/>
-      <stop offset="25%" stop-color="#b45309"/>
-      <stop offset="60%" stop-color="#78350f"/>
-      <stop offset="85%" stop-color="#592507"/>
-      <stop offset="100%" stop-color="#3b1504"/>
-    </linearGradient>
-
-    <linearGradient id="hempRope" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#fef3c7"/>
-      <stop offset="35%" stop-color="#fde68a"/>
-      <stop offset="70%" stop-color="#d97706"/>
-      <stop offset="100%" stop-color="#78350f"/>
-    </linearGradient>
-
-    <radialGradient id="sunBackdropGlow" cx="0.5" cy="0.4" r="0.5">
-      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.28"/>
-      <stop offset="60%" stop-color="#38bdf8" stop-opacity="0.12"/>
+    <radialGradient id="oceanHalo" cx="0.5" cy="0.42" r="0.48">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.18"/>
       <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
     </radialGradient>
 
-    <!-- Filtro Sombra Orgánica Indie -->
-    <filter id="indiePelicanShadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#0c2a40" flood-opacity="0.30"/>
+    <linearGradient id="plumageCream" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#fffbeb"/>
+      <stop offset="100%" stop-color="#fde68a"/>
+    </linearGradient>
+
+    <linearGradient id="coatNavy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e3a5f"/>
+      <stop offset="55%" stop-color="#0f2942"/>
+      <stop offset="100%" stop-color="#081626"/>
+    </linearGradient>
+
+    <linearGradient id="wingSlate" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="50%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+
+    <linearGradient id="beakAmber" x1="0" y1="0" x2="1" y2="0.25">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="35%" stop-color="#fbbf24"/>
+      <stop offset="80%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#9a3412"/>
+    </linearGradient>
+
+    <linearGradient id="pouchCoral" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="45%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+
+    <linearGradient id="goldTrim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="40%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#ca8a04"/>
+    </linearGradient>
+
+    <linearGradient id="capCrown" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="75%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+
+    <linearGradient id="woodPiling" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#92400e"/>
+      <stop offset="45%" stop-color="#b45309"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </linearGradient>
+
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#082f49" flood-opacity="0.28"/>
     </filter>
   </defs>
 
-  <!-- Halo Cálido de Isla al Atardecer -->
-  <circle cx="210" cy="200" r="190" fill="url(#sunBackdropGlow)"/>
+  <!-- Fondo luminoso -->
+  <circle cx="210" cy="200" r="188" fill="url(#oceanHalo)"/>
 
-  <g id="pelican-root" filter="url(#indiePelicanShadow)">
-    <!-- 1. BASE: POSTE DE MUELLE DE MADERA ARTESANAL -->
-    <g id="dock-post">
-      <!-- Sombra elíptica en el agua/muelle -->
-      <ellipse cx="210" cy="386" rx="145" ry="18" fill="#082f49" opacity="0.38"/>
+  <g filter="url(#softShadow)">
+    <!-- Pilote y muelle de madera -->
+    <ellipse cx="210" cy="390" rx="135" ry="16" fill="#082f49" opacity="0.32"/>
+    <path d="M 62,360 L 358,360 C 362,380 352,396 336,400 L 84,400 C 68,396 58,380 62,360 Z"
+          fill="url(#woodPiling)" stroke="#2b1002" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 80,372 Q 210,368 340,372" stroke="#fde68a" stroke-width="2" opacity="0.35" fill="none"/>
+    <path d="M 88,385 Q 210,382 332,385" stroke="#451a03" stroke-width="2.5" opacity="0.65" fill="none"/>
 
-      <!-- Madero horizontal envejecido -->
-      <path d="M 54,356 L 366,356 C 368,376 360,396 344,400 L 72,400 C 58,396 52,376 54,356 Z"
-            fill="url(#dockPostWood)" stroke="#2b1002" stroke-width="4.5" stroke-linejoin="round"/>
-      <!-- Vetas de madera tallada -->
-      <path d="M 68,366 Q 210,363 352,366" stroke="#fcd34d" stroke-width="2.2" opacity="0.4" fill="none"/>
-      <path d="M 76,378 Q 210,375 344,378" stroke="#451a03" stroke-width="3" opacity="0.75" fill="none"/>
-      <path d="M 84,390 Q 210,388 334,390" stroke="#260e02" stroke-width="2.5" opacity="0.9" fill="none"/>
-
-      <!-- Cuerda marinera de cáñamo atada -->
-      <g id="dock-rope">
-        <path d="M 76,354 C 82,370 82,388 76,402" stroke="url(#hempRope)" stroke-width="8" stroke-linecap="round" fill="none"/>
-        <path d="M 90,354 C 96,370 96,388 90,402" stroke="url(#hempRope)" stroke-width="8" stroke-linecap="round" fill="none"/>
-        <path d="M 104,354 C 110,370 110,388 104,402" stroke="url(#hempRope)" stroke-width="8" stroke-linecap="round" fill="none"/>
-        <!-- Texturas de torsión de soga -->
-        <line x1="74" y1="368" x2="78" y2="372" stroke="#451a03" stroke-width="2"/>
-        <line x1="88" y1="368" x2="92" y2="372" stroke="#451a03" stroke-width="2"/>
-        <line x1="102" y1="368" x2="106" y2="372" stroke="#451a03" stroke-width="2"/>
-      </g>
-
-      <!-- Remaches de latón del muelle -->
-      <circle cx="332" cy="376" r="4.5" fill="#facc15" stroke="#78350f" stroke-width="1.8"/>
-      <circle cx="330" cy="374" r="1.5" fill="#ffffff"/>
-      <circle cx="348" cy="376" r="4.5" fill="#facc15" stroke="#78350f" stroke-width="1.8"/>
-      <circle cx="346" cy="374" r="1.5" fill="#ffffff"/>
+    <!-- Cuerda marinera enrollada -->
+    <g stroke="#451a03" stroke-width="2.5" fill="#fde68a">
+      <rect x="74" y="352" width="14" height="50" rx="7"/>
+      <rect x="86" y="353" width="13" height="48" rx="6.5" fill="#f59e0b"/>
+      <rect x="97" y="354" width="12" height="46" rx="6"/>
     </g>
 
-    <!-- 2. PATAS PALMEADAS NARANJAS (CON AGARRE FIRME) -->
-    <g id="pelican-legs">
-      <!-- Pata izquierda -->
-      <path d="M 152,328 L 150,366" stroke="#ea580c" stroke-width="11" stroke-linecap="round"/>
-      <path d="M 130,368 C 145,363 166,363 176,370 C 162,374 142,375 130,368 Z" fill="#f97316" stroke="#9a3412" stroke-width="2.8"/>
-      <!-- Pata derecha -->
-      <path d="M 196,332 L 194,366" stroke="#ea580c" stroke-width="11" stroke-linecap="round"/>
-      <path d="M 174,368 C 189,363 210,363 220,370 C 206,374 186,375 174,368 Z" fill="#f97316" stroke="#9a3412" stroke-width="2.8"/>
-      <!-- Uñas curvas de agarre náutico -->
-      <circle cx="130" cy="368" r="2.8" fill="#0f172a"/>
-      <circle cx="152" cy="371" r="2.8" fill="#0f172a"/>
-      <circle cx="174" cy="370" r="2.8" fill="#0f172a"/>
-      <circle cx="196" cy="371" r="2.8" fill="#0f172a"/>
-      <circle cx="220" cy="370" r="2.8" fill="#0f172a"/>
+    <!-- Patas palmeadas -->
+    <g fill="#f59e0b" stroke="#78350f" stroke-width="3.2" stroke-linejoin="round">
+      <path d="M 164,334 L 154,360 L 130,366 C 142,374 166,374 182,366 L 176,334 Z"/>
+      <path d="M 238,334 L 244,360 L 222,366 C 238,374 262,374 274,366 L 252,334 Z"/>
     </g>
 
-    <!-- 3. CUERPO Y PECHO ROBUSTO DEL PELÍCANO (RESPIRACIÓN DINÁMICA) -->
-    <g id="pelican-body-group">
-      <!-- Masa corporal -->
-      <path d="M 138,336 C 130,268 146,204 196,184 C 248,164 306,194 314,254 C 320,306 290,342 254,348 C 210,358 164,352 138,336 Z"
-            fill="url(#bodyPlumage)" stroke="#78350f" stroke-width="6" stroke-linejoin="round"/>
+    <!-- Ala izquierda (saludando amigablemente) -->
+    <path d="M 136,222 C 92,202 68,176 78,154 C 86,138 110,148 128,172 C 140,188 148,204 150,218 Z"
+          fill="url(#wingSlate)" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 90,162 C 102,168 118,184 132,202" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" fill="none"/>
 
-      <!-- Plumas festoneadas del pecho -->
-      <g id="pelican-chest-feathers" opacity="0.65">
-        <path d="M 158,248 Q 174,264 190,248 Q 206,264 222,248" stroke="#d97706" stroke-width="3.2" stroke-linecap="round" fill="none"/>
-        <path d="M 168,276 Q 184,292 200,276 Q 216,292 232,276" stroke="#d97706" stroke-width="3.2" stroke-linecap="round" fill="none"/>
-        <path d="M 178,304 Q 194,320 210,304 Q 226,320 242,304" stroke="#d97706" stroke-width="3.2" stroke-linecap="round" fill="none"/>
-      </g>
+    <!-- Cuerpo con chaqueta de capitán marino -->
+    <path d="M 132,206 C 122,260 128,324 166,342 C 194,352 232,352 256,338 C 288,318 290,256 274,204 Z"
+          fill="url(#coatNavy)" stroke="#06101e" stroke-width="4.2" stroke-linejoin="round"/>
+
+    <!-- Pechera blanca de plumaje -->
+    <path d="M 176,192 L 230,192 L 222,318 C 210,330 194,330 184,318 Z"
+          fill="url(#plumageCream)" stroke="#0f172a" stroke-width="3.2" stroke-linejoin="round"/>
+
+    <!-- Solapas y botones dorados -->
+    <path d="M 174,194 L 152,226 L 178,246 L 184,218 Z" fill="#0f2942" stroke="#06101e" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="M 232,194 L 254,226 L 228,246 L 222,218 Z" fill="#0f2942" stroke="#06101e" stroke-width="2.8" stroke-linejoin="round"/>
+    <circle cx="170" cy="264" r="5" fill="url(#goldTrim)" stroke="#78350f" stroke-width="1.8"/>
+    <circle cx="236" cy="264" r="5" fill="url(#goldTrim)" stroke="#78350f" stroke-width="1.8"/>
+    <circle cx="172" cy="292" r="5" fill="url(#goldTrim)" stroke="#78350f" stroke-width="1.8"/>
+    <circle cx="234" cy="292" r="5" fill="url(#goldTrim)" stroke="#78350f" stroke-width="1.8"/>
+
+    <!-- Medalla de brújula dorada en el pecho -->
+    <g transform="translate(203, 252)">
+      <circle cx="0" cy="0" r="18" fill="url(#goldTrim)" stroke="#78350f" stroke-width="2.8"/>
+      <circle cx="0" cy="0" r="12" fill="#0284c7" stroke="#fef9c3" stroke-width="1.5"/>
+      <polygon points="0,-9 3,0 0,9 -3,0" fill="#fef08a"/>
+      <polygon points="-9,0 0,-3 9,0 0,3" fill="#ffffff" opacity="0.85"/>
     </g>
 
-    <!-- 4. ALA DORSAL DE AZUL PIZARRA CON PLUMAS PRIMARIAS (GESTO DINÁMICO) -->
-    <g id="pelican-wing" transform-origin="170 230">
-      <path d="M 156,236 C 188,188 252,182 288,222 C 310,246 314,290 292,320 C 252,338 196,330 150,298 C 136,276 140,250 156,236 Z"
-            fill="url(#wingSlateNavy)" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <!-- Charreteras doradas en los hombros -->
+    <rect x="122" y="196" width="38" height="14" rx="7" transform="rotate(-14 141 203)"
+          fill="url(#goldTrim)" stroke="#78350f" stroke-width="2.8"/>
+    <rect x="246" y="196" width="38" height="14" rx="7" transform="rotate(14 265 203)"
+          fill="url(#goldTrim)" stroke="#78350f" stroke-width="2.8"/>
 
-      <!-- Coberteras alares -->
-      <path d="M 170,244 C 196,218 238,214 264,236 C 248,258 216,266 182,258 Z" fill="url(#wingCoverts)" stroke="#1e293b" stroke-width="3"/>
+    <!-- Ala derecha reposando -->
+    <path d="M 272,212 C 304,234 306,294 274,328 C 260,334 252,320 256,294 C 260,266 264,238 272,212 Z"
+          fill="url(#wingSlate)" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
 
-      <!-- Rayas plateadas en las remeras -->
-      <path d="M 180,264 C 210,270 244,286 270,312" fill="none" stroke="#94a3b8" stroke-width="4.5" stroke-linecap="round" opacity="0.9"/>
-      <path d="M 174,286 C 202,292 234,306 258,328" fill="none" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
-      <path d="M 168,308 C 192,312 220,322 240,338" fill="none" stroke="#f1f5f9" stroke-width="3.5" stroke-linecap="round" opacity="0.8"/>
+    <!-- Cuello y Cabeza de Pelícano -->
+    <path d="M 164,196 C 156,154 162,102 204,98 C 244,96 254,148 242,196 Z"
+          fill="url(#plumageCream)" stroke="#0f172a" stroke-width="4" stroke-linejoin="round"/>
+
+    <!-- Pico largo y Bolsa Gular cálida -->
+    <g id="beak-and-pouch">
+      <!-- Bolsa gular -->
+      <path d="M 218,162 C 266,162 326,166 344,180 C 334,218 286,236 236,220 C 216,214 206,192 218,162 Z"
+            fill="url(#pouchCoral)" stroke="#7c2d12" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M 234,188 Q 280,210 322,190" stroke="#fef08a" stroke-width="2.5" opacity="0.55" fill="none" stroke-linecap="round"/>
+
+      <!-- Pico superior -->
+      <path d="M 214,142 C 254,138 322,144 360,162 C 368,166 368,176 356,184 C 350,188 344,180 342,174 C 304,166 250,166 212,164 Z"
+            fill="url(#beakAmber)" stroke="#7c2d12" stroke-width="3.8" stroke-linejoin="round"/>
+      <path d="M 226,150 Q 290,148 346,162" stroke="#fef9c3" stroke-width="3" opacity="0.7" fill="none" stroke-linecap="round"/>
     </g>
 
-    <!-- 5. CORDÓN MARINERO Y MEDALLA DE BRÚJULA EN EL CUELLO -->
-    <g id="pelican-medal">
-      <!-- Cordón náutico azul y blanco -->
-      <path d="M 188,208 Q 220,248 248,224" fill="none" stroke="#0284c7" stroke-width="5" stroke-dasharray="8 4"/>
-      <path d="M 188,208 Q 220,248 248,224" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-dasharray="4 8"/>
+    <!-- Ojos expresivos y amigables -->
+    <g>
+      <circle cx="192" cy="134" r="11" fill="#ffffff" stroke="#0f172a" stroke-width="2.8"/>
+      <circle cx="195" cy="134" r="6" fill="#0f172a"/>
+      <circle cx="197" cy="131.5" r="2.2" fill="#ffffff"/>
 
-      <!-- Medalla de oro y brújula marina -->
-      <g transform="translate(222, 238)">
-        <circle cx="0" cy="0" r="15" fill="#f59e0b" stroke="#78350f" stroke-width="2.8"/>
-        <circle cx="0" cy="0" r="12" fill="#fef08a" stroke="#d97706" stroke-width="1.8"/>
-        <!-- Rosa de los vientos de 4 puntas -->
-        <polygon points="0,-10 3,-3 10,0 3,3 0,10 -3,3 -10,0 -3,-3" fill="#0284c7" stroke="#0369a1" stroke-width="0.8"/>
-        <!-- Joya central -->
-        <circle cx="0" cy="0" r="3" fill="#ef4444" stroke="#78350f" stroke-width="0.8"/>
-        <circle cx="-1" cy="-1" r="1" fill="#ffffff"/>
-      </g>
+      <circle cx="222" cy="134" r="10.5" fill="#ffffff" stroke="#0f172a" stroke-width="2.8"/>
+      <circle cx="225" cy="134" r="5.8" fill="#0f172a"/>
+      <circle cx="227" cy="131.5" r="2.1" fill="#ffffff"/>
+
+      <!-- Mejilla cálida -->
+      <ellipse cx="182" cy="149" rx="7" ry="4" fill="#fb7185" opacity="0.45"/>
     </g>
 
-    <!-- 6. CABEZA, CUELLO Y BOLSA GULAR ELÁSTICA -->
-    <g id="pelican-head-group">
-      <!-- Cabeza y nuca crema -->
-      <path d="M 194,212 C 192,152 220,112 264,112 C 302,112 328,140 324,186 C 320,222 300,252 270,262 C 234,272 202,248 194,212 Z"
-            fill="url(#neckFeathers)" stroke="#78350f" stroke-width="6" stroke-linejoin="round"/>
-
-      <!-- Bolsa gular elástica de color ámbar/miel -->
-      <path id="pelican-gular-pouch" d="M 206,206 C 248,218 302,216 352,202 C 344,240 324,268 284,274 C 244,280 214,252 206,206 Z"
-            fill="url(#gularPouch)" stroke="#b45309" stroke-width="5" stroke-linejoin="round"/>
-      <!-- Pliegues elásticos de la bolsa gular -->
-      <path d="M 218,214 C 252,224 292,224 332,212" fill="none" stroke="#fef08a" stroke-width="4.2" stroke-linecap="round" opacity="0.85"/>
-      <path d="M 230,230 C 262,240 298,238 322,226" fill="none" stroke="#fde047" stroke-width="3.2" stroke-linecap="round" opacity="0.75"/>
-
-      <!-- Mandíbula superior y pico largo con gancho córneo -->
-      <g id="pelican-beak" transform-origin="210 190">
-        <path d="M 208,178 C 232,164 270,160 306,174 C 326,180 340,190 354,204 C 310,218 258,220 206,206 C 196,198 196,185 208,178 Z"
-              fill="url(#beakHorn)" stroke="#78350f" stroke-width="5.5" stroke-linejoin="round"/>
-        <!-- Gancho terminal curvado (Cúlmen del pelícano) -->
-        <path d="M 346,200 C 356,202 360,212 356,218 C 350,220 346,212 342,206 Z" fill="#78350f"/>
-        <!-- Hendidura del orificio nasal -->
-        <line x1="228" y1="182" x2="272" y2="184" stroke="#78350f" stroke-width="2.4" stroke-linecap="round"/>
-        <!-- Brillo superior en el pico -->
-        <path d="M 224,174 Q 280,166 332,188" stroke="#fef9c3" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.75"/>
-      </g>
-
-      <!-- 7. OJO INTELIGENTE, AMABLE Y EXPRESIVO DEL CAPITÁN -->
-      <g id="pelican-eye-group">
-        <!-- Anillo periocular carnoso -->
-        <circle cx="274" cy="162" r="14.5" fill="#fef08a" stroke="#ca8a04" stroke-width="2.2"/>
-        <!-- Iris azul marino profundo -->
-        <circle cx="275" cy="162" r="10.5" fill="#0284c7" stroke="#0369a1" stroke-width="1.8"/>
-        <!-- Pupila negra -->
-        <circle cx="276" cy="161" r="5.8" fill="#090d16"/>
-        <!-- Destello principal de luz -->
-        <circle cx="279" cy="158" r="2.8" fill="#ffffff"/>
-        <!-- Destello secundario cálido -->
-        <circle cx="274" cy="165" r="1.5" fill="#ffffff" opacity="0.85"/>
-        <!-- Párpado superior para animación de parpadeo -->
-        <path id="pelican-eyelid" d="M 260,158 Q 275,152 290,158" fill="none" stroke="#fef08a" stroke-width="0" stroke-linecap="round"/>
-        <!-- Ceja amable de mentor sabio -->
-        <path d="M 260,148 Q 274,140 292,146" fill="none" stroke="#78350f" stroke-width="3.8" stroke-linecap="round"/>
-      </g>
-
-      <!-- Penacho de plumas de la nuca despeinadas por la brisa -->
-      <g id="pelican-crest">
-        <path d="M 230,132 C 220,110 204,102 184,100 C 196,118 206,128 220,134 Z" fill="#fde68a" stroke="#b45309" stroke-width="2.8"/>
-        <path d="M 238,142 C 222,122 210,116 192,114 C 204,130 214,138 226,144 Z" fill="#ffffff" stroke="#b45309" stroke-width="2.2"/>
-      </g>
-
-      <!-- 8. GORRA OFICIAL DE CAPITÁN DE MARINA -->
-      <g id="pelican-cap" transform="translate(262, 92) rotate(8)">
-        <!-- Visera de charol negro con brillo pulido -->
-        <path d="M -18,40 C 6,34 38,34 62,42 C 56,54 30,58 -8,52 Z" fill="url(#captainCapBrim)" stroke="#020617" stroke-width="3.2"/>
-        <path d="M -6,44 C 12,38 34,38 50,45" fill="none" stroke="#94a3b8" stroke-width="2.2" opacity="0.85"/>
-
-        <!-- Banda azul marino con trenzado dorado -->
-        <path d="M -24,26 L 48,26 L 46,40 L -22,40 Z" fill="#0f172a" stroke="#020617" stroke-width="2.8"/>
-        <path d="M -22,34 L 46,34" stroke="url(#captainGoldBraid)" stroke-width="5" stroke-dasharray="6 2.5"/>
-
-        <!-- Botones de ancla dorados a los costados -->
-        <circle cx="-19" cy="34" r="3.5" fill="#facc15" stroke="#78350f" stroke-width="1.2"/>
-        <circle cx="44" cy="34" r="3.5" fill="#facc15" stroke="#78350f" stroke-width="1.2"/>
-
-        <!-- Corona blanca de plato naval -->
-        <path d="M -28,26 C -32,5 -10,-5 12,-7 C 38,-9 58,1 54,26 Z" fill="url(#captainCapCrown)" stroke="#78350f" stroke-width="3.2" stroke-linejoin="round"/>
-        <path d="M -18,10 C 2,2 24,0 44,10" fill="none" stroke="#ffffff" stroke-width="3.2" opacity="0.95"/>
-
-        <!-- Emblema de Capitán con Ancla Dorada Bordada -->
-        <g transform="translate(12, 15)">
-          <ellipse cx="0" cy="0" rx="10" ry="9" fill="#1e293b" stroke="#facc15" stroke-width="2"/>
-          <!-- Ancla dorada -->
-          <circle cx="0" cy="-4" r="2.2" fill="none" stroke="#fef08a" stroke-width="1.4"/>
-          <line x1="0" y1="-2" x2="0" y2="4.5" stroke="#fef08a" stroke-width="1.8"/>
-          <line x1="-3.5" y1="-1" x2="3.5" y2="-1" stroke="#fef08a" stroke-width="1.5"/>
-          <path d="M -5.5,2.5 Q 0,7 5.5,2.5" fill="none" stroke="#fef08a" stroke-width="1.8" stroke-linecap="round"/>
-        </g>
+    <!-- Gorra Oficial de Capitán con Ancla -->
+    <g transform="translate(204, 96) rotate(-5)">
+      <!-- Copa blanca -->
+      <path d="M -52,-8 C -58,-34 -34,-50 0,-50 C 34,-50 58,-34 52,-8 Z"
+            fill="url(#capCrown)" stroke="#0f172a" stroke-width="3.8" stroke-linejoin="round"/>
+      <!-- Cinta azul marino y galón dorado -->
+      <rect x="-48" y="-12" width="96" height="14" rx="4" fill="#0f2942" stroke="#06101e" stroke-width="2.8"/>
+      <rect x="-46" y="-2" width="92" height="5" rx="2" fill="url(#goldTrim)"/>
+      <!-- Visera curva -->
+      <path d="M -46,2 C -18,16 26,16 52,2 C 36,20 -20,20 -46,2 Z"
+            fill="#0f172a" stroke="#020617" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Emblema de Ancla Dorada -->
+      <g transform="translate(0, -24)">
+        <circle cx="0" cy="0" r="12" fill="#0f2942" stroke="url(#goldTrim)" stroke-width="2.4"/>
+        <path d="M 0,-7 L 0,7 M -4,-3 L 4,-3 M -6,3 C -4,8 4,8 6,3" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" fill="none"/>
       </g>
     </g>
   </g>

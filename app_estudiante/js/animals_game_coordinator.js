@@ -66,7 +66,15 @@ const SPECIES_ORDER = FAUNA_SPECIES_IDS;
 const ENCOUNTER_POSITIONS = [
   { x: 1180, y: 420 },
   { x: 2280, y: 410 },
-  { x: 3580, y: 430 }
+  { x: 3580, y: 430 },
+  { x: 4720, y: 420 },
+  { x: 1020, y: 270 },
+  { x: 1850, y: 220 },
+  { x: 3100, y: 215 },
+  { x: 1680, y: 840 },
+  { x: 2320, y: 1120 },
+  { x: 2940, y: 820 },
+  { x: 3900, y: 1460 }
 ];
 
 const MAX_STIMULUS_DURATION_MS = 1650; // Estrictamente < 2 segundos por estímulo
@@ -118,6 +126,10 @@ function isAutomatedTest() {
 }
 
 let activeEncounters = [];
+let lastEncounterPos = null;
+let encounterSpawnSeq = 0;
+let radioFadeTimer = null;
+let toastHideTimer = null;
 let currentEncounter = null;
 let encountersWon = 0;
 const ENCOUNTERS_GOAL = 3;
@@ -1635,12 +1647,24 @@ export function getJungleCanvasEngine() {
 /**
  * Actualiza el Radio Transceptor Bioacústico en el DOM con textos cortos y legibles (TDAH)
  */
-function updateRadioTransceiver(message, mood = 'calm') {
+function updateRadioTransceiver(message, mood = 'calm', durationMs = 4000) {
   if (typeof document === 'undefined') return;
   const radioMsg = document.getElementById('jungleRadioMessage');
   const radioBox = document.getElementById('jungleRadioTransceiver');
 
-  if (radioMsg && message) {
+  if (radioFadeTimer) {
+    clearTimeout(radioFadeTimer);
+    radioFadeTimer = null;
+  }
+
+  if (!message) {
+    if (radioBox && radioBox.classList) {
+      radioBox.classList.remove('is-visible');
+    }
+    return;
+  }
+
+  if (radioMsg) {
     radioMsg.textContent = message;
   }
   if (radioBox && radioBox.classList) {
@@ -1648,12 +1672,68 @@ function updateRadioTransceiver(message, mood = 'calm') {
     if (mood === 'focus') radioBox.classList.add('mood-focus');
     else if (mood === 'celebrate') radioBox.classList.add('mood-celebrate');
     else if (mood === 'support') radioBox.classList.add('mood-support');
+    radioBox.classList.add('is-visible');
   }
 
-  if (jungleCanvasEngine && typeof jungleCanvasEngine.triggerRadioPulse === 'function') {
-    const color = mood === 'celebrate' ? '#fde047' : (mood === 'support' ? '#f59e0b' : '#38bdf8');
-    jungleCanvasEngine.triggerRadioPulse(color);
+  if (durationMs > 0) {
+    radioFadeTimer = setTimeout(() => {
+      radioFadeTimer = null;
+      if (radioBox && radioBox.classList) {
+        radioBox.classList.remove('is-visible');
+      }
+    }, durationMs);
   }
+}
+
+function updateInteractButton(interactable) {
+  if (typeof document === 'undefined') return;
+  const btn = document.getElementById('btnAnimalsInteract');
+  const iconEl = document.getElementById('animalsInteractIcon');
+  const labelEl = document.getElementById('animalsInteractLabel');
+  if (!btn) return;
+
+  if (!interactable) {
+    btn.disabled = true;
+    btn.classList.remove('is-available');
+    if (iconEl) iconEl.textContent = '🖐️';
+    if (labelEl) labelEl.textContent = 'Interactuar';
+    return;
+  }
+
+  btn.disabled = false;
+  btn.classList.add('is-available');
+  if (iconEl) iconEl.textContent = interactable.icon || '🖐️';
+  if (labelEl) labelEl.textContent = interactable.label || 'Interactuar';
+}
+
+function pickNextEncounterPosition() {
+  const px = jungleCanvasEngine && jungleCanvasEngine.player ? jungleCanvasEngine.player.x : null;
+  const py = jungleCanvasEngine && jungleCanvasEngine.player ? jungleCanvasEngine.player.y : null;
+
+  const farCandidates = ENCOUNTER_POSITIONS.filter((pos) => {
+    const farFromLast = !lastEncounterPos || Math.hypot(pos.x - lastEncounterPos.x, pos.y - lastEncounterPos.y) >= 650;
+    const farFromPlayer = px === null || Math.hypot(pos.x - px, pos.y - py) >= 420;
+    return farFromLast && farFromPlayer;
+  });
+
+  const pool = farCandidates.length > 0
+    ? farCandidates
+    : ENCOUNTER_POSITIONS.filter((pos) => !lastEncounterPos || Math.hypot(pos.x - lastEncounterPos.x, pos.y - lastEncounterPos.y) >= 650);
+
+  const finalPool = pool.length > 0 ? pool : ENCOUNTER_POSITIONS;
+  const picked = finalPool[Math.floor(Math.random() * finalPool.length)];
+  return { x: picked.x, y: picked.y };
+}
+
+function spawnNextEncounter(spanCount = 2) {
+  encounterSpawnSeq += 1;
+  const pos = pickNextEncounterPosition();
+  const enc = generateEncounterData(`enc_${encounterSpawnSeq}`, pos, spanCount);
+  activeEncounters = [enc];
+  if (jungleCanvasEngine) {
+    jungleCanvasEngine.setEncounters(activeEncounters);
+  }
+  return enc;
 }
 
 function handleRadioBroadcast(payload) {
@@ -1987,10 +2067,6 @@ export function openVoluntaryChallengePrompt(targetInfo = {}) {
   }
 
   modal.classList.add('show');
-  updateRadioTransceiver(
-    '📡 Hábitat cercano: pulsa "Aceptar Desafío" si deseas escuchar la secuencia o "Seguir explorando".',
-    'calm'
-  );
 }
 
 export function acceptVoluntaryChallenge() {
@@ -2080,10 +2156,6 @@ export function declineVoluntaryChallenge() {
   pendingChallengeTarget = null;
   activeChallengeEncounter = null;
 
-  updateRadioTransceiver(
-    '🌿 Seguimos explorando a tu ritmo. Camina por el sendero o toca cualquier hábitat cuando quieras.',
-    'calm'
-  );
   updateHUD();
 }
 
@@ -2099,10 +2171,9 @@ export function startLevel1Encounters() {
   encountersWon = 0;
   fallbackIndex = 0;
   currentEncounter = null;
-  activeEncounters = ENCOUNTER_POSITIONS.map((pos, idx) => generateEncounterData(`enc_${idx + 1}`, pos));
+  spawnNextEncounter(animalsGame ? animalsGame.levelConfig.span : 2);
 
   if (jungleCanvasEngine) {
-    jungleCanvasEngine.setEncounters(activeEncounters);
     jungleCanvasEngine.options.onEncounterTrigger = handleEncounterTrigger;
   }
 
@@ -2269,16 +2340,11 @@ export function returnToTrailFromRecall() {
   if (toast) {
     toast.classList.remove('show');
   }
-
-  const instructionEl = typeof document !== 'undefined' ? document.getElementById('hudAnimalsInstruction') : null;
-  if (instructionEl) {
-    instructionEl.innerHTML = '🧭 <b>Sendero Amazónico:</b> Camina libremente y acércate a los animales cuando quieras un desafío.';
+  if (toastHideTimer) {
+    clearTimeout(toastHideTimer);
+    toastHideTimer = null;
   }
 
-  updateRadioTransceiver(
-    '🌿 De vuelta en el sendero. Explora a tu propio ritmo o visita la Cabaña del Guía.',
-    'calm'
-  );
   updateHUD();
 }
 
@@ -2423,15 +2489,14 @@ function evaluateEncounterOrder() {
     if (toast) {
       toast.className = 'animals-feedback-toast success show';
       toast.innerHTML = `
-        <span style="font-size: 26px;">🎉</span>
-        <div>
-          <b>¡Sintonía Bioacústica Perfecta!</b>
-          <div style="font-size: 12.5px;">¡Registraste el orden exacto! (+30 Pts)</div>
-        </div>
+        <span style="font-size: 22px;">🎉</span>
+        <div><b>¡Orden exacto!</b> (+30 Pts)</div>
       `;
-      setTimeout(() => {
+      if (toastHideTimer) clearTimeout(toastHideTimer);
+      toastHideTimer = setTimeout(() => {
+        toastHideTimer = null;
         if (toast) toast.classList.remove('show');
-      }, 2000);
+      }, 2500);
     }
 
     updateHUD();
@@ -2447,7 +2512,7 @@ function evaluateEncounterOrder() {
         handleVictory({ totalScore: animalsScore, maxSpan: 3 });
       } else {
         updateRadioTransceiver(
-          `🎖️ ¡Excelente registro! Llevas ${encountersWon} de ${ENCOUNTERS_GOAL} claros. Continúa por el sendero.`,
+          `🎖️ Desafío ${encountersWon}/${ENCOUNTERS_GOAL} superado. ¡Busca el siguiente!`,
           'celebrate'
         );
       }
@@ -2461,15 +2526,14 @@ function evaluateEncounterOrder() {
     if (toast) {
       toast.className = 'animals-feedback-toast gentle-error show';
       toast.innerHTML = `
-        <span style="font-size: 26px;">💡</span>
-        <div>
-          <b>¡Casi lo tienes, Guardián!</b>
-          <div style="font-size: 12.5px;">Revisa las casillas marcadas o pulsa Repetir para escuchar otra vez.</div>
-        </div>
+        <span style="font-size: 22px;">💡</span>
+        <div><b>¡Casi!</b> Revisa tus casillas o pulsa Repetir.</div>
       `;
-      setTimeout(() => {
+      if (toastHideTimer) clearTimeout(toastHideTimer);
+      toastHideTimer = setTimeout(() => {
+        toastHideTimer = null;
         if (toast) toast.classList.remove('show');
-      }, 2400);
+      }, 2800);
     }
 
     const breakdownText = encounterSelection
@@ -2622,9 +2686,19 @@ export function closeCabinAndEnterTrail() {
 /**
  * Inicializa y arranca la sesión unificada del juego de la Selva de los Animales.
  */
-export function startAnimalsGameSession(level = 1) {
+export function startAnimalsGameSession(level = null) {
   injectStation2Styles();
   stopAllAnimalSounds();
+
+  const resolvedLevel = (level === null || level === undefined)
+    ? ((typeof window !== 'undefined' && window.sessionState?.getStationLastLevel)
+      ? window.sessionState.getStationLastLevel(2)
+      : 1)
+    : Math.max(1, Math.min(3, Number(level) || 1));
+  level = resolvedLevel;
+  if (typeof window !== 'undefined' && window.sessionState?.setStationLastLevel) {
+    window.sessionState.setStationLastLevel(2, level);
+  }
 
   if (typeof window !== 'undefined' && window.audioEngine && typeof window.audioEngine.stopAllAnimalSounds !== 'function') {
     window.audioEngine.stopAllAnimalSounds = stopAllAnimalSounds;
@@ -2703,13 +2777,19 @@ export function startAnimalsGameSession(level = 1) {
           openFieldSignModal(sign);
         };
 
+        const handleCabinInteract = () => {
+          openCabinModal(1);
+        };
+
         if (!jungleCanvasEngine) {
           jungleCanvasEngine = new JungleCanvasEngine(canvasEl, {
             onBeaconDiscovery: handleBeaconDiscovery,
             onAnimalInspect: handleAnimalInspect,
             onSignSelect: handleSignSelect,
             onGateCrossed: handleGateCrossed,
-            onEncounterTrigger: handleEncounterTrigger
+            onEncounterTrigger: handleEncounterTrigger,
+            onInteractableChange: updateInteractButton,
+            onCabinInteract: handleCabinInteract
           });
         } else {
           jungleCanvasEngine.options.onBeaconDiscovery = handleBeaconDiscovery;
@@ -2717,7 +2797,10 @@ export function startAnimalsGameSession(level = 1) {
           jungleCanvasEngine.options.onSignSelect = handleSignSelect;
           jungleCanvasEngine.options.onGateCrossed = handleGateCrossed;
           jungleCanvasEngine.options.onEncounterTrigger = handleEncounterTrigger;
+          jungleCanvasEngine.options.onInteractableChange = updateInteractButton;
+          jungleCanvasEngine.options.onCabinInteract = handleCabinInteract;
         }
+        updateInteractButton(null);
         if (typeof window !== 'undefined') {
           window.jungleCanvasEngine = jungleCanvasEngine;
         }
@@ -2761,10 +2844,8 @@ export function startAnimalsGameSession(level = 1) {
   encounterSelection = [];
   animalsScore = 0;
 
-  activeEncounters = ENCOUNTER_POSITIONS.map((pos, idx) => generateEncounterData(`enc_${idx + 1}`, pos));
-  if (jungleCanvasEngine) {
-    jungleCanvasEngine.setEncounters(activeEncounters);
-  }
+  lastEncounterPos = null;
+  spawnNextEncounter(animalsGame.levelConfig.span);
 
   const recallStage = typeof document !== 'undefined' ? document.getElementById('animalsRecallStage') : null;
   if (recallStage) {
@@ -2797,11 +2878,8 @@ export function startAnimalsGameSession(level = 1) {
     currentFlowStage = gateCrossed ? FLOW_STAGES.LEVEL1_EXPLORATION : (gateIsOpen ? FLOW_STAGES.GATE_OPEN : FLOW_STAGES.GATE_LOCKED);
 
     originalSetLevel(lvl);
-    activeEncounters = ENCOUNTER_POSITIONS.map((pos, idx) =>
-      generateEncounterData(`enc_${idx + 1}`, pos, animalsGame.levelConfig.span)
-    );
+    spawnNextEncounter(animalsGame.levelConfig.span);
     if (jungleCanvasEngine) {
-      jungleCanvasEngine.setEncounters(activeEncounters);
       if (typeof jungleCanvasEngine.resetChallengeTriggers === 'function') {
         jungleCanvasEngine.resetChallengeTriggers(true);
       }
@@ -2825,7 +2903,7 @@ export function startAnimalsGameSession(level = 1) {
     if (vicModal) vicModal.classList.remove('show');
 
     updateRadioTransceiver(
-      `🧭 Nivel ${animalsGame.currentLevel} (Span ${animalsGame.levelConfig.span}) listo en el sendero. Acércate a un hábitat para aceptar el desafío.`,
+      `🧭 Nivel ${animalsGame.currentLevel} listo. ¡Busca el próximo desafío en el mapa!`,
       'calm'
     );
     updateHUD();
@@ -2944,8 +3022,7 @@ function updateHUD() {
         levelBadge.textContent = `${cfg.badge}: ${cfg.name} (Span ${cfg.span})`;
       }
       if (goalProgress) {
-        const currentRound = Math.min(animalsGame.roundsWon + 1, animalsGame.roundsGoal);
-        goalProgress.textContent = `🎵 Desafío ${currentRound} / ${animalsGame.roundsGoal}`;
+        goalProgress.textContent = `🎵 Desafíos: ${animalsGame.roundsWon} / ${animalsGame.roundsGoal}`;
       }
     }
     if (scoreEl) {
@@ -3427,13 +3504,10 @@ function handleTrialFeedback(trialResult) {
     if (isSuccess) {
       if (recallStageEl) spawnStellarSparkles(recallStageEl, 8);
       toast.classList.add('success');
-      const bonusText = trialResult.streak >= 2 ? ` · ¡Racha x${trialResult.streak} (+2 Bonus)!` : '';
+      const bonusText = trialResult.streak >= 2 ? ` · Racha x${trialResult.streak}` : '';
       toast.innerHTML = `
-        <span style="font-size: 24px;">🎉</span>
-        <div>
-          <b>${coaching ? coaching.headline : '¡Sintonía Bioacústica Perfecta!'}</b>
-          <div style="font-size: 12px;">${coaching ? coaching.message : '¡Recordaste el orden exacto de los cantos!'} (+10 Pts${bonusText})</div>
-        </div>
+        <span style="font-size: 22px;">🎉</span>
+        <div><b>¡Orden exacto!</b> (+10 Pts${bonusText})</div>
       `;
       if (window.audioEngine && typeof window.audioEngine.playSequenceCorrect === 'function') {
         window.audioEngine.playSequenceCorrect();
@@ -3441,21 +3515,16 @@ function handleTrialFeedback(trialResult) {
     } else {
       if (recallStageEl) triggerGentleBreezeEffect(recallStageEl);
       toast.classList.add('gentle-error');
-      let message = coaching ? coaching.message : '¡Buen intento! Revisa tus casillas o pulsa Repetir.';
-      if (!coaching) {
-        if (outcome === OUTCOMES.INTRUSION) {
-          message = 'Ese animal estaba cerca en el sendero, pero no cantó en esta secuencia.';
-        } else if (outcome === OUTCOMES.INVERSION) {
-          message = '¡Escuchaste a los animales correctos! Solo cambiaron de lugar.';
-        }
+      let message = 'Revisa tus casillas o pulsa Repetir.';
+      if (outcome === OUTCOMES.INTRUSION) {
+        message = 'Ese animal no cantó en esta secuencia.';
+      } else if (outcome === OUTCOMES.INVERSION) {
+        message = 'Animales correctos, pero en otro orden.';
       }
 
       toast.innerHTML = `
-        <span style="font-size: 24px;">💡</span>
-        <div>
-          <b>${coaching ? coaching.headline : 'Respira y observa tu cuaderno:'}</b>
-          <div style="font-size: 12px;">${message}</div>
-        </div>
+        <span style="font-size: 22px;">💡</span>
+        <div><b>¡Casi!</b> ${message}</div>
       `;
       if (window.audioEngine && typeof window.audioEngine.playSequenceGentleError === 'function') {
         window.audioEngine.playSequenceGentleError();
@@ -3463,9 +3532,11 @@ function handleTrialFeedback(trialResult) {
     }
 
     toast.classList.add('show');
-    scheduleCoordinatorTimer(() => {
+    if (toastHideTimer) clearTimeout(toastHideTimer);
+    toastHideTimer = setTimeout(() => {
+      toastHideTimer = null;
       if (toast) toast.classList.remove('show');
-    }, 1800);
+    }, 3500);
   }
 
   // Gestión de flujo tras evaluación:
@@ -3475,8 +3546,12 @@ function handleTrialFeedback(trialResult) {
   if (animalsGame) {
     if (trialResult.isSuccess) {
       if (activeChallengeEncounter) {
+        lastEncounterPos = { x: activeChallengeEncounter.x, y: activeChallengeEncounter.y };
         activeChallengeEncounter.completed = true;
         activeChallengeEncounter = null;
+      }
+      if (animalsGame.roundsWon < animalsGame.roundsGoal) {
+        spawnNextEncounter(animalsGame.levelConfig.span);
       }
       if (!isAutomatedTest() && animalsGame.roundsWon < animalsGame.roundsGoal) {
         animalsGame._cancelAllTimers();
@@ -3484,7 +3559,7 @@ function handleTrialFeedback(trialResult) {
           if (!animalsGame || animalsGame.isDestroyed || animalsGame.isPaused) return;
           returnToTrailFromRecall();
           updateRadioTransceiver(
-            `🎖️ ¡Desafío superado (${animalsGame.roundsWon}/${animalsGame.roundsGoal})! Camina hacia otro hábitat para el siguiente registro.`,
+            `🎖️ ¡Desafío superado (${animalsGame.roundsWon}/${animalsGame.roundsGoal})! Busca el siguiente en otra parte del mapa.`,
             'celebrate'
           );
         }, 1250);
@@ -3529,6 +3604,9 @@ function handleTrialFeedback(trialResult) {
 function handleLevelComplete({ level, score, span }) {
   stopAllAnimalSounds();
   clearCoordinatorTimers();
+  if (toastHideTimer) { clearTimeout(toastHideTimer); toastHideTimer = null; }
+  const activeToast = typeof document !== 'undefined' ? document.getElementById('animalsFeedbackToast') : null;
+  if (activeToast) activeToast.classList.remove('show');
   updateListeningSequenceBanner('hidden');
   isChallengeActive = false;
 
@@ -3570,6 +3648,9 @@ function handleLevelComplete({ level, score, span }) {
 function handleVictory({ totalScore, maxSpan }) {
   stopAllAnimalSounds();
   clearCoordinatorTimers();
+  if (toastHideTimer) { clearTimeout(toastHideTimer); toastHideTimer = null; }
+  const activeToast = typeof document !== 'undefined' ? document.getElementById('animalsFeedbackToast') : null;
+  if (activeToast) activeToast.classList.remove('show');
   updateListeningSequenceBanner('hidden');
   isChallengeActive = false;
 
@@ -3857,6 +3938,16 @@ export function initAnimalsGameControls(options = {}) {
   if (btnOpenCabin) {
     btnOpenCabin.addEventListener('click', () => {
       openCabinModal(1);
+    });
+  }
+
+  // Botón de Interacción Táctil (Lado Derecho)
+  const btnInteract = document.getElementById('btnAnimalsInteract');
+  if (btnInteract) {
+    btnInteract.addEventListener('click', () => {
+      if (jungleCanvasEngine && typeof jungleCanvasEngine.triggerNearestInteraction === 'function') {
+        jungleCanvasEngine.triggerNearestInteraction();
+      }
     });
   }
 

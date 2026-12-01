@@ -84,10 +84,10 @@ export class RescueCanvasEngine extends GameModule {
     this.signalText = 'PREPARADO';
     this.obstacle = null;          // Datos del obstáculo de fauna activo
 
-    // Proyección de cámara 2.5D
-    this.horizonY = Math.floor(this.height * 0.42);
-    this.roadWidthBase = Math.floor(this.width * 0.78);
-    this.roadWidthTop = Math.floor(this.width * 0.12);
+    // Proyección de cámara 2.5D (perspectiva amplia para mejor visibilidad del camino)
+    this.horizonY = Math.floor(this.height * 0.36);
+    this.roadWidthBase = Math.floor(this.width * 0.86);
+    this.roadWidthTop = Math.floor(this.width * 0.14);
 
     // Posición Z del pórtico 3D y obstáculo (0: horizonte lejano, 1: sobre la ambulancia)
     this.gantryZ = -1;
@@ -386,9 +386,9 @@ export class RescueCanvasEngine extends GameModule {
       this.canvas.width = this.width;
       this.canvas.height = this.height;
     }
-    this.horizonY = Math.floor(this.height * 0.42);
-    this.roadWidthBase = Math.floor(this.width * 0.78);
-    this.roadWidthTop = Math.floor(this.width * 0.12);
+    this.horizonY = Math.floor(this.height * 0.36);
+    this.roadWidthBase = Math.floor(this.width * 0.86);
+    this.roadWidthTop = Math.floor(this.width * 0.14);
   }
 
   update(dt) {
@@ -554,10 +554,8 @@ export class RescueCanvasEngine extends GameModule {
     // 5. Decorado lateral escalado en Z
     this._renderScenery(ctx);
 
-    // 6. Señalización de intersección / giro 90° cuando está en modo NAVIGATION o giro requerido en ruta continua
-    if (this.navigationActive || this.isTurnRequiredNow) {
-      this._renderNavigationSign3D(ctx);
-    }
+    // 6. Señales unificadas en el centro superior (Alto/Verde y flecha de dirección sin tapar HUD)
+    this._renderTopCenterSignals(ctx);
 
     // 7. Pórtico de Señalización Inteligente 3D (GO / STOP)
     if (this.gantryZ >= 0 && !this.navigationActive) {
@@ -760,39 +758,72 @@ export class RescueCanvasEngine extends GameModule {
    * Señal visual simple, grande y de alto contraste para intersecciones / giros de 90°.
    * Presenta una única decisión a la vez sin competir con el semáforo SST.
    */
-  _renderNavigationSign3D(ctx) {
+  _renderTopCenterSignals(ctx) {
+    const showTurn = Boolean(this.navigationActive || this.isTurnRequiredNow);
+    const showStop = this.signalType === 'STOP';
+    const showGo = this.signalType === 'GO';
+    if (!showTurn && !showStop && !showGo) return;
+
+    const cy = Math.max(82, this.horizonY * 0.48);
+    const centerX = this.width * 0.5;
+    const hasBoth = showTurn && (showStop || showGo);
+
+    if (showStop || showGo) {
+      const sx = hasBoth ? centerX - 42 : centerX;
+      const w = showStop ? 88 : 44;
+      const h = 42;
+      ctx.save();
+      ctx.translate(sx, cy);
+      ctx.fillStyle = showStop ? 'rgba(153, 27, 27, 0.94)' : 'rgba(6, 78, 59, 0.88)';
+      ctx.strokeStyle = showStop ? '#fda4af' : '#4ade80';
+      ctx.lineWidth = showStop ? 3 : 2;
+      ctx.beginPath();
+      ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = showStop
+        ? "bold 17px 'Outfit', system-ui, sans-serif"
+        : "bold 20px 'Outfit', system-ui, sans-serif";
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (showStop) {
+        const obsEmoji = this.obstacle && this.obstacle.emoji ? ` ${this.obstacle.emoji}` : '';
+        ctx.fillText(`🛑 ALTO${obsEmoji}`, 0, 1);
+      } else {
+        ctx.fillText('🟢', 0, 1);
+      }
+      ctx.restore();
+    }
+
+    if (showTurn) {
+      const tx = hasBoth ? centerX + 46 : centerX;
+      this._renderNavigationSign3D(ctx, tx, cy);
+    }
+  }
+
+  _renderNavigationSign3D(ctx, cx = this.width * 0.5, cy = Math.max(82, this.horizonY * 0.48)) {
     const isRight = this.routeCorrectDirection === 'RIGHT';
-    const cx = this.navigationActive
-      ? this.width * 0.5
-      : (isRight ? this.width * 0.24 : this.width * 0.76);
-    const cy = this.horizonY + (this.height - this.horizonY) * 0.19;
-    const cardW = this.navigationActive ? 250 : 228;
-    const cardH = this.navigationActive ? 74 : 58;
+    const cardW = 54;
+    const cardH = 42;
 
     ctx.save();
     ctx.translate(cx, cy);
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
     ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.roundRect(-cardW * 0.5, -cardH * 0.5, cardW, cardH, 14);
+    ctx.roundRect(-cardW * 0.5, -cardH * 0.5, cardW, cardH, 12);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#fbbf24';
-    ctx.font = this.navigationActive
-      ? "bold 30px 'Outfit', system-ui, sans-serif"
-      : "bold 19px 'Outfit', system-ui, sans-serif";
+    ctx.font = "bold 24px 'Outfit', system-ui, sans-serif";
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(
-      this.navigationActive
-        ? (isRight ? '➡️ GIRA DERECHA' : '⬅️ GIRA IZQUIERDA')
-        : (isRight ? '⚡ AVANZAR + DERECHA ▶' : '◀ IZQUIERDA + AVANZAR ⚡'),
-      0,
-      0
-    );
+    ctx.fillText(isRight ? '➡️' : '⬅️', 0, 1);
 
     ctx.restore();
   }
@@ -1139,9 +1170,9 @@ export class RescueCanvasEngine extends GameModule {
 
   _renderAmbulance3D(ctx) {
     const cx = this.width * 0.5 + this.laneX * (this.roadWidthBase * 0.25);
-    const baseY = this.height * 0.85 + this.suspensionPitch + this.engineVibration;
-    const w = 168;
-    const h = 118;
+    const baseY = this.height * 0.87 + this.suspensionPitch + this.engineVibration;
+    const w = 136;
+    const h = 96;
 
     ctx.save();
     ctx.translate(cx, baseY);

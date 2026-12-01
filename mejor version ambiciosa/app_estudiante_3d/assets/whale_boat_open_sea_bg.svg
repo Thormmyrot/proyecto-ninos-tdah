@@ -1,0 +1,477 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1376 768" width="1376" height="768" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- 1. CIELO INDIE TROPICAL (Amanecer / Mañana Cálida en el Pacífico) -->
+    <linearGradient id="indieSkyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="28%" stop-color="#38bdf8"/>
+      <stop offset="58%" stop-color="#7dd3fc"/>
+      <stop offset="82%" stop-color="#bae6fd"/>
+      <stop offset="94%" stop-color="#fed7aa"/>
+      <stop offset="100%" stop-color="#ffedd5"/>
+    </linearGradient>
+
+    <!-- 2. SOL DORADO ECUATORIAL CON AUREOLA Y RAYOS VOLUMÉTRICOS -->
+    <radialGradient id="indieSunGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="20%" stop-color="#fffbeb" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#fde047" stop-opacity="0.6"/>
+      <stop offset="70%" stop-color="#fb923c" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="indieSunRay" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde047" stop-opacity="0.32"/>
+      <stop offset="60%" stop-color="#fed7aa" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#fed7aa" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- 3. NUBES CÚMULOS ESTILIZADAS ESTILO INDIE GAME ART -->
+    <linearGradient id="indieCloudGrad1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="60%" stop-color="#f0f9ff" stop-opacity="0.85"/>
+      <stop offset="90%" stop-color="#fed7aa" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#fdba74" stop-opacity="0.4"/>
+    </linearGradient>
+
+    <linearGradient id="indieCloudGrad2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="70%" stop-color="#e0f2fe" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#fed7aa" stop-opacity="0.5"/>
+    </linearGradient>
+
+    <!-- 4. ISLA DE LA PLATA (Capas Volcánicas con Selva Tropical y Acantilados) -->
+    <linearGradient id="distantMistyRidge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#2563eb" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0.7"/>
+    </linearGradient>
+
+    <linearGradient id="islandJungleCliffs" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22c55e"/>
+      <stop offset="35%" stop-color="#15803d"/>
+      <stop offset="70%" stop-color="#166534"/>
+      <stop offset="95%" stop-color="#14532d"/>
+      <stop offset="100%" stop-color="#0f291e"/>
+    </linearGradient>
+
+    <linearGradient id="cliffRockGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#92400e"/>
+      <stop offset="40%" stop-color="#78350f"/>
+      <stop offset="85%" stop-color="#451a03"/>
+      <stop offset="100%" stop-color="#1c1917"/>
+    </linearGradient>
+
+    <!-- 5. OCÉANO PACÍFICO PROFUNDO ESTILO INDIE GAME -->
+    <linearGradient id="indieOceanGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="12%" stop-color="#0284c7"/>
+      <stop offset="30%" stop-color="#0369a1"/>
+      <stop offset="55%" stop-color="#075985"/>
+      <stop offset="80%" stop-color="#0c4a6e"/>
+      <stop offset="100%" stop-color="#082f49"/>
+    </linearGradient>
+
+    <linearGradient id="waveFoamGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="60%" stop-color="#e0f2fe" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.1"/>
+    </linearGradient>
+
+    <!-- 6. CUBIERTA DE TECA NÁUTICA (Madera Marina Cálida) -->
+    <linearGradient id="indieTeakPlanks" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c2631a"/>
+      <stop offset="25%" stop-color="#a34e12"/>
+      <stop offset="55%" stop-color="#853c0a"/>
+      <stop offset="85%" stop-color="#672d06"/>
+      <stop offset="100%" stop-color="#431c03"/>
+    </linearGradient>
+
+    <linearGradient id="indieTeakGleam" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d97706" stop-opacity="0.45"/>
+      <stop offset="48%" stop-color="#fef08a" stop-opacity="0.25"/>
+      <stop offset="52%" stop-color="#fef08a" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#78350f" stop-opacity="0.55"/>
+    </linearGradient>
+
+    <!-- 7. GELCOAT BLANCO Y REGALAS DEL BARCO -->
+    <linearGradient id="indieHullGunwaleLeft" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="30%" stop-color="#f1f5f9"/>
+      <stop offset="65%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+
+    <linearGradient id="indieHullGunwaleRight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="30%" stop-color="#f1f5f9"/>
+      <stop offset="65%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+
+    <!-- 8. BITÁCORA Y BRÚJULA EN LATÓN DORADO -->
+    <radialGradient id="indieBrassGlow" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="25%" stop-color="#facc15"/>
+      <stop offset="60%" stop-color="#d97706"/>
+      <stop offset="85%" stop-color="#92400e"/>
+      <stop offset="100%" stop-color="#5c2004"/>
+    </radialGradient>
+
+    <!-- 9. SALVAVIDAS NÁUTICO "ISLA DE LA PLATA" -->
+    <radialGradient id="lifebuoyShade" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="45%" stop-color="#f8fafc"/>
+      <stop offset="80%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </radialGradient>
+
+    <!-- 10. CUERDA MARINERA ENROLLADA -->
+    <linearGradient id="ropeGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fed7aa"/>
+      <stop offset="35%" stop-color="#fcd34d"/>
+      <stop offset="70%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#92400e"/>
+    </linearGradient>
+
+    <!-- 11. TRAJE Y PERSONAJE DEL NIÑO EXPLORADOR -->
+    <linearGradient id="kidCoatYellow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="35%" stop-color="#facc15"/>
+      <stop offset="75%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#ca8a04"/>
+    </linearGradient>
+
+    <linearGradient id="kidJeansBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="40%" stop-color="#0284c7"/>
+      <stop offset="80%" stop-color="#0369a1"/>
+      <stop offset="100%" stop-color="#075985"/>
+    </linearGradient>
+
+    <clipPath id="deckClipPath">
+      <polygon points="688,387 1149,768 227,768"/>
+    </clipPath>
+  </defs>
+
+  <!-- ===================================================================== -->
+  <!-- 1. CIELO DIURNO TROPICAL Y RADIACIÓN SOLAR                              -->
+  <!-- ===================================================================== -->
+  <rect x="0" y="0" width="1376" height="326" fill="url(#indieSkyGrad)"/>
+
+  <!-- Sol Ecuatorial Cálido -->
+  <circle cx="688" cy="62" r="160" fill="url(#indieSunGlow)"/>
+  <circle cx="688" cy="62" r="36" fill="#ffffff" opacity="0.96"/>
+
+  <!-- Rayos Crepusculares / God Rays Suaves -->
+  <polygon points="688,62 280,326 380,326" fill="url(#indieSunRay)"/>
+  <polygon points="688,62 480,326 560,326" fill="url(#indieSunRay)"/>
+  <polygon points="688,62 640,326 720,326" fill="url(#indieSunRay)"/>
+  <polygon points="688,62 800,326 880,326" fill="url(#indieSunRay)"/>
+  <polygon points="688,62 980,326 1090,326" fill="url(#indieSunRay)"/>
+
+  <!-- Nubes Cúmulos Pintadas con Borde Pastel Cálido -->
+  <!-- Nubes Izquierda -->
+  <g fill="url(#indieCloudGrad1)">
+    <circle cx="140" cy="235" r="46"/>
+    <circle cx="195" cy="215" r="58"/>
+    <circle cx="265" cy="225" r="50"/>
+    <circle cx="330" cy="245" r="38"/>
+    <rect x="90" y="240" width="280" height="40" rx="20"/>
+  </g>
+
+  <!-- Nubes Centro-Lejanas -->
+  <g fill="url(#indieCloudGrad2)">
+    <circle cx="500" cy="265" r="32"/>
+    <circle cx="545" cy="252" r="42"/>
+    <circle cx="595" cy="266" r="34"/>
+    <rect x="470" y="270" width="160" height="25" rx="12"/>
+
+    <circle cx="830" cy="265" r="34"/>
+    <circle cx="880" cy="250" r="44"/>
+    <circle cx="930" cy="266" r="32"/>
+    <rect x="800" y="270" width="160" height="25" rx="12"/>
+  </g>
+
+  <!-- Nubes Derecha -->
+  <g fill="url(#indieCloudGrad1)">
+    <circle cx="1060" cy="242" r="44"/>
+    <circle cx="1125" cy="220" r="56"/>
+    <circle cx="1195" cy="212" r="62"/>
+    <circle cx="1270" cy="236" r="46"/>
+    <rect x="1010" y="240" width="310" height="42" rx="21"/>
+  </g>
+
+  <!-- Aves Marinas (Piqueros y Pelícanos) Planeando en el Cielo -->
+  <g stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" fill="none" opacity="0.65">
+    <!-- Pájaro 1 (Izquierda Alto) -->
+    <path d="M 280,140 Q 290,132 300,138 Q 310,132 320,140"/>
+    <!-- Pájaro 2 (Izquierda Medio) -->
+    <path d="M 340,165 Q 348,158 356,163 Q 364,158 372,165" stroke-width="1.8"/>
+    <!-- Pájaro 3 (Centro Alto) -->
+    <path d="M 610,110 Q 618,103 626,108 Q 634,103 642,110" stroke-width="1.8"/>
+    <!-- Pájaro 4 (Derecha Alto) -->
+    <path d="M 1040,130 Q 1052,120 1064,127 Q 1076,120 1088,130" stroke-width="2.4"/>
+    <!-- Pájaro 5 (Derecha Lejano) -->
+    <path d="M 1120,155 Q 1128,148 1136,153 Q 1144,148 1152,155" stroke-width="1.6"/>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- 2. ISLA DE LA PLATA (CADENA VOLCÁNICA Y ACANTILADOS COSTEROS)          -->
+  <!-- ===================================================================== -->
+  <!-- Silueta Nebulosa Distante (Cordillera de Santa Elena) -->
+  <path d="M 0,324 Q 90,302 180,312 T 380,314 T 560,324 L 560,326 L 0,326 Z" fill="url(#distantMistyRidge)"/>
+  <path d="M 816,324 Q 960,304 1100,312 T 1376,310 L 1376,326 L 816,326 Z" fill="url(#distantMistyRidge)"/>
+
+  <!-- Crestas Volcánicas Exuberantes con Selva Tropical de Guayacanes -->
+  <!-- Lado Izquierdo: Acantilado Punta Machete -->
+  <path d="M 0,325 Q 60,288 130,298 Q 200,310 270,296 Q 340,310 420,325 Z" fill="url(#islandJungleCliffs)"/>
+  <!-- Base Rocosa Escarpada con Acantilados Rocosos -->
+  <path d="M 40,325 Q 90,308 140,316 Q 200,324 250,314 Q 300,320 360,325 Z" fill="url(#cliffRockGrad)"/>
+
+  <!-- Lado Derecho: Bahía Drake y Faro Histórico -->
+  <path d="M 956,325 Q 1020,292 1100,304 Q 1180,288 1260,302 Q 1320,314 1376,325 Z" fill="url(#islandJungleCliffs)"/>
+  <path d="M 1010,325 Q 1080,306 1150,314 Q 1220,320 1290,312 Q 1340,320 1376,325 Z" fill="url(#cliffRockGrad)"/>
+
+  <!-- Faro Rústico Blanco y Rojo en el Acantilado Derecho -->
+  <g transform="translate(1260, 274)">
+    <polygon points="6,28 14,28 12,4 8,4" fill="#ffffff" stroke="#94a3b8" stroke-width="0.8"/>
+    <polygon points="7,20 13,20 12,12 8,12" fill="#ef4444"/>
+    <circle cx="10" cy="3" r="4" fill="#fbbf24" stroke="#d97706" stroke-width="1.0"/>
+    <circle cx="10" cy="3" r="1.5" fill="#ffffff"/>
+  </g>
+
+  <!-- Islotes Rocosos y Rocas del Arrecife Lejano -->
+  <polygon points="26,326 42,314 54,318 68,311 86,326" fill="#1e293b" opacity="0.85"/>
+  <polygon points="1285,326 1304,312 1320,316 1338,308 1358,326" fill="#1e293b" opacity="0.85"/>
+
+  <!-- ===================================================================== -->
+  <!-- 3. OCÉANO PACÍFICO TROPICAL CON OLEAJE Y CAÚSTICAS                      -->
+  <!-- ===================================================================== -->
+  <rect x="0" y="324" width="1376" height="444" fill="url(#indieOceanGrad)"/>
+
+  <!-- Línea de Horizonte Nítida con Destello Cian -->
+  <line x1="0" y1="324" x2="1376" y2="324" stroke="#67e8f9" stroke-width="1.4" opacity="0.8"/>
+
+  <!-- Oleaje Estilizado en Capas (Profundidad Visual Indie) -->
+  <g stroke="#ffffff" stroke-linecap="round">
+    <!-- Nivel 1: Oleaje Lejano -->
+    <path d="M 110,332 Q 150,330 190,332" stroke-width="1.2" opacity="0.6"/>
+    <path d="M 360,336 Q 420,334 480,336" stroke-width="1.4" opacity="0.65"/>
+    <path d="M 880,335 Q 940,333 1000,335" stroke-width="1.4" opacity="0.65"/>
+    <path d="M 1150,331 Q 1200,329 1250,331" stroke-width="1.2" opacity="0.6"/>
+
+    <!-- Nivel 2: Oleaje Medio con Espuma Turquesa -->
+    <path d="M 60,354 Q 130,350 200,354" stroke-width="2.2" stroke="#bae6fd" opacity="0.75"/>
+    <path d="M 310,362 Q 380,358 450,362" stroke-width="2.4" stroke="#e0f2fe" opacity="0.8"/>
+    <path d="M 910,358 Q 990,354 1070,358" stroke-width="2.4" stroke="#e0f2fe" opacity="0.8"/>
+    <path d="M 1130,352 Q 1200,348 1270,352" stroke-width="2.2" stroke="#bae6fd" opacity="0.75"/>
+
+    <!-- Nivel 3: Oleaje Intermedio con Crestas Blancas -->
+    <path d="M 30,388 Q 120,382 210,388" stroke-width="3.0" opacity="0.6"/>
+    <path d="M 1160,385 Q 1250,379 1340,385" stroke-width="3.0" opacity="0.6"/>
+
+    <!-- Destellos Caústicos Solares en Agua -->
+    <ellipse cx="688" cy="342" rx="42" ry="3.5" fill="#ffffff" opacity="0.65"/>
+    <ellipse cx="640" cy="358" rx="28" ry="2.5" fill="#fef08a" opacity="0.5"/>
+    <ellipse cx="736" cy="358" rx="32" ry="2.5" fill="#fef08a" opacity="0.5"/>
+    <ellipse cx="688" cy="374" rx="55" ry="3.8" fill="#ffffff" opacity="0.45"/>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- 4. EMBARCACIÓN DE EXPEDICIÓN (PROA EN PRIMER PLANO)                    -->
+  <!-- Coordenadas exactas: Apex=(688, 387), Izq=(227, 768), Der=(1149, 768) -->
+  <!-- ===================================================================== -->
+  <!-- Sombra Proyectada del Casco del Barco en el Mar -->
+  <polygon points="688,385 1165,768 211,768" fill="#021c38" opacity="0.55"/>
+
+  <!-- Cubierta de Madera de Teca Marina con Barniz Cálido -->
+  <polygon points="688,387 1149,768 227,768" fill="url(#indieTeakPlanks)"/>
+
+  <!-- Tablones de Teca en Perspectiva Cónica -->
+  <g clip-path="url(#deckClipPath)" stroke="#3a1604" stroke-width="2.4" opacity="0.75">
+    <!-- Línea de Crujía Central con Remates -->
+    <line x1="688" y1="387" x2="688" y2="768" stroke-width="3.6" stroke="#220c02"/>
+
+    <!-- Tablones hacia Estribor (Derecha) -->
+    <line x1="688" y1="387" x2="730" y2="768"/>
+    <line x1="688" y1="387" x2="772" y2="768"/>
+    <line x1="688" y1="387" x2="814" y2="768"/>
+    <line x1="688" y1="387" x2="856" y2="768"/>
+    <line x1="688" y1="387" x2="898" y2="768"/>
+    <line x1="688" y1="387" x2="940" y2="768"/>
+    <line x1="688" y1="387" x2="982" y2="768"/>
+    <line x1="688" y1="387" x2="1024" y2="768"/>
+    <line x1="688" y1="387" x2="1066" y2="768"/>
+    <line x1="688" y1="387" x2="1108" y2="768"/>
+
+    <!-- Tablones hacia Babor (Izquierda) -->
+    <line x1="688" y1="387" x2="646" y2="768"/>
+    <line x1="688" y1="387" x2="604" y2="768"/>
+    <line x1="688" y1="387" x2="562" y2="768"/>
+    <line x1="688" y1="387" x2="520" y2="768"/>
+    <line x1="688" y1="387" x2="478" y2="768"/>
+    <line x1="688" y1="387" x2="436" y2="768"/>
+    <line x1="688" y1="387" x2="394" y2="768"/>
+    <line x1="688" y1="387" x2="352" y2="768"/>
+    <line x1="688" y1="387" x2="310" y2="768"/>
+    <line x1="688" y1="387" x2="268" y2="768"/>
+  </g>
+
+  <!-- Calafateado Transversal y Juntas de Tablones de Madera -->
+  <g clip-path="url(#deckClipPath)" stroke="#2b1002" stroke-width="1.6" opacity="0.55">
+    <line x1="560" y1="480" x2="816" y2="480"/>
+    <line x1="490" y1="540" x2="886" y2="540"/>
+    <line x1="410" y1="610" x2="966" y2="610"/>
+    <line x1="330" y1="685" x2="1046" y2="685"/>
+    <line x1="250" y1="755" x2="1126" y2="755"/>
+  </g>
+
+  <!-- Brillo y Barniz Pulido de Madera de Teca -->
+  <polygon points="688,387 1149,768 227,768" fill="url(#indieTeakGleam)" clip-path="url(#deckClipPath)"/>
+
+  <!-- Bordes de Regala (Babor y Estribor) con Bisel Náutico -->
+  <polygon points="688,387 674,387 207,768 227,768" fill="url(#indieHullGunwaleLeft)"/>
+  <line x1="688" y1="387" x2="227" y2="768" stroke="#ffffff" stroke-width="2.6"/>
+  <line x1="674" y1="387" x2="207" y2="768" stroke="#94a3b8" stroke-width="2.2"/>
+
+  <polygon points="688,387 702,387 1169,768 1149,768" fill="url(#indieHullGunwaleRight)"/>
+  <line x1="688" y1="387" x2="1149" y2="768" stroke="#ffffff" stroke-width="2.6"/>
+  <line x1="702" y1="387" x2="1169" y2="768" stroke="#94a3b8" stroke-width="2.2"/>
+
+  <!-- Taco de Refuerzo de Proa y Asta de Bandera -->
+  <polygon points="674,387 702,387 694,406 682,406" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8"/>
+  <circle cx="688" cy="392" r="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <line x1="688" y1="392" x2="688" y2="350" stroke="#f1f5f9" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="688" cy="348" r="6" fill="#facc15" stroke="#b45309" stroke-width="1.5"/>
+
+  <!-- Pasamanos Náutico de Acero Inoxidable -->
+  <g stroke="#f8fafc" stroke-linecap="round">
+    <line x1="676" y1="400" x2="252" y2="768" stroke-width="3.4"/>
+    <line x1="700" y1="400" x2="1124" y2="768" stroke-width="3.4"/>
+
+    <!-- Candeleros / Postes Verticales -->
+    <line x1="590" y1="472" x2="596" y2="496" stroke="#e2e8f0" stroke-width="2.8"/>
+    <line x1="786" y1="472" x2="780" y2="496" stroke="#e2e8f0" stroke-width="2.8"/>
+    <line x1="475" y1="570" x2="483" y2="600" stroke="#e2e8f0" stroke-width="3.0"/>
+    <line x1="901" y1="570" x2="893" y2="600" stroke="#e2e8f0" stroke-width="3.0"/>
+    <line x1="358" y1="674" x2="368" y2="712" stroke="#e2e8f0" stroke-width="3.2"/>
+    <line x1="1018" y1="674" x2="1008" y2="712" stroke="#e2e8f0" stroke-width="3.2"/>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- 5. DETALLES INDIE EN CUBIERTA: SALVAVIDAS, CUERDA, BRÚJULA, PERSONAJE -->
+  <!-- ===================================================================== -->
+
+  <!-- A) SALVAVIDAS COLGADO EN LA BARANDILLA DERECHA (ESTRIBOR) -->
+  <g transform="translate(930, 600) rotate(-14)">
+    <!-- Sombra del Salvavidas -->
+    <ellipse cx="6" cy="10" rx="38" ry="38" fill="#1c0a02" opacity="0.45"/>
+    <!-- Cuerpo del Salvavidas -->
+    <circle cx="0" cy="0" r="36" fill="url(#lifebuoyShade)" stroke="#94a3b8" stroke-width="2"/>
+    <circle cx="0" cy="0" r="18" fill="none" stroke="#94a3b8" stroke-width="2"/>
+    <!-- Secciones Rojas Cuadrantes -->
+    <path d="M -7,-35 A 36,36 0 0,1 7,-35 L 4,-18 A 18,18 0 0,0 -4,-18 Z" fill="#ef4444"/>
+    <path d="M 35,-7 A 36,36 0 0,1 35,7 L 18,4 A 18,18 0 0,0 18,-4 Z" fill="#ef4444"/>
+    <path d="M 7,35 A 36,36 0 0,1 -7,35 L -4,18 A 18,18 0 0,0 4,18 Z" fill="#ef4444"/>
+    <path d="M -35,7 A 36,36 0 0,1 -35,-7 L -18,-4 A 18,18 0 0,0 -18,4 Z" fill="#ef4444"/>
+    <!-- Cabo / Cuerda Perimetral del Salvavidas -->
+    <circle cx="0" cy="0" r="39" fill="none" stroke="#fed7aa" stroke-width="1.8" stroke-dasharray="8 6"/>
+  </g>
+
+  <!-- B) CUERDA MARINERA ENROLLADA EN LA CUBIERTA IZQUIERDA (BABOR) -->
+  <g transform="translate(370, 725)">
+    <!-- Sombra de la Cuerda -->
+    <ellipse cx="4" cy="6" rx="46" ry="24" fill="#1c0a02" opacity="0.5"/>
+    <!-- Espirales de la Cuerda de Cáñamo -->
+    <ellipse cx="0" cy="0" rx="42" ry="20" fill="none" stroke="url(#ropeGrad)" stroke-width="6"/>
+    <ellipse cx="0" cy="0" rx="32" ry="15" fill="none" stroke="url(#ropeGrad)" stroke-width="6.5"/>
+    <ellipse cx="0" cy="0" rx="21" ry="10" fill="none" stroke="url(#ropeGrad)" stroke-width="7"/>
+    <ellipse cx="0" cy="0" rx="10" ry="5" fill="none" stroke="url(#ropeGrad)" stroke-width="6"/>
+    <path d="M 30,12 Q 44,18 52,22" fill="none" stroke="url(#ropeGrad)" stroke-width="6.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- C) BITÁCORA Y BRÚJULA MARINA EN EL CENTRO DE LA CUBIERTA -->
+  <g>
+    <!-- Sombra de la Bitácora -->
+    <ellipse cx="688" cy="640" rx="46" ry="15" fill="#1c0a02" opacity="0.6"/>
+
+    <!-- Pedestal Cilíndrico de Caoba Marina -->
+    <rect x="662" y="582" width="52" height="54" rx="6" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+    <!-- Anillo Base con Pernos Dorados -->
+    <ellipse cx="688" cy="634" rx="28" ry="8" fill="#d97706"/>
+    <circle cx="666" cy="634" r="2.2" fill="#fef08a"/>
+    <circle cx="688" cy="638" r="2.2" fill="#fef08a"/>
+    <circle cx="710" cy="634" r="2.2" fill="#fef08a"/>
+
+    <!-- Brújula Esférica de Latón Pulido -->
+    <circle cx="688" cy="576" r="35" fill="url(#indieBrassGlow)" stroke="#78350f" stroke-width="2.5"/>
+    <circle cx="688" cy="576" r="30" fill="#78350f"/>
+    <circle cx="688" cy="576" r="28" fill="url(#indieBrassGlow)"/>
+
+    <!-- Cuadrante de Navegación Negro y Rosa de los Vientos Cian -->
+    <circle cx="688" cy="576" r="24" fill="#090d16"/>
+    <circle cx="688" cy="576" r="22" fill="none" stroke="#38bdf8" stroke-width="0.8" opacity="0.7"/>
+    <line x1="688" y1="554" x2="688" y2="598" stroke="#38bdf8" stroke-width="1.4"/>
+    <line x1="666" y1="576" x2="710" y2="576" stroke="#38bdf8" stroke-width="1.4"/>
+
+    <!-- Aguja Náutica -->
+    <polygon points="688,576 684,576 688,556" fill="#ef4444"/>
+    <polygon points="688,576 692,576 688,556" fill="#f87171"/>
+    <polygon points="688,576 684,576 688,596" fill="#cbd5e1"/>
+    <polygon points="688,576 692,576 688,596" fill="#ffffff"/>
+    <circle cx="688" cy="576" r="3.4" fill="#facc15" stroke="#92400e" stroke-width="1"/>
+
+    <!-- Cúpula de Cristal con Destello Curvo -->
+    <circle cx="688" cy="576" r="24" fill="#38bdf8" opacity="0.15"/>
+    <ellipse cx="680" cy="567" rx="13" ry="6" transform="rotate(-30 680 567)" fill="#ffffff" opacity="0.55"/>
+  </g>
+
+  <!-- D) NIÑO EXPLORADOR EN CUBIERTA (MIRANDO Y FOTOGRAFIANDO AL OCÉANO) -->
+  <!-- Posicionado a babor (x=530, y=550), apoyado mirando hacia el horizonte marino -->
+  <g id="boatExplorerKid" transform="translate(525, 530)">
+    <!-- Sombra del Niño en la Teca -->
+    <ellipse cx="14" cy="180" rx="36" ry="12" fill="#1c0a02" opacity="0.55"/>
+
+    <!-- Botas de Expedición Marina -->
+    <ellipse cx="-4" cy="178" rx="11" ry="6" fill="#451a03" stroke="#270e01" stroke-width="1.5"/>
+    <ellipse cx="28" cy="178" rx="11" ry="6" fill="#451a03" stroke="#270e01" stroke-width="1.5"/>
+
+    <!-- Pantalones / Jeans Azules del Explorador -->
+    <path d="M -12,140 L -6,174 L 4,174 L 8,140 Z" fill="url(#kidJeansBlue)" stroke="#0f172a" stroke-width="1.8"/>
+    <path d="M 18,140 L 24,174 L 34,174 L 32,140 Z" fill="url(#kidJeansBlue)" stroke="#0f172a" stroke-width="1.8"/>
+
+    <!-- Chaqueta Impermeable Amarilla (Windbreaker de Expedición) -->
+    <path d="M -18,65 Q 12,50 40,65 Q 46,105 38,142 Q 12,146 -14,142 Q -22,105 -18,65 Z" fill="url(#kidCoatYellow)" stroke="#854d0e" stroke-width="2.2"/>
+    <!-- Bolsillos de la Chaqueta -->
+    <rect x="-8" y="112" width="14" height="16" rx="3" fill="#ca8a04" stroke="#854d0e" stroke-width="1.4"/>
+    <rect x="18" y="112" width="14" height="16" rx="3" fill="#ca8a04" stroke="#854d0e" stroke-width="1.4"/>
+
+    <!-- Brazo Derecho y Cámara Réflex -->
+    <path d="M 36,75 Q 48,90 32,108 L 22,102 Q 34,88 24,78 Z" fill="url(#kidCoatYellow)" stroke="#854d0e" stroke-width="2"/>
+    <!-- Mano con Cámara Fotográfica -->
+    <circle cx="22" cy="102" r="5.5" fill="#fed7aa" stroke="#c2410c" stroke-width="1.2"/>
+    <!-- Cuerpo de Cámara Réflex Indie -->
+    <rect x="8" y="90" width="22" height="16" rx="3" fill="#334155" stroke="#0f172a" stroke-width="1.6"/>
+    <circle cx="19" cy="98" r="5" fill="#0284c7" stroke="#e2e8f0" stroke-width="1.4"/>
+    <circle cx="19" cy="98" r="2.5" fill="#0369a1"/>
+    <!-- Flash y Correa de la Cámara -->
+    <rect x="10" y="88" width="5" height="3" fill="#facc15"/>
+    <path d="M 9,92 Q -2,85 6,70" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+
+    <!-- Cabeza y Cuello -->
+    <circle cx="12" cy="46" r="16" fill="#fed7aa" stroke="#c2410c" stroke-width="1.4"/>
+
+    <!-- Pelo Castaño Despeinado por la Brisa Marina -->
+    <path d="M -4,44 Q 8,26 28,42 Q 22,34 14,32 Q 4,32 -4,44 Z" fill="#78350f"/>
+
+    <!-- Gorra / Safari Explorer Hat con Visera -->
+    <path d="M -6,34 Q 12,20 30,34 L 38,36 Q 14,24 -12,36 Z" fill="#d97706" stroke="#92400e" stroke-width="1.8"/>
+    <path d="M -2,32 Q 12,14 26,32 Z" fill="#f59e0b" stroke="#92400e" stroke-width="1.6"/>
+    <!-- Emblema de Huella en la Gorra -->
+    <circle cx="12" cy="25" r="2" fill="#ffffff"/>
+
+    <!-- Cara Amigable de Perfil (Mirando al Mar a la Derecha) -->
+    <circle cx="20" cy="45" r="2" fill="#0f172a"/>
+    <path d="M 18,52 Q 22,55 25,51" fill="none" stroke="#c2410c" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+</svg>

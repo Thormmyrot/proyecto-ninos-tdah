@@ -5,6 +5,32 @@
  */
 
 import { requestPanelAjusteAccess } from './panel_ajuste_gate.js';
+import { WHALE_LEVELS } from './whale_canvas_engine.js';
+import {
+  mountDifficultyModeControl,
+  buildStation1PresetForMode,
+  recordDifficultyAuditEvent
+} from './difficulty_profiles.js';
+
+const WHALE_TUNING_KEY = 'neuroaventura_whale_tuning';
+
+function readStoredWhaleTuning() {
+  try {
+    const raw = localStorage.getItem(WHALE_TUNING_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function writeStoredWhaleTuning(map) {
+  try {
+    localStorage.setItem(WHALE_TUNING_KEY, JSON.stringify(map || {}));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
 
 export function formatMinutesSeconds(sec) {
   const s = parseInt(sec, 10) || 0;
@@ -293,8 +319,6 @@ export function initCalibrationControls(options = {}) {
     }, 1000);
   };
 
-  document.getElementById('btnExportDataJson')?.addEventListener('click', () => downloadExport('json'));
-  document.getElementById('btnExportDataCsv')?.addEventListener('click', () => downloadExport('csv'));
   document.getElementById('btnSyncDashboardCompanion')?.addEventListener('click', async () => {
     if (window.StorageRepository && typeof window.StorageRepository.shareOrDownloadDashboardSyncPackage === 'function') {
       await window.StorageRepository.shareOrDownloadDashboardSyncPackage();
@@ -302,15 +326,8 @@ export function initCalibrationControls(options = {}) {
       await downloadExport('json');
     }
   });
-  document.getElementById('btnClearLocalData')?.addEventListener('click', async () => {
-    if (!window.confirm('Borrar todos los datos locales de esta instalacion?')) return;
-    const result = await window.StorageRepository?.clearLocalData();
-    if (!result?.ok) window.alert(result?.error || 'No se pudo borrar la informacion local.');
-  });
 
   if (btnGate && actionsPanel) {
-    let holdTimer = null;
-
     const triggerUnlock = () => {
       btnGate.classList.remove('holding');
       actionsPanel.classList.add('unlocked');
@@ -318,39 +335,31 @@ export function initCalibrationControls(options = {}) {
       if (window.audioEngine) window.audioEngine.playButtonTap();
     };
 
-    const onHoldElapsed = () => {
-      holdTimer = null;
-      requestPanelAjusteAccess('Panel de ajuste (Zona Docente)', triggerUnlock);
-    };
-
-    const startHold = () => {
-      if (holdTimer) clearTimeout(holdTimer);
-      btnGate.classList.add('holding');
-      if (gateText) gateText.textContent = 'Mantén presionado o ingresa clave... ⏳';
-      holdTimer = setTimeout(onHoldElapsed, 2000);
-    };
-
-    const cancelHold = () => {
-      if (holdTimer) {
-        clearTimeout(holdTimer);
-        holdTimer = null;
-      }
-      btnGate.classList.remove('holding');
-      if (gateText) gateText.textContent = '⚙️ Panel de ajuste (Zona Docente)';
-    };
-
-    btnGate.addEventListener('pointerdown', startHold);
-    btnGate.addEventListener('pointerup', cancelHold);
-    btnGate.addEventListener('pointerleave', cancelHold);
-    btnGate.addEventListener('pointercancel', cancelHold);
-
     btnGate.addEventListener('click', () => {
-      cancelHold();
-      requestPanelAjusteAccess('Panel de ajuste y Datos de Grupo', () => {
+      requestPanelAjusteAccess('Panel de ajuste (Zona Docente)', () => {
         triggerUnlock();
       });
     });
   }
+
+  // Selector rapido de nivel jugable para Estacion 1
+  document.querySelectorAll('[data-station1-play-level]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const lvl = Math.max(1, Math.min(5, parseInt(btn.getAttribute('data-station1-play-level'), 10) || 1));
+      window.sessionState?.setStationLastLevel?.(1, lvl);
+      syncStation1LevelJumpUI(lvl);
+      setCalibrationLevel(lvl);
+      const isInWhaleScreen = document.getElementById('screen-game-whale')?.classList.contains('active');
+      if (isInWhaleScreen && typeof window.selectWhaleLevel === 'function') {
+        closeCalibrationModal();
+        window.selectWhaleLevel(lvl);
+      } else {
+        const badge = document.getElementById('calibActiveLevelBadge');
+        if (badge) badge.innerText = `🎯 Próximo inicio en Nivel ${lvl}`;
+        if (window.audioEngine) window.audioEngine.playButtonTap();
+      }
+    });
+  });
 
   // Pestanas de niveles 1 a 5
   const tabs = document.querySelectorAll('.calib-lvl-tab');
@@ -532,11 +541,78 @@ export function initCalibrationControls(options = {}) {
         }
         game.addPopup(`💾 Panel de ajuste guardado para Nivel ${calibSelectedLevel}`, game.width * 0.5, game.height * 0.3, '#059669');
       } else {
-        try {
-          localStorage.setItem(`neuroaventura_whale_tuning_lvl_${calibSelectedLevel}`, JSON.stringify(config));
-        } catch (_e) { /* ignore quota */ }
+        const stored = readStoredWhaleTuning();
+        stored[calibSelectedLevel] = Object.assign({}, stored[calibSelectedLevel] || {}, config);
+        writeStoredWhaleTuning(stored);
       }
+      const badge = document.getElementById('calibActiveLevelBadge');
+      if (badge) {
+        badge.innerText = `💾 Guardado (Nivel ${calibSelectedLevel})`;
+      }
+      recordDifficultyAuditEvent({
+        station: 1,
+        stationName: 'Mirador de Ballenas',
+        level: calibSelectedLevel,
+        previousMode: window.sessionState?.getStationDifficultyMode?.(1) || 'normal',
+        newMode: window.sessionState?.getStationDifficultyMode?.(1) || 'normal',
+        changeType: 'CUSTOM_PARAM',
+        changedParams: config,
+        configSnapshot: config
+      });
       if (window.audioEngine) window.audioEngine.playVictoryFanfare();
+    });
+  }
+
+  const btnNewUser = document.getElementById('btnHubNewUser');
+  if (btnNewUser && !btnNewUser.__boundHubUser) {
+    btnNewUser.__boundHubUser = true;
+    btnNewUser.addEventListener('click', () => {
+      closeCalibrationModal();
+      if (typeof window.openProfileRegistrationScreen === 'function') {
+        window.openProfileRegistrationScreen('create');
+      }
+    });
+  }
+
+  const userSelect = document.getElementById('selectHubRegisteredUser');
+  if (userSelect && !userSelect.__boundHubUser) {
+    userSelect.__boundHubUser = true;
+    userSelect.addEventListener('change', () => {
+      const targetUserId = userSelect.value;
+      if (!targetUserId || !window.sessionState?.switchDeviceUser) return;
+      const switched = window.sessionState.switchDeviceUser(targetUserId);
+      if (switched) {
+        if (typeof window.syncAllProfileHUDs === 'function') window.syncAllProfileHUDs();
+        if (typeof window.refreshMapCircuit === 'function') window.refreshMapCircuit();
+        syncRegisteredUsersDropdown();
+        const badge = document.getElementById('calibActiveLevelBadge');
+        if (badge) badge.innerText = `👤 Activo: ${switched.avatar} ${switched.name}`;
+      }
+    });
+  }
+
+  const diffHost = document.getElementById('difficultyHostStation1');
+  if (diffHost) {
+    mountDifficultyModeControl(diffHost, {
+      station: 1,
+      stationName: 'Mirador de Ballenas',
+      onApplyMode: (mode) => {
+        const presetMap = buildStation1PresetForMode(mode, WHALE_LEVELS);
+        writeStoredWhaleTuning(presetMap);
+        const game = extGetWhaleGame ? extGetWhaleGame() : null;
+        Object.entries(presetMap).forEach(([lvlKey, lvlCfg]) => {
+          const lvlNum = Number(lvlKey);
+          if (game && typeof game.saveTuning === 'function') {
+            game.saveTuning(lvlNum, lvlCfg);
+          }
+        });
+        if (game && extSyncGameTimer && presetMap[game.currentLevel]) {
+          extSyncGameTimer(presetMap[game.currentLevel]);
+        }
+        const activeCfg = presetMap[calibSelectedLevel] || presetMap[1];
+        if (activeCfg) populateCalibrationForm(activeCfg);
+        return presetMap[calibSelectedLevel] || presetMap;
+      }
     });
   }
 
@@ -551,18 +627,104 @@ export function initCalibrationControls(options = {}) {
           extSyncGameTimer(defaultCfg);
         }
         game.addPopup(`🔄 Valores de fábrica restaurados para Nivel ${calibSelectedLevel}`, game.width * 0.5, game.height * 0.3, '#d97706');
+      } else {
+        const stored = readStoredWhaleTuning();
+        if (stored && stored[calibSelectedLevel]) {
+          delete stored[calibSelectedLevel];
+          writeStoredWhaleTuning(stored);
+        }
+        const defaultCfg = WHALE_LEVELS.find(l => l.level === calibSelectedLevel) || WHALE_LEVELS[0];
+        populateCalibrationForm(defaultCfg);
+      }
+      const badge = document.getElementById('calibActiveLevelBadge');
+      if (badge) {
+        badge.innerText = `🔄 Valores restaurados (Nivel ${calibSelectedLevel})`;
       }
       if (window.audioEngine) window.audioEngine.playButtonTap();
     });
   }
 }
 
+function syncStation1LevelJumpUI(activeLevel) {
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  const targetLvl = Math.max(1, Math.min(5, Number(activeLevel) || 1));
+  document.querySelectorAll('[data-station1-play-level]').forEach((btn) => {
+    const bLvl = parseInt(btn.getAttribute('data-station1-play-level'), 10);
+    btn.classList.toggle('active', bLvl === targetLvl);
+  });
+}
+
+function syncRegisteredUsersDropdown() {
+  const userSelect = document.getElementById('selectHubRegisteredUser');
+  if (!userSelect || !window.sessionState) return;
+  const users = typeof window.sessionState.getDeviceUsers === 'function'
+    ? window.sessionState.getDeviceUsers()
+    : [];
+  const activeId = window.sessionState.currentStudent?.id || '';
+  userSelect.innerHTML = '';
+  if (!users.length) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'Sin usuarios registrados';
+    userSelect.appendChild(opt);
+    userSelect.disabled = true;
+    return;
+  }
+  userSelect.disabled = false;
+  users.forEach((u) => {
+    const opt = document.createElement('option');
+    opt.value = u.id;
+    opt.textContent = `${u.avatar || '🐋'} ${u.name || 'Explorador'}`;
+    if (u.id === activeId) opt.selected = true;
+    userSelect.appendChild(opt);
+  });
+}
+
 export function openCalibrationModal() {
+  syncRegisteredUsersDropdown();
+  const btnNewUser = document.getElementById('btnHubNewUser');
+  if (btnNewUser && !btnNewUser.__boundHubUser) {
+    btnNewUser.__boundHubUser = true;
+    btnNewUser.addEventListener('click', () => {
+      closeCalibrationModal();
+      if (typeof window.openProfileRegistrationScreen === 'function') {
+        window.openProfileRegistrationScreen('create');
+      }
+    });
+  }
+
+  const userSelect = document.getElementById('selectHubRegisteredUser');
+  if (userSelect && !userSelect.__boundHubUser) {
+    userSelect.__boundHubUser = true;
+    userSelect.addEventListener('change', () => {
+      const targetUserId = userSelect.value;
+      if (!targetUserId || !window.sessionState?.switchDeviceUser) return;
+      const switched = window.sessionState.switchDeviceUser(targetUserId);
+      if (switched) {
+        if (typeof window.syncAllProfileHUDs === 'function') window.syncAllProfileHUDs();
+        if (typeof window.refreshMapCircuit === 'function') window.refreshMapCircuit();
+        syncRegisteredUsersDropdown();
+        const badge = document.getElementById('calibActiveLevelBadge');
+        if (badge) badge.innerText = `👤 Activo: ${switched.avatar} ${switched.name}`;
+      }
+    });
+  }
+
+  const diffHost = document.getElementById('difficultyHostStation1');
+  if (diffHost && typeof diffHost.__syncDifficultyModeUI === 'function') {
+    diffHost.__syncDifficultyModeUI(window.sessionState?.getStationDifficultyMode?.(1) || 'normal');
+  }
   const game = extGetWhaleGame ? extGetWhaleGame() : null;
+  const activeStationLevel = (game && game.currentLevel)
+    || window.sessionState?.getStationLastLevel?.(1)
+    || 1;
   if (game) {
     game.pause();
     calibSelectedLevel = game.currentLevel || 1;
+  } else {
+    calibSelectedLevel = activeStationLevel;
   }
+  syncStation1LevelJumpUI(activeStationLevel);
   setCalibrationLevel(calibSelectedLevel);
   const modal = document.getElementById('modalCalibrationPanel');
   if (modal) modal.classList.add('show');
@@ -592,7 +754,7 @@ export function resetSupervisorGate() {
   if (btnGate) {
     btnGate.classList.remove('holding');
     btnGate.style.display = 'inline-flex';
-    if (gateText) gateText.textContent = '⚙️ Panel de ajuste (Zona Docente)';
+    if (gateText) gateText.textContent = 'Zona Docente (Clave 1243)';
   }
   if (actionsPanel) {
     actionsPanel.classList.remove('unlocked');
@@ -620,6 +782,11 @@ export function setCalibrationLevel(levelNum) {
   const game = extGetWhaleGame ? extGetWhaleGame() : null;
   if (game) {
     const cfg = game.getEffectiveLevelConfig(calibSelectedLevel);
+    populateCalibrationForm(cfg);
+  } else {
+    const base = WHALE_LEVELS.find(l => l.level === calibSelectedLevel) || WHALE_LEVELS[0];
+    const stored = readStoredWhaleTuning();
+    const cfg = Object.assign({}, base, (stored && stored[calibSelectedLevel]) ? stored[calibSelectedLevel] : {});
     populateCalibrationForm(cfg);
   }
 }

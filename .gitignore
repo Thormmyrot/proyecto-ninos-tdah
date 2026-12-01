@@ -4,6 +4,8 @@
 /.npm-cache/
 /node_modules/
 /dist/
+/dist_docente/
+/dist_apks/
 /.godot/
 /godot_project/.godot/
 /archivo_historico/godot_project/.godot/
@@ -73,5 +75,13 @@ supervisor/
 /recursos/transcribe.py
 /recursos/IDEAS DE OTRAS IA/
 /archivo_historico/
+
+# Android Gradle / builds locales y artefactos generados
+**/.gradle/
+**/app/build/
+/mejor version ambiciosa/dist_3d/
+/mejor version ambiciosa/artifacts_3d/
+/mejor version ambiciosa/dist_apks/
+
 
 

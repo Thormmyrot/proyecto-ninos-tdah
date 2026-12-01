@@ -42,8 +42,11 @@ const CORE_SHELL_ASSETS = [
   './js/aquarium_canvas_engine.js',
   './js/field_journal.js',
   './js/calibration_controller.js',
+  './js/difficulty_profiles.js',
+  './js/metrics_dashboard.js',
   './js/panel_ajuste_gate.js',
   './js/platform_adapter.js',
+  './js/teacher_sync_client.js',
   './js/app.js',
   './assets/icon-192.svg',
   './assets/icon-512.svg'

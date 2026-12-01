@@ -29,6 +29,14 @@
     { id: 'NINO_06', alias: 'Amigo Perezoso', avatar: '🦥', color: '#14b8a6' }
   ];
 
+  function withDifficultyContext(stationNum, extraContext) {
+    const base = extraContext && typeof extraContext === 'object' ? { ...extraContext } : {};
+    if (!base.difficultyMode && typeof window !== 'undefined' && window.sessionState && typeof window.sessionState.getStationDifficultyMode === 'function') {
+      base.difficultyMode = window.sessionState.getStationDifficultyMode(stationNum);
+    }
+    return base;
+  }
+
   function generateUid(prefix) {
     const ts = Date.now().toString(36);
     const rnd = Math.random().toString(36).substring(2, 8);
@@ -120,7 +128,7 @@
       rawReactionTimeMs: rawTR,
       outcome,
       hitCoordinates: hitX != null && hitY != null ? { x: Math.round(hitX), y: Math.round(hitY) } : null,
-      context: extraContext || {}
+      context: withDifficultyContext(1, extraContext)
     };
   }
 
@@ -210,7 +218,7 @@
       outcome: outcome || 'UNKNOWN',
       presentedSequence: Array.isArray(presentedSequence) ? [...presentedSequence] : [],
       recalledSequence: Array.isArray(recalledSequence) ? [...recalledSequence] : [],
-      context: extraContext || {}
+      context: withDifficultyContext(2, extraContext)
     };
   }
 
@@ -265,7 +273,7 @@
       action: action || 'NO_ACTION',
       rawReactionTimeMs: rawTR,
       outcome: outcome || 'UNKNOWN',
-      context: extraContext || {}
+      context: withDifficultyContext(3, extraContext)
     };
   }
 
@@ -323,7 +331,7 @@
       rawReactionTimeMs: rawTR,
       outcome: outcome || 'UNKNOWN',
       isSuccess: Boolean(isSuccess),
-      context: extraContext || {}
+      context: withDifficultyContext(4, extraContext)
     };
   }
 
@@ -338,7 +346,7 @@
     const stopTrials = sst.filter(e => e.signalType === 'STOP' || e.isTarget);
     const goTrials = sst.filter(e => e.signalType === 'GO' && e.rawReactionTimeMs != null && e.rawReactionTimeMs > 0);
     const stopSuccesses = stopTrials.filter(e =>
-      e.outcome === 'SUCCESSFUL_INHIBITION' || e.outcome === 'STOP_SUCCESS' || e.outcome === 'HIT'
+      e.outcome === 'SUCCESSFUL_STOP' || e.outcome === 'SUCCESSFUL_INHIBITION' || e.outcome === 'STOP_SUCCESS' || e.outcome === 'HIT'
     );
     const ssdValues = stopTrials.map(e => Number(e.ssdMs)).filter(v => Number.isFinite(v) && v > 0);
     const meanSsdMs = ssdValues.length > 0
@@ -508,6 +516,59 @@
     };
   }
 
+  function createConfigChangeEvent(params = {}) {
+    const {
+      sessionId,
+      anonChildId,
+      station,
+      stationName,
+      level,
+      previousMode,
+      newMode,
+      direction,
+      changeType,
+      changedParams,
+      configSnapshot
+    } = params;
+
+    const nowIso = new Date().toISOString();
+    const resolvedChildId = anonChildId ||
+      (typeof window !== 'undefined' && window.sessionState && window.sessionState.currentProfile
+        ? window.sessionState.currentProfile.id
+        : 'NINO_01');
+
+    return {
+      eventId: generateUid('EVT_CFG'),
+      sessionId: sessionId || 'SES_UNASSIGNED',
+      anonChildId: resolvedChildId,
+      schemaVersion: SCHEMA_VERSION,
+      timestampIso: nowIso,
+      recordedAt: nowIso,
+      game: 'DIFFICULTY_AUDIT',
+      station: Number(station) || 1,
+      stationName: stationName || `Estación ${Number(station) || 1}`,
+      level: level != null ? Number(level) : null,
+      previousMode: previousMode || 'normal',
+      newMode: newMode || 'normal',
+      direction: direction || 'SAME',
+      changeType: changeType || 'MODE_CHANGE',
+      outcome: 'DIFFICULTY_CHANGE',
+      action: `SET_DIFFICULTY_${String(newMode || 'normal').toUpperCase()}`,
+      stimulus: `station_${Number(station) || 1}_${String(newMode || 'normal')}`,
+      changedParams: changedParams || null,
+      configSnapshot: configSnapshot || null,
+      context: {
+        station: Number(station) || 1,
+        previousMode: previousMode || 'normal',
+        newMode: newMode || 'normal',
+        direction: direction || 'SAME',
+        changeType: changeType || 'MODE_CHANGE',
+        changedParams: changedParams || null,
+        configSnapshot: configSnapshot || null
+      }
+    };
+  }
+
   return {
     SCHEMA_VERSION,
     ANTICIPATION_THRESHOLD_MS,
@@ -517,6 +578,7 @@
     createMemoryTrialEvent,
     createRescueTrialEvent,
     createAquariumTrialEvent,
+    createConfigChangeEvent,
     calculateMeanRT,
     calculateSDRT,
     calculateSSRT,

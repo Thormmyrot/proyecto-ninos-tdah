@@ -1,5 +1,10 @@
 import { AnimalsGameModel, ANIMAL_LEVELS, ANIMAL_LEVEL_LIMITS, ANIMALS_CALIBRATION_KEY } from './animals_game_model.js';
 import { requestPanelAjusteAccess } from './panel_ajuste_gate.js';
+import {
+  mountDifficultyModeControl,
+  buildStation2PresetForMode,
+  recordDifficultyAuditEvent
+} from './difficulty_profiles.js';
 
 const FIELDS = Object.freeze({
   span: ['Longitud de secuencia', 'Aumenta la carga de memoria de trabajo auditiva secuencial (Baddeley).'],
@@ -92,7 +97,26 @@ export function initAnimalsCalibration(getGame, refresh, selectLevel) {
       input.addEventListener('input', () => {
         draft[key] = input.type === 'checkbox' ? input.checked : Number(input.value);
         value.textContent = input.type === 'checkbox' ? (input.checked ? 'Sí' : 'No') : input.value;
-        message.textContent = '';
+        try {
+          game.updateLevelConfig(selectedLevel, { [key]: draft[key] });
+          game.saveCustomLevels();
+          if (typeof refresh === 'function' && getGame()) refresh();
+          message.textContent = '⚡ Aplicado en tiempo real.';
+        } catch (err) {
+          message.textContent = err.message;
+        }
+      });
+      input.addEventListener('change', () => {
+        recordDifficultyAuditEvent({
+          station: 2,
+          stationName: 'Selva de los Animales',
+          level: selectedLevel,
+          previousMode: window.sessionState?.getStationDifficultyMode?.(2) || 'normal',
+          newMode: window.sessionState?.getStationDifficultyMode?.(2) || 'normal',
+          changeType: 'CUSTOM_PARAM',
+          changedParams: { [key]: draft[key] },
+          configSnapshot: { ...draft }
+        });
       });
       row.append(title, info, input, value, detail);
       form.append(row);
@@ -112,10 +136,61 @@ export function initAnimalsCalibration(getGame, refresh, selectLevel) {
     } catch (error) { message.textContent = error.message; }
   }
 
+  const diffHost = document.getElementById('difficultyHostStation2');
+  if (diffHost) {
+    mountDifficultyModeControl(diffHost, {
+      station: 2,
+      stationName: 'Selva de los Animales',
+      onApplyMode: (mode) => {
+        const game = resolveGame();
+        const presetMap = buildStation2PresetForMode(mode);
+        if (game) {
+          Object.entries(presetMap).forEach(([lvlKey, lvlCfg]) => {
+            game.updateLevelConfig(Number(lvlKey), lvlCfg);
+          });
+          game.saveCustomLevels();
+          if (typeof refresh === 'function' && getGame()) refresh();
+          render();
+          message.textContent = `⚡ Dificultad ${mode} aplicada en todos los niveles.`;
+        }
+        return presetMap[selectedLevel] || presetMap;
+      }
+    });
+  }
+
+  const syncStation2LevelJumpUI = (activeLvl) => {
+    const targetLvl = Math.max(1, Math.min(3, Number(activeLvl) || 1));
+    modal.querySelectorAll('[data-station2-play-level]').forEach((btn) => {
+      btn.classList.toggle('active', parseInt(btn.getAttribute('data-station2-play-level'), 10) === targetLvl);
+    });
+  };
+
+  modal.querySelectorAll('[data-station2-play-level]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const lvl = Math.max(1, Math.min(3, parseInt(btn.getAttribute('data-station2-play-level'), 10) || 1));
+      window.sessionState?.setStationLastLevel?.(2, lvl);
+      syncStation2LevelJumpUI(lvl);
+      selectedLevel = lvl;
+      render();
+      const inAnimalsScreen = document.getElementById('screen-game-animals')?.classList.contains('active');
+      if (inAnimalsScreen && typeof selectLevel === 'function' && getGame()) {
+        document.getElementById('modalAnimalsPause')?.classList.remove('show');
+        selectLevel(lvl);
+        close();
+      } else {
+        message.textContent = `🎯 Nivel ${lvl} seleccionado (se abrirá al iniciar la Estación 2).`;
+      }
+    });
+  });
+
   const open = () => {
     const game = resolveGame();
     if (!game) return;
-    selectedLevel = game.currentLevel || 1;
+    selectedLevel = game.currentLevel || window.sessionState?.getStationLastLevel?.(2) || 1;
+    syncStation2LevelJumpUI(selectedLevel);
+    if (diffHost && typeof diffHost.__syncDifficultyModeUI === 'function') {
+      diffHost.__syncDifficultyModeUI(window.sessionState?.getStationDifficultyMode?.(2) || 'normal');
+    }
     render();
     modal.classList.add('show');
     modal.querySelector('[data-calibration-close]').focus();

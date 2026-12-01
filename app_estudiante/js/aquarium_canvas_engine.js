@@ -38,7 +38,7 @@ export const AQUARIUM_HABITATS = [
     species: 'Tortuga Verde',
     emoji: '🐢',
     type: 'habitat',
-    xRatio: 0.18,
+    xRatio: 0.36,
     yRatio: 0.44,
     waterColor: '#06b6d4',
     deckColor: '#0284c7',
@@ -52,7 +52,7 @@ export const AQUARIUM_HABITATS = [
     species: 'Peces Payaso',
     emoji: '🐠',
     type: 'habitat',
-    xRatio: 0.42,
+    xRatio: 0.54,
     yRatio: 0.54,
     waterColor: '#38bdf8',
     deckColor: '#0369a1',
@@ -66,7 +66,7 @@ export const AQUARIUM_HABITATS = [
     species: 'Delfín Saltarín',
     emoji: '🐬',
     type: 'habitat',
-    xRatio: 0.65,
+    xRatio: 0.72,
     yRatio: 0.40,
     waterColor: '#0ea5e9',
     deckColor: '#0284c7',
@@ -80,7 +80,7 @@ export const AQUARIUM_HABITATS = [
     species: 'Pulpo de Arrecife',
     emoji: '🐙',
     type: 'habitat',
-    xRatio: 0.84,
+    xRatio: 0.88,
     yRatio: 0.54,
     waterColor: '#6366f1',
     deckColor: '#4338ca',
@@ -94,7 +94,7 @@ export const AQUARIUM_HABITATS = [
     species: 'Cangrejo Ermitaño',
     emoji: '🦀',
     type: 'distractor',
-    xRatio: 0.26,
+    xRatio: 0.42,
     yRatio: 0.77,
     waterColor: '#0d9488',
     deckColor: '#0f766e',
@@ -108,7 +108,7 @@ export const AQUARIUM_HABITATS = [
     species: 'Medusas de Cristal',
     emoji: '🪼',
     type: 'distractor',
-    xRatio: 0.72,
+    xRatio: 0.78,
     yRatio: 0.77,
     waterColor: '#8b5cf6',
     deckColor: '#6d28d9',
@@ -178,7 +178,7 @@ export class AquariumCanvasEngine extends GameModule {
       y: this.height * 0.66,
       targetX: this.width * 0.42,
       targetY: this.height * 0.66,
-      speed: 280, // px/s
+      speed: 380, // px/s
       isWalking: false,
       facing: 1,
       walkCycle: 0,
@@ -461,7 +461,7 @@ export class AquariumCanvasEngine extends GameModule {
    */
   findHabitatAtPoint(x, y) {
     let clickedHabitat = null;
-    let minDistance = Math.max(58, Math.min(this.width, this.height) * 0.13);
+    let minDistance = Math.max(66, Math.min(this.width, this.height) * 0.16);
 
     for (let i = 0; i < AQUARIUM_HABITATS.length; i++) {
       const hab = AQUARIUM_HABITATS[i];
@@ -1379,6 +1379,29 @@ export class AquariumCanvasEngine extends GameModule {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${hab.emoji} ${hab.shortName}`, sx, sy);
+
+    if (!hab.isDistractor) {
+      const welfare = Math.max(0, Math.min(100, Number(enclosure?.welfare ?? 100)));
+      const barW = 86;
+      const barH = 7;
+      const bx = sx - barW / 2;
+      const by = sy + 13;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(bx, by, barW, barH, 3.5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const fillW = Math.max(0, (barW - 2) * (welfare / 100));
+      if (fillW > 0) {
+        ctx.fillStyle = welfare >= 60 ? '#22c55e' : (welfare >= 30 ? '#f59e0b' : '#ef4444');
+        ctx.beginPath();
+        ctx.roundRect(bx + 1, by + 1, fillW, barH - 2, 2.5);
+        ctx.fill();
+      }
+    }
   }
 
   _renderAquariumArchitecture(ctx) {
@@ -1465,6 +1488,10 @@ export class AquariumCanvasEngine extends GameModule {
     }
 
     const visibilityMode = this.gameState.instructionVisibility || INSTRUCTION_VISIBILITY_MODES.FULL;
+    const pedLevel = Number(this.gameState.pedagogicalLevel || 1);
+    if (pedLevel >= 3) {
+      return;
+    }
 
     for (let i = 0; i < AQUARIUM_HABITATS.length; i++) {
       const hab = AQUARIUM_HABITATS[i];
@@ -1497,37 +1524,46 @@ export class AquariumCanvasEngine extends GameModule {
 
       const bounds = this._getCompactNotificationBounds(hab);
       const floatOffset = Math.sin(this.time * 3.8 + i) * 2;
+      const isQueued = Boolean(notification.isQueued);
       const isMinimal = visibilityMode === INSTRUCTION_VISIBILITY_MODES.MINIMAL;
-      const displayLabel = isMinimal
+      const rawLabel = isMinimal
         ? (notification.compactBadge || `[${notification.icon || '🐟'}]`)
         : notification.text;
+      const displayLabel = isQueued ? `⏳ ${rawLabel}` : rawLabel;
 
       ctx.save();
+      if (isQueued) {
+        ctx.globalAlpha = 0.48;
+      }
       ctx.font = '700 11px sans-serif';
       const measuredW = ctx.measureText(displayLabel).width;
-      const pillW = Math.max(isMinimal ? 36 : 74, Math.min(104, measuredW + 16));
+      const pillW = Math.max(isMinimal ? 40 : 78, Math.min(116, measuredW + 16));
       const pillH = 22;
       const px = bounds.cx - pillW / 2;
       const py = bounds.cy - pillH / 2 + floatOffset;
 
       const isMatchingToolSelected = Boolean(
-        this.gameState.selectedTool && this.gameState.selectedTool === notification.toolId
+        !isQueued && this.gameState.selectedTool && this.gameState.selectedTool === notification.toolId
       );
 
       ctx.fillStyle = isMatchingToolSelected
         ? 'rgba(236, 253, 245, 0.96)'
-        : (notification.isUrgent ? 'rgba(254, 242, 242, 0.96)' : 'rgba(15, 23, 42, 0.92)');
+        : (isQueued
+          ? 'rgba(15, 23, 42, 0.78)'
+          : (notification.isUrgent ? 'rgba(254, 242, 242, 0.96)' : 'rgba(15, 23, 42, 0.92)'));
       ctx.strokeStyle = isMatchingToolSelected
         ? '#10b981'
-        : (notification.isUrgent ? '#ef4444' : '#38bdf8');
-      ctx.lineWidth = 2;
+        : (isQueued ? 'rgba(148, 163, 184, 0.85)' : (notification.isUrgent ? '#ef4444' : '#38bdf8'));
+      ctx.lineWidth = isQueued ? 1.5 : 2;
+      if (isQueued) ctx.setLineDash([4, 3]);
 
       ctx.beginPath();
       ctx.roundRect(px, py, pillW, pillH, 11);
       ctx.fill();
       ctx.stroke();
+      ctx.setLineDash([]);
 
-      ctx.fillStyle = isMatchingToolSelected || notification.isUrgent ? '#0f172a' : '#f8fafc';
+      ctx.fillStyle = isMatchingToolSelected || (!isQueued && notification.isUrgent) ? '#0f172a' : (isQueued ? '#e2e8f0' : '#f8fafc');
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(displayLabel, bounds.cx, py + pillH / 2 + 0.5);

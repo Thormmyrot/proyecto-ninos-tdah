@@ -75,5 +75,4 @@ El historial utiliza mensajes breves en español bajo formato Conventional Commi
   - Antes de modificar el proyecto, comprobar siempre `git status`.
   - Nunca usar `--dangerously-skip-permissions`.
   - No ejecutar `git clean`, `git reset --hard`, force push ni operaciones Git destructivas.
-  - No crear remotos, no hacer push y no configurar servicios Git remotos.
   - El usuario puede dar únicamente objetivos de alto nivel y Codex planifica, delega, supervisa, corrige y valida con la menor intervención humana posible.

@@ -49,6 +49,7 @@ const ESSENTIAL_FILES = [
   'js/telemetry_engine.js',
   'js/game_module.js',
   'js/platform_adapter.js',
+  'js/teacher_sync_client.js',
   'js/whale_canvas_engine.js',
   'assets/icon-192.svg',
   'assets/icon-512.svg',

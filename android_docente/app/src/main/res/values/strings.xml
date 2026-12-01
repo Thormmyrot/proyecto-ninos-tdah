@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Neuroaventura Docente</string>
+    <string name="title_activity_main">Neuroaventura Docente</string>
+    <string name="package_name">ec.gob.neuroaventura.docente</string>
+    <string name="custom_url_scheme">ec.gob.neuroaventura.docente</string>
+</resources>

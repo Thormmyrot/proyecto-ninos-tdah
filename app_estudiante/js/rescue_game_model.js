@@ -63,19 +63,19 @@ export const RESCUE_MISSION_DURATION_CONFIG = Object.freeze({
   }),
   2: Object.freeze({
     level: 2,
-    minMinutes: 3,
+    minMinutes: 1,
     defaultMinutes: 3,
     maxMinutes: 30,
-    minDurationMs: 3 * ONE_MINUTE_MS,
+    minDurationMs: 1 * ONE_MINUTE_MS,
     defaultDurationMs: 3 * ONE_MINUTE_MS,
     maxDurationMs: 30 * ONE_MINUTE_MS
   }),
   3: Object.freeze({
     level: 3,
-    minMinutes: 5,
+    minMinutes: 1,
     defaultMinutes: 5,
     maxMinutes: 30,
-    minDurationMs: 5 * ONE_MINUTE_MS,
+    minDurationMs: 1 * ONE_MINUTE_MS,
     defaultDurationMs: 5 * ONE_MINUTE_MS,
     maxDurationMs: 30 * ONE_MINUTE_MS
   })
@@ -1336,7 +1336,8 @@ export class RescueGameModel extends GameModule {
     // Si es un giro obligatorio de 90° y presionó hacia el lado opuesto
     if (seg.requiresTurnDecision) {
       this.navigationErrorCount++;
-      pointsDelta = -Math.min(2, this.score);
+      const penalty = this.continuousCircuitMode ? 10 : 2;
+      pointsDelta = -Math.min(penalty, this.score);
       this.score = Math.max(0, this.score + pointsDelta);
       if (typeof this.callbacks.onScoreChange === 'function') {
         this.callbacks.onScoreChange(this.score);
@@ -1352,9 +1353,7 @@ export class RescueGameModel extends GameModule {
         score: this.score,
         continuousDrive: true,
         timestamp: this.now(),
-        message: expectedDir === 'LEFT'
-          ? '⬅️ ¡La calle dobla a la IZQUIERDA! Mantén AVANZAR + ◀ IZQ'
-          : '➡️ ¡La calle dobla a la DERECHA! Mantén AVANZAR + DER ▶'
+        message: 'Error de giro (-10 pts)'
       };
       if (typeof this.callbacks.onNavigationResult === 'function') {
         this.callbacks.onNavigationResult(navResult);
@@ -1657,6 +1656,16 @@ export class RescueGameModel extends GameModule {
       outcome === OUTCOMES.SUCCESSFUL_GO
     );
 
+    const keepContinuousFlow = Boolean(
+      this.continuousCircuitMode &&
+      (
+        (meta && meta.continuousSeamless && outcome === OUTCOMES.SUCCESSFUL_GO) ||
+        outcome === OUTCOMES.COMMISSION ||
+        outcome === OUTCOMES.ANTICIPATION ||
+        outcome === OUTCOMES.GO_OMISSION
+      )
+    );
+
     // Consolidar tiempo activo de misión
     this._flushActiveMissionTime();
     if (!isContinuousSeamlessGo) {
@@ -1678,7 +1687,7 @@ export class RescueGameModel extends GameModule {
       finalDiscardReason = DISCARD_REASONS.NO_VALID_GO_HOLD;
     }
 
-    if (!isContinuousSeamlessGo) {
+    if (!keepContinuousFlow) {
       // Detener el comando de aceleración y notificar desaceleración visual al detenerse en un semáforo rojo
       this.isGasPressed = false;
       this.hasValidGoHold = false;
@@ -1733,7 +1742,7 @@ export class RescueGameModel extends GameModule {
       this.roundsWon++;
     } else if (finalOutcome === OUTCOMES.COMMISSION) {
       isSuccess = false;
-      points = 0;
+      points = this.continuousCircuitMode ? -Math.min(10, this.score) : 0;
       this.commissions++;
       bucket.commissions++;
       this.energy = Math.max(70, this.energy - 4);
@@ -1743,7 +1752,7 @@ export class RescueGameModel extends GameModule {
       }
     } else if (finalOutcome === OUTCOMES.ANTICIPATION) {
       isSuccess = false;
-      points = 0;
+      points = this.continuousCircuitMode ? -Math.min(10, this.score) : 0;
       this.anticipations++;
       bucket.anticipations++;
       // Tratar una respuesta prematura en un Stop trial coherentemente con un Stop fallido en el staircase
@@ -1752,7 +1761,7 @@ export class RescueGameModel extends GameModule {
       }
     } else if (finalOutcome === OUTCOMES.GO_OMISSION) {
       isSuccess = false;
-      points = 0;
+      points = this.continuousCircuitMode ? -Math.min(10, this.score) : 0;
       this.goOmissions++;
       bucket.goOmissions++;
     }

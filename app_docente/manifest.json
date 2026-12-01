@@ -1,0 +1,23 @@
+{
+  "name": "Neuroaventura Docente: Supervisión y Reportes",
+  "short_name": "NeuroDocente",
+  "description": "Dashboard clínico-pedagógico para docentes: seguimiento grupal e individual de estudiantes, anotaciones por sesión y reportes semanales en PDF.",
+  "id": "neuroaventura.docente.dashboard",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0369a1",
+  "lang": "es",
+  "dir": "ltr",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "assets/icon-docente.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

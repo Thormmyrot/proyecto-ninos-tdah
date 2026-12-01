@@ -1,18 +1,20 @@
-/**
- * Neuroaventura: Test Suite Runner
- * Ejecuta todas las suites unitarias de forma ordenada en un solo proceso Node.
- */
+import { spawn } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 
-console.log('🌊 [TEST RUNNER] Iniciando Batería de Pruebas Unitarias de Neuroaventura...\n');
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const testFiles = readdirSync(__dirname)
+  .filter(file => file.endsWith('.test.js'))
+  .map(file => join(__dirname, file));
 
-await import('./telemetry_engine.test.js');
-await import('./storage_repository.test.js');
-await import('./session_state.test.js');
-await import('./app_modules.test.js');
-await import('./whale_model_deterministic.test.js');
-await import('./animals_model_deterministic.test.js');
-await import('./animals_e2e_flow.test.js');
-await import('./animals_calibration.test.js');
-await import('./rescue_model_deterministic.test.js');
-await import('./aquarium_model_deterministic.test.js');
-await import('./platform_adapter.test.js');
+console.log(`🌊 [TEST RUNNER] Ejecutando ${testFiles.length} suites de pruebas en procesos aislados...\n`);
+
+const child = spawn(process.execPath, ['--test', ...testFiles], {
+  stdio: 'inherit'
+});
+
+child.on('exit', (code) => {
+  process.exit(code ?? 0);
+});
+
